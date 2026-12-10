@@ -2,6 +2,30 @@
 
 Zero-dependency Rust library and CLI (`pms-edu`) for clean-room physical modeling synthesis, built for educational study and SYMP integration.
 
+## v2 at a glance
+
+61 instruments behind one trait, with no dependencies, no samples and no stored waveforms.
+
+- **One control surface.** Every instrument lists its controls with CC and NRPN numbers: `pms-edu controls <id>`.
+  MIDI learn, program change, RPN and MPE all work.
+- **Wear on everything.** CC 102 ages an instrument (tuning, hammers or strings, body, action noise, unevenness);
+  CC 103-107 trim each part and CC 108 picks a different aged unit. At 0 the output is bit-identical to a new instrument.
+- **Ensembles.** `src/ensemble_engine/` casts real instruments from the catalog into five presets.
+- **A reproducible bench.** `tools/bench/` plays each engine with the same performance as each reference and scores both.
+  v1 and v2 scores are in `tools/bench/v1.json` and `v2.json`; the atlas shows them side by side.
+
+**Known weak spots.** Drums are the least convincing family: cymbals are still closer to shaped noise than to ringing
+bronze, and several groove clips are transcribed wrongly in the bench. Harps and guitars decay too smoothly and have too
+little body knock. Section violins and the older trumpets still score worse than v1 on some measures.
+
+```bash
+./target/release/pms-edu list
+./target/release/pms-edu play song.mid --inst steinway_d --wear 0.4 --out out/song.wav
+./target/release/pms-edu play song.mid --ensemble ChamberStringsMed --out out/ensemble.wav
+python3 tools/bench/bench.py compare tools/bench/v1.json tools/bench/v2.json
+python3 tools/bench/gate.py
+```
+
 ## Bowed Strings Family (Complete & SYMP-Ready)
 
 Supports **Violin, Viola, Cello, and Double Bass** (Solo & Section):

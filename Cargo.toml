@@ -2,7 +2,7 @@
 name = "pms-education"
 version = "0.1.0"
 edition = "2021"
-description = "Clean-room physical modeling synthesis (bowed violin) in Rust for educational study"
+description = "Clean-room physical modeling synthesis of 61 strings, winds, brass, plucked, piano, bass and drum instruments in Rust"
 license = "MIT OR Apache-2.0"
 
 [[bin]]
