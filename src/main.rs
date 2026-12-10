@@ -3,9 +3,9 @@
 use std::path::Path;
 
 use pms_education::{
-    analyze, wav, Articulation, BowLift, BrassKind, BrassSynth, FluteSynth, HarmonicsMode,
-    InstrumentKind, MuteType, PipeGesture, PipeModel, ReedKind, ReedSynth, TrumpetSynth, TubeType,
-    ViolinEnsemble, ViolinParams,
+    analyze, smf, wav, Articulation, BowLift, BrassKind, BrassSynth, FluteSynth, HarmonicsMode,
+    InstrumentDef, InstrumentKind, MuteType, PipeGesture, PipeModel, ReedKind, ReedSynth, Suite, TrumpetSynth, TubeType,
+    ViolinEnsemble, ViolinParams, Wear, CATALOG,
 };
 
 fn main() {
@@ -26,6 +26,9 @@ fn main() {
         "reed" => cmd_reed(&args[2..]),
         "analyze" => cmd_analyze(&args[2..]),
         "compare" => cmd_compare(&args[2..]),
+        "list" => cmd_list(),
+        "controls" => cmd_controls(&args[2..]),
+        "play" => cmd_play(&args[2..]),
         _ => print_usage(),
     }
 }
@@ -37,6 +40,9 @@ fn print_usage() {
            pms-edu render [--instrument violin|viola|cello|bass] --note 60 --dur 3.0 [--players 1] [--expr 0.72] [--pres 0.48] [--pos 0.125] [--bright 0.55] [--vib 12] [--sordino 0.0] [--ambience 0.50] [--art arco|spiccato|pizz] --out out.wav\n\
            pms-edu demo [--out-dir out]\n\
            pms-edu showcase [--out-dir out/showcase]\n\
+           pms-edu list                            every instrument id, range and program number\n\
+           pms-edu controls <id>                   its controls with CC and NRPN numbers\n\
+           pms-edu play song.mid --inst <id>[,<channel>:<id>...] [--wear 0..1] [--seed N] [--tail 4] --out out.wav\n\
            pms-edu analyze file.wav\n\
            pms-edu compare ref.wav cand.wav"
     );
@@ -987,4 +993,60 @@ fn cmd_compare(args: &[String]) {
         r_cand.centroid_hz - r_ref.centroid_hz,
         h_mae
     );
+}
+
+fn cmd_list() {
+    for (i, d) in CATALOG.iter().enumerate() {
+        println!("{i:3}  {:22} {:22} {:8} MIDI {}-{}", d.id, d.name, d.family, d.range.0, d.range.1);
+    }
+}
+
+fn cmd_controls(args: &[String]) {
+    let Some(s) = args.first().and_then(|id| Suite::new(id, 48_000.0, 1)) else {
+        eprintln!("unknown instrument; see `pms-edu list`");
+        std::process::exit(2);
+    };
+    println!("{:>4} {:>4}  {:26} {:12} {:>7}  name", "NRPN", "CC", "id", "group", "value");
+    for (i, c) in s.engine().controls().iter().enumerate() {
+        let cc = c.cc.map_or("-".into(), |x| x.to_string());
+        let v = s.engine().get_control(c.id).unwrap_or(f64::NAN);
+        println!("{i:4} {cc:>4}  {:26} {:12} {v:7.3}  {}{}", c.id, format!("{:?}", c.group), c.name, if c.bipolar { " (bipolar)" } else { "" });
+    }
+}
+
+fn cmd_play(args: &[String]) {
+    let opt = |k: &str| args.iter().position(|a| a == k).and_then(|i| args.get(i + 1));
+    let num = |k: &str, d: f64| opt(k).map_or(d, |v| v.parse().unwrap_or_else(|_| fail(&format!("bad value for {k}"))));
+    let file = args.first().unwrap_or_else(|| fail("play: which .mid file?"));
+    let bytes = std::fs::read(file).unwrap_or_else(|e| fail(&format!("{file}: {e}")));
+    let song = smf::parse(&bytes).unwrap_or_else(|e| fail(&format!("{file}: {e}")));
+    let find = |id: &str| InstrumentDef::find(id).unwrap_or_else(|| fail(&format!("unknown instrument {id}"))).id;
+    let (mut all, mut map) = ("concert_grand", [None; 16]);
+    for part in opt("--inst").map_or("", |s| s).split(',').filter(|p| !p.is_empty()) {
+        match part.split_once(':') {
+            Some((ch, id)) => {
+                let c: usize = ch.parse().ok().filter(|c| (1..=16).contains(c)).unwrap_or_else(|| fail("channels are 1-16"));
+                map[c - 1] = Some(find(id));
+            }
+            None => all = find(part),
+        }
+    }
+    let pick = |ch: u8| map[ch as usize].unwrap_or(if ch == 9 { "studio_kit" } else { all });
+    let wear = Wear::new(num("--wear", 0.0), num("--seed", 1.0) as u64);
+    let (mut l, mut r) = smf::render(&song, pick, wear, 48_000.0, num("--tail", 4.0));
+    let pk = l.iter().chain(&r).fold(0f32, |a, x| a.max(x.abs()));
+    if pk > 0.89 {
+        l.iter_mut().chain(&mut r).for_each(|x| *x *= 0.89 / pk);
+    }
+    let out = opt("--out").map_or("out/play.wav", |s| s);
+    if let Some(p) = Path::new(out).parent() {
+        let _ = std::fs::create_dir_all(p);
+    }
+    wav::write_wav_stereo_f32(Path::new(out), 48_000, &l, &r).unwrap_or_else(|e| fail(&e));
+    println!("Wrote {out}");
+}
+
+fn fail(msg: &str) -> ! {
+    eprintln!("{msg}");
+    std::process::exit(2)
 }

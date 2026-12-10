@@ -14,6 +14,7 @@ pub mod piano;
 pub mod plucked;
 pub mod reed;
 pub mod reverb;
+pub mod smf;
 pub mod suite;
 pub mod trumpet;
 pub mod violin;
