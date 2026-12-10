@@ -526,6 +526,7 @@ pub struct BowedString {
     wolf_amt: f64,
     f_soft: f64,
     soft_a: f64,
+    kc: f64,
     slips: u32,
     clock: f64,
     first_rel: f64,
@@ -653,6 +654,7 @@ impl BowedString {
             wolf_amt: 0.0,
             f_soft: 0.0,
             soft_a: 1.0,
+            kc: 14.0,
             slips: 0,
             clock: 0.0,
             first_rel: 0.0,
@@ -960,7 +962,9 @@ impl BowedString {
         self.wolf_amt = w.wolf;
         self.target_sum += self.fs_os / f0;
         self.target_n += 1.0;
-        self.d_t = (self.fs_os / f0 - d_filt - JUNCTION_LAG - self.lag_trim).max(8.0);
+        // the softened release launches the corner late by the filter's delay
+        let soft_lag = 0.2 * self.fs_os * (1.0 / self.kc.max(1.0)).atan() / (TWO_PI * f0);
+        self.d_t = (self.fs_os / f0 - d_filt - JUNCTION_LAG - soft_lag - self.lag_trim).max(8.0);
 
         let harm_beta = if p.harmonics == HarmonicsMode::Off { 1.0 } else { 0.8 };
         // The bow keeps its distance from the bridge while the finger shortens the
@@ -1045,7 +1049,7 @@ impl BowedString {
                 // longer than the string's round trip, more so under a heavy bow (the
                 // flattening effect). Listen to the period and correct the finger.
                 if (measured / wanted - 1.0).abs() < 0.03 && jitter < 0.02 {
-                    self.lag_trim = (self.lag_trim + 0.7 * (measured - wanted)).clamp(-1.0, 2.5);
+                    self.lag_trim = (self.lag_trim + 0.7 * (measured - wanted)).clamp(-0.012 * wanted - 2.0, 0.012 * wanted + 2.0);
                 }
             }
             if steady {
@@ -1073,7 +1077,8 @@ impl BowedString {
         self.fb_t = if arco { kappa / (self.beta_t * (MU_S - MU_D)) * (self.vb_t.abs() + lead) * self.pres_env * thrown.sqrt() } else { 0.0 };
         let kc = vo.corner * thick * 4f64.powf(bright - 0.5) * (1.0 - 0.12 * stopped) * (1.0 - 0.7 * w.dead)
             * 3f64.powf(pres - 0.5) * (0.11 / (self.beta_t / rel)).powf(1.2) * (0.6 + 0.4 * self.bow_env);
-        self.soft_a = 1.0 - (-TWO_PI * (kc * f0).min(0.3 * self.fs_os) / self.fs_os).exp();
+        self.kc = kc.min(0.3 * self.fs_os / f0);
+        self.soft_a = 1.0 - (-TWO_PI * self.kc * f0 / self.fs_os).exp();
         self.noise_amt = 0.3 * (2.0 * p.bow_noise).powi(2) * (1.0 + 1.5 * p.bow_catch * self.catch_env) + 2.0 * w.hiss;
         let slide = (self.vb.abs() / (0.7 * V_MAX)).powf(0.75);
         self.hiss_gain = vo.noise * (2.0 * p.bow_noise).powi(2) * slide * (1.0 + 1.5 * p.bow_catch * self.catch_env + 6.0 * w.hiss)
