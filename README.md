@@ -20,7 +20,9 @@ together by one blow; noise only fills what the modes leave over. The table hold
 **Cloning.** `tools/clone.py` measures what separates an engine from its reference and corrects it stage by stage: every
 single harmonic per note, onset, release, the room, and the small movements of a real player. `clone.py report <id>` shows
 the difference in plain numbers, `clone.py auto <id>` fixes what it can and rolls back what does not help. Strings, winds
-and brass use it through `src/voicing.rs`; harps and guitars have `tools/plucked/partials.py`, drums `tools/drums/modal.py`.
+and brass use it through `src/voicing.rs`; drums use `tools/drums/modal.py`. Harps and guitars: `clone.py strings <id>` follows every overtone of every recorded note,
+learns the strings nobody recorded alone from the phrases, and measures stereo and room; `clone.py phrase <id>` judges
+whole phrases with numbers nothing is fitted to.
 The method, the edge cases and the dead ends are chapter 10 of the atlas (`docs/pms-atlas/index.html`).
 
 **Known weak spots.** Breath noise is too even inside each cycle of the reeds. Brass and flute attacks are no closer than

@@ -38,6 +38,12 @@ EDGE = [
 ]
 
 TRAPS = [
+    ("Interpolating strings", "Between two recorded notes a string's overtones do not interpolate: every string has its own pluck point and its own coupling. Strings without a recording were off by 6 dB per overtone and up to 16 dB. Read them out of the phrases instead."),
+    ("One filter over a chord", "A per-note correction on the summed output re-colours every ringing string at each new note. In polyphony corrections belong inside the voice."),
+    ("Counting only the first overtones", "The first 24 were measured, the rest followed a trend: low strings were 13 to 23 dB too bright above 2 kHz. Check the top octaves separately."),
+    ("Trusting transcribed strengths", "Strengths estimated with a wrong string model absorb its errors (B3 at 127 next to A4 at 36). Solve strings and strengths together: strokes vary smoothly, a string's error repeats."),
+    ("Stopping the fit at the first decay", "Strings have a slow second stage (4 to 5 dB/s on the harps). A fit that calls it noise sounds muted and dry."),
+    ("Movement tied to the buffer", "Slow modulation stepped once per render block misbehaves at large host buffers. Let it keep its own clock and test with 32 and 4800 samples."),
     ("Trusting averages", "Tone error per family looked fine while drums were the worst thing in the suite. Each new complaint needs its own metric, checked against a clip where the fault is audible."),
     ("Modulating regions of the spectrum", "It matched a waver statistic and sounded seasick. Measure common swell separately from single-harmonic flutter."),
     ("Timing from the key press", "An onset correction timed from note-on made attacks 3 dB worse. Time it from when the engine speaks."),
@@ -49,6 +55,12 @@ TRAPS = [
 ]
 
 METHODS = [
+    ("Built", "Follow one overtone (follow.py)", "Window of four periods, shifted to 0 Hz, fitted with two decays and a small detune. Recorded strings land within 0.2 dB per overtone on average."),
+    ("Built", "Glean strings from phrases (glean.py)", "Every note of every phrase measures its string where no other overtone covers it. Held-out phrase: balance error 4.0 to 1.8 dB on the arpeggio guitar; the celtic harp gained less (7.0 to 4.9)."),
+    ("Built", "Room from what is left (room.py)", "After a stop, or in the octaves below a high note, only the room sounds. Gives decay of lows, mids and highs, level and drift."),
+    ("Built", "Paths to two microphones (follow.py --width)", "Left-minus-right share of each overtone as a complex number; the engine's response is found with one small push."),
+    ("Built", "Whole-phrase judge (phrase.py)", "Spectrogram distance, octave balance, waver and width. Never fitted to."),
+    ("Built", "Note finder (transcribe.py)", "Explains a phrase with the instrument's own strings. Reliable for onsets; octaves and fifths still need a look at the exact partial pitches."),
     ("Built", "Subband ESPRIT + exact least squares", "Anything struck or plucked. Gives frequency, decay, level and phase of hundreds of modes."),
     ("Built", "Phase-tracked single harmonics", "Anything sustained. Level, flutter, pitch waver, averaged cycle (crest, skew)."),
     ("Built", "Modulation spectrum in three bands", "Tells a moving player (2-15 Hz) from a rough source (15-40 Hz)."),
@@ -81,6 +93,15 @@ def anatomy_rows():
     return out
 
 
+def rooms(text):
+    """Puts the rooms in use into the preset table."""
+    store = json.loads((HERE / "../../tools/bench/voicing.json").read_text())
+    for k, v in store.items():
+        r = v.get("room")
+        if r: text = text.replace(f"ROOM_{k}</td>", f"{r[1]:.1f}</td><td>{r[0]:.2f}</td><td>&times;{r[2]:.2f} / &times;{r[3]:.2f}</td>")
+    return text
+
+
 def section():
     steps = "".join(f"<li><strong>{a}</strong> {b}</li>" for a, b in [
         ("Capture.", "Single notes every few semitones, soft to loud, one slur, one short note. Keep the exact MIDI next to the audio."),
@@ -91,7 +112,7 @@ def section():
         ("Blown or bowed.", "<code>clone.py auto &lt;id&gt;</code> runs regions, harmonics, player search, pruning, onset and release, and rolls back an instrument that did not improve."),
         ("Prove it.", "<code>clone.py harm --hold</code> for unseen notes, <code>gate.py</code> for every note, control and wear level, <code>cargo test</code>."),
         ("Listen.", "<code>listen.py</code> builds the page. One sentence from a listener is worth more than another decimal: turn it into a metric and start again.")])
-    return f"""
+    return rooms(f"""
 <section id="sec-clone">
   <div class="sec-kicker">10 · From a recording to a physical model</div>
   <h2>Cloning field guide</h2>
@@ -107,6 +128,28 @@ def section():
   {table(("Instrument", "What is special", "What to do"), EDGE)}
   <h3>Traps</h3>
   {table(("Trap", "What happened"), TRAPS)}
+  <h3>Plucked strings: the model in equations</h3>
+  <p>Per sample, for every sounding string and partial <i>k</i>; all state is in fixed arrays.</p>
+  <pre>z_k[n+1] = p_k z_k[n] + g_k u[n] e^(j phi_k)        p_k = 10^(-L_k/(20 fs)) e^(j 2 pi f_k/fs)
+f_k      = k f0 2^(c_k/1200)                        c_k measured; unmeasured partials use c_k = b k^2
+second plane: L'_k = q_k L_k,  f'_k = f_k (1 + d_k),  level r_k      (two-stage decay and beating)
+g_k      = sin(k pi beta) T(v)^(log2 k)             beta: pluck point, T: strength tilt, dB per octave
+w_k      = 10^(A_k/20) / (|sin(k pi beta0)| |E0(f_k)|)   A_k: level at the bridge for an ordinary pluck
+u[n]     = -dF/dn, F = (1-r) flesh(fc) + r nail     force let go by the finger
+bridge   = fade(12 ms) sum_k w_k Im z_k
+side     = fade(12 ms) sum_k w_k (a_k Im z_k + b_k Re z_k)           left += side, right -= side
+out      = body(bridge) +- side + knock(128 wood modes) + sympathetic strings
+room     : 8 delays x_i, x = H(g_i x) + in, H = I - 1/4 (all ones), g_i from T60 in three bands,
+           lengths drift by 0.3 to 0.4 ms at 0.1 to 0.45 Hz</pre>
+  <table><thead><tr><th>Preset</th><th>Pluck point</th><th>Force law</th><th>Tilt soft / loud, dB per octave</th><th>Room decay, s</th><th>Room level</th><th>Lows / highs</th></tr></thead><tbody>
+  <tr><td>Concert harp</td><td>0.31 to 0.49</td><td>v^1.49</td><td>+0.3 / +0.7</td><td>ROOM_concert_harp</td></tr>
+  <tr><td>Celtic harp</td><td>0.16 to 0.36</td><td>v^1.24</td><td>+1.4 / +0.9</td><td>ROOM_celtic_harp</td></tr>
+  <tr><td>Classical guitar</td><td>0.18 to 0.23</td><td>v^1.10</td><td>-0.9 / +0.5</td><td>ROOM_classical_guitar</td></tr>
+  <tr><td>Fingerpicked guitar</td><td>0.17 to 0.23</td><td>v^1.10</td><td>-0.7 / +0.5</td><td>ROOM_guitar_arpeggios</td></tr></tbody></table>
+  <p>Real-time checklist: no allocation, locks or files in <code>render</code>; state in fixed arrays sized at construction;
+  partials summed four at a time for the vectoriser; coefficients only recomputed when pitch or damping moves; slow modulation
+  on its own 32-sample clock; tiny offsets against denormals; output limited, never wrapped. Sixty ringing harp notes cost about
+  5% of one core.</p>
   <h3>Analysis methods, and what to build next</h3>
   {table(("Status", "Method", "What it is good for"), METHODS)}
   <h3>Anatomy of every sustained instrument</h3>
@@ -115,4 +158,4 @@ def section():
   Crest: peak of one averaged cycle, dB. Room: decay time, s.</p>
   {table(("Instrument", "Harmonics", "Flutter", "Slow", "Pitch", "Crest", "Room"), anatomy_rows())}
 </section>
-"""
+""")
