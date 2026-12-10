@@ -122,6 +122,13 @@ def main():
                         d = q[1] - o[1]; ct = 0.0; row = T[i][str(m)][k - 1]; g.append(abs(d)); c.append(abs(ct))
                         if r < n: row[0] = round(float(np.clip(row[0] + .8 * np.clip(d, -20, 20), -110, 60)), 2)
                 print("round %d %-17s level off %.1f dB, makeup %.1f" % (r, i, np.mean(g), off), flush=True)
+            for i in ids:  # an overtone too faint to follow takes after the ones around it
+                for m in [m for q, m in R if q == i]:
+                    L = T[i][str(m)]; ok = [k - 1 for k in R[(i, m)][0] if R[(i, m)][0][k][3] and R[(i, m)][0][k][2] is not None]
+                    for k in range(len(L) - 1):
+                        near = [L[q][0] for q in ok if abs(q - k) <= 5]
+                        if k not in ok: L[k][0] = round((float(np.median(near)) if near else L[max([q for q in ok if q < k] or [0])][0] - 1.0 * (k - max([q for q in ok if q < k] or [0]))) - 4.0, 2)
+                    L[-1][0] = round(min(L[-2][0], 0) - 25.0, 2)
             if r < n: P.tables(T); json.dump(T, open(P.STORE, "w"), separators=(",", ":")); subprocess.run(["cargo", "build", "--release", "--quiet", "--bin", "pms_bench"], cwd=P.ROOT, check=True)
 
 
