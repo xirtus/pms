@@ -344,10 +344,10 @@ pub(crate) struct Voicing {
 impl Voicing {
     pub fn of(kind: InstrumentKind) -> Self {
         let v = match kind {
-            InstrumentKind::Violin => Self { atk_tau: 0.040, rel_tau: 0.040, lift_at: 0.5, loss_r0: 3.4, finger_db: 0.03, corner: 30.0, noise: 0.3, bite: 0.0 },
-            InstrumentKind::Viola => Self { atk_tau: 0.045, rel_tau: 0.040, lift_at: 0.5, loss_r0: 3.4, finger_db: 0.03, corner: 30.0, noise: 0.3, bite: 0.0 },
-            InstrumentKind::Cello => Self { atk_tau: 0.040, rel_tau: 0.040, lift_at: 0.3, loss_r0: 3.0, finger_db: 0.03, corner: 30.0, noise: 0.3, bite: 0.3 },
-            InstrumentKind::Bass => Self { atk_tau: 0.040, rel_tau: 0.040, lift_at: 0.3, loss_r0: 3.0, finger_db: 0.03, corner: 30.0, noise: 0.3, bite: 0.3 },
+            InstrumentKind::Violin => Self { atk_tau: 0.040, rel_tau: 0.040, lift_at: 0.5, loss_r0: 3.4, finger_db: 0.03, corner: 30.0, noise: 0.01, bite: 0.0 },
+            InstrumentKind::Viola => Self { atk_tau: 0.045, rel_tau: 0.040, lift_at: 0.5, loss_r0: 3.4, finger_db: 0.03, corner: 30.0, noise: 0.01, bite: 0.0 },
+            InstrumentKind::Cello => Self { atk_tau: 0.040, rel_tau: 0.040, lift_at: 0.3, loss_r0: 3.0, finger_db: 0.03, corner: 30.0, noise: 0.01, bite: 0.3 },
+            InstrumentKind::Bass => Self { atk_tau: 0.040, rel_tau: 0.040, lift_at: 0.3, loss_r0: 3.0, finger_db: 0.03, corner: 30.0, noise: 0.01, bite: 0.3 },
         };
         Self {
             atk_tau: dbg(20, v.atk_tau),
@@ -406,6 +406,7 @@ pub struct BowedString {
     wolf: Biquad,
 
     noise: PinkNoise,
+    hiss_rng: Rng,
     noise_lp: OnePole,
     tick_lp: OnePole,
     decimator: Decimator2x,
@@ -484,6 +485,18 @@ pub struct BowedString {
     tors_rho: f64,
     tors_a: f64,
     wolf_amt: f64,
+    slips: u32,
+    clock: f64,
+    first_rel: f64,
+    last_rel: f64,
+    n_rel: u32,
+    iv_sq: f64,
+    target_sum: f64,
+    target_n: f64,
+    lag_trim: f64,
+    since_release: f64,
+    span: f64,
+    force_trim: f64,
 
     energy: f64,
 }
@@ -501,7 +514,7 @@ const TORSION_CORNER: f64 = 3.0;
 /// Width of the friction curve's falling part, relative to bow speed.
 const V0_REL: f64 = 0.3;
 /// The stick-slip corner is launched on the sample grid about a third of a sample late.
-const JUNCTION_LAG: f64 = 0.36;
+const JUNCTION_LAG: f64 = 0.2;
 
 /// SWAM-style expression law: bow speed is linear in CC11 above a dead zone.
 #[inline]
@@ -528,6 +541,7 @@ impl BowedString {
             disp_nut: Allpass1::new(0.0),
             wolf: Biquad::bypass(),
             noise: PinkNoise::new(seed),
+            hiss_rng: Rng::new(seed ^ 0xB0B0),
             noise_lp,
             tick_lp,
             decimator: Decimator2x::new(fs_os),
@@ -595,6 +609,18 @@ impl BowedString {
             tors_rho: TORSION,
             tors_a: 0.9,
             wolf_amt: 0.0,
+            slips: 0,
+            clock: 0.0,
+            first_rel: 0.0,
+            last_rel: 0.0,
+            n_rel: 0,
+            iv_sq: 0.0,
+            target_sum: 0.0,
+            target_n: 0.0,
+            lag_trim: 0.0,
+            since_release: 0.0,
+            span: 0.0,
+            force_trim: 1.0,
             energy: 0.0,
         }
     }
@@ -690,6 +716,16 @@ impl BowedString {
         self.velocity = velocity.clamp(0.02, 1.0);
         self.start_delay = start_delay_out;
         self.age = 0.0;
+        self.force_trim = 1.0;
+        self.slips = 0;
+        self.span = 0.0;
+        self.n_rel = 0;
+        self.iv_sq = 0.0;
+        self.target_sum = 0.0;
+        self.target_n = 0.0;
+        if fresh {
+            self.lag_trim = 0.0;
+        }
         self.porta_coeff = self.porta(p.portamento_ms);
         self.string = string_for(self.kind, note, p.alt_fingering);
         self.bow_dir = if p.articulation == Articulation::Arco { -self.bow_dir } else { self.bow_dir };
@@ -863,7 +899,9 @@ impl BowedString {
             self.wolf = Biquad::bandpass_peak(self.fs_os, fw, 22.0);
             d_filt += 0.0 * fw;
         }
-        self.d_t = (self.fs_os / f0 - d_filt - JUNCTION_LAG).max(8.0);
+        self.target_sum += self.fs_os / f0;
+        self.target_n += 1.0;
+        self.d_t = (self.fs_os / f0 - d_filt - JUNCTION_LAG - self.lag_trim).max(8.0);
 
         let harm_beta = if p.harmonics == HarmonicsMode::Off { 1.0 } else { 0.8 };
         // The bow keeps its distance from the bridge while the finger shortens the
@@ -911,7 +949,7 @@ impl BowedString {
         // Key velocity above the expression level is an accent: the bow starts at
         // the speed the strike asked for and settles onto CC11 within 0.3 s.
         let aw = 0.5 + 0.5 * (std::f64::consts::PI * ((self.age - 0.12) / 0.18).clamp(0.0, 1.0)).cos();
-        let e_eff = p.expression + 0.76 * p.accent.clamp(0.0, 1.0) * (self.velocity - p.expression).max(0.0) * aw;
+        let e_eff = p.expression + 0.76 * p.accent.clamp(0.0, 1.0) * (self.velocity - p.expression + 0.12).max(0.0) * aw;
         let v_full = V_MAX * expression_to_speed(e_eff);
         let pres = (p.bow_pressure + self.pressure_offset + self.pressure_add + 0.15 * unsteady * arm_f).clamp(0.0, 1.0);
         self.manual_pos_smooth += 0.06 * (p.manual_bow_pos.clamp(0.0, 1.0) - self.manual_pos_smooth);
@@ -931,18 +969,58 @@ impl BowedString {
         } else {
             1.0
         };
+        // The player's bow hand: more than one slip per period means the string is
+        // breaking into surface sound, so lean in until the Helmholtz corner is
+        // alone again, then ease back.
+        self.span += CTRL as f64;
+        if self.span >= 8.0 * self.d_t {
+            let per_period = self.slips as f64 * self.d_t / self.span;
+            let steady = self.bow_env > 0.6 && !self.releasing && p.tremolo_depth <= 0.02;
+            let mut jitter = 0.0;
+            if self.n_rel >= 4 && self.target_n > 0.0 {
+                let k = (self.n_rel - 1) as f64;
+                let measured = (self.last_rel - self.first_rel) / k;
+                let wanted = self.target_sum / self.target_n;
+                jitter = (self.iv_sq / k - measured * measured).max(0.0).sqrt() / measured;
+                // ... and the left hand: the stick-slip cycle runs a fraction of a sample
+                // longer than the string's round trip, more so under a heavy bow (the
+                // flattening effect). Listen to the period and correct the finger.
+                if (measured / wanted - 1.0).abs() < 0.03 && jitter < 0.02 {
+                    self.lag_trim = (self.lag_trim + 0.5 * (measured - wanted)).clamp(-1.0, 2.5);
+                }
+            }
+            if steady {
+                if per_period > 1.25 {
+                    // surface sound: lean in
+                    self.force_trim = (self.force_trim * 1.12).min(2.2);
+                } else if jitter > 0.03 || per_period < 0.8 {
+                    // crushed, aperiodic: let up
+                    self.force_trim = (self.force_trim * 0.9).max(0.4);
+                } else {
+                    self.force_trim = 1.0 + (self.force_trim - 1.0) * 0.995;
+                }
+            }
+            self.n_rel = 0;
+            self.iv_sq = 0.0;
+            self.target_sum = 0.0;
+            self.target_n = 0.0;
+            self.slips = 0;
+            self.span = 0.0;
+        }
         // Bow force rides the Schelleng wedge, F ~ v / beta; the pressure control
         // moves it from the lower edge (surface sound) to the upper edge (crushed).
-        let kappa = KAPPA * 3f64.powf(2.0 * pres - 1.0) * if p.harmonics == HarmonicsMode::Off { 1.0 } else { 0.55 } * grip;
+        let kappa = dbg(0, KAPPA) * self.force_trim * 3f64.powf(2.0 * pres - 1.0) * if p.harmonics == HarmonicsMode::Off { 1.0 } else { 0.55 } * grip;
         let lead = vo.bite * 4f64.powf(p.attack.clamp(0.0, 1.0) - 0.5) * self.velocity * v_full * (1.0 - self.bow_env).powi(4);
         self.fb_t = if arco { kappa / (self.beta_t * (MU_S - MU_D)) * (self.vb_t.abs() + lead) * self.pres_env * thrown.sqrt() } else { 0.0 };
-        self.noise_amt = vo.noise * (2.0 * p.bow_noise).powi(2) * (1.0 + 1.5 * p.bow_catch * self.catch_env) + 2.0 * w.hiss;
-        self.hiss_gain = 0.0015 * w.hiss + 0.004 * p.bow_catch * self.finger_env;
+        self.noise_amt = 0.3 * (2.0 * p.bow_noise).powi(2) * (1.0 + 1.5 * p.bow_catch * self.catch_env) + 2.0 * w.hiss;
+        let slide = (self.vb.abs() / (0.7 * V_MAX)).powf(0.75);
+        self.hiss_gain = vo.noise * (2.0 * p.bow_noise).powi(2) * slide * (1.0 + 1.5 * p.bow_catch * self.catch_env + 6.0 * w.hiss)
+            + 0.004 * p.bow_catch * self.finger_env;
         self.v0 = V0_REL * v_full * (0.2 + 0.8 * self.bow_env) + 1e-5;
         self.tors_a = (-TWO_PI * (TORSION_CORNER * f0).min(0.2 * self.fs_os) / self.fs_os).exp();
         // Bridge force ~ Z v / beta: heavier strings push the bridge harder, and the
         // bow-position control is level-compensated (the stopped length is not).
-        self.out_gain_t = self.beta_t / rel / 0.1 * self.kind.string_impedance()[self.string];
+        self.out_gain_t = 4.0 * self.beta_t / rel * self.kind.string_impedance()[self.string];
     }
 
     #[inline]
@@ -953,6 +1031,8 @@ impl BowedString {
         }
         self.ctrl -= 1;
 
+        self.since_release += 1.0;
+        self.clock += 1.0;
         self.d += 0.02 * (self.d_t - self.d);
         self.beta += 0.002 * (self.beta_t - self.beta);
         self.vb += 0.004 * (self.vb_t - self.vb);
@@ -979,7 +1059,9 @@ impl BowedString {
         let m = a * (self.tors_y - self.tors_x);
         let g = 1.0 + rho * a;
         let mut f = if self.fb > 1e-7 {
-            self.solve_bow_junction(v_h + rho * m, self.vb, g * self.fb * (1.0 + self.noise_amt * n).max(0.0)) / g
+            let f = self.solve_bow_junction(v_h + rho * m, self.vb, g * self.fb) / g;
+            // Rosin: the friction force is rough only while the hair slides.
+            if self.sticking { f } else { f * (1.0 + self.noise_amt * n) }
         } else {
             self.sticking = false;
             0.0
@@ -1003,7 +1085,10 @@ impl BowedString {
         self.delay_b.write((vn_in + f).clamp(-8.0, 8.0));
         self.delay_n.write((vb_in + f).clamp(-8.0, 8.0));
 
-        let out = (raw_b + self.hiss_gain * n * (1.0 + 8.0 * self.vb.abs())) * self.out_gain;
+        // Hair sliding over the string hisses broadband, a little more than in
+        // proportion at soft dynamics.
+        let hiss = self.hiss_gain * self.hiss_rng.next_bipolar();
+        let out = (raw_b + hiss) * self.out_gain;
         self.energy = self.energy * 0.9994 + out.abs() * 0.0006;
         if (self.releasing || self.plucked) && self.age > 0.1 && self.pres_env <= 0.0 && self.energy < 1e-6 {
             self.active = false;
@@ -1036,11 +1121,25 @@ impl BowedString {
                 return d;
             }
             self.sticking = false;
+            // chatter right after a capture is not a second slip
+            let al = ((f_static - d_prev.abs()) / (d.abs() - d_prev.abs()).max(1e-12)).clamp(0.0, 1.0);
+            if self.since_release > 0.2 * self.d {
+                self.slips += 1;
+                let t = self.clock + al;
+                if self.n_rel == 0 {
+                    self.first_rel = t;
+                } else {
+                    let iv = t - self.last_rel;
+                    self.iv_sq += iv * iv;
+                }
+                self.last_rel = t;
+                self.n_rel += 1;
+            }
+            self.since_release = 0.0;
             self.slip_sign = if d >= 0.0 { -1.0 } else { 1.0 };
             // The release happened between two samples: launch a fractional step,
             // or the period locks to the sample grid.
             let fs = slip(d).unwrap_or(d.signum() * f_static);
-            let al = ((f_static - d_prev.abs()) / (d.abs() - d_prev.abs()).max(1e-12)).clamp(0.0, 1.0);
             return al * d.signum() * f_static + (1.0 - al) * fs;
         }
         let d_mag = -self.slip_sign * d;

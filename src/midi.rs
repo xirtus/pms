@@ -3,7 +3,7 @@
 //! per-note expression (MPE) and wear.
 //!
 //! CC map (measured on SWAM Solo Strings 3): 1 vibrato depth, 7 volume, 10 angle,
-//! 11 expression, 19 vibrato rate, 21 harmonics (off / octave / twelfth / double
+//! 11 expression (bow speed; the `dynamics` control is a trim on it), 19 vibrato rate, 21 harmonics (off / octave / twelfth / double
 //! octave), 22 bow pressure (64 = neutral), 24 bow position (0 tasto .. 64 .. 127
 //! ponticello), 25 tremolo (0 = off, then speed), 27 arco / pizzicato / col legno,
 //! 28 sordino. CCs 20, 23, 26, 29 and 30 do nothing audible on a held note in the
@@ -72,7 +72,7 @@ const fn c(id: &'static str, name: &'static str, g: G, cc: u8) -> ControlSpec {
 
 /// Order is the NRPN number: only ever append. The last three are section-only.
 pub static CONTROLS: &[ControlSpec] = &[
-    c("expression", "Expression (bow speed)", G::Performance, 11),
+    ControlSpec::new("dynamics", "Dynamics trim on CC11 expression (bow speed)", G::Performance, None),
     c("vibrato_depth", "Vibrato depth", G::Performance, 1),
     c("vibrato_rate", "Vibrato rate", G::Performance, 19),
     c("vibrato_onset", "Vibrato onset time", G::Performance, 20),
@@ -124,6 +124,8 @@ pub struct StringsSynth {
     note_pressure: [f32; 128],
     note_timbre: [f32; 128],
     channel_pressure: f64,
+    /// CC11, 0..1.
+    cc11: f64,
     wear: Wear,
 }
 
@@ -146,11 +148,11 @@ impl StringsSynth {
             note_pressure: [0.0; 128],
             note_timbre: [0.5; 128],
             channel_pressure: 0.0,
+            cc11: 96.0 / 127.0,
             wear: Wear::default(),
         };
         let d = |x: C| -> f64 {
             match x {
-                C::Expression => 96.0 / 127.0,
                 C::VibratoDepth | C::Harmonics | C::Tremolo | C::BowLift | C::Articulation | C::Sordino | C::StringChoice | C::Bounce => 0.0,
                 C::VibratoRate => 0.425,
                 C::PortamentoTime => 0.35,
@@ -206,7 +208,10 @@ impl StringsSynth {
         let e = &mut self.ensemble;
         let p = &mut e.params;
         match which {
-            C::Expression => p.expression = v + (1.0 - v) * 0.5 * self.channel_pressure,
+            C::Expression => {
+                let e = (self.cc11 * 4f64.powf(v - 0.5)).min(1.0);
+                p.expression = e + (1.0 - e) * 0.5 * self.channel_pressure;
+            }
             C::VibratoDepth => p.vibrato_depth = 40.0 * v,
             C::VibratoRate => p.vibrato_rate = 4.0 + 4.0 * v,
             C::VibratoOnset => p.vibrato_onset = 0.01 * 100f64.powf(v),
@@ -389,6 +394,10 @@ impl StringsSynth {
                 }
             }
             5 => self.set_index(C::PortamentoTime as usize, norm),
+            11 => {
+                self.cc11 = norm;
+                self.apply(C::Expression);
+            }
             120 | 123 => self.panic(),
             _ => {
                 if let Some(i) = CONTROLS[..self.n_controls()].iter().position(|c| c.cc == Some(cc)) {
