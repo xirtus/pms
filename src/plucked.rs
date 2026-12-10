@@ -1003,6 +1003,7 @@ struct Symp {
     len: [usize; NSYM],
     pos: [usize; NSYM],
     d: [f64; NSYM],
+    d_to: [f64; NSYM],
     g: [f64; NSYM],
     a: [f64; NSYM],
     lp: [f64; NSYM],
@@ -1023,6 +1024,7 @@ impl Symp {
             len: [0; NSYM],
             pos: [0; NSYM],
             d: [8.0; NSYM],
+            d_to: [0.0; NSYM],
             g: [0.0; NSYM],
             a: [0.5; NSYM],
             lp: [0.0; NSYM],
@@ -1064,7 +1066,10 @@ impl Symp {
     fn tune(&mut self, i: usize, hz: f64, fs: f64, loss_db_s: f64) {
         let a = 0.75;
         self.a[i] = a;
-        self.d[i] = (fs / hz - (1.0 - a) / a).clamp(2.0, self.len[i] as f64 - 3.0);
+        self.d_to[i] = (fs / hz - (1.0 - a) / a).clamp(2.0, self.len[i] as f64 - 3.0);
+        if self.d[i] == 8.0 || self.busy[i] {
+            self.d[i] = self.d_to[i];
+        }
         self.g[i] = 10f64.powf(-loss_db_s / (20.0 * hz)).min(0.9999);
     }
 
@@ -1081,6 +1086,10 @@ impl Symp {
                 continue;
             }
             let (off, len, pos) = (self.off[i], self.len[i], self.pos[i]);
+            if self.d[i] != self.d_to[i] {
+                let e = self.d_to[i] - self.d[i];
+                self.d[i] = if e.abs() < 1e-4 { self.d_to[i] } else { self.d[i] + e * 0.002 };
+            }
             let di = self.d[i] as usize;
             let fr = self.d[i] - di as f64;
             let mut j = pos + len - di;
@@ -1166,6 +1175,8 @@ pub struct PluckedSynth {
     dc_r: DcBlocker,
     rng: Rng,
     wear: Wear,
+    /// Wear target; `wear` follows it over a fraction of a second so live changes do not step.
+    wear_to: Wear,
     bend: f64,
     bend_cur: f64,
     bend_range: f64,
@@ -1200,6 +1211,7 @@ impl PluckedSynth {
             dc_r: DcBlocker::new(fs, 12.0),
             rng: Rng::new(seed),
             wear: Wear::default(),
+            wear_to: Wear::default(),
             bend: 0.0,
             bend_cur: 0.0,
             bend_range: 2.0,
@@ -1245,6 +1257,12 @@ impl PluckedSynth {
         let res = (2.0 * key[2]).powf(1.6);
         let spread = (key[3] - 0.5) * 1.2e-3 * self.fs;
         self.body.set(self.kind.spec().fit, self.fs, size, qs, res, spread, &self.wear);
+    }
+
+    fn apply_wear(&mut self) {
+        self.body_key[4] = f64::NAN;
+        self.configure_body();
+        self.tune_symp();
     }
 
     fn pitch_hz(&self, midi: f64, part: u32) -> f64 {
@@ -1306,7 +1324,8 @@ impl PluckedSynth {
             if v.on && v.note == note {
                 cost -= 30.0;
             } else if v.on && v.held {
-                cost += 6.0;
+                // A slur stays on the string that is sounding; otherwise leave it ringing.
+                cost += if self.cv[C::Legato as usize] >= 0.25 && (note as f64 - v.note as f64).abs() <= 5.0 { -4.0 } else { 6.0 };
             }
             if cost < best.0 {
                 best = (cost, s);
@@ -1411,7 +1430,7 @@ impl PluckedSynth {
             fit,
             u,
             noise,
-            tm: (sp.tm_cents * vel * vel * 65.4 / f0).min(15.0),
+            tm: (sp.tm_cents * vel * vel * 65.4 / f0).min(8.0),
             contact: 60.0,
             rel_sig: if rel >= 0.98 { 0.0 } else { 6.91 / (0.03 * 2f64.powf(8.0 * rel)) },
             buzz,
@@ -1450,7 +1469,7 @@ impl PluckedSynth {
             let fret = note as f64 - GUITAR_OPEN[s] as f64;
             let mut cfg = self.pluck_cfg(note, vel, s, fret);
             let lg = self.cv[C::Legato as usize];
-            let sq = self.cv[C::Squeak as usize];
+            let sq = self.cv[C::Squeak as usize].powf(2.5);
             let v = &self.voices[s];
             let shift = (fret - self.last_fret[s]).abs();
             let same = v.on && v.note == note;
@@ -1463,7 +1482,7 @@ impl PluckedSynth {
                 if lg >= 0.75 {
                     cfg.force *= 0.03;
                     cfg.push = (0.02 * self.fs) as usize;
-                    self.squeak.trigger(self.fs, 0.02 * sq * shift.min(7.0), 2600.0, 0.07);
+                    self.squeak.trigger(self.fs, 0.5 * sq * shift.min(7.0), 2600.0, 0.07);
                 } else {
                     cfg.force *= if note > v.note { 0.3 } else { 0.22 };
                     cfg.push = (0.003 * self.fs) as usize;
@@ -1474,8 +1493,12 @@ impl PluckedSynth {
                 v.pluck(&cfg, note, true, age);
                 v.glide_k = (-(TICK as f64) / (self.fs * if slide { 0.045 } else { 0.004 })).exp();
             } else {
-                if v.on && !same && shift > 0.5 && s < 3 {
-                    self.squeak.trigger(self.fs, 0.012 * sq * shift.min(7.0), 3100.0, 0.05);
+                if v.on && !same && shift > 0.5 {
+                    // The left hand shifts along a string that is still under the finger.
+                    self.squeak.trigger(self.fs, if s < 3 { 0.5 } else { 0.12 } * sq * shift.min(7.0), 3100.0, 0.05);
+                } else if fret > 0.5 {
+                    // A fingertip landing on the fingerboard.
+                    self.squeak.trigger(self.fs, 0.25 * sq, 1400.0, 0.008);
                 }
                 self.voices[s].pluck(&cfg, note, !same, age);
             }
@@ -1502,8 +1525,8 @@ impl PluckedSynth {
             }
         }
         if any && !ring && self.kind.is_guitar() {
-            let sq = self.cv[C::Squeak as usize];
-            self.squeak.trigger(self.fs, 0.004 * sq, 1900.0, 0.012);
+            let sq = self.cv[C::Squeak as usize].powf(2.5);
+            self.squeak.trigger(self.fs, 0.3 * sq, 1900.0, 0.012);
         }
     }
 
@@ -1555,6 +1578,18 @@ impl PluckedSynth {
             let i = c as usize;
             let d = self.cv[i] - self.cs[i];
             self.cs[i] = if d.abs() < 1e-4 { self.cv[i] } else { self.cs[i] + 0.12 * d };
+        }
+        if self.wear != self.wear_to {
+            // Another individual instrument (seed) can only be swapped in at zero wear.
+            let same = self.wear.seed == self.wear_to.seed;
+            let to = if same { self.wear_to.amount } else { 0.0 };
+            let d = to - self.wear.amount;
+            self.wear.amount = if d.abs() < 0.004 { to } else { self.wear.amount + 0.004 * d.signum() };
+            if same || self.wear.amount == 0.0 {
+                self.wear.seed = self.wear_to.seed;
+                self.wear.trim = self.wear_to.trim;
+            }
+            self.apply_wear();
         }
         self.configure_body();
         let p = &self.params;
@@ -1709,13 +1744,15 @@ impl PmsInstrument for PluckedSynth {
         specs.iter().position(|c| c.id == id).map(|i| self.cv[which[i] as usize])
     }
     fn set_wear(&mut self, wear: Wear) {
-        self.wear = wear;
-        self.body_key[4] = f64::NAN;
-        self.configure_body();
-        self.tune_symp();
+        let playing = self.voices.iter().any(|v| v.on);
+        self.wear_to = wear;
+        if !playing {
+            self.wear = wear;
+            self.apply_wear();
+        }
     }
     fn wear(&self) -> Wear {
-        self.wear
+        self.wear_to
     }
     fn set_tuning_hz(&mut self, a4: f64) {
         self.params.tuning_hz = a4.clamp(300.0, 600.0);
