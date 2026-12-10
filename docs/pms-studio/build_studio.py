@@ -2626,9 +2626,11 @@ async function updateStagePlate(inst) {
   const img = document.getElementById("stagePlateImg");
   if (!wrap || !img) return;
   const tok = ++plateReqToken;
+  const svgUrl = `svg_plates/${inst.id}.svg`;
   const idUrl = `plates/${inst.id}.jpg`;
   const famUrl = `plates/${inst.family}.jpg`;
-  let hit = await probeImageUrl(idUrl);
+  let hit = await probeImageUrl(svgUrl);
+  if (!hit) hit = await probeImageUrl(idUrl);
   if (!hit) hit = await probeImageUrl(famUrl);
   if (tok !== plateReqToken) return;
   if (hit) {
@@ -2696,7 +2698,7 @@ function getMiniInstIcon(inst) {
 
 // === COLLAPSIBLE 61-INSTRUMENT SIDEBAR RENDERER ===
 function renderSidebarFamFilters() {
-  const fams = ["all", "strings", "brass", "flutes", "reeds", "pianos", "drums", "basses", "plucked"];
+  const fams = ["all", "strings", "brass", "flutes", "reeds", "freereeds", "organs", "pianos", "mallets", "drums", "basses", "plucked"];
   const wrap = document.getElementById("sidebarFamFilters");
   if (!wrap) return;
   wrap.innerHTML = "";
@@ -2719,7 +2721,7 @@ function renderSidebarList() {
     (!q || x.name.toLowerCase().includes(q) || x.family.includes(q))
   );
   list.innerHTML = "";
-  const famsOrder = ["strings", "brass", "flutes", "reeds", "pianos", "drums", "basses", "plucked"];
+  const famsOrder = ["strings", "brass", "flutes", "reeds", "freereeds", "organs", "pianos", "mallets", "drums", "basses", "plucked"];
   famsOrder.forEach(fam => {
     const items = filtered.filter(x => x.family === fam);
     if (!items.length) return;
@@ -2799,7 +2801,7 @@ function selectInstrument(inst) {
 
 // === 61-INSTRUMENT SEARCHABLE BROWSER MODAL ===
 function renderFamilyFilters() {
-  const fams = ["all", "strings", "brass", "flutes", "reeds", "pianos", "drums", "basses", "plucked"];
+  const fams = ["all", "strings", "brass", "flutes", "reeds", "freereeds", "organs", "pianos", "mallets", "drums", "basses", "plucked"];
   const wrap = document.getElementById("famFilters");
   wrap.innerHTML = "";
   fams.forEach(f => {
@@ -2821,7 +2823,7 @@ function renderBrowserList() {
   document.getElementById("instCountBadge").textContent = `${filtered.length}/61`;
   list.innerHTML = "";
 
-  const famsOrder = ["strings", "brass", "flutes", "reeds", "pianos", "drums", "basses", "plucked"];
+  const famsOrder = ["strings", "brass", "flutes", "reeds", "freereeds", "organs", "pianos", "mallets", "drums", "basses", "plucked"];
   famsOrder.forEach(fam => {
     const items = filtered.filter(x => x.family === fam);
     if (!items.length) return;

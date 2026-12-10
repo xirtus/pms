@@ -22,8 +22,11 @@ use crate::bass::{BassKind, BassSynth};
 use crate::bowed_string::{InstrumentKind, MicroTuningPreset};
 use crate::drums::{DrumKitPreset, DrumKitSynth};
 use crate::flute::{FluteKind, FluteSynth};
+use crate::freereed::{FreeReedKind, FreeReedSynth};
 use crate::instrument::PmsInstrument;
+use crate::mallet::{MalletKind, MalletSynth};
 use crate::midi::StringsSynth;
+use crate::organ::{OrganKind, OrganSynth};
 use crate::piano::{PianoKind, PianoSynth};
 use crate::plucked::{PluckedKind, PluckedSynth};
 use crate::reed::{ReedKind, ReedSynth};
@@ -40,6 +43,9 @@ enum Make {
     Plucked(PluckedKind),
     Piano(PianoKind),
     Drums(DrumKitPreset),
+    FreeReed(FreeReedKind),
+    Organ(OrganKind),
+    Mallet(MalletKind),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -119,6 +125,18 @@ pub static CATALOG: &[InstrumentDef] = &[
     d("metal_kit", "Metal Kit", "drums", 35, 59, Make::Drums(DrumKitPreset::MetalPunch)),
     d("jazz_kit", "Jazz Bop Kit", "drums", 35, 59, Make::Drums(DrumKitPreset::JazzBop)),
     d("extreme_kit", "Extreme Kit", "drums", 35, 59, Make::Drums(DrumKitPreset::ExtremeBlast)),
+    d("accordion", "Concert Accordion", "freereeds", 41, 89, Make::FreeReed(FreeReedKind::Accordion)),
+    d("bandoneon", "Tango Bandoneon", "freereeds", 36, 84, Make::FreeReed(FreeReedKind::Bandoneon)),
+    d("harmonica", "Chromatic Harmonica", "freereeds", 60, 96, Make::FreeReed(FreeReedKind::Harmonica)),
+    d("reed_organ", "Pump Reed Organ", "freereeds", 36, 84, Make::FreeReed(FreeReedKind::ReedOrgan)),
+    d("tonewheel_organ", "Tonewheel Organ", "organs", 36, 96, Make::Organ(OrganKind::TonewheelOrgan)),
+    d("pipe_organ", "Cathedral Pipe Organ", "organs", 24, 96, Make::Organ(OrganKind::PipeOrgan)),
+    d("marimba", "Rosewood Marimba", "mallets", 45, 96, Make::Mallet(MalletKind::Marimba)),
+    d("vibraphone", "Motor Vibraphone", "mallets", 53, 89, Make::Mallet(MalletKind::Vibraphone)),
+    d("celesta", "Concert Celesta", "mallets", 60, 108, Make::Mallet(MalletKind::Celesta)),
+    d("tubular_bells", "Tubular Bells", "mallets", 60, 79, Make::Mallet(MalletKind::TubularBells)),
+    d("bongos", "Acoustic Bongos", "mallets", 60, 67, Make::Mallet(MalletKind::Bongos)),
+    d("congas", "Acoustic Congas", "mallets", 55, 64, Make::Mallet(MalletKind::Congas)),
 ];
 
 impl InstrumentDef {
@@ -148,6 +166,9 @@ impl InstrumentDef {
             Make::Plucked(k) => Box::new(PluckedSynth::new(fs, k, seed)),
             Make::Piano(k) => Box::new(PianoSynth::new(k, fs, 32, seed)),
             Make::Drums(k) => Box::new(DrumKitSynth::new(k, fs, seed)),
+            Make::FreeReed(k) => Box::new(FreeReedSynth::new(k, fs, seed)),
+            Make::Organ(k) => Box::new(OrganSynth::new(k, fs, seed)),
+            Make::Mallet(k) => Box::new(MalletSynth::new(k, fs, seed)),
         }
     }
 }
@@ -503,7 +524,7 @@ mod tests {
 
     #[test]
     fn catalog_is_consistent_and_everything_speaks() {
-        assert_eq!(CATALOG.len(), 61);
+        assert_eq!(CATALOG.len(), 73);
         for (i, def) in CATALOG.iter().enumerate() {
             assert!(CATALOG[..i].iter().all(|o| o.id != def.id), "duplicate {}", def.id);
             let mut s = Suite::new(def.id, FS, 1).unwrap();

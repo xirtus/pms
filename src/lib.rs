@@ -12,10 +12,13 @@ pub mod dsp;
 pub mod ensemble;
 pub mod ensemble_engine;
 pub mod flute;
+pub mod freereed;
 pub mod instrument;
+pub mod mallet;
 pub mod midi;
 pub mod moan;
 mod modal_bank;
+pub mod organ;
 pub mod piano;
 pub mod plucked;
 pub mod reed;
@@ -38,12 +41,15 @@ pub use bowed_string::{
 pub use drums::{BeaterType, DrumKitParams, DrumKitPreset, DrumKitSynth};
 pub use ensemble::{Ensemble, Player};
 pub use flute::{FluteAcoustics, FluteKind, FluteParams, FluteSynth, FluteVoice, TubeType};
+pub use freereed::{FreeReedKind, FreeReedSynth};
 pub use instrument::{ControlGroup, ControlSpec, PmsInstrument};
+pub use mallet::{MalletKind, MalletParams, MalletSynth};
 pub use midi::{PolyphonyMode, StringsSynth};
 pub use moan::{
     build_ui_schema, resolve_moan_default, AdaptiveUiSchema, EasyMacro, MoanTarget, PmsInstance,
     PmsRack, RackSlot, UiMode,
 };
+pub use organ::{OrganKind, OrganSynth};
 pub use piano::{PianoKind, PianoParams, PianoSynth};
 pub use plucked::{PluckedKind, PluckedParams, PluckedSynth};
 pub use reed::{BoreType, ReedAcoustics, ReedKind, ReedParams, ReedSynth, ReedType, ReedVoice};

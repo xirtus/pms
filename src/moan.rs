@@ -139,6 +139,26 @@ pub fn resolve_moan_default(query: &str) -> MoanTarget {
         "contrabassoon" => MoanTarget::Solo("contrabassoon"),
         "woodwinds" | "winds" => MoanTarget::Ensemble("PastoralLead"),
 
+        // Free-Reeds (Accordion, Bandoneon, Harmonica, Reed Organ)
+        "accordion" | "concert accordion" | "musette" => MoanTarget::Solo("accordion"),
+        "bandoneon" | "tango" => MoanTarget::Solo("bandoneon"),
+        "harmonica" | "blues harp" => MoanTarget::Solo("harmonica"),
+        "reed organ" | "harmonium" | "pump organ" => MoanTarget::Solo("reed_organ"),
+
+        // Organs (Tonewheel + Rotary & Pipe Organ)
+        "organ" | "tonewheel" | "tonewheel organ" | "electric organ" | "b3" => {
+            MoanTarget::Solo("tonewheel_organ")
+        }
+        "pipe organ" | "church organ" | "cathedral organ" => MoanTarget::Solo("pipe_organ"),
+
+        // Mallets & Hand Percussion
+        "marimba" => MoanTarget::Solo("marimba"),
+        "vibraphone" | "vibes" => MoanTarget::Solo("vibraphone"),
+        "celesta" | "celeste" => MoanTarget::Solo("celesta"),
+        "tubular bells" | "bells" | "chimes" => MoanTarget::Solo("tubular_bells"),
+        "bongos" | "bongo" => MoanTarget::Solo("bongos"),
+        "congas" | "conga" | "hand drums" => MoanTarget::Solo("congas"),
+
         // Fallback: substring match against catalog names, then concert_grand
         _ => {
             if let Some(def) = CATALOG.iter().find(|d| {
@@ -257,6 +277,36 @@ pub fn build_ui_schema(suite: &Suite) -> AdaptiveUiSchema {
             ("Kit Tuning", &["tuning", "pitch"]),
             ("Room Ambience", &["room"]),
             ("Room Size", &["room_size"]),
+        ],
+        "freereeds" => &[
+            ("Bellows Expr", &["expression"]),
+            ("Musette", &["musette"]),
+            ("Register", &["register"]),
+            ("Vibrato", &["vibrato_depth"]),
+            ("Bellows Shake", &["bellows_shake"]),
+            ("Hand Wah", &["hand_wah"]),
+            ("Air Noise", &["air_noise"]),
+            ("Stage Room", &["room"]),
+        ],
+        "organs" => &[
+            ("Swell Expr", &["expression"]),
+            ("Rotary Speed", &["rotary_speed"]),
+            ("Rotary Mix", &["rotary_mix"]),
+            ("Tube Drive", &["drive"]),
+            ("Drawbar 8'", &["drawbar_fund"]),
+            ("Drawbar 16'", &["drawbar_sub"]),
+            ("Percussion", &["percussion", "chiff"]),
+            ("Hall Reverb", &["room"]),
+        ],
+        "mallets" => &[
+            ("Mallet Tone", &["mallet_hardness"]),
+            ("Strike Pos", &["strike_pos"]),
+            ("Resonator", &["resonator"]),
+            ("Damping", &["damping"]),
+            ("Motor Speed", &["motor_speed"]),
+            ("Slap / Bloom", &["slap_amount", "bloom"]),
+            ("Pitch Glide", &["pitch_glide"]),
+            ("Stage Room", &["room"]),
         ],
         _ => &[],
     };
