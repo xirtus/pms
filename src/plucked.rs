@@ -1926,8 +1926,11 @@ mod tests {
                     // Tuning target: the reference instrument's own stretch (within 9 cents of 12-TET).
                     let target = s.pitch_hz(note as f64, note as u32);
                     assert!((1200.0 * (target / (440.0 * 2f64.powf((note as f64 - 69.0) / 12.0))).log2()).abs() < 9.0);
-                    // Past the first half second the tension-modulation glide has settled.
-                    let cents = 1200.0 * (peak_hz(&l[24_000..], target) / target).log2();
+                    // Past the first half second the tension-modulation glide has settled. The top
+                    // strings are measured sooner: they die within that time and leave only the
+                    // sympathetic strings, which sit a few cents elsewhere on the stretch curve.
+                    let from = if target > 900.0 { 4_800 } else { 24_000 };
+                    let cents = 1200.0 * (peak_hz(&l[from..from + 28_800], target) / target).log2();
                     assert!(cents.abs() < 5.0, "{kind:?} note {note} vel {vel}: {cents:.1} cents");
                 }
             }
