@@ -186,7 +186,7 @@ impl ReedKind {
     }
 }
 
-const NX: usize = 32;
+const NX: usize = 40;
 
 /// Per-instrument fitted voicing (v2). Layout:
 ///  0..18  six radiation sections (Hz, Q, dB): open-hole lattice, bell and body colouring
@@ -206,7 +206,27 @@ fn tune_x(kind: ReedKind) -> [f64; NX] {
     let (ah, as_, e0) = if s.bore == BoreType::Cylindrical { (95.0, 380.0, 0.02) } else { (18.0, 98.0, 0.05) };
     x[23] = ah;
     x[24] = as_;
-    x[25] = e0;
+    x[25] = e0 * 0.0 + 0.6;
+    x[31] = 0.12;
+    x[32] = 1.0;
+    x[33] = 1.0;
+    x[35] = 1.0;
+    x[36] = 1.0;
+    // cone truncation: stub frequency c / 2 x1 (Hz), stub reflection, largest share of the period
+    x[37] = match kind {
+        ReedKind::SopranoSax => 1250.0,
+        ReedKind::AltoSax => 880.0,
+        ReedKind::TenorSax => 640.0,
+        ReedKind::BaritoneSax => 440.0,
+        ReedKind::Oboe => 1500.0,
+        ReedKind::EnglishHorn => 1000.0,
+        ReedKind::Bassoon => 520.0,
+        ReedKind::Contrabassoon => 260.0,
+        _ => 1000.0,
+    };
+    x[38] = 0.97;
+    x[39] = 0.36;
+    x[27] = if s.bore == BoreType::Cylindrical { 0.72 } else { 0.70 };
     x
 }
 
@@ -401,8 +421,8 @@ pub struct ReedVoice {
     rad_shelf: Biquad,
     rad_on: bool,
     lvl_gain: f64,
-    zc_lp1: OnePole,
-    zc_lp2: OnePole,
+    zc_lp1: Biquad,
+    zc_lp2: Biquad,
     zc_prev: f64,
     zc_n: f64,
     zc_pk: f64,
@@ -425,6 +445,14 @@ pub struct ReedVoice {
     w_leak_s: f64,
     rel_scale: f64,
     rad_scale: f64,
+    kick: f64,
+    kick_rate: f64,
+    dbg: f64,
+    bore2: DelayLine,
+    t1m: f64,
+    t2m: f64,
+    ov: f64,
+    ov_decay: f64,
 }
 
 impl ReedVoice {
@@ -520,8 +548,8 @@ impl ReedVoice {
             rad_shelf: Biquad::bypass(),
             rad_on: false,
             lvl_gain: 1.0,
-            zc_lp1: OnePole::new(),
-            zc_lp2: OnePole::new(),
+            zc_lp1: Biquad::bypass(),
+            zc_lp2: Biquad::bypass(),
             zc_prev: 0.0,
             zc_n: 0.0,
             zc_pk: 0.0,
@@ -544,6 +572,14 @@ impl ReedVoice {
             w_leak_s: 0.0,
             rel_scale: 1.0,
             rad_scale: 1.0,
+            kick: 0.0,
+            kick_rate: 0.0,
+            dbg: 0.0,
+            bore2: DelayLine::new(2048),
+            t1m: 0.0,
+            t2m: 0.0,
+            ov: 0.0,
+            ov_decay: 0.999,
         }
         .init()
     }
@@ -621,6 +657,7 @@ impl ReedVoice {
         let spec = self.kind.spec();
         if !self.active {
             self.bore_delay.clear();
+            self.bore2.clear();
             self.visco_lp.reset();
             self.bell_lp.reset();
             self.cone_ap.reset();
@@ -667,7 +704,10 @@ impl ReedVoice {
             self.throat_bp.reset();
             self.mute_lp.reset();
             self.trans = 0.0;
-            self.env = self.x[25];
+            self.env = 0.0;
+            // tongued accent: a pressure surplus lasting a few periods gets a long air column moving
+            self.ov = 1.0;
+            self.ov_decay = (-midi_to_hz(note) / (5.0 * self.fs_os)).exp();
             // slap tongue: the reed is pulled off the lay and snaps back
             let slap = p.slap.clamp(0.0, 1.0);
             self.reed_h += 0.9 * slap;
@@ -679,6 +719,9 @@ impl ReedVoice {
         self.tune_c = self.tune_mem[note.round().clamp(0.0, 127.0) as usize] as f64;
         self.wear_note(note);
         self.rel_scale = 1.0;
+        let tg = p.tongue.clamp(0.0, 1.0);
+        self.kick = (self.x[25] * (0.25 + 0.75 * velocity.clamp(0.05, 1.0)) * (0.5 + tg)).min(0.98);
+        self.kick_rate = self.kick / ((0.0075 - 0.005 * tg) * self.fs_os);
         self.active = true;
         self.releasing = false;
         self.wet_tail_env = 1.0;
@@ -722,6 +765,7 @@ impl ReedVoice {
     }
 
     pub fn note_off(&mut self) {
+        if std::env::var("RDBG").is_ok() { eprintln!("tune_c {:.4} zc_pk {:.4} f0 {:.2} lasterr {:.4}", self.tune_c, self.zc_pk, self.f0_now, self.dbg); }
         if self.active {
             self.releasing = true;
         }
@@ -783,7 +827,9 @@ impl ReedVoice {
         if self.releasing {
             self.env = (self.env - self.release_rate * self.rel_scale * (0.35 + 0.65 * self.env)).max(0.0);
         } else {
-            self.env = (self.env + self.attack_rate).min(1.0);
+            // tongue release (a few ms, up to the pressure held behind the tongue), then the breath
+            let r = if self.env < self.kick { self.kick_rate } else { self.attack_rate };
+            self.env = (self.env + r).min(1.0);
         }
         self.click_env *= 0.9986;
         self.expr_smooth += 0.002 * ((p.expression + 0.3 * p.pressure).clamp(0.0, 1.0) - self.expr_smooth);
@@ -872,19 +918,19 @@ impl ReedVoice {
         self.f0_now = f0;
         let tc = self.tune_c.exp();
         let emb = (p.embouchure + p.timbre - 0.5).clamp(0.0, 1.0);
-        let f_r_eff = spec.reed_f_hz * (0.85 + 0.30 * emb) * 2f64.powf(0.6 * (p.reed_strength - 0.5)) * (1.0 - 0.22 * self.wl[1]);
-        let reed_q = spec.reed_q * (1.0 - 0.3 * self.wl[1]);
+        let f_r_eff = spec.reed_f_hz * (0.85 + 0.30 * emb) * 2f64.powf(0.6 * (p.reed_strength - 0.5)) * (1.0 - 0.22 * self.wl[1]) * self.x[32];
+        let reed_q = spec.reed_q * (1.0 - 0.3 * self.wl[1]) * self.x[33];
         let p_close = spec.p_close * (1.0 + 0.3 * (p.reed_strength - 0.5));
-        let zeta = spec.zeta * (1.0 + 0.5 * (p.reed_position - 0.5));
+        let zeta = spec.zeta * (1.0 + 0.5 * (p.reed_position - 0.5)) * self.x[36];
         let g_ref = spec.g_ref
             * (1.0 - self.w_leak_s - 0.012 * p.alt_fingering - 0.02 * p.bell_mute)
             * (1.0 - self.trans_depth * self.trans * (1.0 - self.trans) * 2.0);
         if (self.eq_update_ctr & 31) == 0 {
             let bs = 2f64.powf(p.bore_scale - 0.5) * (1.0 - 0.3 * self.wl[4]);
             self.visco_lp.set_cutoff(self.fs_os, spec.visco_fc * bs);
-            let zf = (1.3 * f0).min(0.2 * self.fs_os);
-            self.zc_lp1.set_cutoff(self.fs_os, zf);
-            self.zc_lp2.set_cutoff(self.fs_os, zf);
+            let zf = f0.min(0.2 * self.fs_os);
+            self.zc_lp1.set_coeffs_from(Biquad::bandpass_peak(self.fs_os, zf, 2.0));
+            self.zc_lp2.set_coeffs_from(Biquad::lowpass(self.fs_os, zf, 0.7));
             let sc = 2f64.powf(p.formant_shift - 0.5 + 0.5 * (0.5 - p.bore_scale))
                 * (1.0 - 0.06 * p.alt_fingering)
                 * (1.0 + 0.04 * self.wl[4] * self.wear.part(901, 5));
@@ -899,7 +945,7 @@ impl ReedVoice {
             } else {
                 Biquad::bypass()
             });
-            self.lvl_gain = 10f64.powf(0.05 * self.x[28] * (e - 0.75));
+            self.lvl_gain = 10f64.powf(0.05 * (self.x[34] + self.x[28] * (e - 0.75)));
         }
         let ob = p.overblow.clamp(0.0, 1.0);
 
@@ -1034,7 +1080,7 @@ impl ReedVoice {
                     + (0.23 + 1.26 * r_ratio.min(0.265)) * d_reed
                     + 1.45 * (0.756 - e) * (self.fs_os / 96000.0))
                 .max(0.0);
-                let d_bore = (self.fs_os / (2.0 * f0) * tc - d_filt).clamp(6.0, 4080.0);
+                let d_bore = (self.fs_os / (2.0 * f0) * tc - d_filt).clamp(3.0, 4080.0);
                 let p_bell_in = self.bore_delay.read_cubic(d_bore);
                 let p_bell = self.bell_lp.process(p_bell_in);
                 let p_visco = self.visco_lp.process(p_bell);
@@ -1048,67 +1094,27 @@ impl ReedVoice {
                 (p_bell_in, p_bell, p_minus)
             }
             BoreType::Conical => {
-                // Pitch-tracking 2nd-order Butterworth HP eliminates subsonic Barkhausen motorboating!
-                let hp_fc = (f0 * 0.30 * (1.0 + ob)).clamp(8.0, self.fs_os * 0.25);
-                self.cone_hp
-                    .set_coeffs_from(Biquad::highpass(self.fs_os, hp_fc, 0.7071));
-
-                let w_hp = match spec.reed {
-                    ReedType::DoubleReed => {
-                        let (base, es) = match self.kind {
-                            ReedKind::Oboe => (0.190, 0.141),
-                            ReedKind::EnglishHorn => (0.167, 0.163),
-                            ReedKind::Bassoon => (0.130, 0.175),
-                            ReedKind::Contrabassoon => (0.184, 0.325),
-                            _ => (0.17, 0.16),
-                        };
-                        base - es * (0.75 - e)
-                    }
-                    ReedType::SingleReed => {
-                        let base = match self.kind {
-                            ReedKind::SopranoSax => 0.556,
-                            ReedKind::AltoSax => 0.490,
-                            ReedKind::TenorSax => 0.468,
-                            ReedKind::BaritoneSax => 0.454,
-                            _ => 0.490,
-                        };
-                        base - 0.275 * (0.75 - e)
-                    }
-                };
-                let f_ref = if ob > 0.5 { f0 * (1.0 + ob) } else { f0 };
-                let d_reed_cone = {
-                    let w0 = TWO_PI * f_ref / self.fs_os;
-                    let rr = f_ref / f_r_eff;
-                    let coeff = match self.kind {
-                        ReedKind::Oboe => 0.159,
-                        ReedKind::EnglishHorn => 0.140,
-                        ReedKind::Bassoon => -0.015,
-                        ReedKind::Contrabassoon => 0.428,
-                        _ if spec.reed == ReedType::SingleReed => 0.11,
-                        _ => 0.0,
-                    };
-                    coeff * (rr / reed_q).atan2((1.0 - rr * rr).max(0.05)) / w0.max(1e-6)
-                };
-                let d_filt = self.visco_lp.phase_delay(self.fs_os, f_ref)
-                    + self.bell_lp.phase_delay(self.fs_os, f_ref)
-                    + self.cone_ap.phase_delay(self.fs_os, f_ref)
-                    + w_hp * self.cone_hp.phase_delay(self.fs_os, f_ref)
-                    + d_reed_cone;
-                let d_bore = (self.fs_os / f0 * tc - d_filt).clamp(8.0, 4080.0);
-
-                let p_bell_in = self.bore_delay.read_cubic(d_bore);
-                // Conical octave vent: ADD half-period tap (comb null at f0, unity at 2*f0)
-                let p_vented = if ob > 1e-4 {
-                    let v_tap = self.bore_delay.read_cubic((d_bore * 0.5).max(4.0));
+                // Truncated cone as two cylinders in parallel at the reed (Dalmont/Kergomard):
+                // the air column and a short stub of the missing apex length. Resonances are
+                // exactly harmonic and the pressure is a Helmholtz pulse whose width is the
+                // stub's share of the period, which puts the cone's spectral zeros at
+                // multiples of c / 2 x1.
+                let per = self.fs_os / f0 * tc;
+                let d2 = (self.fs_os / self.x[37]).min(self.x[39] * per).max(3.0);
+                let d_filt = self.visco_lp.phase_delay(self.fs_os, f0) + self.bell_lp.phase_delay(self.fs_os, f0);
+                let d1 = (per - d2 - d_filt).clamp(4.0, 4080.0);
+                let p_bell_in = self.bore_delay.read_cubic(d1);
+                let p_vented = if ob > 1e-4 && d1 > 0.5 * per + 4.0 {
+                    // octave vent: half a period earlier in the column cancels the fundamental
+                    let v_tap = self.bore_delay.read_cubic(d1 - 0.5 * per);
                     (1.0 - 0.46 * ob) * p_bell_in + 0.46 * ob * v_tap
                 } else {
                     p_bell_in
                 };
                 let p_bell = self.bell_lp.process(p_vented);
-                let p_visco = self.visco_lp.process(p_bell);
-                let p_shaped = self.cone_ap.process(p_visco);
-                let p_minus = self.cone_hp.process(p_shaped) * g_ref;
-                (p_bell_in, p_bell, p_minus)
+                self.t1m = -g_ref * self.visco_lp.process(p_bell);
+                self.t2m = -self.x[38] * self.bore2.read_cubic(d2);
+                (p_bell_in, p_bell, self.t1m + self.t2m)
             }
         };
 
@@ -1151,11 +1157,14 @@ impl ReedVoice {
                 * fl_mod
                 * gr_mod
         };
-        let p_m = p_m * vib_amp - (p.throat - 0.5) * 0.6 * self.throat_bp.process(self.dp_prev);
+        // never blow below the speaking threshold: pp is a quieter, darker note, not a dead one
+        let p_m = (p_m * self.x[35]).max(spec.p_close * (self.x[27] + 0.1 * e) * self.env * fl_mod * gr_mod);
+        self.ov *= self.ov_decay;
+        let p_m = p_m * (vib_amp + self.x[30] * self.ov) - (p.throat - 0.5) * 0.6 * self.throat_bp.process(self.dp_prev);
         let sub_tone = if spec.reed == ReedType::SingleReed {
             p.sub_tone.clamp(0.0, 1.0)
         } else {
-            0.0
+            ((p.sub_tone - 0.30) / 0.70).clamp(0.0, 1.0)
         };
         let breath_n = self.breath_bp.process(n_raw);
         let pre_noise = breath_n * 0.055 * p.breath_noise * sub_tone * (1.0 - 0.6 * e) * p_m.max(0.0).sqrt();
@@ -1167,6 +1176,8 @@ impl ReedVoice {
         let s_r = 0.007 / w_r;
         let h_leak = sub_tone * 0.045 * (1.0 - e) * (1.0 - e);
 
+        // junction: one tube (p = 2p- + u) or two in parallel (p = p1- + p2- + u/2)
+        let (kq, p_in) = if spec.bore == BoreType::Cylindrical { (1.0, 2.0 * p_minus) } else { (0.5, p_minus) };
         let v_hist = self.reed_v + half_dt * self.reed_a;
         let h_pred = self.reed_h + half_dt * (self.reed_v + v_hist);
 
@@ -1194,14 +1205,16 @@ impl ReedVoice {
                 h_smooth.powf(spec.slit_gamma) + h_leak
             };
             let g = (zeta * h_eff).max(0.0);
-            let g2 = g * g;
             u_reed = -s_r * v_new;
-            let p_eq = p_m - 2.0 * p_minus - u_reed + pre_noise;
+            let g = g * kq;
+            let g2 = g * g;
+            let p_eq = p_m - p_in - kq * u_reed + pre_noise;
             let p_abs = p_eq.abs();
             // Cancellation-free Citardauq ZDF Bernoulli + staple vortex loss R_v
             let disc = (g2 * g2 + 4.0 * g2 * (1.0 + g2 * spec.r_vortex) * p_abs).sqrt();
-            u_bern = p_eq.signum() * (2.0 * g2 * p_abs) / (g2 + disc + 1e-18);
-            dp = p_eq - u_bern;
+            let u_k = p_eq.signum() * (2.0 * g2 * p_abs) / (g2 + disc + 1e-18);
+            dp = p_eq - u_k;
+            u_bern = u_k / kq;
         }
 
         self.reed_a = a_new.clamp(-1e8, 1e8);
@@ -1210,11 +1223,18 @@ impl ReedVoice {
         self.dp_prev = dp.clamp(-6.0, 6.0);
 
         let gr_inj = if spec.reed == ReedType::DoubleReed { 0.014 } else { 0.030 };
-        let p_plus_raw = p_minus + u_bern + u_reed + gr_inj * gr_amt * gr_sig * self.env;
-        let p_plus = 4.0 * (p_plus_raw / 4.0).tanh();
-        self.bore_delay.write(p_plus);
-
-        let p_mp = p_plus + p_minus;
+        let p_mp = if spec.bore == BoreType::Cylindrical {
+            let p_plus_raw = p_minus + u_bern + u_reed + gr_inj * gr_amt * gr_sig * self.env;
+            let p_plus = 4.0 * (p_plus_raw / 4.0).tanh();
+            self.bore_delay.write(p_plus);
+            p_plus + p_minus
+        } else {
+            let pj = p_minus + 0.5 * (u_bern + u_reed) + gr_inj * gr_amt * gr_sig * self.env;
+            let pj = 4.0 * (pj / 4.0).tanh();
+            self.bore_delay.write(pj - self.t1m);
+            self.bore2.write(pj - self.t2m);
+            pj
+        };
 
         // Pitch servo: the player listens and lips the note into tune. Period from the
         // zero crossings of the mouthpiece fundamental; integral correction of the air column.
@@ -1230,8 +1250,9 @@ impl ReedVoice {
             self.zc_n = frac;
             self.zc_arm = false;
             let err = (period * f0 / self.fs_os).ln();
+            self.dbg = err;
             if !self.releasing && self.env > 0.9 && self.trans <= 0.0 && err.abs() < 0.10 && p.overblow < 0.05 {
-                self.tune_c = (self.tune_c - 0.12 * err).clamp(-0.09, 0.09);
+                self.tune_c = (self.tune_c - self.x[31] * err).clamp(-0.09, 0.09);
             }
         }
         self.zc_prev = zl;
@@ -1300,10 +1321,11 @@ impl ReedVoice {
             self.expr_lp
                 .process(self.rad_hp_cl.process(rad_in) * 0.65 * dr_expr_gain)
         };
-        let mut shaped = self.f3_shelf.process(self.f2.process(self.f1.process(rad_sig)));
-        if spec.reed == ReedType::DoubleReed {
-            shaped = self.asym_hp.process(shaped); // 2nd-order radiation LP
-        }
+        let shaped = if spec.bore == BoreType::Cylindrical {
+            self.f3_shelf.process(self.f2.process(self.f1.process(rad_sig)))
+        } else {
+            rad_sig
+        };
         // turbulence at the reed gap (scales with breath and with how far the reed is open),
         // tongue-release burst, leak hiss and a loose-ligature buzz when the reed closes
         let gap = self.reed_h.clamp(0.0, 1.0);
@@ -1459,7 +1481,7 @@ impl ReedSynth {
             20 => p.slap = v,
             21 => p.formant_shift = v,
             22 => p.bore_scale = v,
-            23 => p.key_click = v,
+            23 => p.key_click = 0.35 * (v / 0.35).powf(2.2),
             24 => p.pad_noise = v,
             25 => p.bell_mute = v,
             26 => p.staccato = v,
