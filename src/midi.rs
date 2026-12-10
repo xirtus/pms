@@ -7,10 +7,12 @@
 //!   - Sustain pedal (CC64), All Notes Off / Panic (CC120/CC123), Pitch Bend
 //!   - Full SWAM-compatible CC surface (CC1, CC7, CC11, CC20-30)
 
+use crate::instrument::{ControlSpec, PmsInstrument};
 use crate::bowed_string::{
     Articulation, BowLift, HarmonicsMode, InstrumentKind, MicroTuningPreset, ViolinParams,
 };
 use crate::violin::ViolinEnsemble;
+use crate::wear::Wear;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PolyphonyMode {
@@ -195,5 +197,56 @@ impl StringsSynth {
 
     pub fn render_stereo(&mut self, out_l: &mut [f32], out_r: &mut [f32]) {
         self.ensemble.render_stereo(out_l, out_r);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Suite interface
+// ---------------------------------------------------------------------------
+
+pub static CONTROLS: &[ControlSpec] = &[];
+
+impl PmsInstrument for StringsSynth {
+    fn note_on(&mut self, note: u8, velocity: u8) {
+        StringsSynth::note_on(self, note, velocity);
+    }
+    fn note_off(&mut self, note: u8) {
+        StringsSynth::note_off(self, note);
+    }
+    fn control_change(&mut self, cc: u8, value: u8) {
+        StringsSynth::control_change(self, cc, value);
+    }
+    fn pitch_bend(&mut self, value_14bit: u16) {
+        StringsSynth::pitch_bend(self, value_14bit);
+    }
+    fn set_bend_range(&mut self, semitones: f64) {
+        self.pitch_bend_range = semitones;
+    }
+    fn controls(&self) -> &'static [ControlSpec] {
+        CONTROLS
+    }
+    fn set_control(&mut self, _id: &str, _norm: f64) -> bool {
+        false
+    }
+    fn get_control(&self, _id: &str) -> Option<f64> {
+        None
+    }
+    fn set_wear(&mut self, _wear: Wear) {}
+    fn wear(&self) -> Wear {
+        Wear::default()
+    }
+    fn set_tuning_hz(&mut self, a4: f64) {
+        self.ensemble.params.tuning_hz = a4;
+    }
+    fn set_micro_tuning(&mut self, cents: [f64; 12]) {
+        self.ensemble.params.micro_tuning_cents = cents;
+    }
+    fn panic(&mut self) {
+        StringsSynth::panic(self);
+    }
+    fn render(&mut self, out_l: &mut [f32], out_r: &mut [f32]) {
+        out_l.fill(0.0);
+        out_r.fill(0.0);
+        self.render_stereo(out_l, out_r);
     }
 }

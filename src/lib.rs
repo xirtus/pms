@@ -8,14 +8,17 @@ pub mod bowed_string;
 pub mod drums;
 pub mod dsp;
 pub mod flute;
+pub mod instrument;
 pub mod midi;
 pub mod piano;
 pub mod plucked;
 pub mod reed;
 pub mod reverb;
+pub mod suite;
 pub mod trumpet;
 pub mod violin;
 pub mod wav;
+pub mod wear;
 
 pub use bass::{BassArticulation, BassKind, BassParams, BassSynth, BassVoice, CabType, StringType};
 pub use bowed_string::{
@@ -23,16 +26,19 @@ pub use bowed_string::{
 };
 pub use drums::{BeaterType, DrumKitParams, DrumKitPreset, DrumKitSynth};
 pub use flute::{FluteAcoustics, FluteKind, FluteParams, FluteSynth, FluteVoice, TubeType};
+pub use instrument::{ControlGroup, ControlSpec, PmsInstrument};
 pub use midi::{PolyphonyMode, StringsSynth};
 pub use piano::{PianoKind, PianoParams, PianoSynth};
 pub use plucked::{PluckedKind, PluckedParams, PluckedSynth};
 pub use reed::{BoreType, ReedAcoustics, ReedKind, ReedParams, ReedSynth, ReedType, ReedVoice};
+pub use suite::{InstrumentDef, Suite, CATALOG};
 pub use trumpet::{
     BrassAcoustics, BrassKind, MuteType, PipeGesture, PipeModel, TrumpetParams as BrassParams,
     TrumpetParams, TrumpetSynth as BrassSynth, TrumpetSynth, TrumpetVoice as BrassVoice,
     TrumpetVoice,
 };
 pub use violin::ViolinEnsemble;
+pub use wear::{Wear, WearDomain};
 
 #[cfg(test)]
 mod tests {

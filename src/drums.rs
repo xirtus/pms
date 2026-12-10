@@ -15,8 +15,10 @@
 //!     shimmer bloom), overhead stereo mode decorrelation, and continuous CC 4 Hi-Hat
 //!     openness (tight closed -> half-open sizzle chatter -> wide-open + pedal chick).
 
+use crate::instrument::{ControlSpec, PmsInstrument};
 use crate::dsp::{Allpass1, Biquad, DcBlocker, Rng, TWO_PI};
 use crate::reverb::StageAmbience;
+use crate::wear::Wear;
 
 pub const CTRL_STRIDE: usize = 8;
 pub const DRUM_MODES: usize = 18; // 16 Bessel membrane + 2 shell/cavity
@@ -1736,5 +1738,53 @@ fn soft_limit(x: f32) -> f32 {
         x
     } else {
         x.signum() * (0.85 + 0.14 * ((ax - 0.85) / 0.14).tanh())
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Suite interface
+// ---------------------------------------------------------------------------
+
+pub static CONTROLS: &[ControlSpec] = &[];
+
+impl PmsInstrument for DrumKitSynth {
+    fn note_on(&mut self, note: u8, velocity: u8) {
+        DrumKitSynth::note_on(self, note, velocity);
+    }
+    fn note_off(&mut self, note: u8) {
+        DrumKitSynth::note_off(self, note);
+    }
+    fn control_change(&mut self, cc: u8, value: u8) {
+        DrumKitSynth::control_change(self, cc, value);
+    }
+    fn pitch_bend(&mut self, value_14bit: u16) {
+        let _ = value_14bit;
+    }
+    fn controls(&self) -> &'static [ControlSpec] {
+        CONTROLS
+    }
+    fn set_control(&mut self, _id: &str, _norm: f64) -> bool {
+        false
+    }
+    fn get_control(&self, _id: &str) -> Option<f64> {
+        None
+    }
+    fn set_wear(&mut self, _wear: Wear) {}
+    fn wear(&self) -> Wear {
+        Wear::default()
+    }
+    fn set_tuning_hz(&mut self, a4: f64) {
+        let _ = a4;
+    }
+    fn set_micro_tuning(&mut self, cents: [f64; 12]) {
+        let _ = cents;
+    }
+    fn panic(&mut self) {
+        DrumKitSynth::panic(self);
+    }
+    fn render(&mut self, out_l: &mut [f32], out_r: &mut [f32]) {
+        out_l.fill(0.0);
+        out_r.fill(0.0);
+        self.render_stereo(out_l, out_r);
     }
 }
