@@ -1769,3 +1769,304 @@ impl PmsInstrument for PluckedSynth {
         self.render_stereo(out_l, out_r);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FS: f64 = 48_000.0;
+    const KINDS: [PluckedKind; 4] = [PluckedKind::ConcertHarp, PluckedKind::CelticHarp, PluckedKind::ClassicalGuitar, PluckedKind::GuitarArpeggios];
+
+    fn render(s: &mut PluckedSynth, secs: f64) -> (Vec<f32>, Vec<f32>) {
+        let n = (secs * FS) as usize;
+        let (mut l, mut r) = (vec![0f32; n], vec![0f32; n]);
+        for (a, b) in l.chunks_mut(48).zip(r.chunks_mut(48)) {
+            s.render_stereo(a, b);
+        }
+        assert!(l.iter().chain(&r).all(|x| x.is_finite() && x.abs() < 0.999), "non-finite or clipped output");
+        (l, r)
+    }
+
+    fn rms(x: &[f32]) -> f64 {
+        (x.iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / x.len().max(1) as f64).sqrt()
+    }
+
+    /// Frequency of the strongest component within +-3 % of `guess` (Hann-windowed DFT scan).
+    fn peak_hz(x: &[f32], guess: f64) -> f64 {
+        let n = x.len();
+        let mag = |f: f64| {
+            let w = TWO_PI * f / FS;
+            let (mut re, mut im) = (0.0, 0.0);
+            for (i, v) in x.iter().enumerate() {
+                let h = 0.5 - 0.5 * (TWO_PI * i as f64 / n as f64).cos();
+                re += h * *v as f64 * (w * i as f64).cos();
+                im += h * *v as f64 * (w * i as f64).sin();
+            }
+            re * re + im * im
+        };
+        let (mut lo, mut hi) = (guess * 0.97, guess * 1.03);
+        for _ in 0..4 {
+            let step = (hi - lo) / 12.0;
+            let best = (0..=12).map(|k| lo + step * k as f64).map(|f| (mag(f), f)).fold((0.0, guess), |a, b| if b.0 > a.0 { b } else { a }).1;
+            lo = best - step;
+            hi = best + step;
+        }
+        0.5 * (lo + hi)
+    }
+
+    /// Isolated steep edges, as the bench counts them.
+    fn clicks(l: &[f32], r: &[f32]) -> usize {
+        let m: Vec<f64> = l.iter().zip(r).map(|(a, b)| 0.5 * (*a as f64 + *b as f64)).collect();
+        let d: Vec<f64> = m.windows(2).map(|w| (w[1] - w[0]).abs()).collect();
+        let mut c = vec![0.0; d.len() + 1];
+        for i in 0..d.len() {
+            c[i + 1] = c[i] + d[i];
+        }
+        let (mut last, mut n) = (0usize, 0);
+        for i in 1..d.len().saturating_sub(2) {
+            let mean = (c[(i + 240).min(d.len())] - c[i.saturating_sub(240)]) / 480.0;
+            let bend = (m[i + 2] - 2.0 * m[i + 1] + m[i]).abs();
+            if d[i] > 25.0 * mean && d[i] > 0.02 && bend > 0.02 && (n == 0 || i - last > 240) {
+                n += 1;
+                last = i;
+            }
+        }
+        n
+    }
+
+    #[test]
+    fn every_note_speaks_in_tune_at_pp_mf_ff() {
+        for kind in KINDS {
+            let sp = kind.spec();
+            for note in sp.lo..=sp.hi {
+                for vel in [30u8, 85, 122] {
+                    if vel != 85 && (note - sp.lo) % 3 != 0 && note != sp.hi {
+                        continue;
+                    }
+                    let mut s = PluckedSynth::new(FS, kind, 7);
+                    s.note_on(note, vel);
+                    let (l, r) = render(&mut s, 1.1);
+                    assert!(rms(&l[2400..16800]) > 2e-4, "{kind:?} note {note} vel {vel} is silent");
+                    assert_eq!(clicks(&l, &r), 0, "{kind:?} note {note} vel {vel} clicks");
+                    // Tuning target: the reference instrument's own stretch (within 9 cents of 12-TET).
+                    let target = s.pitch_hz(note as f64, note as u32);
+                    assert!((1200.0 * (target / (440.0 * 2f64.powf((note as f64 - 69.0) / 12.0))).log2()).abs() < 9.0);
+                    // Past the first half second the tension-modulation glide has settled.
+                    let cents = 1200.0 * (peak_hz(&l[24_000..], target) / target).log2();
+                    assert!(cents.abs() < 5.0, "{kind:?} note {note} vel {vel}: {cents:.1} cents");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn controls_read_back_and_defaults_change_nothing() {
+        for kind in KINDS {
+            let play = |touch: bool| {
+                let mut s = PluckedSynth::new(FS, kind, 3);
+                if touch {
+                    for c in s.controls() {
+                        let v = s.get_control(c.id).unwrap();
+                        assert!((0.0..=1.0).contains(&v));
+                        assert!(s.set_control(c.id, v));
+                        assert_eq!(s.get_control(c.id), Some(v));
+                    }
+                }
+                s.note_on(60, 96);
+                render(&mut s, 0.3).0
+            };
+            assert!(play(false) == play(true), "{kind:?}: set(get) is not a no-op");
+            let s = PluckedSynth::new(FS, kind, 3);
+            assert!(s.controls().len() >= 25 && !PluckedSynth::new(FS, kind, 3).set_control("nope", 0.5));
+            // The Pianoteq CC map of the captures.
+            for (cc, id) in [(67, "soft"), (70, "voicing"), (72, "release"), (73, "attack"), (74, "brightness"), (75, "decay")] {
+                assert!(s.controls().iter().any(|c| c.cc == Some(cc) && c.id == id), "{kind:?}: CC {cc}");
+            }
+        }
+    }
+
+    #[test]
+    fn zero_wear_is_bit_identical_and_wear_is_deterministic() {
+        for kind in KINDS {
+            let play = |w: Option<Wear>| {
+                let mut s = PluckedSynth::new(FS, kind, 5);
+                if let Some(w) = w {
+                    PmsInstrument::set_wear(&mut s, w);
+                }
+                for (i, n) in [48u8, 60, 67].iter().enumerate() {
+                    s.note_on(*n + if kind.is_guitar() { 0 } else { 5 }, 80 + 10 * i as u8);
+                    render(&mut s, 0.1);
+                }
+                render(&mut s, 0.4).0
+            };
+            let mint = play(None);
+            assert!(mint == play(Some(Wear::new(0.0, 99))), "{kind:?}: zero wear changes the sound");
+            for a in [0.3, 1.0] {
+                let w = play(Some(Wear::new(a, 4)));
+                assert!(w != mint && w == play(Some(Wear::new(a, 4))), "{kind:?}: wear {a} inert or not repeatable");
+                assert!(w != play(Some(Wear::new(a, 5))), "{kind:?}: the seed does not pick an instrument");
+                assert!(rms(&w) > 1e-4, "{kind:?}: wear {a} killed the instrument");
+            }
+        }
+    }
+
+    #[test]
+    fn bends_tunings_and_vibrato_move_the_pitch() {
+        for kind in [PluckedKind::ConcertHarp, PluckedKind::ClassicalGuitar] {
+            let cents = |f: &dyn Fn(&mut PluckedSynth)| {
+                let mut s = PluckedSynth::new(FS, kind, 1);
+                s.note_on(57, 80);
+                f(&mut s);
+                let base = s.pitch_hz(57.0, 57) * 2f64.powf(-s.micro[9] / 1200.0) * 440.0 / s.params.tuning_hz;
+                let l = render(&mut s, 0.9).0;
+                1200.0 * (peak_hz_wide(&l[19_200..], base) / base).log2()
+            };
+            assert!(cents(&|_| {}).abs() < 3.0);
+            assert!((cents(&|s| PmsInstrument::pitch_bend(s, 16383)) - 200.0).abs() < 4.0, "{kind:?} bend up");
+            assert!((cents(&|s| PmsInstrument::pitch_bend(s, 0)) + 200.0).abs() < 4.0, "{kind:?} bend down");
+            assert!((cents(&|s| { PmsInstrument::set_bend_range(s, 12.0); PmsInstrument::pitch_bend(s, 8192 + 2048) }) - 300.0).abs() < 5.0);
+            assert!((cents(&|s| PmsInstrument::note_bend(s, 57, -1.0)) + 100.0).abs() < 4.0, "{kind:?} note bend");
+            assert!(cents(&|s| PmsInstrument::note_bend(s, 58, -1.0)).abs() < 3.0, "note bend leaked to another note");
+            // Tuning set before the note: A4 and a per-pitch-class offset (A = class 9).
+            let tuned = |f: &dyn Fn(&mut PluckedSynth)| {
+                let mut s = PluckedSynth::new(FS, kind, 1);
+                f(&mut s);
+                s.note_on(57, 80);
+                let base = PluckedSynth::new(FS, kind, 1).pitch_hz(57.0, 57);
+                let l = render(&mut s, 0.9).0;
+                1200.0 * (peak_hz_wide(&l[19_200..], base) / base).log2()
+            };
+            assert!((tuned(&|s| PmsInstrument::set_tuning_hz(s, 452.9)) - 50.0).abs() < 3.0, "{kind:?} A4");
+            let mut m = [0.0; 12];
+            m[9] = -31.0;
+            assert!((tuned(&|s| PmsInstrument::set_micro_tuning(s, m)) + 31.0).abs() < 3.0, "{kind:?} micro tuning");
+        }
+    }
+
+    fn peak_hz_wide(x: &[f32], around: f64) -> f64 {
+        // Coarse search over +-3.5 semitones, then refine.
+        let best = (-14..=14).map(|k| around * 2f64.powf(k as f64 / 48.0)).map(|f| {
+            let w = TWO_PI * f / FS;
+            let (mut re, mut im) = (0.0, 0.0);
+            for (i, v) in x.iter().take(9600).enumerate() {
+                re += *v as f64 * (w * i as f64).cos();
+                im += *v as f64 * (w * i as f64).sin();
+            }
+            (re * re + im * im, f)
+        });
+        let f = best.fold((0.0, around), |a, b| if b.0 > a.0 { b } else { a }).1;
+        peak_hz(x, f)
+    }
+
+    #[test]
+    fn hands_damp_ring_and_slur() {
+        // A harp string rings on after note-off; a guitar string is stopped, unless held by the pedal.
+        let tail = |kind, sustain: bool| {
+            let mut s = PluckedSynth::new(FS, kind, 1);
+            if sustain {
+                s.control_change(64, 127);
+            }
+            s.note_on(55, 90);
+            render(&mut s, 0.3);
+            s.note_off(55);
+            render(&mut s, 0.5);
+            rms(&render(&mut s, 0.1).0)
+        };
+        assert!(tail(PluckedKind::ConcertHarp, false) > 30.0 * tail(PluckedKind::ClassicalGuitar, false));
+        assert!(tail(PluckedKind::ClassicalGuitar, true) > 30.0 * tail(PluckedKind::ClassicalGuitar, false));
+        // Mute shortens, an octave harmonic keeps the pitch and thins the tone.
+        let mut s = PluckedSynth::new(FS, PluckedKind::ClassicalGuitar, 1);
+        assert!(s.set_control("mute", 1.0));
+        s.note_on(55, 90);
+        render(&mut s, 0.3);
+        let muted = rms(&render(&mut s, 0.1).0);
+        let mut s = PluckedSynth::new(FS, PluckedKind::ClassicalGuitar, 1);
+        s.note_on(55, 90);
+        render(&mut s, 0.3);
+        assert!(rms(&render(&mut s, 0.1).0) > 4.0 * muted);
+        let mut s = PluckedSynth::new(FS, PluckedKind::ConcertHarp, 1);
+        assert!(s.set_control("harmonic", 0.25));
+        s.note_on(72, 90);
+        let l = render(&mut s, 0.8).0;
+        let f = s.pitch_hz(72.0, 72);
+        assert!((1200.0 * (peak_hz(&l[9600..], f) / f).log2()).abs() < 5.0);
+        // Slur: the second note takes over the sounding string without a new pluck.
+        let mut s = PluckedSynth::new(FS, PluckedKind::ClassicalGuitar, 1);
+        assert!(s.set_control("legato", 0.5));
+        s.note_on(60, 100);
+        render(&mut s, 0.25);
+        s.note_on(62, 100);
+        let (l, r) = render(&mut s, 0.5);
+        assert_eq!(s.voices.iter().filter(|v| v.on).count(), 1);
+        assert_eq!(clicks(&l, &r), 0);
+        let f = s.pitch_hz(62.0, 62);
+        assert!((1200.0 * (peak_hz_wide(&l[9600..], f) / f).log2()).abs() < 6.0);
+    }
+
+    #[test]
+    fn tremolo_strums_and_live_controls_do_not_click() {
+        for kind in KINDS {
+            let mut s = PluckedSynth::new(FS, kind, 2);
+            let (mut l, mut r) = (Vec::new(), Vec::new());
+            let mut go = |s: &mut PluckedSynth, secs: f64| {
+                let (a, b) = render(s, secs);
+                l.extend(a);
+                r.extend(b);
+            };
+            for i in 0..12 {
+                s.note_on(64, 70 + 4 * i); // re-plucking a ringing string
+                go(&mut s, 0.07);
+            }
+            for n in [40u8, 47, 52, 55, 59, 64] {
+                s.note_on(n, 100);
+                go(&mut s, 0.012);
+            }
+            let ids: Vec<&str> = s.controls().iter().map(|c| c.id).collect();
+            for (k, id) in ids.iter().enumerate() {
+                s.set_control(id, if k % 2 == 0 { 1.0 } else { 0.0 });
+                go(&mut s, 0.02);
+                s.set_control(id, 0.5);
+                go(&mut s, 0.02);
+            }
+            PmsInstrument::pitch_bend(&mut s, 12000);
+            go(&mut s, 0.1);
+            s.panic();
+            go(&mut s, 0.05);
+            assert_eq!(clicks(&l, &r), 0, "{kind:?}");
+        }
+    }
+
+    #[test]
+    fn suite_layer_bends_tunes_and_routes_mpe() {
+        use crate::suite::Suite;
+        for id in ["concert_harp", "celtic_harp", "classical_guitar", "guitar_arpeggios"] {
+            let cents = |f: &dyn Fn(&mut Suite), near: f64| {
+                let mut s = Suite::new(id, FS, 1).unwrap();
+                f(&mut s);
+                s.note_on(60, 90);
+                let (mut l, mut r) = (vec![0f32; 43_200], vec![0f32; 43_200]);
+                s.render(&mut l, &mut r);
+                1200.0 * (peak_hz_wide(&l[19_200..], 261.6256 * 2f64.powf(near / 1200.0)) / 261.6256).log2()
+            };
+            let base = cents(&|_| {}, 0.0);
+            let up = cents(&|s| {
+                for (cc, v) in [(101, 0), (100, 0), (6, 12)] {
+                    s.cc(cc, v);
+                }
+                s.pitch_bend(8192 + 4096);
+            }, 600.0);
+            assert!((up - base - 600.0).abs() < 8.0, "{id}: +6 st bend gave {up}");
+            let fine = cents(&|s| {
+                for (cc, v) in [(101, 0), (100, 1), (6, 96)] {
+                    s.cc(cc, v);
+                }
+            }, 50.0);
+            assert!((fine - base - 50.0).abs() < 5.0, "{id}: +50 cent fine tune gave {fine}");
+            let mpe = cents(&|s| {
+                s.set_mpe(5);
+                s.midi(&[0xE1, 0, 64 + 5]);
+            }, 0.0);
+            assert!((mpe - base).abs() < 5.0, "{id}: a member-channel bend moved a note on another channel");
+        }
+    }
+}
