@@ -335,6 +335,9 @@ def cmd_manifest(a):
 def manifests():
     out = {}
     for f in sorted(glob.glob(MANDIR + "/*.json")): out.update(json.load(open(f)))
+    for f in sorted(glob.glob(REF + "/dense/*/grid.json")):  # recorded by pms_harness.py capture-grid
+        i = os.path.basename(os.path.dirname(f))
+        out.setdefault(i, {}).update({"dense/" + k: dict(c, ref=f"dense/{i}/{c['ref']}") for k, c in json.load(open(f)).items() if c.get("gate_pass")})
     return out
 
 
