@@ -19,8 +19,11 @@ python3 tools/bench/bench.py floor                                # reference vs
 
 ## Known defects in the captures
 
-- `sec_violin` G3 and D4, `sec_cello` C2 and G2 are digital silence. Re-capture.
-- The `sec_violin` set is about 31 cents flat throughout.
+- `sec_violin` and `sec_cello` were captured one octave below their labels (strong partials
+  at half the nominal pitch), so their lowest notes fell out of range and are digital
+  silence: `sec_violin` G3 and D4, `sec_cello` C2 and G2. Re-capture both sets an octave up.
+- The `sec_violin` set is also about 31 cents flat throughout.
+- The string sections were captured monophonically: the "divisi chord" clips are one note.
 - `steinway_d` is Pianoteq's *wornout* preset: 45 to 107 cents flat, uneven by note.
 - `drums/metal_kit/15_tom2` and a few `extreme_kit` toms carry a stick-onset click flag.
 
