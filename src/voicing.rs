@@ -56,6 +56,9 @@ pub struct Voicing {
     pub sway: [f32; 3],
     /// Dispersion 0..0.6.
     pub air: f32,
+    /// The room: level, decay at 1 kHz (s), decay below 250 Hz and above 4 kHz against that, tone of
+    /// what is sent in (dB above 2.5 kHz), depth of the slow movement of its walls of sound (ms).
+    pub room: [f32; 6],
     /// Control settings that match the reference (its room, its attack, its slurs).
     pub set: &'static [(&'static str, f32)],
 }
@@ -353,6 +356,102 @@ impl Air {
     }
 }
 
+/// Delay times of the room's eight paths, ms: no common factor, so no ringing.
+const PATHS: [f64; 8] = [29.7, 37.1, 41.1, 43.7, 53.3, 61.9, 71.3, 83.9];
+
+/// A room measured by how fast three parts of the spectrum fade. Eight delays exchange their energy
+/// without loss, each loses what its length says it should, and each slowly changes length: air and
+/// walls are never still, and that movement is what makes a tail wave instead of ring.
+struct Room {
+    p: [f32; 6],
+    fs: f64,
+    line: [Vec<f32>; 8],
+    at: usize,
+    /// Per path: mid gain, low and high corrections, and their one-pole states.
+    g: [[f32; 3]; 8],
+    lo: [f32; 8],
+    hi: [f32; 8],
+    k: [f32; 2],
+    tone: [f32; 2],
+    phase: [f64; 8],
+    d: [f64; 8],
+    dd: [f64; 8],
+}
+
+impl Room {
+    fn new(p: [f32; 6], fs: f64) -> Self {
+        let mut s = Self {
+            p,
+            fs,
+            line: std::array::from_fn(|_| vec![0.0; 8192]),
+            at: 0,
+            g: [[0.0; 3]; 8],
+            lo: [0.0; 8],
+            hi: [0.0; 8],
+            k: [1.0 - (-TAU as f32 * 250.0 / fs as f32).exp(), 1.0 - (-TAU as f32 * 4000.0 / fs as f32).exp()],
+            tone: [0.0; 2],
+            phase: std::array::from_fn(|i| i as f64 * 2.399),
+            d: PATHS.map(|ms| ms * 1e-3 * fs),
+            dd: [0.0; 8],
+        };
+        s.set(p);
+        s
+    }
+
+    fn set(&mut self, p: [f32; 6]) {
+        self.p = p;
+        let t = (p[1] as f64).max(0.05);
+        for i in 0..8 {
+            let g = |t: f64| 10f64.powf(-3.0 * PATHS[i] * 1e-3 / t.max(0.03)) as f32;
+            self.g[i] = [g(t), g(t * p[2] as f64), g(t * p[3] as f64)];
+        }
+    }
+
+    fn step(&mut self) {
+        for i in 0..8 {
+            // two incommensurate swings per path, 0.1 to 0.7 Hz
+            self.phase[i] += TAU * (0.11 + 0.047 * i as f64) * STEP as f64 / self.fs;
+            let w = 0.7 * self.phase[i].sin() + 0.3 * (self.phase[i] * 1.618 + 1.0).sin();
+            let to = (PATHS[i] + self.p[5] as f64 * w) * 1e-3 * self.fs;
+            self.dd[i] = (to - self.d[i]) / STEP as f64;
+        }
+    }
+
+    fn run(&mut self, l: &mut [f32], r: &mut [f32]) {
+        let bright = 10f32.powf(self.p[4] / 20.0) - 1.0;
+        for (x, y) in l.iter_mut().zip(r.iter_mut()) {
+            let mut v = [0f32; 8];
+            for i in 0..8 {
+                self.d[i] += self.dd[i];
+                let k = self.d[i] as usize;
+                let f = (self.d[i] - k as f64) as f32;
+                let b = &self.line[i];
+                let z = b[(self.at + 8192 - k) & 8191] * (1.0 - f) + b[(self.at + 8191 - k) & 8191] * f;
+                // three-way loss: below 250 Hz, middle, above 4 kHz
+                self.lo[i] += self.k[0] * (z - self.lo[i]);
+                self.hi[i] += self.k[1] * (z - self.hi[i]);
+                let g = self.g[i];
+                v[i] = g[1] * self.lo[i] + g[0] * (self.hi[i] - self.lo[i]) + g[2] * (z - self.hi[i]);
+            }
+            let inp = [*x, *y];
+            let mut e = [0f32; 2];
+            for c in 0..2 {
+                self.tone[c] += 0.28 * (inp[c] - self.tone[c]);
+                e[c] = inp[c] + bright * (inp[c] - self.tone[c]);
+            }
+            let out = [v[0] - v[2] + v[4] - v[6], v[1] - v[3] + v[5] - v[7]];
+            // Householder mixing: everything minus a quarter of the sum
+            let s = 0.25 * v.iter().sum::<f32>();
+            for i in 0..8 {
+                self.line[i][self.at] = v[i] - s + 0.35 * e[i & 1] + 1e-20;
+            }
+            self.at = (self.at + 1) & 8191;
+            *x += self.p[0] * out[0];
+            *y += self.p[0] * out[1];
+        }
+    }
+}
+
 /// Any engine, heard through its voicing.
 pub struct Voiced {
     v: &'static Voicing,
@@ -363,6 +462,7 @@ pub struct Voiced {
     r: Vec<Region>,
     comb: Option<Comb>,
     air: Air,
+    room: Room,
     note: f64,
     expr: f64,
     /// Dynamic the current harmonic filter was made for.
@@ -408,7 +508,7 @@ impl Voiced {
             }
         }
         let expr = inner.get_control("expression").map_or(v.mid as f64, |x| 127.0 * x);
-        let mut s = Self { v, inner, fs, solve: inv, r, comb: None, air: Air::new(v, fs, seed), note: 60.0, expr, fitted: expr, held: 0, since: 1.0, let_go: 9.0, gain: 1.0, left: 0 };
+        let mut s = Self { v, inner, fs, solve: inv, r, comb: None, air: Air::new(v, fs, seed), room: Room::new(v.room, fs), note: 60.0, expr, fitted: expr, held: 0, since: 1.0, let_go: 9.0, gain: 1.0, left: 0 };
         s.aim();
         for x in &mut s.r {
             x.db = x.goal;
@@ -483,6 +583,9 @@ impl Voiced {
         if self.let_go >= 0.0 {
             self.let_go += STEP as f64 / self.fs;
         }
+        if self.room.p[0] > 0.0 {
+            self.room.step();
+        }
         if self.air.level > 0.0 {
             self.air.drift();
         }
@@ -546,6 +649,14 @@ impl PmsInstrument for Voiced {
                 "sway" => self.air.level = norm as f32 * 0.5,
                 "reach" => self.air.reach = (norm * 1e-3 * self.fs).min(120.0),
                 "rate" => self.air.rate(norm, self.fs),
+                h if h.starts_with("room") => {
+                    let mut p = self.room.p;
+                    match h[4..].parse::<usize>() {
+                        Ok(k) if k < 6 => p[k] = norm as f32,
+                        _ => return false,
+                    }
+                    self.room.set(p);
+                }
                 _ => return false,
             }
             return true;
@@ -580,6 +691,7 @@ impl PmsInstrument for Voiced {
         if let Some(c) = &mut self.comb {
             c.hist.iter_mut().for_each(|h| h.fill(0.0));
         }
+        self.room.line.iter_mut().for_each(|h| h.fill(0.0));
         self.air.line.iter_mut().chain(self.air.ap.iter_mut().flatten()).for_each(|h| h.fill(0.0));
     }
     fn render(&mut self, out_l: &mut [f32], out_r: &mut [f32]) {
@@ -615,6 +727,9 @@ impl PmsInstrument for Voiced {
             c.run(&mut out_l[..len], &mut out_r[..len]);
         }
         self.air.run(&mut out_l[..len], &mut out_r[..len]);
+        if self.room.p[0] > 0.0 {
+            self.room.run(&mut out_l[..len], &mut out_r[..len]);
+        }
         if self.v.stop.iter().any(|&x| x != 0.0) {
             let t = self.let_go;
             let db = if t < 0.0 || t >= STOPS[7] + 0.1 {
