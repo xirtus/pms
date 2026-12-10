@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PMS listening page: reference, v1, now</title>
+<style>
+:root{--bg:#f6f5f1;--ink:#22252a;--mut:#666b73;--line:#d9d7cf;--on:#1f5d57;--onink:#fff;--warn:#8a5a10}
+@media(prefers-color-scheme:dark){:root{--bg:#17191c;--ink:#e8e6e0;--mut:#9aa0a8;--line:#33373d;--on:#6fc3b8;--onink:#10211f;--warn:#dcae62}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:880px;margin:0 auto;padding:40px 20px 80px}h1{font-size:28px;line-height:1.2;margin:0 0 8px}
+header p,section p{color:var(--mut);margin:0 0 8px;max-width:64ch}h2{font-size:18px;margin:36px 0 4px}h2 em{font:500 13px system-ui;color:var(--warn);margin-left:8px}
+ul{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:40px 1fr auto;gap:6px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+.play{width:40px;height:40px;border-radius:50%;padding:0}.play::before{content:"";display:block;margin:0 auto;width:0;height:0;border:7px solid transparent;border-left:11px solid currentColor;border-right:0;transform:translateX(1px)}
+.playing .play{background:var(--on);color:var(--onink);border-color:var(--on)}.playing .play::before{border:0;width:11px;height:12px;border-left:4px solid;border-right:4px solid;transform:none}
+.sw{display:flex}.sw button{padding:6px 12px;font-size:14px;min-height:36px}.sw button+button{border-left:0}.sw button:first-child{border-radius:6px 0 0 6px}.sw button:last-child{border-radius:0 6px 6px 0}
+.sw .on{background:var(--on);color:var(--onink);border-color:var(--on)}input{grid-column:2/4;width:100%;accent-color:var(--on);margin:0}
+@media(max-width:620px){li{grid-template-columns:40px 1fr}.sw{grid-column:1/3}.sw button{flex:1}input{grid-column:1/3}}
+</style></head><body><main>
+<header><h1>Reference, v1, now</h1>
+<p>Switch versions while a clip plays: it keeps its place. Every version is matched to the same loudness, so judge tone, attack and feel, not volume.</p>
+<p>Keys: space plays or pauses, 1 to 4 switch version.</p></header>
+<!--BODY-->
+</main><script>
+const D=/*DATA*/;let cur=null;
+document.querySelectorAll('li').forEach(li=>{const n=+li.dataset.n,sw=[...li.querySelectorAll('.sw button')],bar=li.querySelector('input'),ctl={k:0,a:[]};
+ const get=k=>ctl.a[k]??=Object.assign(new Audio('data:audio/mpeg;base64,'+D[n][k]),{ontimeupdate(){if(k===ctl.k&&this.duration)bar.value=1000*this.currentTime/this.duration},onended(){if(k===ctl.k)ctl.stop(true)}});
+ ctl.mark=()=>sw.forEach((b,i)=>{b.classList.toggle('on',i===ctl.k);b.setAttribute('aria-pressed',i===ctl.k)});
+ ctl.play=()=>{if(cur&&cur!==ctl)cur.stop();cur=ctl;li.classList.add('playing');get(ctl.k).play()};
+ ctl.stop=r=>{li.classList.remove('playing');const x=ctl.a[ctl.k];if(x){x.pause();if(r)x.currentTime=0}};
+ ctl.toggle=()=>li.classList.contains('playing')?ctl.stop():ctl.play();
+ ctl.pick=k=>{if(k>=sw.length)return;const was=ctl.a[ctl.k],t=was?was.currentTime:0,on=li.classList.contains('playing');if(was)was.pause();ctl.k=k;ctl.mark();const x=get(k);x.currentTime=t;on?x.play():ctl.play()};
+ li.querySelector('.play').onclick=ctl.toggle;sw.forEach((b,i)=>b.onclick=()=>ctl.pick(i));bar.oninput=()=>{const x=get(ctl.k);if(x.duration)x.currentTime=bar.value/1000*x.duration};ctl.mark()});
+document.onkeydown=e=>{if(!cur||e.target.tagName==='INPUT')return;if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();cur.toggle()}if('1234'.includes(e.key))cur.pick(+e.key-1)};
+</script></body></html>
