@@ -132,10 +132,9 @@ pub struct StringsSynth {
 impl StringsSynth {
     pub fn new(kind: InstrumentKind, sample_rate: f64, num_players: usize, seed: u64) -> Self {
         let ensemble = ViolinEnsemble::new(kind, sample_rate, num_players, seed);
-        let section = ensemble.is_section();
         let mut s = Self {
             ensemble,
-            polyphony: if section { PolyphonyMode::AutoPoly } else { PolyphonyMode::MonoStringCrossing },
+            polyphony: PolyphonyMode::MonoStringCrossing,
             pitch_bend_range: 2.0,
             ctl: [0.0; N_CTL],
             held: [(0, 0); MAX_HELD],
@@ -153,19 +152,12 @@ impl StringsSynth {
         };
         let d = |x: C| -> f64 {
             match x {
-                C::VibratoDepth | C::Harmonics | C::Tremolo | C::BowLift | C::Articulation | C::Sordino | C::StringChoice | C::Bounce => 0.0,
+                C::VibratoDepth | C::Harmonics | C::Tremolo | C::BowLift | C::Articulation | C::Sordino | C::StringChoice | C::Bounce | C::Polyphony => 0.0,
                 C::VibratoRate => 0.425,
                 C::PortamentoTime => 0.35,
                 C::Distance => 0.3,
                 C::MicSpread => 0.7,
                 C::BowUnsteady => 0.25,
-                C::Polyphony => {
-                    if section {
-                        1.0
-                    } else {
-                        0.0
-                    }
-                }
                 C::SectionSize | C::Volume => 1.0,
                 _ => 0.5,
             }
