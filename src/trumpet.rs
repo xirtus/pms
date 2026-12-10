@@ -1342,8 +1342,8 @@ impl TrumpetVoice {
             self.zc_t = 0.0;
             let e = (period * self.f0 / self.fs_os).ln();
             if a.max(self.sv_amp) > 1e-4 {
-                if e.abs() < 0.05 {
-                    self.trim = (self.trim * (-0.3 * e).exp()).clamp(0.92, 1.08);
+                if e.abs() < 0.2 {
+                    self.trim = (self.trim * (-0.3 * e).exp()).clamp(0.85, 1.18);
                     self.off_n = 0;
                 } else {
                     self.off_n += 1;
