@@ -6,6 +6,7 @@ and corrects it, stage by stage, keeping a change only if the sound gets closer.
   clone.py harm   ID|FAMILY ... [--hold]  level of every single harmonic, per note and dynamic
   clone.py onset  ID|FAMILY ...           how fast each part of the spectrum speaks
   clone.py player ID|FAMILY ...           evolution search (CMA-ES) over air, sway, room, attack, slur
+  clone.py prune  ID|FAMILY ...           drop every setting that does not earn its place
   clone.py auto   ID|FAMILY ...           everything in order, with before/after scores and rollback
 
 The engine itself is the thing being optimised: no differentiable copy of it exists, so nothing can
@@ -23,7 +24,7 @@ MOVES = {"reeds": dict(room=(.2, 1), room_size=(.4, 1), tongue=(.1, 1), portamen
          "brass": dict(room=(.2, 1), room_size=(.4, 1), tongue=(.1, 1), legato=(0, 1), brassiness=(.2, .8)),
          "strings": dict(room=(.2, 1), room_size=(.2, 1), attack=(.1, 1), portamento_time=(0, .8), bow_unsteady=(0, .6)),
          "flutes": dict(room=(.2, 1), room_size=(.3, 1))}
-AIR = {"v.air": (0, .6), "v.sway": (0, .5), "v.reach": (.02, 1.2), "v.rate": (.5, 9)}
+AIR = {"v.air": (0, .6), "v.sway": (0, .4), "v.reach": (.02, .5), "v.rate": (2.5, 9)}
 
 
 def build():
@@ -80,30 +81,30 @@ def harm(ids, hold=False, rate=.8):
 
 
 # ---- onset -------------------------------------------------------------------------------------
-T_K = (0.004, .015, .035, .07)
+T_K = (0.0, .025, .055, .11)
 def _onset(j):
-    i, k, c = j; on = next(e[0] for e in c["events"] if e[1] == "on"); off = next((e[0] for e in c["events"] if e[1] == "off"), c["dur"]); E = []
-    if off - on < .5: return i, None
+    """Both takes are lined up at the instant they speak (-10 dB), so breath before the tongue does not shift them."""
+    i, k, c = j; on = next(e[0] for e in c["events"] if e[1] == "on"); off = next((e[0] for e in c["events"] if e[1] == "off"), c["dur"]); E = []; lag = 0
+    if off - on < .6: return i, None, None
     for a in (ref(i, c), render(i, c)):
-        x = a[max(0, int((on - .03) * B.FS)):int((on + .5) * B.FS)].T.astype(float); X = np.fft.rfft(x); f = np.fft.rfftfreq(x.shape[1], 1 / B.FS); e = []
-        for lo, hi in ((50, 700), (700, 2600), (2600, 14000)):
-            y = np.fft.irfft(X * ((f >= lo) & (f < hi)), x.shape[1]); e.append(np.convolve((y ** 2).sum(0), np.ones(288) / 288, "same")[::48])
-        e = np.array(e); t = e.sum(0); s = int(np.argmax(t > t.max() * 10 ** -2.4)); e = 10 * np.log10(e + 1e-13) - 10 * np.log10(np.median(e[:, 250:480], 1) + 1e-13)[:, None]; E.append(np.array([[e[b, min(e.shape[1] - 1, s + int(q * 1000))] for q in T_K] for b in range(3)]))
-    return i, np.clip(E[0] - E[1], -15, 15)
+        x = a[max(0, int((on - .03) * B.FS)):int((on + .75) * B.FS)].T.astype(float); X = np.fft.rfft(x); f = np.fft.rfftfreq(x.shape[1], 1 / B.FS); e = []; w = max(384, int(1.5 * B.FS / (440 * 2 ** ((c["note"] - 69) / 12))))
+        for lo, hi in ((50, 700), (700, 2600), (2600, 14000)): y = np.fft.irfft(X * ((f >= lo) & (f < hi)), x.shape[1]); e.append(np.convolve((y ** 2).sum(0), np.ones(w) / w, "same")[::48])
+        e = np.array(e); t = e.sum(0); m = np.median(t[350:]); s = int(np.argmax(t > .1 * m)); lag = s / 1000 - .03; e = 10 * np.log10(e + 1e-13) - 10 * np.log10(np.median(e[:, 350:], 1) + 1e-13)[:, None]; E.append(np.array([[np.mean(e[b, s + int(q * 1000):s + int(q * 1000) + 12]) for q in T_K] for b in range(3)]))
+    return i, np.clip(E[0] - E[1], -14, 14), lag
 
 
 def onset(ids, rate=.8):
     T = json.load(open(V.STORE)); J = [j for i in ids for j in notes_of(i)]
     with Pool(4) as p: R = p.map(_onset, J, 2)
     for i in ids:
-        d = [x for q, x in R if q == i and x is not None]
+        d = [(x, l) for q, x, l in R if q == i and x is not None]
         if not d: continue
-        v = T.setdefault(i, {"gain": [0.0] * 13}); g = np.array(v.get("onset", [[0.0] * 4] * 3)); m = np.median(d, 0); v["onset"] = np.round(np.clip(g + rate * m, -10, 10), 2).tolist(); print("%-20s onset off by %.1f dB before this step" % (i, np.mean(np.abs(m))))
+        v = T.setdefault(i, {"gain": [0.0] * 13}); g = np.array(v.get("onset", [[0.0] * 4] * 3)); m = np.median([x for x, _ in d], 0); v["speaks"] = round(float(np.clip(np.median([l for _, l in d]), 0, .2)), 4) if "speaks" not in v else v["speaks"]; v["onset"] = np.round(np.clip(g + rate * m, -8, 9), 2).tolist(); print("%-20s onset off by %.1f dB, speaks after %.0f ms" % (i, np.mean(np.abs(m)), 1000 * v["speaks"]), np.round(m[:, :], 0).tolist())
     V.emit(T)
 
 
 # ---- player and room ---------------------------------------------------------------------------
-W = dict(flut=2.0, common=2.0, pitch=.8, crest=.5, rt=1.2, t60ms=.12, rise=.03, slur=.06)
+W = dict(flut=2.0, common=2.0, slow=1.5, pitch=.8, crest=.5, rt=1.2, t60ms=.12, rise=.03, slur=.06)
 def loss(r):
     """Distance between two anatomies (reference, ours)."""
     s = 0.0
@@ -136,7 +137,7 @@ def cma(f, x0, sigma, gens, pop):
     return best, first
 
 
-def player(ids, gens=9, pop=10, budget=160):
+def player(ids, gens=7, pop=10, budget=140):
     t0 = time.time(); T = json.load(open(V.STORE))
     for i in ids:
         if time.time() - t0 > budget: print("time is up, left:", *ids[ids.index(i):]); break
@@ -147,13 +148,36 @@ def player(ids, gens=9, pop=10, budget=160):
         if not S: continue
         mv = {**AIR, **MOVES.get(FAM(i), {})}; K = list(mv); v = T.setdefault(i, {"gain": [0.0] * 13}); st = v.get("set", {}); sw = v.get("sway", [0, 0, 0]); have = {"v.air": v.get("air", 0) or .2, "v.sway": sw[0] or .15, "v.reach": sw[1] or .3, "v.rate": sw[2] or 3.0}
         ctl = {l.split()[2] if l.split()[1] == "-" or l.split()[1].isdigit() else "": l for l in subprocess.run([os.path.join(os.path.dirname(V.exe()), "pms-edu"), "controls", i], capture_output=True, text=True).stdout.splitlines() if len(l.split()) > 3}
-        K = [k for k in K if k in AIR or k in ctl]; cur = lambda k: have[k] if k in AIR else st.get(k, next(float(z) for z in ctl[k].split() if z.replace(".", "", 1).isdigit() and "." in z))
+        K = [k for k in K if k in AIR or k in ctl or k[0] == "_"]; x23 = {"oboe": 35, "bassoon": 60, "contrabassoon": 12}.get(i, 95 if "clarinet" in i else 10); cur = lambda k: have[k] if k in AIR else st.get(k, x23) if k[0] == "_" else st.get(k, next(float(z) for z in ctl[k].split() if z.replace(".", "", 1).isdigit() and "." in z))
         x0 = [np.clip((cur(k) - mv[k][0]) / (mv[k][1] - mv[k][0]), 0, 1) for k in K]; un = lambda x: [(k, round(mv[k][0] + float(z) * (mv[k][1] - mv[k][0]), 4)) for k, z in zip(K, x)]
         with Pool(4) as pool:
             def f(X):
                 r = pool.map(_eval, [(i, c, p, un(x)) for x in X for c, p in S], 1); n = len(S); return [loss([z for z in r[q * n:q * n + n] if z]) + 5 * sum(z is None for z in r[q * n:q * n + n]) + .15 * float(np.sum((np.array(x)[4:] - np.array(x0)[4:]) ** 2)) for q, x in enumerate(X)]
             (b, x), a = cma(f, x0, .25, gens, pop)
         z = dict(un(x)); v["air"] = z["v.air"]; v["sway"] = [z["v.sway"], z["v.reach"], z["v.rate"]]; v["set"] = {**st, **{k: q for k, q in z.items() if k not in AIR}}; V.emit(T); print("%-20s distance %.2f -> %.2f " % (i, a, b), " ".join(f"{k}={q:.2f}" for k, q in z.items()), flush=True)
+
+
+GROUPS = [("room", "room_size"), ("tongue", "attack"), ("portamento", "portamento_time", "legato"), ("pad_noise",), ("brassiness",), ("bow_unsteady",)]
+def prune(ids):
+    """Puts each group of settings back to the engine's own default and keeps the default wherever it scores as well."""
+    T = json.load(open(V.STORE)); key = ("spec", "atk", "env", "perf", "level"); tot = lambda R, i: np.mean([R[i]["summary"][m] for m in key if isinstance(R[i]["summary"].get(m), (int, float))]); binp = os.path.join(os.path.dirname(V.exe()), "pms_bench")
+    D = {}
+    for i in ids:
+        for l in subprocess.run([os.path.join(os.path.dirname(V.exe()), "pms-edu"), "controls", i], capture_output=True, text=True).stdout.splitlines():
+            for z in l.split()[3:]:
+                if z.replace(".", "", 1).isdigit() and "." in z: D[(i, l.split()[2])] = float(z); break
+    base = B.run(ids, None, binp)
+    for g in GROUPS:
+        for fam in {FAM(i) for i in ids}:
+            on = [i for i in ids if FAM(i) == fam and any(k in T[i].get("set", {}) for k in g)]
+            if not on: continue
+            dv = {k: D[(on[0], k)] for k in g if (on[0], k) in D}
+            if not dv: continue
+            R = B.run(on, None, binp, sets=list(dv.items()))
+            for i in on:
+                a, b = tot(base, i), tot(R, i)
+                if b <= a + .02: [T[i]["set"].pop(k, None) for k in g]; print(f"{i:20s} {'+'.join(g)} back to default: {a:.2f} -> {b:.2f}")
+    V.emit(T)
 
 
 def score(ids):
@@ -167,9 +191,10 @@ def main():
     if cmd == "report": sys.argv = ["anatomy"] + ids; A.main(); print(); sys.argv = ["voice", "study"] + ids; return V.main()
     if cmd == "harm": harm(ids, "--hold" in sys.argv); return build()
     if cmd == "onset": onset(ids); return build()
+    if cmd == "prune": prune(ids); return build()
     if cmd == "player": player(ids); return build()
     if cmd == "auto":
-        build(); s0 = score(ids); keep = json.load(open(V.STORE)); T = json.load(open(V.STORE)); V.register(ids, T, True); V.emit(T); build(); harm(ids); build(); player(ids, budget=1e9); build(); harm(ids); build(); onset(ids); build(); s1 = score(ids); T = json.load(open(V.STORE))
+        build(); s0 = score(ids); keep = json.load(open(V.STORE)); T = json.load(open(V.STORE)); V.register(ids, T, True); V.emit(T); build(); harm(ids); build(); player(ids, budget=1e9); build(); prune(ids); build(); harm(ids); build(); onset(ids); build(); s1 = score(ids); T = json.load(open(V.STORE))
         for i in ids:
             x, y = (np.mean([s[i][m] for m in s[i]]) for s in (s0, s1)); print("%-20s %.2f -> %.2f %s" % (i, x, y, "kept" if y < x + .1 else "rolled back"))
             if y >= x + .1: T[i] = keep.get(i, {"gain": [0.0] * 13})
