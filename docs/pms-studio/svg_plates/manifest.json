@@ -1,0 +1,5560 @@
+{
+ "solo_violin": {
+  "svg": "solo_violin.svg",
+  "thumb": "thumbs/solo_violin.webp",
+  "anchor": {
+   "bridge_x": 563.6,
+   "bridge_y": 160,
+   "bridge_h": 23.2,
+   "bow_min_x": 474.6,
+   "bow_max_x": 554.6,
+   "string_y": 160,
+   "body_x0": 326,
+   "body_x1": 762,
+   "nut_x": 122,
+   "strings": [
+    [
+     152.4,
+     143.1
+    ],
+    [
+     157.5,
+     154.4
+    ],
+    [
+     162.5,
+     165.6
+    ],
+    [
+     167.6,
+     176.9
+    ]
+   ]
+  },
+  "box": [
+   58.0,
+   32.5,
+   706.0,
+   257.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Golden amber",
+    "swatch": "#a4541b"
+   },
+   {
+    "key": "red",
+    "name": "Cremona red",
+    "swatch": "#a8241a"
+   },
+   {
+    "key": "walnut",
+    "name": "Old walnut",
+    "swatch": "#6b431f"
+   },
+   {
+    "key": "ebony",
+    "name": "Black lacquer",
+    "swatch": "#1b1c21"
+   }
+  ]
+ },
+ "solo_viola": {
+  "svg": "solo_viola.svg",
+  "thumb": "thumbs/solo_viola.webp",
+  "anchor": {
+   "bridge_x": 563.2,
+   "bridge_y": 160,
+   "bridge_h": 23.2,
+   "bow_min_x": 471.1,
+   "bow_max_x": 554.2,
+   "string_y": 160,
+   "body_x0": 318,
+   "body_x1": 768,
+   "nut_x": 118,
+   "strings": [
+    [
+     152.4,
+     143.1
+    ],
+    [
+     157.5,
+     154.4
+    ],
+    [
+     162.5,
+     165.6
+    ],
+    [
+     167.6,
+     176.9
+    ]
+   ]
+  },
+  "box": [
+   54.0,
+   30.5,
+   716.0,
+   262.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Cremona red",
+    "swatch": "#a8241a"
+   },
+   {
+    "key": "amber",
+    "name": "Golden amber",
+    "swatch": "#a4541b"
+   },
+   {
+    "key": "walnut",
+    "name": "Old walnut",
+    "swatch": "#6b431f"
+   }
+  ]
+ },
+ "solo_cello": {
+  "svg": "solo_cello.svg",
+  "thumb": "thumbs/solo_cello.webp",
+  "anchor": {
+   "bridge_x": 516.2,
+   "bridge_y": 160,
+   "bridge_h": 22.2,
+   "bow_min_x": 434.2,
+   "bow_max_x": 507.2,
+   "string_y": 160,
+   "body_x0": 296,
+   "body_x1": 700,
+   "nut_x": 110,
+   "strings": [
+    [
+     152.8,
+     143.8
+    ],
+    [
+     157.6,
+     154.6
+    ],
+    [
+     162.4,
+     165.4
+    ],
+    [
+     167.2,
+     176.2
+    ]
+   ]
+  },
+  "box": [
+   48.5,
+   41.0,
+   723.5,
+   240.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Chestnut",
+    "swatch": "#8f3a12"
+   },
+   {
+    "key": "red",
+    "name": "Cremona red",
+    "swatch": "#a8241a"
+   },
+   {
+    "key": "blonde",
+    "name": "Blonde spruce",
+    "swatch": "#dba257"
+   },
+   {
+    "key": "ebony",
+    "name": "Black lacquer",
+    "swatch": "#1b1c21"
+   }
+  ]
+ },
+ "solo_bass": {
+  "svg": "solo_bass.svg",
+  "thumb": "thumbs/solo_bass.webp",
+  "anchor": {
+   "bridge_x": 524.0,
+   "bridge_y": 160,
+   "bridge_h": 24.1,
+   "bow_min_x": 438.0,
+   "bow_max_x": 515.0,
+   "string_y": 160,
+   "body_x0": 306,
+   "body_x1": 706,
+   "nut_x": 112,
+   "strings": [
+    [
+     152.2,
+     142.5
+    ],
+    [
+     157.4,
+     154.2
+    ],
+    [
+     162.6,
+     165.8
+    ],
+    [
+     167.8,
+     177.5
+    ]
+   ]
+  },
+  "box": [
+   45.5,
+   33.0,
+   722.5,
+   257.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Old walnut",
+    "swatch": "#6b431f"
+   },
+   {
+    "key": "red",
+    "name": "Cremona red",
+    "swatch": "#a8241a"
+   },
+   {
+    "key": "blonde",
+    "name": "Blonde spruce",
+    "swatch": "#dba257"
+   }
+  ]
+ },
+ "bb_trumpet": {
+  "svg": "bb_trumpet.svg",
+  "thumb": "thumbs/bb_trumpet.webp",
+  "anchor": {
+   "bell_x": 742,
+   "bell_y": 116,
+   "bell_r": 56,
+   "bell_dir": [
+    1,
+    0
+   ],
+   "mouth_x": 66,
+   "mouth_y": 158.32,
+   "valves": [
+    [
+     330,
+     70,
+     12.6
+    ],
+    [
+     362,
+     70,
+     12.6
+    ],
+    [
+     394,
+     70,
+     12.6
+    ]
+   ]
+  },
+  "box": [
+   66.0,
+   59.0,
+   686.5,
+   181.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Gold lacquer",
+    "swatch": "#c59b4a"
+   },
+   {
+    "key": "silver",
+    "name": "Silver plate",
+    "swatch": "#b3b9c1"
+   },
+   {
+    "key": "black",
+    "name": "Black nickel",
+    "swatch": "#1b1c21"
+   },
+   {
+    "key": "raw",
+    "name": "Raw brass, played in",
+    "grime": 0.55,
+    "swatch": "#9d7d46"
+   }
+  ]
+ },
+ "c_trumpet": {
+  "svg": "c_trumpet.svg",
+  "thumb": "thumbs/c_trumpet.webp",
+  "anchor": {
+   "bell_x": 730,
+   "bell_y": 116,
+   "bell_r": 55,
+   "bell_dir": [
+    1,
+    0
+   ],
+   "mouth_x": 86,
+   "mouth_y": 156.48000000000002,
+   "valves": [
+    [
+     330,
+     70,
+     12.6
+    ],
+    [
+     362,
+     70,
+     12.6
+    ],
+    [
+     394,
+     70,
+     12.6
+    ]
+   ]
+  },
+  "box": [
+   86.0,
+   60.0,
+   654.5,
+   176.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Silver plate",
+    "swatch": "#b2b8c1"
+   },
+   {
+    "key": "gold",
+    "name": "Gold lacquer",
+    "swatch": "#c49a4a"
+   },
+   {
+    "key": "tarnished",
+    "name": "Tarnished silver",
+    "grime": 0.5,
+    "swatch": "#a89b85"
+   }
+  ]
+ },
+ "piccolo_trumpet": {
+  "svg": "piccolo_trumpet.svg",
+  "thumb": "thumbs/piccolo_trumpet.webp",
+  "anchor": {
+   "bell_x": 640,
+   "bell_y": 122,
+   "bell_r": 45,
+   "bell_dir": [
+    1,
+    0
+   ],
+   "mouth_x": 170,
+   "mouth_y": 159.72,
+   "valves": [
+    [
+     330,
+     76,
+     11
+    ],
+    [
+     357,
+     76,
+     11
+    ],
+    [
+     384,
+     76,
+     11
+    ],
+    [
+     411,
+     76,
+     11
+    ]
+   ]
+  },
+  "box": [
+   170.0,
+   73.0,
+   478.5,
+   163.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Silver, gold trim",
+    "swatch": "#a7a6a8"
+   },
+   {
+    "key": "gold",
+    "name": "Gold lacquer",
+    "swatch": "#c39949"
+   },
+   {
+    "key": "tarnished",
+    "name": "Tarnished silver",
+    "grime": 0.5,
+    "swatch": "#a89a83"
+   }
+  ]
+ },
+ "bb_flugelhorn": {
+  "svg": "bb_flugelhorn.svg",
+  "thumb": "thumbs/bb_flugelhorn.webp",
+  "anchor": {
+   "bell_x": 738,
+   "bell_y": 118,
+   "bell_r": 76,
+   "bell_dir": [
+    1,
+    0
+   ],
+   "mouth_x": 62,
+   "mouth_y": 162.16,
+   "valves": [
+    [
+     330,
+     72,
+     12.6
+    ],
+    [
+     362,
+     72,
+     12.6
+    ],
+    [
+     394,
+     72,
+     12.6
+    ]
+   ]
+  },
+  "box": [
+   62.0,
+   41.0,
+   690.0,
+   205.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Gold lacquer",
+    "swatch": "#c89e4d"
+   },
+   {
+    "key": "copper",
+    "name": "Copper",
+    "swatch": "#cf7c4e"
+   },
+   {
+    "key": "raw",
+    "name": "Raw brass, played in",
+    "grime": 0.55,
+    "swatch": "#a3834d"
+   }
+  ]
+ },
+ "eb_flugelhorn": {
+  "svg": "eb_flugelhorn.svg",
+  "thumb": "thumbs/eb_flugelhorn.webp",
+  "anchor": {
+   "bell_x": 694,
+   "bell_y": 120,
+   "bell_r": 66,
+   "bell_dir": [
+    1,
+    0
+   ],
+   "mouth_x": 118,
+   "mouth_y": 159.56,
+   "valves": [
+    [
+     330,
+     74,
+     12.6
+    ],
+    [
+     362,
+     74,
+     12.6
+    ],
+    [
+     394,
+     74,
+     12.6
+    ]
+   ]
+  },
+  "box": [
+   118.0,
+   53.0,
+   588.5,
+   185.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Rose brass",
+    "swatch": "#d09064"
+   },
+   {
+    "key": "silver",
+    "name": "Silver plate",
+    "swatch": "#bbc1c7"
+   },
+   {
+    "key": "gold",
+    "name": "Gold lacquer",
+    "swatch": "#c89e4d"
+   }
+  ]
+ },
+ "alto_trombone": {
+  "svg": "alto_trombone.svg",
+  "thumb": "thumbs/alto_trombone.webp",
+  "anchor": {
+   "bell_x": 470,
+   "bell_y": 112,
+   "bell_r": 53,
+   "bell_dir": [
+    1,
+    0
+   ],
+   "mouth_x": 172,
+   "mouth_y": 190,
+   "slide_x0": 334,
+   "slide_x1": 664,
+   "slide_y": 207.0,
+   "valves": []
+  },
+  "box": [
+   63.0,
+   58.0,
+   609.5,
+   177.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Gold lacquer",
+    "swatch": "#c69c4a"
+   },
+   {
+    "key": "silver",
+    "name": "Silver plate",
+    "swatch": "#b2b8c1"
+   },
+   {
+    "key": "raw",
+    "name": "Raw brass, played in",
+    "grime": 0.55,
+    "swatch": "#a88852"
+   }
+  ]
+ },
+ "tenor_trombone": {
+  "svg": "tenor_trombone.svg",
+  "thumb": "thumbs/tenor_trombone.webp",
+  "anchor": {
+   "bell_x": 512,
+   "bell_y": 104,
+   "bell_r": 62,
+   "bell_dir": [
+    1,
+    0
+   ],
+   "mouth_x": 172,
+   "mouth_y": 188,
+   "slide_x0": 334,
+   "slide_x1": 752,
+   "slide_y": 208.0,
+   "valves": []
+  },
+  "box": [
+   62.0,
+   41.0,
+   698.5,
+   199.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Gold lacquer",
+    "swatch": "#c59b4a"
+   },
+   {
+    "key": "rose",
+    "name": "Rose brass",
+    "swatch": "#cc8b60"
+   },
+   {
+    "key": "raw",
+    "name": "Raw brass, played in",
+    "grime": 0.55,
+    "swatch": "#a4844d"
+   }
+  ]
+ },
+ "tenor_bass_trombone": {
+  "svg": "tenor_bass_trombone.svg",
+  "thumb": "thumbs/tenor_bass_trombone.webp",
+  "anchor": {
+   "bell_x": 524,
+   "bell_y": 104,
+   "bell_r": 66,
+   "bell_dir": [
+    1,
+    0
+   ],
+   "mouth_x": 172,
+   "mouth_y": 188,
+   "slide_x0": 334,
+   "slide_x1": 752,
+   "slide_y": 208.0,
+   "valves": [
+    [
+     168,
+     228,
+     17
+    ]
+   ]
+  },
+  "box": [
+   61.5,
+   37.0,
+   699.0,
+   220.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Gold lacquer",
+    "swatch": "#c59b4a"
+   },
+   {
+    "key": "silver",
+    "name": "Silver plate",
+    "swatch": "#b1b8c0"
+   },
+   {
+    "key": "copper",
+    "name": "Copper",
+    "swatch": "#cc784a"
+   }
+  ]
+ },
+ "bass_trombone": {
+  "svg": "bass_trombone.svg",
+  "thumb": "thumbs/bass_trombone.webp",
+  "anchor": {
+   "bell_x": 530,
+   "bell_y": 100,
+   "bell_r": 74,
+   "bell_dir": [
+    1,
+    0
+   ],
+   "mouth_x": 172,
+   "mouth_y": 186,
+   "slide_x0": 334,
+   "slide_x1": 752,
+   "slide_y": 207.0,
+   "valves": [
+    [
+     168,
+     228,
+     17
+    ],
+    [
+     226,
+     228,
+     17
+    ]
+   ]
+  },
+  "box": [
+   60.5,
+   25.0,
+   701.0,
+   233.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Rose brass",
+    "swatch": "#cd8c60"
+   },
+   {
+    "key": "gold",
+    "name": "Gold lacquer",
+    "swatch": "#c59b4a"
+   },
+   {
+    "key": "black",
+    "name": "Black nickel",
+    "swatch": "#1b1c21"
+   }
+  ]
+ },
+ "double_bass_trombone": {
+  "svg": "double_bass_trombone.svg",
+  "thumb": "thumbs/double_bass_trombone.webp",
+  "anchor": {
+   "bell_x": 540,
+   "bell_y": 102,
+   "bell_r": 84,
+   "bell_dir": [
+    1,
+    0
+   ],
+   "mouth_x": 172,
+   "mouth_y": 190,
+   "slide_x0": 334,
+   "slide_x1": 766,
+   "slide_y": 212.0,
+   "valves": [
+    [
+     168,
+     234,
+     17
+    ],
+    [
+     226,
+     234,
+     17
+    ]
+   ]
+  },
+  "box": [
+   59.0,
+   17.0,
+   717.0,
+   247.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Aged gold",
+    "swatch": "#a78342"
+   },
+   {
+    "key": "silver",
+    "name": "Silver plate",
+    "swatch": "#acb3bc"
+   },
+   {
+    "key": "raw",
+    "name": "Raw brass, played in",
+    "grime": 0.55,
+    "swatch": "#9c7b45"
+   }
+  ]
+ },
+ "french_horn_f": {
+  "svg": "french_horn_f.svg",
+  "thumb": "thumbs/french_horn_f.webp",
+  "anchor": {
+   "bell_x": 598,
+   "bell_y": 229.6,
+   "bell_r": 88,
+   "bell_dir": [
+    0.98,
+    -0.18
+   ],
+   "mouth_x": 92,
+   "mouth_y": 71,
+   "valves": [
+    [
+     316,
+     160,
+     18
+    ],
+    [
+     352,
+     160,
+     18
+    ],
+    [
+     388,
+     160,
+     18
+    ]
+   ]
+  },
+  "box": [
+   92.0,
+   49.0,
+   540.5,
+   268.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Gold lacquer",
+    "swatch": "#c39a49"
+   },
+   {
+    "key": "rose",
+    "name": "Rose brass",
+    "swatch": "#cb8a5f"
+   },
+   {
+    "key": "raw",
+    "name": "Raw brass, played in",
+    "grime": 0.55,
+    "swatch": "#9a7942"
+   }
+  ]
+ },
+ "french_horn_bb": {
+  "svg": "french_horn_bb.svg",
+  "thumb": "thumbs/french_horn_bb.webp",
+  "anchor": {
+   "bell_x": 598,
+   "bell_y": 229.6,
+   "bell_r": 88,
+   "bell_dir": [
+    0.98,
+    -0.18
+   ],
+   "mouth_x": 92,
+   "mouth_y": 71,
+   "valves": [
+    [
+     306,
+     160,
+     18
+    ],
+    [
+     338,
+     160,
+     18
+    ],
+    [
+     370,
+     160,
+     18
+    ]
+   ]
+  },
+  "box": [
+   92.0,
+   49.0,
+   540.5,
+   268.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Nickel silver",
+    "swatch": "#b2b4ba"
+   },
+   {
+    "key": "gold",
+    "name": "Gold lacquer",
+    "swatch": "#c29948"
+   },
+   {
+    "key": "tarnished",
+    "name": "Tarnished silver",
+    "grime": 0.5,
+    "swatch": "#a5967d"
+   }
+  ]
+ },
+ "euphonium": {
+  "svg": "euphonium.svg",
+  "thumb": "thumbs/euphonium.webp",
+  "anchor": {
+   "bell_x": 443.0,
+   "bell_y": 33.4,
+   "bell_r": 62,
+   "bell_dir": [
+    0,
+    -1
+   ],
+   "mouth_x": 164.1,
+   "mouth_y": 93,
+   "valves": [
+    [
+     346.7,
+     110,
+     11.4
+    ],
+    [
+     373.6,
+     110,
+     11.4
+    ],
+    [
+     400.5,
+     110,
+     11.4
+    ]
+   ]
+  },
+  "box": [
+   163.5,
+   19.5,
+   342.0,
+   276.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Silver plate",
+    "swatch": "#adb1b8"
+   },
+   {
+    "key": "gold",
+    "name": "Gold lacquer",
+    "swatch": "#c39948"
+   },
+   {
+    "key": "tarnished",
+    "name": "Tarnished silver",
+    "grime": 0.5,
+    "swatch": "#a79982"
+   }
+  ]
+ },
+ "bass_tuba": {
+  "svg": "bass_tuba.svg",
+  "thumb": "thumbs/bass_tuba.webp",
+  "anchor": {
+   "bell_x": 452.0,
+   "bell_y": 35.8,
+   "bell_r": 82,
+   "bell_dir": [
+    0,
+    -1
+   ],
+   "mouth_x": 152.6,
+   "mouth_y": 93,
+   "valves": [
+    [
+     335.5,
+     110,
+     12.8
+    ],
+    [
+     365.1,
+     110,
+     12.8
+    ],
+    [
+     394.7,
+     110,
+     12.8
+    ]
+   ]
+  },
+  "box": [
+   152.0,
+   18.0,
+   383.0,
+   275.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Gold lacquer",
+    "swatch": "#c19747"
+   },
+   {
+    "key": "silver",
+    "name": "Silver plate",
+    "swatch": "#a8afb8"
+   },
+   {
+    "key": "raw",
+    "name": "Raw brass, played in",
+    "grime": 0.55,
+    "swatch": "#997842"
+   }
+  ]
+ },
+ "contrabass_tuba": {
+  "svg": "contrabass_tuba.svg",
+  "thumb": "thumbs/contrabass_tuba.webp",
+  "anchor": {
+   "bell_x": 459.0,
+   "bell_y": 38.0,
+   "bell_r": 100,
+   "bell_dir": [
+    0,
+    -1
+   ],
+   "mouth_x": 144.6,
+   "mouth_y": 93,
+   "valves": [
+    [
+     318.8,
+     172,
+     13.8
+    ],
+    [
+     350.3,
+     172,
+     13.8
+    ],
+    [
+     381.8,
+     172,
+     13.8
+    ]
+   ]
+  },
+  "box": [
+   144.0,
+   16.0,
+   415.5,
+   274.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Gold lacquer",
+    "swatch": "#c19643"
+   },
+   {
+    "key": "silver",
+    "name": "Silver plate",
+    "swatch": "#a6adb6"
+   },
+   {
+    "key": "copper",
+    "name": "Copper",
+    "swatch": "#c67244"
+   }
+  ]
+ },
+ "bb_clarinet": {
+  "svg": "bb_clarinet.svg",
+  "thumb": "thumbs/bb_clarinet.webp",
+  "anchor": {
+   "bell_x": 752,
+   "bell_y": 160,
+   "bell_r": 40,
+   "bell_dir": [
+    1,
+    0
+   ],
+   "mouth_x": 44,
+   "mouth_y": 160,
+   "keys": [
+    [
+     284.7,
+     160.0
+    ],
+    [
+     309.5,
+     160.0
+    ],
+    [
+     334.3,
+     160.0
+    ],
+    [
+     500.7,
+     160.0
+    ],
+    [
+     521.9,
+     160.0
+    ],
+    [
+     571.5,
+     160.0
+    ]
+   ]
+  },
+  "box": [
+   40.0,
+   119.5,
+   719.5,
+   80.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Grenadilla",
+    "swatch": "#2b211c"
+   },
+   {
+    "key": "rosewood",
+    "name": "Rosewood, gold keys",
+    "swatch": "#7d3219"
+   },
+   {
+    "key": "boxwood",
+    "name": "Boxwood",
+    "swatch": "#cf9c55"
+   }
+  ]
+ },
+ "eb_clarinet": {
+  "svg": "eb_clarinet.svg",
+  "thumb": "thumbs/eb_clarinet.webp",
+  "anchor": {
+   "bell_x": 668,
+   "bell_y": 160,
+   "bell_r": 33,
+   "bell_dir": [
+    1,
+    0
+   ],
+   "mouth_x": 134,
+   "mouth_y": 160,
+   "keys": [
+    [
+     315.6,
+     160.0
+    ],
+    [
+     334.2,
+     160.0
+    ],
+    [
+     352.9,
+     160.0
+    ],
+    [
+     478.4,
+     160.0
+    ],
+    [
+     494.4,
+     160.0
+    ],
+    [
+     531.8,
+     160.0
+    ]
+   ]
+  },
+  "box": [
+   130.0,
+   127.0,
+   544.0,
+   65.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Grenadilla",
+    "swatch": "#2b211c"
+   },
+   {
+    "key": "cocobolo",
+    "name": "Cocobolo",
+    "swatch": "#9a5524"
+   },
+   {
+    "key": "ebonite",
+    "name": "Ebony, black keys",
+    "swatch": "#26262b"
+   }
+  ]
+ },
+ "bass_clarinet": {
+  "svg": "bass_clarinet.svg",
+  "thumb": "thumbs/bass_clarinet.webp",
+  "anchor": {
+   "bell_x": 722,
+   "bell_y": 150,
+   "bell_r": 54,
+   "bell_dir": [
+    0,
+    -1
+   ],
+   "mouth_x": 40,
+   "mouth_y": 74,
+   "keys": [
+    [
+     259.2,
+     136
+    ],
+    [
+     288.1,
+     136
+    ],
+    [
+     319.2,
+     136
+    ],
+    [
+     416.9,
+     136
+    ],
+    [
+     450.2,
+     136
+    ],
+    [
+     485.7,
+     136
+    ]
+   ]
+  },
+  "box": [
+   40.5,
+   72.5,
+   736.0,
+   198.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Grenadilla",
+    "swatch": "#2b211c"
+   },
+   {
+    "key": "rosewood",
+    "name": "Rosewood, gold keys",
+    "swatch": "#7d3219"
+   }
+  ]
+ },
+ "soprano_sax": {
+  "svg": "soprano_sax.svg",
+  "thumb": "thumbs/soprano_sax.webp",
+  "anchor": {
+   "bell_x": 700,
+   "bell_y": 160,
+   "bell_r": 41,
+   "bell_dir": [
+    1,
+    0
+   ],
+   "mouth_x": 84,
+   "mouth_y": 160,
+   "keys": [
+    [
+     293.0,
+     160.0
+    ],
+    [
+     326.0,
+     160.0
+    ],
+    [
+     359.0,
+     160.0
+    ],
+    [
+     441.5,
+     160.0
+    ],
+    [
+     474.5,
+     160.0
+    ],
+    [
+     513.0,
+     160.0
+    ]
+   ]
+  },
+  "box": [
+   85.5,
+   118.0,
+   622.5,
+   83.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Gold lacquer",
+    "swatch": "#c29a4a"
+   },
+   {
+    "key": "silver",
+    "name": "Silver plate",
+    "swatch": "#b0b6be"
+   },
+   {
+    "key": "black",
+    "name": "Black nickel",
+    "swatch": "#1b1c21"
+   }
+  ]
+ },
+ "alto_sax": {
+  "svg": "alto_sax.svg",
+  "thumb": "thumbs/alto_sax.webp",
+  "anchor": {
+   "bell_x": 448,
+   "bell_y": 128,
+   "bell_r": 41,
+   "bell_dir": [
+    0.13,
+    -0.992
+   ],
+   "mouth_x": 284.7,
+   "mouth_y": 12.6,
+   "keys": [
+    [
+     375.1,
+     112.5
+    ],
+    [
+     374.9,
+     126.9
+    ],
+    [
+     374.7,
+     139.5
+    ],
+    [
+     374.0,
+     181.8
+    ],
+    [
+     373.7,
+     196.2
+    ],
+    [
+     373.5,
+     210.6
+    ]
+   ]
+  },
+  "box": [
+   286.0,
+   11.0,
+   203.5,
+   296.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Gold lacquer",
+    "swatch": "#bd9345"
+   },
+   {
+    "key": "silver",
+    "name": "Silver plate",
+    "swatch": "#a9afb8"
+   },
+   {
+    "key": "black",
+    "name": "Black nickel",
+    "swatch": "#1b1c21"
+   },
+   {
+    "key": "rose",
+    "name": "Rose brass",
+    "swatch": "#c7855a"
+   },
+   {
+    "key": "raw",
+    "name": "Raw brass, played in",
+    "grime": 0.55,
+    "swatch": "#987741"
+   }
+  ]
+ },
+ "tenor_sax": {
+  "svg": "tenor_sax.svg",
+  "thumb": "thumbs/tenor_sax.webp",
+  "anchor": {
+   "bell_x": 450,
+   "bell_y": 112,
+   "bell_r": 48,
+   "bell_dir": [
+    0.12,
+    -0.993
+   ],
+   "mouth_x": 245.5,
+   "mouth_y": 22.9,
+   "keys": [
+    [
+     364.7,
+     120.4
+    ],
+    [
+     364.2,
+     133.4
+    ],
+    [
+     363.8,
+     144.7
+    ],
+    [
+     362.3,
+     182.8
+    ],
+    [
+     361.8,
+     195.8
+    ],
+    [
+     361.3,
+     208.8
+    ]
+   ]
+  },
+  "box": [
+   246.5,
+   22.0,
+   252.0,
+   291.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Vintage gold",
+    "swatch": "#a58241"
+   },
+   {
+    "key": "silver",
+    "name": "Silver plate",
+    "swatch": "#aab0b8"
+   },
+   {
+    "key": "rose",
+    "name": "Rose brass",
+    "swatch": "#c7855b"
+   },
+   {
+    "key": "raw",
+    "name": "Raw brass, played in",
+    "grime": 0.55,
+    "swatch": "#977641"
+   }
+  ]
+ },
+ "baritone_sax": {
+  "svg": "baritone_sax.svg",
+  "thumb": "thumbs/baritone_sax.webp",
+  "anchor": {
+   "bell_x": 486,
+   "bell_y": 96,
+   "bell_r": 52,
+   "bell_dir": [
+    0.114,
+    -0.994
+   ],
+   "mouth_x": 238,
+   "mouth_y": 18,
+   "keys": [
+    [
+     392.0,
+     126.2
+    ],
+    [
+     391.7,
+     137.7
+    ],
+    [
+     391.5,
+     147.8
+    ],
+    [
+     390.6,
+     181.7
+    ],
+    [
+     390.3,
+     193.2
+    ],
+    [
+     389.9,
+     204.8
+    ]
+   ]
+  },
+  "box": [
+   237.0,
+   11.5,
+   301.5,
+   300.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Gold lacquer",
+    "swatch": "#bd9445"
+   },
+   {
+    "key": "silver",
+    "name": "Silver plate",
+    "swatch": "#abb1b9"
+   },
+   {
+    "key": "raw",
+    "name": "Raw brass, played in",
+    "grime": 0.55,
+    "swatch": "#997842"
+   }
+  ]
+ },
+ "oboe": {
+  "svg": "oboe.svg",
+  "thumb": "thumbs/oboe.webp",
+  "anchor": {
+   "bell_x": 740.4,
+   "bell_y": 160,
+   "bell_r": 27.5,
+   "bell_dir": [
+    1,
+    0
+   ],
+   "mouth_x": 58,
+   "mouth_y": 160,
+   "keys": [
+    [
+     257.0,
+     160.0
+    ],
+    [
+     284.4,
+     160.0
+    ],
+    [
+     311.9,
+     160.0
+    ],
+    [
+     470.5,
+     160.0
+    ],
+    [
+     497.9,
+     160.0
+    ],
+    [
+     525.4,
+     160.0
+    ]
+   ]
+  },
+  "box": [
+   58.0,
+   129.5,
+   687.5,
+   60.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Grenadilla",
+    "swatch": "#2b211c"
+   },
+   {
+    "key": "rosewood",
+    "name": "Rosewood, gold keys",
+    "swatch": "#7d3219"
+   },
+   {
+    "key": "boxwood",
+    "name": "Baroque boxwood",
+    "swatch": "#cf9c55"
+   }
+  ]
+ },
+ "english_horn": {
+  "svg": "english_horn.svg",
+  "thumb": "thumbs/english_horn.webp",
+  "anchor": {
+   "bell_x": 732.0,
+   "bell_y": 166,
+   "bell_r": 17.9,
+   "bell_dir": [
+    1,
+    0
+   ],
+   "mouth_x": 44,
+   "mouth_y": 129,
+   "keys": [
+    [
+     298.2,
+     166.0
+    ],
+    [
+     322.2,
+     166.0
+    ],
+    [
+     346.2,
+     166.0
+    ],
+    [
+     485.1,
+     166.0
+    ],
+    [
+     509.1,
+     166.0
+    ],
+    [
+     533.1,
+     166.0
+    ]
+   ]
+  },
+  "box": [
+   44.0,
+   126.5,
+   691.5,
+   72.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Grenadilla",
+    "swatch": "#2b211c"
+   },
+   {
+    "key": "cocobolo",
+    "name": "Cocobolo, gold keys",
+    "swatch": "#9a5524"
+   }
+  ]
+ },
+ "bassoon": {
+  "svg": "bassoon.svg",
+  "thumb": "thumbs/bassoon.webp",
+  "anchor": {
+   "bell_x": 756,
+   "bell_y": 132,
+   "bell_r": 15,
+   "bell_dir": [
+    1,
+    0
+   ],
+   "mouth_x": 664,
+   "mouth_y": 250,
+   "keys": [
+    [
+     317.4,
+     171.0
+    ],
+    [
+     380.8,
+     171.0
+    ],
+    [
+     444.2,
+     171.0
+    ],
+    [
+     507.5,
+     171.0
+    ],
+    [
+     563.0,
+     171.0
+    ],
+    [
+     610.5,
+     171.0
+    ]
+   ]
+  },
+  "box": [
+   53.0,
+   109.0,
+   706.0,
+   142.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Maple, silver keys",
+    "swatch": "#8d3c1c"
+   },
+   {
+    "key": "gold",
+    "name": "Maple, gold keys",
+    "swatch": "#c9862e"
+   },
+   {
+    "key": "tarnished",
+    "name": "Old orchestra horn",
+    "grime": 0.5,
+    "swatch": "#974622"
+   }
+  ]
+ },
+ "contrabassoon": {
+  "svg": "contrabassoon.svg",
+  "thumb": "thumbs/contrabassoon.webp",
+  "anchor": {
+   "bell_x": 716,
+   "bell_y": 150,
+   "bell_r": 40,
+   "bell_dir": [
+    0,
+    1
+   ],
+   "mouth_x": 666,
+   "mouth_y": 278,
+   "keys": [
+    [
+     145.2,
+     204
+    ],
+    [
+     198.4,
+     204
+    ],
+    [
+     315.4,
+     204
+    ],
+    [
+     368.6,
+     204
+    ],
+    [
+     421.8,
+     204
+    ],
+    [
+     517.6,
+     204
+    ]
+   ]
+  },
+  "box": [
+   53.0,
+   66.0,
+   703.5,
+   229.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Maple, silver keys",
+    "swatch": "#8d3c1c"
+   },
+   {
+    "key": "tarnished",
+    "name": "Old orchestra horn",
+    "grime": 0.5,
+    "swatch": "#9f4c28"
+   }
+  ]
+ },
+ "flute": {
+  "svg": "flute.svg",
+  "thumb": "thumbs/flute.webp",
+  "anchor": {
+   "mouth_x": 107.7,
+   "mouth_y": 160.0,
+   "bell_x": 770.0,
+   "bell_y": 160.0,
+   "bell_r": 18.2,
+   "bell_dir": [
+    1,
+    0
+   ],
+   "keys": [
+    [
+     375.6,
+     160.0
+    ],
+    [
+     401.5,
+     160.0
+    ],
+    [
+     427.4,
+     160.0
+    ],
+    [
+     505.1,
+     160.0
+    ],
+    [
+     533.2,
+     160.0
+    ],
+    [
+     561.3,
+     160.0
+    ]
+   ]
+  },
+  "box": [
+   21.0,
+   125.5,
+   752.0,
+   56.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Polished silver",
+    "swatch": "#afb5bd"
+   },
+   {
+    "key": "gold",
+    "name": "Solid gold",
+    "swatch": "#c59b48"
+   },
+   {
+    "key": "rose",
+    "name": "Rose gold",
+    "swatch": "#cd8e62"
+   },
+   {
+    "key": "tarnished",
+    "name": "Tarnished silver",
+    "grime": 0.5,
+    "swatch": "#aa9e89"
+   }
+  ]
+ },
+ "piccolo": {
+  "svg": "piccolo.svg",
+  "thumb": "thumbs/piccolo.webp",
+  "anchor": {
+   "mouth_x": 202.5,
+   "mouth_y": 160.0,
+   "bell_x": 650.0,
+   "bell_y": 160.0,
+   "bell_r": 16.9,
+   "bell_dir": [
+    1,
+    0
+   ],
+   "keys": [
+    [
+     383.5,
+     160.0
+    ],
+    [
+     401.0,
+     160.0
+    ],
+    [
+     418.5,
+     160.0
+    ],
+    [
+     471.0,
+     160.0
+    ],
+    [
+     490.0,
+     160.0
+    ],
+    [
+     509.0,
+     160.0
+    ]
+   ]
+  },
+  "box": [
+   144.0,
+   128.0,
+   509.0,
+   53.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Grenadilla",
+    "swatch": "#2b211c"
+   },
+   {
+    "key": "rosewood",
+    "name": "Rosewood, gold keys",
+    "swatch": "#7d3219"
+   },
+   {
+    "key": "silver",
+    "name": "All silver",
+    "swatch": "#adb4bc"
+   }
+  ]
+ },
+ "alto_flute": {
+  "svg": "alto_flute.svg",
+  "thumb": "thumbs/alto_flute.webp",
+  "anchor": {
+   "mouth_x": 99.8,
+   "mouth_y": 158.0,
+   "bell_x": 780.0,
+   "bell_y": 158.0,
+   "bell_r": 21.4,
+   "bell_dir": [
+    1,
+    0
+   ],
+   "keys": [
+    [
+     374.9,
+     158.0
+    ],
+    [
+     401.5,
+     158.0
+    ],
+    [
+     428.1,
+     158.0
+    ],
+    [
+     507.9,
+     158.0
+    ],
+    [
+     536.8,
+     158.0
+    ],
+    [
+     565.7,
+     158.0
+    ]
+   ]
+  },
+  "box": [
+   11.0,
+   117.5,
+   772.5,
+   65.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Nickel, gold lip",
+    "swatch": "#b6b8bf"
+   },
+   {
+    "key": "rose",
+    "name": "Rose gold",
+    "swatch": "#cc8f63"
+   },
+   {
+    "key": "tarnished",
+    "name": "Tarnished silver",
+    "grime": 0.45,
+    "swatch": "#ad9e88"
+   }
+  ]
+ },
+ "bass_flute": {
+  "svg": "bass_flute.svg",
+  "thumb": "thumbs/bass_flute.webp",
+  "anchor": {
+   "mouth_x": 261.2,
+   "mouth_y": 112,
+   "bell_x": 770.0,
+   "bell_y": 178.0,
+   "bell_r": 19.5,
+   "bell_dir": [
+    1,
+    0
+   ],
+   "keys": [
+    [
+     391.6,
+     178.0
+    ],
+    [
+     416.4,
+     178.0
+    ],
+    [
+     441.3,
+     178.0
+    ],
+    [
+     515.8,
+     178.0
+    ],
+    [
+     542.8,
+     178.0
+    ],
+    [
+     569.8,
+     178.0
+    ]
+   ]
+  },
+  "box": [
+   35.0,
+   93.5,
+   738.0,
+   107.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Gold lacquer",
+    "swatch": "#c29a4a"
+   },
+   {
+    "key": "silver",
+    "name": "Silver plate",
+    "swatch": "#abb2bb"
+   },
+   {
+    "key": "raw",
+    "name": "Raw brass",
+    "grime": 0.5,
+    "swatch": "#a0804b"
+   }
+  ]
+ },
+ "variflute": {
+  "svg": "variflute.svg",
+  "thumb": "thumbs/variflute.webp",
+  "anchor": {
+   "mouth_x": 83.6,
+   "mouth_y": 150.0,
+   "bell_x": 548.0,
+   "bell_y": 150.0,
+   "bell_r": 15.6,
+   "bell_dir": [
+    1,
+    0
+   ],
+   "keys": [
+    [
+     161.0,
+     150.0
+    ],
+    [
+     186.8,
+     150.0
+    ],
+    [
+     212.6,
+     150.0
+    ],
+    [
+     321.0,
+     150.0
+    ],
+    [
+     393.2,
+     150.0
+    ],
+    [
+     465.4,
+     150.0
+    ]
+   ]
+  },
+  "box": [
+   27.0,
+   63.0,
+   720.5,
+   180.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Silver",
+    "swatch": "#b78347"
+   },
+   {
+    "key": "copper",
+    "name": "Copper",
+    "swatch": "#bc8047"
+   },
+   {
+    "key": "black",
+    "name": "Black nickel",
+    "swatch": "#1b1c21"
+   }
+  ]
+ },
+ "classical_guitar": {
+  "svg": "classical_guitar.svg",
+  "thumb": "thumbs/classical_guitar.webp",
+  "anchor": {
+   "bridge_x": 142.3,
+   "pluck_min_x": 154.8,
+   "pluck_max_x": 358,
+   "hole_x": 281.2,
+   "hole_r": 30,
+   "string_y": 160,
+   "nut_x": 694,
+   "strings": [
+    [
+     136.5,
+     143.7
+    ],
+    [
+     145.9,
+     150.2
+    ],
+    [
+     155.3,
+     156.7
+    ],
+    [
+     164.7,
+     163.3
+    ],
+    [
+     174.1,
+     169.8
+    ],
+    [
+     183.5,
+     176.3
+    ]
+   ]
+  },
+  "box": [
+   39.5,
+   20.5,
+   732.5,
+   279.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Spruce top",
+    "swatch": "#dba257"
+   },
+   {
+    "key": "cedar",
+    "name": "Cedar top",
+    "swatch": "#a9622f"
+   },
+   {
+    "key": "black",
+    "name": "Flamenco black",
+    "swatch": "#1b1c21"
+   }
+  ]
+ },
+ "guitar_arpeggios": {
+  "svg": "guitar_arpeggios.svg",
+  "thumb": "thumbs/guitar_arpeggios.webp",
+  "anchor": {
+   "bridge_x": 142.3,
+   "pluck_min_x": 154.8,
+   "pluck_max_x": 358,
+   "hole_x": 281.2,
+   "hole_r": 30,
+   "string_y": 160,
+   "nut_x": 694,
+   "strings": [
+    [
+     136.5,
+     145.4
+    ],
+    [
+     145.9,
+     151.3
+    ],
+    [
+     155.3,
+     157.1
+    ],
+    [
+     164.7,
+     162.9
+    ],
+    [
+     174.1,
+     168.7
+    ],
+    [
+     183.5,
+     174.6
+    ]
+   ]
+  },
+  "box": [
+   39.5,
+   20.5,
+   732.5,
+   279.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Cedar cutaway",
+    "swatch": "#a9622f"
+   },
+   {
+    "key": "sunburst",
+    "name": "Honey burst",
+    "swatch": "#c77f29"
+   },
+   {
+    "key": "blonde",
+    "name": "Blonde spruce",
+    "swatch": "#dba257"
+   }
+  ]
+ },
+ "concert_harp": {
+  "svg": "concert_harp.svg",
+  "thumb": "thumbs/concert_harp.webp",
+  "anchor": {
+   "bridge_x": 425,
+   "pluck_min_x": 352,
+   "pluck_max_x": 496,
+   "string_y": 168,
+   "harp": [
+    [
+     498.0,
+     57.8,
+     93.6
+    ],
+    [
+     493.7,
+     54.9,
+     98.8
+    ],
+    [
+     489.9,
+     53.2,
+     103.4
+    ],
+    [
+     486.2,
+     52.4,
+     107.9
+    ],
+    [
+     482.5,
+     52.0,
+     112.3
+    ],
+    [
+     479.0,
+     52.1,
+     116.6
+    ],
+    [
+     475.4,
+     52.5,
+     120.8
+    ],
+    [
+     472.0,
+     53.1,
+     125.0
+    ],
+    [
+     468.5,
+     53.9,
+     129.2
+    ],
+    [
+     465.1,
+     55.0,
+     133.3
+    ],
+    [
+     461.7,
+     56.5,
+     137.4
+    ],
+    [
+     458.4,
+     58.2,
+     141.4
+    ],
+    [
+     455.0,
+     60.1,
+     145.4
+    ],
+    [
+     451.7,
+     62.0,
+     149.5
+    ],
+    [
+     448.4,
+     63.9,
+     153.4
+    ],
+    [
+     445.1,
+     65.6,
+     157.4
+    ],
+    [
+     441.8,
+     67.2,
+     161.3
+    ],
+    [
+     438.6,
+     68.6,
+     165.3
+    ],
+    [
+     435.3,
+     69.9,
+     169.2
+    ],
+    [
+     432.1,
+     71.2,
+     173.1
+    ],
+    [
+     428.9,
+     72.5,
+     177.0
+    ],
+    [
+     425.7,
+     73.7,
+     180.8
+    ],
+    [
+     422.5,
+     74.8,
+     184.7
+    ],
+    [
+     419.3,
+     75.8,
+     188.5
+    ],
+    [
+     416.1,
+     76.7,
+     192.3
+    ],
+    [
+     412.9,
+     77.3,
+     196.2
+    ],
+    [
+     409.8,
+     77.8,
+     200.0
+    ],
+    [
+     406.6,
+     78.0,
+     203.8
+    ],
+    [
+     403.5,
+     78.0,
+     207.6
+    ],
+    [
+     400.3,
+     77.8,
+     211.3
+    ],
+    [
+     397.2,
+     77.4,
+     215.1
+    ],
+    [
+     394.1,
+     76.8,
+     218.9
+    ],
+    [
+     391.0,
+     76.1,
+     222.6
+    ],
+    [
+     387.9,
+     75.2,
+     226.4
+    ],
+    [
+     384.8,
+     74.3,
+     230.1
+    ],
+    [
+     381.7,
+     73.3,
+     233.8
+    ],
+    [
+     378.6,
+     72.2,
+     237.6
+    ],
+    [
+     375.5,
+     71.0,
+     241.3
+    ],
+    [
+     372.4,
+     69.5,
+     245.0
+    ],
+    [
+     369.3,
+     67.9,
+     248.7
+    ],
+    [
+     366.3,
+     66.1,
+     252.4
+    ],
+    [
+     363.2,
+     64.3,
+     256.1
+    ],
+    [
+     360.2,
+     62.4,
+     259.7
+    ],
+    [
+     357.1,
+     60.6,
+     263.4
+    ],
+    [
+     354.1,
+     59.0,
+     267.1
+    ],
+    [
+     351.0,
+     57.6,
+     270.8
+    ],
+    [
+     348.0,
+     56.4,
+     272.0
+    ]
+   ],
+   "nut_x": 420
+  },
+  "box": [
+   306.5,
+   7.0,
+   218.0,
+   299.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Gilt and mahogany",
+    "swatch": "#c99a35"
+   },
+   {
+    "key": "silver",
+    "name": "Silver leaf",
+    "swatch": "#c3c9d1"
+   },
+   {
+    "key": "walnut",
+    "name": "Gilt and walnut",
+    "swatch": "#6b431f"
+   }
+  ]
+ },
+ "celtic_harp": {
+  "svg": "celtic_harp.svg",
+  "thumb": "thumbs/celtic_harp.webp",
+  "anchor": {
+   "bridge_x": 420,
+   "pluck_min_x": 346,
+   "pluck_max_x": 492,
+   "string_y": 160,
+   "nut_x": 410,
+   "harp": [
+    [
+     494.0,
+     63.3,
+     98.8
+    ],
+    [
+     489.4,
+     59.6,
+     104.0
+    ],
+    [
+     484.8,
+     56.6,
+     109.2
+    ],
+    [
+     480.2,
+     54.2,
+     114.4
+    ],
+    [
+     475.6,
+     52.3,
+     119.6
+    ],
+    [
+     471.0,
+     51.0,
+     124.8
+    ],
+    [
+     466.4,
+     50.2,
+     129.9
+    ],
+    [
+     461.8,
+     50.1,
+     135.1
+    ],
+    [
+     457.2,
+     50.7,
+     140.3
+    ],
+    [
+     452.5,
+     51.9,
+     145.5
+    ],
+    [
+     447.9,
+     53.3,
+     150.7
+    ],
+    [
+     443.3,
+     54.9,
+     155.9
+    ],
+    [
+     438.7,
+     56.3,
+     161.1
+    ],
+    [
+     434.1,
+     57.5,
+     166.3
+    ],
+    [
+     429.5,
+     58.5,
+     171.5
+    ],
+    [
+     424.9,
+     59.4,
+     176.7
+    ],
+    [
+     420.3,
+     60.3,
+     181.9
+    ],
+    [
+     415.7,
+     61.1,
+     187.1
+    ],
+    [
+     411.1,
+     61.8,
+     192.3
+    ],
+    [
+     406.5,
+     62.2,
+     197.5
+    ],
+    [
+     401.9,
+     62.3,
+     202.7
+    ],
+    [
+     397.3,
+     61.9,
+     207.9
+    ],
+    [
+     392.7,
+     60.9,
+     213.1
+    ],
+    [
+     388.1,
+     59.5,
+     218.3
+    ],
+    [
+     383.5,
+     57.6,
+     223.5
+    ],
+    [
+     378.8,
+     55.6,
+     228.7
+    ],
+    [
+     374.2,
+     53.5,
+     233.9
+    ],
+    [
+     369.6,
+     51.5,
+     239.1
+    ],
+    [
+     365.0,
+     49.6,
+     244.3
+    ],
+    [
+     360.4,
+     47.8,
+     249.5
+    ],
+    [
+     355.8,
+     45.8,
+     254.7
+    ],
+    [
+     351.2,
+     43.8,
+     259.9
+    ],
+    [
+     346.6,
+     42.1,
+     265.1
+    ],
+    [
+     342.0,
+     40.7,
+     268.0
+    ]
+   ]
+  },
+  "box": [
+   277.5,
+   27.0,
+   243.5,
+   276.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Cherry",
+    "swatch": "#8a2d14"
+   },
+   {
+    "key": "walnut",
+    "name": "Walnut",
+    "swatch": "#6b431f"
+   }
+  ]
+ },
+ "p_bass": {
+  "svg": "p_bass.svg",
+  "thumb": "thumbs/p_bass.webp",
+  "anchor": {
+   "bridge_x": 106,
+   "pluck_min_x": 126,
+   "pluck_max_x": 308,
+   "string_y": 160,
+   "nut_x": 664,
+   "pickups": [
+    [
+     218,
+     160
+    ],
+    [
+     240,
+     160
+    ]
+   ],
+   "strings": [
+    [
+     138.4,
+     148.3
+    ],
+    [
+     152.8,
+     156.1
+    ],
+    [
+     167.2,
+     163.9
+    ],
+    [
+     181.6,
+     171.7
+    ]
+   ],
+   "knobs": [
+    [
+     194,
+     212,
+     8.5
+    ],
+    [
+     172,
+     232,
+     8.5
+    ]
+   ]
+  },
+  "box": [
+   56.5,
+   58.5,
+   719.0,
+   204.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Three-tone sunburst",
+    "swatch": "#c8641c"
+   },
+   {
+    "key": "red",
+    "name": "Candy red",
+    "swatch": "#a8241a"
+   },
+   {
+    "key": "white",
+    "name": "Vintage white",
+    "swatch": "#e9e4d8"
+   },
+   {
+    "key": "black",
+    "name": "Black",
+    "swatch": "#1b1c21"
+   }
+  ]
+ },
+ "j_bass": {
+  "svg": "j_bass.svg",
+  "thumb": "thumbs/j_bass.webp",
+  "anchor": {
+   "bridge_x": 106,
+   "pluck_min_x": 126,
+   "pluck_max_x": 308,
+   "string_y": 160,
+   "nut_x": 664,
+   "pickups": [
+    [
+     144,
+     160
+    ],
+    [
+     204,
+     160
+    ]
+   ],
+   "strings": [
+    [
+     138.4,
+     148.3
+    ],
+    [
+     152.8,
+     156.1
+    ],
+    [
+     167.2,
+     163.9
+    ],
+    [
+     181.6,
+     171.7
+    ]
+   ],
+   "knobs": [
+    [
+     192,
+     218,
+     7.5
+    ],
+    [
+     170,
+     232,
+     7.5
+    ],
+    [
+     148,
+     244,
+     6
+    ]
+   ]
+  },
+  "box": [
+   48.5,
+   59.5,
+   727.0,
+   217.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Ice blue",
+    "swatch": "#7fa1af"
+   },
+   {
+    "key": "surf",
+    "name": "Seafoam green",
+    "swatch": "#a5c8b0"
+   },
+   {
+    "key": "sunburst",
+    "name": "Two-tone sunburst",
+    "swatch": "#c8641c"
+   },
+   {
+    "key": "gold",
+    "name": "Gold top",
+    "swatch": "#d3ad5c"
+   }
+  ]
+ },
+ "musicman": {
+  "svg": "musicman.svg",
+  "thumb": "thumbs/musicman.webp",
+  "anchor": {
+   "bridge_x": 106,
+   "pluck_min_x": 126,
+   "pluck_max_x": 308,
+   "string_y": 160,
+   "nut_x": 664,
+   "pickups": [
+    [
+     176,
+     160
+    ]
+   ],
+   "strings": [
+    [
+     138.4,
+     148.3
+    ],
+    [
+     152.8,
+     156.1
+    ],
+    [
+     167.2,
+     163.9
+    ],
+    [
+     181.6,
+     171.7
+    ]
+   ],
+   "knobs": [
+    [
+     182,
+     220,
+     7.5
+    ],
+    [
+     162,
+     229,
+     7.5
+    ],
+    [
+     142,
+     237,
+     7.5
+    ]
+   ]
+  },
+  "box": [
+   56.5,
+   64.0,
+   701.0,
+   195.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Vintage cream",
+    "swatch": "#cbbda5"
+   },
+   {
+    "key": "natural",
+    "name": "Natural ash",
+    "swatch": "#ab7a41"
+   },
+   {
+    "key": "blue",
+    "name": "Lake blue",
+    "swatch": "#7fa0b8"
+   }
+  ]
+ },
+ "fretless": {
+  "svg": "fretless.svg",
+  "thumb": "thumbs/fretless.webp",
+  "anchor": {
+   "bridge_x": 102,
+   "pluck_min_x": 122,
+   "pluck_max_x": 304,
+   "string_y": 160,
+   "nut_x": 678,
+   "pickups": [
+    [
+     152,
+     160
+    ],
+    [
+     226,
+     160
+    ]
+   ],
+   "strings": [
+    [
+     138.4,
+     148.3
+    ],
+    [
+     152.8,
+     156.1
+    ],
+    [
+     167.2,
+     163.9
+    ],
+    [
+     181.6,
+     171.7
+    ]
+   ],
+   "knobs": [
+    [
+     206,
+     220,
+     7
+    ],
+    [
+     182,
+     230,
+     7
+    ],
+    [
+     158,
+     236,
+     7
+    ]
+   ]
+  },
+  "box": [
+   70.5,
+   74.0,
+   683.0,
+   176.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Walnut",
+    "swatch": "#6b431f"
+   },
+   {
+    "key": "natural",
+    "name": "Natural ash",
+    "swatch": "#8a5c2a"
+   },
+   {
+    "key": "black",
+    "name": "Black",
+    "swatch": "#1b1c21"
+   }
+  ]
+ },
+ "upright": {
+  "svg": "upright.svg",
+  "thumb": "thumbs/upright.webp",
+  "anchor": {
+   "bridge_x": 521.3,
+   "bridge_y": 160,
+   "bridge_h": 24.4,
+   "bow_min_x": 433.9,
+   "bow_max_x": 512.3,
+   "string_y": 160,
+   "body_x0": 300,
+   "body_x1": 706,
+   "nut_x": 108,
+   "strings": [
+    [
+     152.0,
+     142.2
+    ],
+    [
+     157.3,
+     154.1
+    ],
+    [
+     162.7,
+     165.9
+    ],
+    [
+     168.0,
+     177.8
+    ]
+   ],
+   "pluck_min_x": 509.29999999999995,
+   "pluck_max_x": 320,
+   "pickups": [
+    [
+     447.9,
+     160
+    ]
+   ]
+  },
+  "box": [
+   40.0,
+   29.5,
+   728.0,
+   264.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Jazz blonde",
+    "swatch": "#945825"
+   },
+   {
+    "key": "chestnut",
+    "name": "Chestnut",
+    "swatch": "#8f3a12"
+   },
+   {
+    "key": "ebony",
+    "name": "Black lacquer",
+    "swatch": "#1b1c21"
+   }
+  ]
+ },
+ "violin_bass": {
+  "svg": "violin_bass.svg",
+  "thumb": "thumbs/violin_bass.webp",
+  "anchor": {
+   "bridge_x": 150,
+   "pluck_min_x": 166,
+   "pluck_max_x": 318,
+   "string_y": 160,
+   "nut_x": 664,
+   "pickups": [
+    [
+     214,
+     160
+    ],
+    [
+     268,
+     160
+    ]
+   ],
+   "strings": [
+    [
+     140.0,
+     149.0
+    ],
+    [
+     153.3,
+     156.3
+    ],
+    [
+     166.7,
+     163.7
+    ],
+    [
+     180.0,
+     171.0
+    ]
+   ],
+   "knobs": [
+    [
+     97,
+     215,
+     7
+    ],
+    [
+     137,
+     221,
+     7
+    ]
+   ]
+  },
+  "box": [
+   61.5,
+   73.0,
+   678.0,
+   174.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Antique sunburst",
+    "swatch": "#c8641c"
+   },
+   {
+    "key": "walnut",
+    "name": "Walnut",
+    "swatch": "#6b431f"
+   },
+   {
+    "key": "red",
+    "name": "Cherry",
+    "swatch": "#8a2d14"
+   }
+  ]
+ },
+ "imperial6": {
+  "svg": "imperial6.svg",
+  "thumb": "thumbs/imperial6.webp",
+  "anchor": {
+   "bridge_x": 100,
+   "pluck_min_x": 120,
+   "pluck_max_x": 302,
+   "string_y": 160,
+   "nut_x": 672,
+   "pickups": [
+    [
+     154,
+     160
+    ],
+    [
+     228,
+     160
+    ]
+   ],
+   "strings": [
+    [
+     127.6,
+     143.0
+    ],
+    [
+     140.6,
+     149.8
+    ],
+    [
+     153.5,
+     156.6
+    ],
+    [
+     166.5,
+     163.4
+    ],
+    [
+     179.4,
+     170.2
+    ],
+    [
+     192.4,
+     177.0
+    ]
+   ],
+   "knobs": [
+    [
+     212,
+     222,
+     6.5
+    ],
+    [
+     190,
+     232,
+     6.5
+    ],
+    [
+     166,
+     240,
+     6.5
+    ],
+    [
+     140,
+     240,
+     6.5
+    ]
+   ]
+  },
+  "box": [
+   56.0,
+   59.5,
+   714.5,
+   200.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Amber burl",
+    "swatch": "#855121"
+   },
+   {
+    "key": "red",
+    "name": "Candy red",
+    "swatch": "#a8241a"
+   },
+   {
+    "key": "blue",
+    "name": "Lake blue",
+    "swatch": "#6a93aa"
+   }
+  ]
+ },
+ "concert_grand": {
+  "svg": "concert_grand.svg",
+  "thumb": "thumbs/concert_grand.webp",
+  "anchor": {
+   "keys_line": [
+    [
+     215.8,
+     177.5
+    ],
+    [
+     344.5,
+     226.8
+    ]
+   ],
+   "lid": [
+    [
+     339.1,
+     98.8
+    ],
+    [
+     369.8,
+     37.1
+    ]
+   ],
+   "hammer": [
+    327.4,
+    151.8
+   ],
+   "strike_x": 276.9,
+   "strike_y": 200.9
+  },
+  "box": [
+   198.0,
+   23.5,
+   279.0,
+   292.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Polished ebony",
+    "swatch": "#7e5829"
+   },
+   {
+    "key": "white",
+    "name": "Ivory white",
+    "swatch": "#e9e4d8"
+   },
+   {
+    "key": "walnut",
+    "name": "Walnut",
+    "swatch": "#6b431f"
+   },
+   {
+    "key": "red",
+    "name": "Bordeaux",
+    "swatch": "#702022"
+   }
+  ]
+ },
+ "felt_upright": {
+  "svg": "felt_upright.svg",
+  "thumb": "thumbs/felt_upright.webp",
+  "anchor": {
+   "keys_line": [
+    [
+     303.4,
+     182.3
+    ],
+    [
+     553.3,
+     153.8
+    ]
+   ],
+   "hammer": [
+    412.4,
+    110.9
+   ],
+   "strike_x": 428.3,
+   "strike_y": 168.0,
+   "felt": [
+    411.5,
+    90.6
+   ],
+   "lid": [
+    [
+     273.2,
+     63.7
+    ],
+    [
+     549.0,
+     41.0
+    ]
+   ]
+  },
+  "box": [
+   225.0,
+   19.0,
+   352.5,
+   292.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Mahogany",
+    "swatch": "#6d2a17"
+   },
+   {
+    "key": "black",
+    "name": "Black satin",
+    "swatch": "#1b1c21"
+   },
+   {
+    "key": "white",
+    "name": "Chalk white",
+    "swatch": "#e9e4d8"
+   }
+  ]
+ },
+ "honky_tonk": {
+  "svg": "honky_tonk.svg",
+  "thumb": "thumbs/honky_tonk.webp",
+  "anchor": {
+   "keys_line": [
+    [
+     303.4,
+     182.3
+    ],
+    [
+     553.3,
+     153.8
+    ]
+   ],
+   "hammer": [
+    412.4,
+    110.9
+   ],
+   "strike_x": 428.3,
+   "strike_y": 168.0,
+   "felt": [
+    411.5,
+    90.6
+   ],
+   "lid": [
+    [
+     273.2,
+     63.7
+    ],
+    [
+     549.0,
+     41.0
+    ]
+   ]
+  },
+  "box": [
+   225.0,
+   19.0,
+   352.5,
+   298.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Saloon oak",
+    "swatch": "#754e2b"
+   },
+   {
+    "key": "walnut",
+    "name": "Dark walnut",
+    "swatch": "#6b431f"
+   }
+  ]
+ },
+ "fortepiano": {
+  "svg": "fortepiano.svg",
+  "thumb": "thumbs/fortepiano.webp",
+  "anchor": {
+   "keys_line": [
+    [
+     238.8,
+     197.2
+    ],
+    [
+     352.6,
+     240.8
+    ]
+   ],
+   "lid": [
+    [
+     346.7,
+     117.2
+    ],
+    [
+     372.1,
+     60.5
+    ]
+   ],
+   "hammer": [
+    348.2,
+    163.8
+   ],
+   "strike_x": 293.5,
+   "strike_y": 218.2
+  },
+  "box": [
+   218.0,
+   47.0,
+   257.0,
+   272.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Walnut",
+    "swatch": "#6b431f"
+   },
+   {
+    "key": "cherry",
+    "name": "Cherry",
+    "swatch": "#8a2d14"
+   }
+  ]
+ },
+ "rhodes": {
+  "svg": "rhodes.svg",
+  "thumb": "thumbs/rhodes.webp",
+  "anchor": {
+   "keys_line": [
+    [
+     257.4,
+     139.1
+    ],
+    [
+     557.2,
+     94.6
+    ]
+   ],
+   "hammer": [
+    388.1,
+    64.7
+   ],
+   "strike_x": 407.3,
+   "strike_y": 116.9
+  },
+  "box": [
+   206.5,
+   16.5,
+   377.0,
+   244.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Black tolex",
+    "swatch": "#1b1c21"
+   },
+   {
+    "key": "red",
+    "name": "Red tolex",
+    "swatch": "#a8241a"
+   }
+  ]
+ },
+ "wurlitzer": {
+  "svg": "wurlitzer.svg",
+  "thumb": "thumbs/wurlitzer.webp",
+  "anchor": {
+   "keys_line": [
+    [
+     262.8,
+     136.1
+    ],
+    [
+     546.1,
+     96.9
+    ]
+   ],
+   "hammer": [
+    397.7,
+    72.0
+   ],
+   "strike_x": 404.4,
+   "strike_y": 116.5
+  },
+  "box": [
+   219.5,
+   17.0,
+   351.5,
+   247.5
+  ],
+  "finishes": []
+ },
+ "accordion": {
+  "svg": "accordion.svg",
+  "thumb": "thumbs/accordion.webp",
+  "anchor": {
+   "vkeys": [
+    [
+     251.5,
+     292.3
+    ],
+    [
+     247.4,
+     56.4
+    ]
+   ],
+   "bellows": [
+    451.7,
+    158.2
+   ],
+   "grille": [
+    344.4,
+    175.7
+   ],
+   "buttons": [
+    548.0,
+    150.5
+   ]
+  },
+  "box": [
+   209.0,
+   16.5,
+   398.0,
+   280.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Red pearl",
+    "swatch": "#a8241a"
+   },
+   {
+    "key": "black",
+    "name": "Black pearl",
+    "swatch": "#1b1c21"
+   },
+   {
+    "key": "blue",
+    "name": "Midnight blue",
+    "swatch": "#1d3965"
+   },
+   {
+    "key": "ivory",
+    "name": "Ivory, gold trim",
+    "swatch": "#e9e4d8"
+   }
+  ]
+ },
+ "bandoneon": {
+  "svg": "bandoneon.svg",
+  "thumb": "thumbs/bandoneon.webp",
+  "anchor": {
+   "bellows": [
+    452.9,
+    163.1
+   ],
+   "buttons": [
+    229.4,
+    193.7
+   ],
+   "grille": [
+    585.3,
+    151.3
+   ]
+  },
+  "box": [
+   189.5,
+   45.0,
+   419.0,
+   252.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Rosewood, nickel",
+    "swatch": "#7d3219"
+   },
+   {
+    "key": "gold",
+    "name": "Rosewood, brass",
+    "swatch": "#7d3219"
+   }
+  ]
+ },
+ "harmonica": {
+  "svg": "harmonica.svg",
+  "thumb": "thumbs/harmonica.webp",
+  "anchor": {
+   "keys_line": [
+    [
+     224.4,
+     256.0
+    ],
+    [
+     590.7,
+     201.0
+    ]
+   ],
+   "grille": [
+    387.3,
+    154.4
+   ],
+   "bellows": [
+    411.2,
+    228.0
+   ],
+   "slide": [
+    650.8,
+    171.5
+   ]
+  },
+  "box": [
+   156.5,
+   110.5,
+   502.5,
+   158.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Chrome",
+    "swatch": "#bec4cc"
+   },
+   {
+    "key": "gold",
+    "name": "Gold plate",
+    "swatch": "#bb9142"
+   },
+   {
+    "key": "black",
+    "name": "Black nickel",
+    "swatch": "#1b1c21"
+   },
+   {
+    "key": "tarnished",
+    "name": "Pocket-worn",
+    "grime": 0.6,
+    "swatch": "#938670"
+   }
+  ]
+ },
+ "reed_organ": {
+  "svg": "reed_organ.svg",
+  "thumb": "thumbs/reed_organ.webp",
+  "anchor": {
+   "keys_line": [
+    [
+     327.5,
+     180.3
+    ],
+    [
+     507.3,
+     161.6
+    ]
+   ],
+   "hammer": [
+    408.3,
+    147.3
+   ],
+   "strike_x": 417.4,
+   "strike_y": 170.9,
+   "bellows": [
+    416.3,
+    272.3
+   ]
+  },
+  "box": [
+   277.5,
+   10.0,
+   247.0,
+   300.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Walnut",
+    "swatch": "#6b431f"
+   },
+   {
+    "key": "oak",
+    "name": "Golden oak",
+    "swatch": "#7f542d"
+   },
+   {
+    "key": "cherry",
+    "name": "Cherry",
+    "swatch": "#8a2d14"
+   }
+  ]
+ },
+ "tonewheel_organ": {
+  "svg": "tonewheel_organ.svg",
+  "thumb": "thumbs/tonewheel_organ.webp",
+  "anchor": {
+   "keys_line": [
+    [
+     296.5,
+     124.6
+    ],
+    [
+     530.3,
+     90.9
+    ]
+   ],
+   "hammer": [
+    360.7,
+    88.4
+   ],
+   "strike_x": 413.4,
+   "strike_y": 107.7,
+   "drawbars": [
+    [
+     326.7,
+     92.2
+    ],
+    [
+     383.0,
+     84.4
+    ]
+   ],
+   "drawbars2": [
+    [
+     405.0,
+     81.4
+    ],
+    [
+     459.5,
+     73.9
+    ]
+   ]
+  },
+  "box": [
+   239.0,
+   6.0,
+   324.5,
+   298.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Walnut",
+    "swatch": "#6b431f"
+   },
+   {
+    "key": "cherry",
+    "name": "Red cherry",
+    "swatch": "#a8241a"
+   },
+   {
+    "key": "black",
+    "name": "Stage black",
+    "swatch": "#1b1c21"
+   }
+  ]
+ },
+ "pipe_organ": {
+  "svg": "pipe_organ.svg",
+  "thumb": "thumbs/pipe_organ.webp",
+  "anchor": {
+   "keys_line": [
+    [
+     359,
+     272
+    ],
+    [
+     441,
+     272
+    ]
+   ],
+   "hammer": [
+    400,
+    245
+   ],
+   "strike_x": 400,
+   "strike_y": 272,
+   "pipes": [
+    [
+     212.4,
+     70,
+     211.6
+    ],
+    [
+     221.2,
+     63,
+     214.8
+    ],
+    [
+     230.0,
+     58,
+     218.0
+    ],
+    [
+     238.8,
+     63,
+     214.8
+    ],
+    [
+     247.6,
+     70,
+     211.6
+    ],
+    [
+     264.3,
+     62,
+     212.7
+    ],
+    [
+     277.0,
+     54,
+     218.0
+    ],
+    [
+     289.7,
+     62,
+     212.7
+    ],
+    [
+     307.7,
+     122,
+     211.3
+    ],
+    [
+     315.0,
+     116,
+     214.0
+    ],
+    [
+     322.3,
+     110,
+     216.7
+    ],
+    [
+     329.7,
+     104,
+     216.7
+    ],
+    [
+     337.0,
+     98,
+     214.0
+    ],
+    [
+     344.3,
+     92,
+     211.3
+    ],
+    [
+     362.3,
+     58,
+     211.1
+    ],
+    [
+     374.9,
+     42,
+     213.4
+    ],
+    [
+     387.4,
+     30,
+     215.7
+    ],
+    [
+     400.0,
+     24,
+     218.0
+    ],
+    [
+     412.6,
+     30,
+     215.7
+    ],
+    [
+     425.1,
+     42,
+     213.4
+    ],
+    [
+     437.7,
+     58,
+     211.1
+    ],
+    [
+     455.7,
+     92,
+     211.3
+    ],
+    [
+     463.0,
+     98,
+     214.0
+    ],
+    [
+     470.3,
+     104,
+     216.7
+    ],
+    [
+     477.7,
+     110,
+     216.7
+    ],
+    [
+     485.0,
+     116,
+     214.0
+    ],
+    [
+     492.3,
+     122,
+     211.3
+    ],
+    [
+     510.3,
+     62,
+     212.7
+    ],
+    [
+     523.0,
+     54,
+     218.0
+    ],
+    [
+     535.7,
+     62,
+     212.7
+    ],
+    [
+     554.4,
+     70,
+     211.6
+    ],
+    [
+     563.2,
+     63,
+     214.8
+    ],
+    [
+     572.0,
+     58,
+     218.0
+    ],
+    [
+     580.8,
+     63,
+     214.8
+    ],
+    [
+     589.6,
+     70,
+     211.6
+    ]
+   ]
+  },
+  "box": [
+   192.0,
+   0.0,
+   415.5,
+   309.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Oak and tin",
+    "swatch": "#b9bec4"
+   },
+   {
+    "key": "copper",
+    "name": "Oak and copper",
+    "swatch": "#c8703f"
+   }
+  ]
+ },
+ "studio_kit": {
+  "svg": "studio_kit.svg",
+  "thumb": "thumbs/studio_kit.webp",
+  "anchor": {
+   "pieces": {
+    "crash": [
+     292.0,
+     52.0,
+     60.0,
+     18.0
+    ],
+    "ride": [
+     170.0,
+     108.0,
+     74.0,
+     22.2
+    ],
+    "hihat": [
+     612.0,
+     134.0,
+     46.0,
+     12.0
+    ],
+    "tom1": [
+     350.0,
+     92.0,
+     41.0,
+     12.3
+    ],
+    "tom2": [
+     446.0,
+     92.0,
+     43.0,
+     12.9
+    ],
+    "kick": [
+     400.0,
+     212.0,
+     68.4,
+     68.4
+    ],
+    "floortom": [
+     268.0,
+     186.0,
+     52.0,
+     15.6
+    ],
+    "snare": [
+     530.0,
+     178.0,
+     45.0,
+     13.5
+    ]
+   }
+  },
+  "box": [
+   97.5,
+   30.5,
+   560.0,
+   270.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Natural maple",
+    "swatch": "#ba894b"
+   },
+   {
+    "key": "blue",
+    "name": "Ocean burst",
+    "swatch": "#8b7d7e"
+   },
+   {
+    "key": "cherry",
+    "name": "Cherry",
+    "swatch": "#8a2d14"
+   },
+   {
+    "key": "white",
+    "name": "Pearl white",
+    "swatch": "#e9e4d8"
+   }
+  ]
+ },
+ "rock_kit": {
+  "svg": "rock_kit.svg",
+  "thumb": "thumbs/rock_kit.webp",
+  "anchor": {
+   "pieces": {
+    "crash": [
+     282.0,
+     44.0,
+     62.0,
+     18.6
+    ],
+    "ride": [
+     126.0,
+     96.0,
+     74.0,
+     22.2
+    ],
+    "hihat": [
+     632.0,
+     128.0,
+     48.0,
+     12.5
+    ],
+    "tom1": [
+     348.0,
+     78.0,
+     45.0,
+     13.5
+    ],
+    "tom2": [
+     452.0,
+     78.0,
+     47.0,
+     14.1
+    ],
+    "kick": [
+     400.0,
+     204.0,
+     77.4,
+     77.4
+    ],
+    "floortom": [
+     270.0,
+     178.0,
+     54.0,
+     16.2
+    ],
+    "floortom2": [
+     166.0,
+     186.0,
+     56.0,
+     16.8
+    ],
+    "snare": [
+     540.0,
+     180.0,
+     46.0,
+     13.8
+    ]
+   }
+  },
+  "box": [
+   54.0,
+   23.5,
+   689.0,
+   280.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Cherry birch",
+    "swatch": "#a3141b"
+   },
+   {
+    "key": "black",
+    "name": "Piano black",
+    "swatch": "#1b1c21"
+   },
+   {
+    "key": "orange",
+    "name": "Amber fire",
+    "swatch": "#b16a2c"
+   }
+  ]
+ },
+ "metal_kit": {
+  "svg": "metal_kit.svg",
+  "thumb": "thumbs/metal_kit.webp",
+  "anchor": {
+   "pieces": {
+    "crash": [
+     272.0,
+     48.0,
+     56.0,
+     16.8
+    ],
+    "ride": [
+     136.0,
+     104.0,
+     70.0,
+     21.0
+    ],
+    "hihat": [
+     668.0,
+     136.0,
+     45.0,
+     11.7
+    ],
+    "tom1": [
+     322.0,
+     92.0,
+     36.0,
+     10.8
+    ],
+    "tom2": [
+     404.0,
+     86.0,
+     38.0,
+     11.4
+    ],
+    "tom3": [
+     488.0,
+     92.0,
+     40.0,
+     12.0
+    ],
+    "kick": [
+     336.0,
+     214.0,
+     66.6,
+     66.6
+    ],
+    "floortom": [
+     214.0,
+     186.0,
+     52.0,
+     15.6
+    ],
+    "snare": [
+     590.0,
+     188.0,
+     44.0,
+     13.2
+    ]
+   }
+  },
+  "box": [
+   68.0,
+   24.0,
+   701.0,
+   277.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Brushed steel",
+    "swatch": "#a7a27c"
+   },
+   {
+    "key": "black",
+    "name": "Black chrome",
+    "swatch": "#1b1c21"
+   },
+   {
+    "key": "purple",
+    "name": "Purple haze",
+    "swatch": "#704b77"
+   }
+  ]
+ },
+ "jazz_kit": {
+  "svg": "jazz_kit.svg",
+  "thumb": "thumbs/jazz_kit.webp",
+  "anchor": {
+   "pieces": {
+    "crash": [
+     516.0,
+     76.0,
+     58.0,
+     17.4
+    ],
+    "ride": [
+     268.0,
+     88.0,
+     72.0,
+     21.6
+    ],
+    "hihat": [
+     610.0,
+     142.0,
+     44.0,
+     11.4
+    ],
+    "tom1": [
+     392.0,
+     106.0,
+     38.0,
+     11.4
+    ],
+    "kick": [
+     404.0,
+     226.0,
+     54.0,
+     54.0
+    ],
+    "floortom": [
+     284.0,
+     188.0,
+     46.0,
+     13.8
+    ],
+    "snare": [
+     524.0,
+     186.0,
+     43.0,
+     12.9
+    ]
+   }
+  },
+  "box": [
+   168.0,
+   56.5,
+   485.5,
+   244.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Champagne sparkle",
+    "swatch": "#c6b593"
+   },
+   {
+    "key": "teal",
+    "name": "Teal sparkle",
+    "swatch": "#bab1a0"
+   },
+   {
+    "key": "silver",
+    "name": "Silver sparkle",
+    "swatch": "#cac7bf"
+   },
+   {
+    "key": "burgundy",
+    "name": "Burgundy sparkle",
+    "swatch": "#bdb19a"
+   }
+  ]
+ },
+ "extreme_kit": {
+  "svg": "extreme_kit.svg",
+  "thumb": "thumbs/extreme_kit.webp",
+  "anchor": {
+   "pieces": {
+    "crash": [
+     254.0,
+     46.0,
+     56.0,
+     16.8
+    ],
+    "ride": [
+     82.0,
+     104.0,
+     62.0,
+     18.6
+    ],
+    "hihat": [
+     674.0,
+     138.0,
+     45.0,
+     11.7
+    ],
+    "tom1": [
+     310.0,
+     92.0,
+     35.0,
+     10.5
+    ],
+    "tom2": [
+     392.0,
+     84.0,
+     37.0,
+     11.1
+    ],
+    "tom3": [
+     476.0,
+     88.0,
+     39.0,
+     11.7
+    ],
+    "kick": [
+     336.0,
+     214.0,
+     68.4,
+     68.4
+    ],
+    "floortom": [
+     212.0,
+     186.0,
+     52.0,
+     15.6
+    ],
+    "floortom2": [
+     116.0,
+     194.0,
+     50.0,
+     15.0
+    ],
+    "snare": [
+     594.0,
+     190.0,
+     44.0,
+     13.2
+    ]
+   }
+  },
+  "box": [
+   21.5,
+   25.5,
+   749.5,
+   279.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Matte black",
+    "swatch": "#1b1c21"
+   },
+   {
+    "key": "blood",
+    "name": "Blood red",
+    "swatch": "#a8241a"
+   },
+   {
+    "key": "green",
+    "name": "Toxic green",
+    "swatch": "#6d6e1c"
+   }
+  ]
+ },
+ "marimba": {
+  "svg": "marimba.svg",
+  "thumb": "thumbs/marimba.webp",
+  "anchor": {
+   "bars": [
+    [
+     45,
+     145.6,
+     152.5
+    ],
+    [
+     46,
+     143.3,
+     100.9
+    ],
+    [
+     47,
+     163.3,
+     150.4
+    ],
+    [
+     48,
+     180.9,
+     148.4
+    ],
+    [
+     49,
+     177.9,
+     98.6
+    ],
+    [
+     50,
+     198.4,
+     146.4
+    ],
+    [
+     51,
+     195.1,
+     97.4
+    ],
+    [
+     52,
+     215.9,
+     144.5
+    ],
+    [
+     53,
+     233.3,
+     142.5
+    ],
+    [
+     54,
+     229.3,
+     94.9
+    ],
+    [
+     55,
+     250.7,
+     140.6
+    ],
+    [
+     56,
+     246.4,
+     93.6
+    ],
+    [
+     57,
+     268.0,
+     138.6
+    ],
+    [
+     58,
+     263.4,
+     92.4
+    ],
+    [
+     59,
+     285.2,
+     136.7
+    ],
+    [
+     60,
+     302.4,
+     134.8
+    ],
+    [
+     61,
+     297.2,
+     89.8
+    ],
+    [
+     62,
+     319.5,
+     132.9
+    ],
+    [
+     63,
+     314.1,
+     88.5
+    ],
+    [
+     64,
+     336.6,
+     131.0
+    ],
+    [
+     65,
+     353.6,
+     129.1
+    ],
+    [
+     66,
+     347.7,
+     85.9
+    ],
+    [
+     67,
+     370.5,
+     127.2
+    ],
+    [
+     68,
+     364.4,
+     84.6
+    ],
+    [
+     69,
+     387.4,
+     125.4
+    ],
+    [
+     70,
+     381.1,
+     83.3
+    ],
+    [
+     71,
+     404.2,
+     123.5
+    ],
+    [
+     72,
+     421.0,
+     121.6
+    ],
+    [
+     73,
+     414.3,
+     80.7
+    ],
+    [
+     74,
+     437.7,
+     119.8
+    ],
+    [
+     75,
+     430.9,
+     79.4
+    ],
+    [
+     76,
+     454.3,
+     118.0
+    ],
+    [
+     77,
+     470.9,
+     116.1
+    ],
+    [
+     78,
+     463.8,
+     76.8
+    ],
+    [
+     79,
+     487.4,
+     114.3
+    ],
+    [
+     80,
+     480.2,
+     75.5
+    ],
+    [
+     81,
+     503.9,
+     112.5
+    ],
+    [
+     82,
+     496.6,
+     74.2
+    ],
+    [
+     83,
+     520.3,
+     110.7
+    ],
+    [
+     84,
+     536.7,
+     108.9
+    ],
+    [
+     85,
+     529.2,
+     71.6
+    ],
+    [
+     86,
+     553.0,
+     107.1
+    ],
+    [
+     87,
+     545.4,
+     70.3
+    ],
+    [
+     88,
+     569.2,
+     105.3
+    ],
+    [
+     89,
+     585.4,
+     103.5
+    ],
+    [
+     90,
+     577.8,
+     67.7
+    ],
+    [
+     91,
+     601.5,
+     101.7
+    ],
+    [
+     92,
+     593.9,
+     66.4
+    ],
+    [
+     93,
+     617.6,
+     100.0
+    ],
+    [
+     94,
+     609.9,
+     65.1
+    ],
+    [
+     95,
+     633.6,
+     98.2
+    ],
+    [
+     96,
+     649.6,
+     96.4
+    ]
+   ],
+   "bar_w": 7.5,
+   "bar_h": 26.1,
+   "bar_h1": 10.8,
+   "resonator": [
+    185.0,
+    212.1
+   ],
+   "motor": [
+    668.3,
+    115.0
+   ]
+  },
+  "box": [
+   123.0,
+   56.0,
+   544.5,
+   263.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Rosewood, gold tubes",
+    "swatch": "#7d3219"
+   },
+   {
+    "key": "padauk",
+    "name": "Padauk, black tubes",
+    "swatch": "#1b1c21"
+   },
+   {
+    "key": "synthetic",
+    "name": "Dark synthetic, chrome",
+    "swatch": "#4c4344"
+   }
+  ]
+ },
+ "vibraphone": {
+  "svg": "vibraphone.svg",
+  "thumb": "thumbs/vibraphone.webp",
+  "anchor": {
+   "bars": [
+    [
+     53,
+     188.5,
+     141.8
+    ],
+    [
+     54,
+     186.9,
+     93.7
+    ],
+    [
+     55,
+     208.8,
+     139.4
+    ],
+    [
+     56,
+     206.9,
+     92.3
+    ],
+    [
+     57,
+     229.1,
+     137.2
+    ],
+    [
+     58,
+     226.9,
+     90.9
+    ],
+    [
+     59,
+     249.3,
+     134.9
+    ],
+    [
+     60,
+     269.4,
+     132.7
+    ],
+    [
+     61,
+     266.6,
+     87.8
+    ],
+    [
+     62,
+     289.4,
+     130.5
+    ],
+    [
+     63,
+     286.3,
+     86.3
+    ],
+    [
+     64,
+     309.4,
+     128.2
+    ],
+    [
+     65,
+     329.2,
+     126.0
+    ],
+    [
+     66,
+     325.7,
+     83.2
+    ],
+    [
+     67,
+     349.0,
+     123.9
+    ],
+    [
+     68,
+     345.2,
+     81.7
+    ],
+    [
+     69,
+     368.7,
+     121.7
+    ],
+    [
+     70,
+     364.8,
+     80.1
+    ],
+    [
+     71,
+     388.4,
+     119.5
+    ],
+    [
+     72,
+     408.0,
+     117.4
+    ],
+    [
+     73,
+     403.6,
+     77.0
+    ],
+    [
+     74,
+     427.5,
+     115.2
+    ],
+    [
+     75,
+     422.9,
+     75.4
+    ],
+    [
+     76,
+     446.9,
+     113.1
+    ],
+    [
+     77,
+     466.2,
+     111.0
+    ],
+    [
+     78,
+     461.4,
+     72.3
+    ],
+    [
+     79,
+     485.5,
+     108.9
+    ],
+    [
+     80,
+     480.6,
+     70.7
+    ],
+    [
+     81,
+     504.7,
+     106.8
+    ],
+    [
+     82,
+     499.6,
+     69.2
+    ],
+    [
+     83,
+     523.8,
+     104.7
+    ],
+    [
+     84,
+     542.9,
+     102.6
+    ],
+    [
+     85,
+     537.6,
+     66.0
+    ],
+    [
+     86,
+     561.8,
+     100.5
+    ],
+    [
+     87,
+     556.6,
+     64.5
+    ],
+    [
+     88,
+     580.7,
+     98.4
+    ],
+    [
+     89,
+     599.6,
+     96.4
+    ]
+   ],
+   "bar_w": 8.7,
+   "bar_h": 21.4,
+   "bar_h1": 10.1,
+   "resonator": [
+    233.0,
+    205.1
+   ],
+   "motor": [
+    620.5,
+    116.1
+   ]
+  },
+  "box": [
+   162.0,
+   54.5,
+   474.0,
+   256.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Silver bars",
+    "swatch": "#90969c"
+   },
+   {
+    "key": "gold",
+    "name": "Gold bars",
+    "swatch": "#8f6c34"
+   }
+  ]
+ },
+ "celesta": {
+  "svg": "celesta.svg",
+  "thumb": "thumbs/celesta.webp",
+  "anchor": {
+   "keys_line": [
+    [
+     317.7,
+     150.7
+    ],
+    [
+     519.4,
+     128.2
+    ]
+   ],
+   "hammer": [
+    405.5,
+    90.4
+   ],
+   "strike_x": 418.5,
+   "strike_y": 139.5
+  },
+  "box": [
+   257.5,
+   28.0,
+   283.0,
+   272.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Pale oak",
+    "swatch": "#946f42"
+   },
+   {
+    "key": "cherry",
+    "name": "Cherry",
+    "swatch": "#8a2d14"
+   },
+   {
+    "key": "walnut",
+    "name": "Walnut",
+    "swatch": "#6b431f"
+   }
+  ]
+ },
+ "tubular_bells": {
+  "svg": "tubular_bells.svg",
+  "thumb": "thumbs/tubular_bells.webp",
+  "anchor": {
+   "chimes": [
+    [
+     60,
+     275.0,
+     48,
+     270.0
+    ],
+    [
+     61,
+     291.5,
+     36,
+     253.4
+    ],
+    [
+     62,
+     297.9,
+     48,
+     260.8
+    ],
+    [
+     63,
+     314.4,
+     36,
+     244.2
+    ],
+    [
+     64,
+     320.8,
+     48,
+     251.6
+    ],
+    [
+     65,
+     343.7,
+     48,
+     247.0
+    ],
+    [
+     66,
+     360.2,
+     36,
+     230.4
+    ],
+    [
+     67,
+     366.6,
+     48,
+     237.8
+    ],
+    [
+     68,
+     383.1,
+     36,
+     221.2
+    ],
+    [
+     69,
+     389.5,
+     48,
+     228.6
+    ],
+    [
+     70,
+     406.0,
+     36,
+     212.0
+    ],
+    [
+     71,
+     412.5,
+     48,
+     219.4
+    ],
+    [
+     72,
+     435.4,
+     48,
+     214.8
+    ],
+    [
+     73,
+     451.8,
+     36,
+     198.2
+    ],
+    [
+     74,
+     458.3,
+     48,
+     205.6
+    ],
+    [
+     75,
+     474.7,
+     36,
+     189.0
+    ],
+    [
+     76,
+     481.2,
+     48,
+     196.4
+    ],
+    [
+     77,
+     504.1,
+     48,
+     191.8
+    ],
+    [
+     78,
+     520.5,
+     36,
+     175.2
+    ],
+    [
+     79,
+     527.0,
+     48,
+     182.6
+    ]
+   ],
+   "damper": [
+    401,
+    76
+   ],
+   "hammer": [
+    610,
+    120
+   ]
+  },
+  "box": [
+   225.0,
+   18.0,
+   365.5,
+   282.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Brass",
+    "swatch": "#ba9552"
+   },
+   {
+    "key": "chrome",
+    "name": "Chrome",
+    "swatch": "#9ba1a7"
+   }
+  ]
+ },
+ "bongos": {
+  "svg": "bongos.svg",
+  "thumb": "thumbs/bongos.webp",
+  "anchor": {
+   "heads": {
+    "high": [
+     286,
+     117.6,
+     72.2,
+     21.7
+    ],
+    "low": [
+     496,
+     109.6,
+     93.1,
+     27.9
+    ]
+   },
+   "shell": [
+    496,
+    210
+   ],
+   "bridge": [
+    379,
+    193
+   ]
+  },
+  "box": [
+   205.5,
+   79.5,
+   394.0,
+   191.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Oak",
+    "swatch": "#925326"
+   },
+   {
+    "key": "black",
+    "name": "Black lacquer",
+    "swatch": "#1b1c21"
+   },
+   {
+    "key": "red",
+    "name": "Cherry red",
+    "swatch": "#a8241a"
+   }
+  ]
+ },
+ "congas": {
+  "svg": "congas.svg",
+  "thumb": "thumbs/congas.webp",
+  "anchor": {
+   "heads": {
+    "high": [
+     262,
+     67.6,
+     58.9,
+     17.7
+    ],
+    "mid": [
+     402,
+     75.6,
+     64.6,
+     19.4
+    ],
+    "low": [
+     548,
+     61.6,
+     70.3,
+     21.1
+    ]
+   },
+   "shell": [
+    548,
+    190
+   ]
+  },
+  "box": [
+   178.5,
+   39.0,
+   467.5,
+   276.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Mahogany red",
+    "swatch": "#a8241a"
+   },
+   {
+    "key": "natural",
+    "name": "Natural ash",
+    "swatch": "#a1703b"
+   },
+   {
+    "key": "black",
+    "name": "Black lacquer",
+    "swatch": "#1b1c21"
+   },
+   {
+    "key": "blue",
+    "name": "Havana blue",
+    "swatch": "#1b4f7d"
+   }
+  ]
+ },
+ "sec_violin": {
+  "svg": "sec_violin.svg",
+  "thumb": "thumbs/sec_violin.webp",
+  "anchor": {
+   "tilt": -14,
+   "scale": 0.55,
+   "bridge": [
+    652.3,
+    194.2
+   ],
+   "bow_min": [
+    604.8,
+    206.1
+   ],
+   "bow_max": [
+    647.5,
+    195.4
+   ],
+   "seats": [
+    [
+     150.0,
+     72
+    ],
+    [
+     316.7,
+     72
+    ],
+    [
+     483.3,
+     72
+    ],
+    [
+     650.0,
+     72
+    ],
+    [
+     185.0,
+     134
+    ],
+    [
+     400.0,
+     134
+    ],
+    [
+     615.0,
+     134
+    ],
+    [
+     235.0,
+     216
+    ],
+    [
+     565.0,
+     216
+    ]
+   ],
+   "bridge_x": 652.3,
+   "bridge_y": 194.2,
+   "bridge_h": 12.8,
+   "bow_min_x": 604.8,
+   "bow_max_x": 647.5,
+   "string_y": 194.2
+  },
+  "box": [
+   52.5,
+   16.5,
+   710.5,
+   255.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Golden amber",
+    "swatch": "#904817"
+   },
+   {
+    "key": "red",
+    "name": "Cremona red",
+    "swatch": "#a8241a"
+   }
+  ]
+ },
+ "sec_viola": {
+  "svg": "sec_viola.svg",
+  "thumb": "thumbs/sec_viola.webp",
+  "anchor": {
+   "tilt": -14,
+   "scale": 0.58,
+   "bridge": [
+    651.8,
+    191.1
+   ],
+   "bow_min": [
+    600.0,
+    204.0
+   ],
+   "bow_max": [
+    646.8,
+    192.4
+   ],
+   "seats": [
+    [
+     180.0,
+     74
+    ],
+    [
+     400.0,
+     74
+    ],
+    [
+     620.0,
+     74
+    ],
+    [
+     180.0,
+     136
+    ],
+    [
+     400.0,
+     136
+    ],
+    [
+     620.0,
+     136
+    ],
+    [
+     240.0,
+     214
+    ],
+    [
+     560.0,
+     214
+    ]
+   ],
+   "bridge_x": 651.8,
+   "bridge_y": 191.1,
+   "bridge_h": 13.5,
+   "bow_min_x": 600.0,
+   "bow_max_x": 646.8,
+   "string_y": 191.1
+  },
+  "box": [
+   45.0,
+   11.5,
+   727.5,
+   263.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Cremona red",
+    "swatch": "#a8241a"
+   },
+   {
+    "key": "walnut",
+    "name": "Old walnut",
+    "swatch": "#6b431f"
+   }
+  ]
+ },
+ "sec_cello": {
+  "svg": "sec_cello.svg",
+  "thumb": "thumbs/sec_cello.webp",
+  "anchor": {
+   "tilt": -12,
+   "scale": 0.6,
+   "bridge": [
+    623.2,
+    197.5
+   ],
+   "bow_min": [
+    575.1,
+    207.7
+   ],
+   "bow_max": [
+    617.9,
+    198.6
+   ],
+   "seats": [
+    [
+     185.0,
+     74
+    ],
+    [
+     400.0,
+     74
+    ],
+    [
+     615.0,
+     74
+    ],
+    [
+     185.0,
+     134
+    ],
+    [
+     400.0,
+     134
+    ],
+    [
+     615.0,
+     134
+    ],
+    [
+     245.0,
+     212
+    ],
+    [
+     555.0,
+     212
+    ]
+   ],
+   "bridge_x": 623.2,
+   "bridge_y": 197.5,
+   "bridge_h": 13.3,
+   "bow_min_x": 575.1,
+   "bow_max_x": 617.9,
+   "string_y": 197.5
+  },
+  "box": [
+   38.5,
+   18.5,
+   728.5,
+   254.0
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Chestnut",
+    "swatch": "#8f3a12"
+   },
+   {
+    "key": "blonde",
+    "name": "Blonde spruce",
+    "swatch": "#dba257"
+   }
+  ]
+ },
+ "sec_bass": {
+  "svg": "sec_bass.svg",
+  "thumb": "thumbs/sec_bass.webp",
+  "anchor": {
+   "tilt": -12,
+   "scale": 0.64,
+   "bridge": [
+    617.6,
+    193.5
+   ],
+   "bow_min": [
+    563.8,
+    204.9
+   ],
+   "bow_max": [
+    612.0,
+    194.7
+   ],
+   "seats": [
+    [
+     250.0,
+     78
+    ],
+    [
+     550.0,
+     78
+    ],
+    [
+     220.0,
+     136
+    ],
+    [
+     580.0,
+     136
+    ],
+    [
+     260.0,
+     210
+    ],
+    [
+     540.0,
+     210
+    ]
+   ],
+   "bridge_x": 617.6,
+   "bridge_y": 193.5,
+   "bridge_h": 15.4,
+   "bow_min_x": 563.8,
+   "bow_max_x": 612.0,
+   "string_y": 193.5
+  },
+  "box": [
+   38.0,
+   12.5,
+   713.5,
+   256.5
+  ],
+  "finishes": [
+   {
+    "key": "",
+    "name": "Old walnut",
+    "swatch": "#6b431f"
+   },
+   {
+    "key": "red",
+    "name": "Cremona red",
+    "swatch": "#a8241a"
+   }
+  ]
+ }
+}
