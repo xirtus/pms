@@ -222,16 +222,15 @@ struct Scale {
     /// Key bed / hammer knock level.
     knock: f64,
     gain: f64,
-    /// Fitted scalars (index, value) and the development offset of this scale.
+    /// Fitted scalars (index, value); see the `t(i, default)` call sites for their meaning.
     fit: &'static [(usize, f64)],
-    dev: usize,
 }
 
 const GRAND: Scale = Scale {
-    lvl: [0.32, 0.32, 0.32, -3.68, 0.32, 2.0, 0.0, 0.0],
-    db1: [2.0, 4.84, 3.24, 1.9, 3.99, 8.0, 14.0, 24.0],
+    lvl: [-1.18, 1.82, -1.18, -0.68, -1.18, 2.0, 0.0, 0.0],
+    db1: [3.0, 4.84, 2.24, 1.9, 4.99, 8.0, 14.0, 24.0],
     dint: [0.08, 0.08, 0.92, 0.82, 1.16, 2.56, 3.5, 5.0],
-    hard: [1.44, -1.44, -0.24, 2.15, 1.81, 0.97, 0.0, 0.0],
+    hard: [2.64, -1.08, 1.8, 1.19, 3.85, 0.97, 0.0, 0.0],
     beta: [0.1235, 0.1229, 0.1367, 0.112, 0.1179, 0.0858, 0.09, 0.07],
     mass: [260.0, 80.0, 10.6, 4.0, 1.9, 0.87, 0.42, 0.22],
     hammer: (11.5, 6.0),
@@ -246,19 +245,11 @@ const GRAND: Scale = Scale {
     tilt: 3.0,
     knock: 1.0,
     gain: 1.0,
-    fit: &[(61, 1.0), (62, 1.02), (64, 1.064), (67, 3244.0), (68, 1.0), (69, 4.0), (70, 0.002), (71, 0.0118), (72, 0.0006), (74, 0.00005), (80, 1.5), (81, 0.00001), (84, 0.0027684), (85, 39.0), (86, 0.69878), (90, 6.0), (91, -0.62784), (92, 2220.3)],
-    dev: 0,
+    fit: &[(61, 1.0), (62, 0.42), (64, 1.064), (67, 3244.0), (68, 0.2), (69, 2.6), (70, 0.004), (71, 0.0118), (72, 0.0006), (74, 0.00005), (80, 1.5), (81, 0.00001), (84, 0.0027684), (85, 24.0), (86, 0.3), (87, 0.4), (88, 0.2), (90, 6.0), (91, -0.63), (92, 2220.3), (95, 5.0)],
 };
 const HONKY: Scale = Scale {
-    lvl: [2.0, 2.0, 2.0, 0.0, -2.0, -1.2, -1.2, -1.2],
-    db1: [4.5, 5.0, 4.0, 4.5, 10.0, 16.0, 24.0, 30.0],
-    dint: [1.5, 0.3, 1.0, 2.3, 1.8, 3.5, 5.0, 7.0],
-    hard: [3.08, 3.08, 4.52, 5.8, 4.2, 4.2, 1.5, 1.5],
-    beta: [0.115, 0.115, 0.118, 0.118, 0.11, 0.1, 0.09, 0.075],
     mass: [150.0, 50.0, 9.0, 3.6, 1.8, 0.85, 0.42, 0.22],
     hammer: (9.5, 5.0),
-    hf: 2.2,
-    bq: 1.2,
     detune: 4.5,
     tri: 44,
     bi: 31,
@@ -267,17 +258,11 @@ const HONKY: Scale = Scale {
     rad_fc: 140.0,
     tilt: 1.5,
     knock: 1.2,
-    gain: 1.0,
-    fit: &[(61, 1.0), (62, 1.6), (64, 1.0), (67, 4000.0), (68, 0.8), (69, 6.604), (70, 0.002), (71, 0.004), (80, 0.9), (81, 0.00001), (85, 110.0), (90, 20.0), (91, 3.5907), (92, 1888.0)],
-    dev: 300,
+    fit: &[(62, 0.64), (68, 0.8), (69, 4.6), (80, 1.2), (85, 50.0), (87, 0.4), (88, 0.2), (90, 20.0), (91, 4.2), (92, 1900.0), (94, 2.2), (96, -0.4), (97, 1.52), (98, 2.76), (99, -0.7)],
+    ..GRAND
 };
-const UPRIGHT: Scale = Scale { detune: 0.9, hard: [0.0; 8], knock: 1.6, tilt: 3.5, fit: HONKY.fit, dev: 900, ..HONKY };
+const UPRIGHT: Scale = Scale { detune: 0.9, knock: 1.6, tilt: 3.5, fit: &[(97, 1.52), (98, 2.76)], ..HONKY };
 const FORTE: Scale = Scale {
-    lvl: [0.0; 8],
-    db1: [7.0, 8.0, 9.0, 10.0, 16.0, 24.0, 32.0, 40.0],
-    dint: [2.0, 2.0, 2.0, 2.4, 3.2, 4.5, 6.0, 8.0],
-    hard: [1.2; 8],
-    beta: [0.1, 0.1, 0.1, 0.1, 0.095, 0.09, 0.08, 0.07],
     mass: [60.0, 22.0, 5.0, 2.0, 1.0, 0.5, 0.25, 0.14],
     hammer: (3.2, 1.2),
     hf: 3.0,
@@ -291,8 +276,8 @@ const FORTE: Scale = Scale {
     tilt: 2.0,
     knock: 0.8,
     gain: 1.6,
-    fit: &[],
-    dev: 600,
+    fit: &[(94, 1.2), (97, 2.8), (98, 2.4)],
+    ..GRAND
 };
 
 fn scale_of(kind: PianoKind) -> &'static Scale {
@@ -304,37 +289,22 @@ fn scale_of(kind: PianoKind) -> &'static Scale {
     }
 }
 
-/// Fitting hook, compiled in only when built with `PMS_PIANO_DEV` set:
-/// `PMS_PIANO_TW="i=v,i=v"` then overrides fitted constants at run time.
-const DEV: bool = option_env!("PMS_PIANO_DEV").is_some();
-
-fn dev_override(i: usize, d: f64) -> f64 {
-    use std::sync::OnceLock;
-    static T: OnceLock<Vec<(usize, f64)>> = OnceLock::new();
-    let t = T.get_or_init(|| {
-        std::env::var("PMS_PIANO_TW")
-            .map(|s| s.split(',').filter_map(|p| p.split_once('=')).filter_map(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?))).collect())
-            .unwrap_or_default()
-    });
-    t.iter().find(|x| x.0 == i).map_or(d, |x| x.1)
-}
-
 impl Scale {
     /// Fitted constant `i` (default `d`).
     fn t(&self, i: usize, d: f64) -> f64 {
-        let d = self.fit.iter().find(|x| x.0 == i).map_or(d, |x| x.1);
-        if DEV { dev_override(i + self.dev, d) } else { d }
+        self.fit.iter().find(|x| x.0 == i).map_or(d, |x| x.1)
     }
-    /// Register curve `which`, read at note `n`.
+    /// Register curve `which`, read at note `n`. Every piano uses the grand's curves, moved by a
+    /// few numbers of its own (hammer hardness and its slope, loss factors, bridge mobility slope).
     fn a(&self, which: usize, a: &[f64; 8], n: f64) -> f64 {
-        if !DEV {
-            return anch(a, n);
+        let y = anch(a, n);
+        match which {
+            0 => y + self.t(99, 0.0) * (n - 60.0) / 12.0,
+            1 => y * self.t(97, 1.0),
+            2 => y * self.t(98, 1.0),
+            3 => y + self.t(94, 0.0) + self.t(96, 0.0) * (n - 60.0) / 12.0,
+            _ => y,
         }
-        let mut v = *a;
-        for (i, x) in v.iter_mut().enumerate() {
-            *x = dev_override(100 + which * 8 + i + self.dev, *x);
-        }
-        anch(&v, n)
     }
 }
 
@@ -411,12 +381,12 @@ struct Board {
 }
 
 impl Board {
-    fn new(fs: f64, fscale: f64) -> Self {
+    fn new(fs: f64, fscale: f64, seed: u64) -> Self {
         let mut b = Self {
             f: [0.0; NM], q: [0.0; NM], m: [0.0; NM], ph: [0.0; NM], rl: [0.0; NM], rr: [0.0; NM],
             a1: [0.0; NM], a2: [0.0; NM], y1: [0.0; NM], y2: [0.0; NM], kl: [0.0; NM], kr: [0.0; NM],
         };
-        let mut r = Rng::new(0x504D_5342);
+        let mut r = Rng::new(0x504D_5342 + seed);
         let mut f = 52.0;
         for n in 0..NM {
             let fm = f * fscale;
@@ -912,7 +882,7 @@ impl Voice {
                 let (r, w) = (10f64.powf(-30.0 / (20.0 * fs)), TWO_PI * fd / fs);
                 let s = if built(x.seed, note as u32, 30 + d as u32) > 0.0 { 1.0 } else { -1.0 };
                 self.dup[d] = [0.0, 0.0, (1.0 - r * w.cos()) as f32, (r * w.sin()) as f32, (0.6 * gain0 * am[0]) as f32, (0.6 * s * gain0 * am[1]) as f32];
-                self.gdu = (p.mul(C::Duplex, 2.0) * sc.t(66, 3.0) * 2.0 * fd / fs * Y_BRIDGE) as f32;
+                self.gdu = (p.mul(C::Duplex, 2.0) * sc.t(66, 1.5) * 2.0 * fd / fs * Y_BRIDGE) as f32;
             }
         }
         self.buzz = nw.buzz as f32;
@@ -953,6 +923,7 @@ impl Voice {
             - if grand { 3.0 * una } else { 0.0 }
             - 6.0 * felt;
         let v0 = 5.0 * vel.powf(1.3 * p.mul(C::Dynamics, 1.0)) * if grand { 1.0 } else { 1.0 - 0.3 * una };
+        let dp = sc.t(87, 0.0);
         self.ham = Hammer {
             active: true,
             fresh: true,
@@ -960,9 +931,10 @@ impl Voice {
             y: 0.0,
             v: v0,
             m: (sc.hammer.0 + (sc.hammer.1 - sc.hammer.0) * d / 87.0) * 1e-3 * (1.0 + 0.5 * felt) * sc.a(5, &[1.0; 8], n),
-            // Felt law after Chaigne & Askenfelt: C2 4e8 N/m^2.3, C4 4.5e9 N/m^2.5, C7 1e12 N/m^3.
-            k: 10f64.powf(if n < 60.0 { 9.653 + 0.0439 * (n - 60.0) } else { 9.653 + 0.0652 * (n - 60.0) }) * 2f64.powf(oct),
-            p: sc.t(87, 0.0) + if n < 60.0 { (2.5 + 0.00833 * (n - 60.0)).max(2.2) } else { (2.5 + 0.0139 * (n - 60.0)).min(3.2) },
+            // Felt law after Chaigne & Askenfelt (C2 4e8 N/m^2.3, C4 4.5e9 N/m^2.5, C7 1e12 N/m^3). `dp`
+            // steepens it about a 0.5 mm compression: softer at pp, harder at ff, same at mf.
+            k: 10f64.powf(if n < 60.0 { 9.653 + 0.0439 * (n - 60.0) } else { 9.653 + 0.0652 * (n - 60.0) }) * 2f64.powf(oct) * 5e-4f64.powf(-dp),
+            p: dp + if n < 60.0 { (2.5 + 0.00833 * (n - 60.0)).max(2.2) } else { (2.5 + 0.0139 * (n - 60.0)).min(3.2) },
             hyst: sc.t(88, 0.12),
             adm: self.adm,
             dt: 1.0 / x.fs,
@@ -1118,7 +1090,7 @@ impl Voice {
         if self.buzz > 0.0 {
             // Something loose rattles against the board once the bridge moves far enough.
             let c = (bus.abs() - self.buzz_thr).max(0.0).min(self.buzz_thr) * bus.signum();
-            let b = self.buzz * 0.02 * (c - self.buzz_prev) * (self.al[0].abs() + self.bl[0].abs()) / self.gb[0];
+            let b = self.buzz * 0.005 * (c - self.buzz_prev) * (self.al[0].abs() + self.bl[0].abs()) / self.gb[0];
             self.buzz_prev = c;
             l += b * 40.0;
             r += b * 40.0;
@@ -1395,7 +1367,7 @@ impl PianoSynth {
             voices: (0..if el { 0 } else { n }).map(|_| Voice::new()).collect(),
             ep: (0..if el { n } else { 0 }).map(|_| EpVoice::new(fs)).collect(),
             voice_age: 0,
-            board: Box::new(Board::new(fs, scale_of(kind).board_f)),
+            board: Box::new(Board::new(fs, scale_of(kind).board_f, scale_of(kind).t(95, 0.0) as u64)),
             board_kind: kind,
             harp: Harp::new(fs),
             ambience: StageAmbience::new(fs),
@@ -1455,7 +1427,7 @@ impl PianoSynth {
     fn update_stage(&mut self) {
         let k = self.params.kind;
         if k != self.board_kind && !k.is_electric() {
-            *self.board = Board::new(self.fs, scale_of(k).board_f);
+            *self.board = Board::new(self.fs, scale_of(k).board_f, scale_of(k).t(95, 0.0) as u64);
             self.board_kind = k;
         }
         let b = self.params.v(C::Bright);
