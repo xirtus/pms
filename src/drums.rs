@@ -247,6 +247,19 @@ fn band_hz(b: usize) -> f64 {
     mel_hz(2.0 * b as f64 + 1.5)
 }
 
+/// Band table read at frequency band_hz(b) / ratio (linear in mel between band centres).
+fn table_at(t: &[f32; NB], b: usize, ratio: f64) -> f64 {
+    if (ratio - 1.0).abs() < 1e-9 {
+        return t[b] as f64;
+    }
+    let mel = |h: f64| 2595.0 * (1.0 + h / 700.0).log10();
+    let step = (mel(16_000.0) - mel(35.0)) / 49.0;
+    let x = (((mel(band_hz(b) / ratio) - mel(35.0)) / step - 1.5) / 2.0).clamp(0.0, (NB - 1) as f64);
+    let i = (x as usize).min(NB - 2);
+    let f = x - i as f64;
+    t[i] as f64 * (1.0 - f) + t[i + 1] as f64 * f
+}
+
 /// |FT| of a raised-cosine contact pulse of length tau at frequency f (x = f tau), unit DC.
 fn pulse_gain(x: f64) -> f64 {
     let d = 1.0 - x * x;
@@ -603,12 +616,14 @@ impl Voice {
             2 => &sp.alt2_db,
             _ => &sp.field_db,
         };
+        let shift = tr.tune * self.bend;
         for b in 0..NB {
             let fb = band_hz(b);
             let oct = (fb / 500.0).log2();
-            let mut g = tbl[b] as f64;
+            // a retuned or resized piece carries its whole spectrum with it
+            let mut g = table_at(tbl, b, shift);
             if self.is_hat() && h.tbl == 0 {
-                g = (1.0 - s) * sp.alt_db[b] as f64 + s * g;
+                g = (1.0 - s) * table_at(&sp.alt_db, b, shift) + s * g;
             }
             let lb = g + l * (1.0 + beta * oct).clamp(0.3, 2.5) + tr.field_db + (tr.field_tilt + h.tilt as f64) * (fb / 1000.0).log2();
             let e = 10f64.powf(lb / 10.0);
@@ -1301,7 +1316,7 @@ impl DrumKitSynth {
             sq(c[C_ROOM] / 0.8) * db(self.kit.room[3] as f64),
             0.7 * c[C_BLEED],
             sq(c[C_WIRES]),
-            (c[C_BUZZ] / 0.3).powi(3) * sn.aux[2] as f64,
+            (c[C_BUZZ] / 0.3).powi(5) * sn.aux[2] as f64,
             sq(no) * 0.5,
         ];
         let rs = 4f64.powf(bi(c[C_RSIZE]));
@@ -1636,5 +1651,261 @@ impl PmsInstrument for DrumKitSynth {
     }
     fn render(&mut self, out_l: &mut [f32], out_r: &mut [f32]) {
         self.render_stereo(out_l, out_r);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FS: f64 = 48_000.0;
+    const KITS: [DrumKitPreset; 5] = [
+        DrumKitPreset::StudioMaple,
+        DrumKitPreset::RockBirch,
+        DrumKitPreset::MetalPunch,
+        DrumKitPreset::JazzBop,
+        DrumKitPreset::ExtremeBlast,
+    ];
+
+    fn render(dk: &mut DrumKitSynth, n: usize) -> Vec<f32> {
+        let (mut l, mut r) = (vec![0f32; n], vec![0f32; n]);
+        let mut pos = 0;
+        while pos < n {
+            let e = (pos + 48).min(n);
+            dk.render_stereo(&mut l[pos..e], &mut r[pos..e]);
+            pos = e;
+        }
+        assert!(l.iter().chain(&r).all(|x| x.is_finite() && x.abs() <= 1.0));
+        l.iter().zip(&r).map(|(a, b)| 0.5 * (a + b)).collect()
+    }
+
+    fn rms(x: &[f32]) -> f64 {
+        (x.iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / x.len().max(1) as f64).sqrt()
+    }
+
+    /// The bench's click criterion: an isolated step far above the local slope.
+    fn clicks(m: &[f32]) -> usize {
+        let d: Vec<f64> = m.windows(2).map(|w| (w[1] - w[0]).abs() as f64).collect();
+        let mut acc = vec![0.0; d.len() + 1];
+        for i in 0..d.len() {
+            acc[i + 1] = acc[i] + d[i];
+        }
+        let (mut n, mut last) = (0, 0usize);
+        for i in 240..d.len().saturating_sub(241) {
+            let e = (acc[i + 240] - acc[i - 240]) / 480.0;
+            let dd = (m[i + 2] as f64 - 2.0 * m[i + 1] as f64 + m[i] as f64).abs();
+            if d[i] > 25.0 * e && d[i] > 0.02 && dd > 0.02 && (n == 0 || i - last > 240) {
+                n += 1;
+                last = i;
+            }
+        }
+        n
+    }
+
+    fn groove(dk: &mut DrumKitSynth) -> Vec<f32> {
+        let mut out = Vec::new();
+        for &(note, vel) in &[(36u8, 110u8), (38, 100), (46, 100), (49, 110), (47, 100), (51, 100)] {
+            dk.note_on(note, vel);
+            out.extend(render(dk, 6000));
+        }
+        out
+    }
+
+    #[test]
+    fn every_note_speaks_cleanly_at_all_dynamics() {
+        for kit in KITS {
+            for note in 35u8..=59 {
+                for vel in [20u8, 85, 127] {
+                    let mut dk = DrumKitSynth::new(kit, FS, 7);
+                    dk.note_on(note, vel);
+                    let m = render(&mut dk, 24_000);
+                    if note != 58 {
+                        assert!(rms(&m[..12_000]) > 2e-5, "{kit:?} note {note} vel {vel} is silent");
+                    }
+                    assert_eq!(clicks(&m), 0, "{kit:?} note {note} vel {vel} clicks");
+                    // and it dies away: no runaway
+                    let tail = render(&mut dk, 480_000);
+                    assert!(rms(&tail[432_000..]) < 1e-3, "{kit:?} note {note} never decays");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn louder_hits_are_louder_and_drums_are_in_tune() {
+        for kit in KITS {
+            let level = |vel: u8| {
+                let mut dk = DrumKitSynth::new(kit, FS, 3);
+                dk.set_control("humanize", 0.0);
+                dk.note_on(38, vel);
+                rms(&render(&mut dk, 9_600))
+            };
+            assert!(level(30) < level(80) && level(80) < level(127), "{kit:?} snare velocity is not monotonic");
+            // the tom fundamental sits where its table says, and tom_tune moves it by the stated interval
+            let peak = |tune: f64| {
+                let mut dk = DrumKitSynth::new(kit, FS, 3);
+                dk.set_control("tom_tune", tune);
+                dk.set_control("pitch_glide", 0.0);
+                dk.note_on(43, 100);
+                let m = render(&mut dk, 48_000);
+                let f0 = kit.kit().p[TOM0 + 1].modes[0].0 as f64 * 2f64.powf((tune - 0.5) * 12.0 / 12.0);
+                let mut best = (0.0, 0.0);
+                let mut f = 0.8 * f0;
+                while f < 1.25 * f0 {
+                    let (mut re, mut im) = (0.0, 0.0);
+                    for (i, x) in m.iter().enumerate().skip(4_800) {
+                        let ph = TAU * f * i as f64 / FS;
+                        re += *x as f64 * ph.cos();
+                        im += *x as f64 * ph.sin();
+                    }
+                    if re * re + im * im > best.1 {
+                        best = (f, re * re + im * im);
+                    }
+                    f *= 1.001;
+                }
+                1200.0 * (best.0 / f0).log2()
+            };
+            assert!(peak(0.5).abs() < 5.0, "{kit:?} tom off by {} cents", peak(0.5));
+            assert!(peak(0.75).abs() < 5.0, "{kit:?} tuned tom off by {} cents", peak(0.75));
+        }
+    }
+
+    #[test]
+    fn controls_round_trip_and_all_do_something() {
+        let mut dk = DrumKitSynth::new(DrumKitPreset::StudioMaple, FS, 11);
+        let base = groove(&mut dk);
+        assert!(CONTROLS.len() >= 30);
+        for c in CONTROLS {
+            let mut a = DrumKitSynth::new(DrumKitPreset::StudioMaple, FS, 11);
+            let v = a.get_control(c.id).unwrap();
+            assert!(a.set_control(c.id, v));
+            assert_eq!(a.get_control(c.id).unwrap(), v);
+            assert!(groove(&mut a) == base, "{}: default position changes the sound", c.id);
+            let mut differs = false;
+            for x in [0.0, 1.0] {
+                let mut b = DrumKitSynth::new(DrumKitPreset::StudioMaple, FS, 11);
+                b.set_control(c.id, x);
+                differs |= groove(&mut b) != base;
+            }
+            assert!(differs, "{} is inert", c.id);
+            // sweeping it while the kit rings is click-free
+            let mut d = DrumKitSynth::new(DrumKitPreset::StudioMaple, FS, 11);
+            let mut m = Vec::new();
+            for &(note, vel) in &[(36u8, 110u8), (38, 100), (46, 100), (49, 110), (47, 100), (51, 100)] {
+                d.note_on(note, vel);
+                for k in 0..10 {
+                    d.set_control(c.id, ((m.len() / 960 + k) % 21) as f64 / 20.0);
+                    m.extend(render(&mut d, 960));
+                }
+            }
+            if c.id != "volume" {
+                assert_eq!(clicks(&m), 0, "{} clicks when swept", c.id);
+            }
+        }
+        assert!(!dk.set_control("nope", 0.5));
+        // the CC map the reference clips use
+        dk.control_change(1, 127);
+        dk.control_change(4, 64);
+        assert!((dk.get_control("strike_pos").unwrap() - 1.0).abs() < 1e-9);
+        assert!((dk.get_control("hihat_open").unwrap() - 64.0 / 127.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn wear_is_exact_at_zero_deterministic_and_survivable() {
+        for kit in KITS {
+            let play = |w: Option<Wear>| {
+                let mut dk = DrumKitSynth::new(kit, FS, 5);
+                if let Some(w) = w {
+                    dk.set_wear(w);
+                }
+                groove(&mut dk)
+            };
+            let mint = play(None);
+            assert!(mint == play(Some(Wear::new(0.0, 99))), "{kit:?}: wear 0 is not bit-identical");
+            for amount in [0.3, 0.6, 1.0] {
+                let a = play(Some(Wear::new(amount, 4)));
+                assert!(a != mint, "{kit:?}: wear {amount} does nothing");
+                assert!(a == play(Some(Wear::new(amount, 4))), "{kit:?}: wear is not deterministic");
+                assert!(a != play(Some(Wear::new(amount, 5))), "{kit:?}: wear ignores the seed");
+                assert!(rms(&a) > 0.1 * rms(&mint), "{kit:?}: wear {amount} kills the kit");
+                assert_eq!(clicks(&a), 0, "{kit:?}: wear {amount} clicks");
+            }
+            // moving wear while the kit rings is click-free
+            let mut dk = DrumKitSynth::new(kit, FS, 5);
+            let mut m = Vec::new();
+            for &(note, vel) in &[(36u8, 110u8), (38, 100), (46, 100), (49, 110)] {
+                dk.note_on(note, vel);
+                for k in 0..10 {
+                    dk.set_wear(Wear::new(((m.len() / 960 + k) % 11) as f64 / 10.0, 4));
+                    m.extend(render(&mut dk, 960));
+                }
+            }
+            assert_eq!(clicks(&m), 0, "{kit:?}: live wear clicks");
+        }
+    }
+
+    #[test]
+    fn chokes_and_hihat_pedal_shorten_the_ring() {
+        for kit in KITS {
+            let tail = |f: &dyn Fn(&mut DrumKitSynth)| {
+                let mut dk = DrumKitSynth::new(kit, FS, 9);
+                f(&mut dk);
+                render(&mut dk, 9_600);
+                rms(&render(&mut dk, 9_600))
+            };
+            let open = tail(&|d| {
+                d.note_on(49, 110);
+                render(d, 4_800);
+            });
+            let poly = tail(&|d| {
+                d.note_on(49, 110);
+                render(d, 4_800);
+                d.poly_pressure(49, 1.0);
+            });
+            let n58 = tail(&|d| {
+                d.note_on(49, 110);
+                render(d, 4_800);
+                d.note_on(58, 100);
+            });
+            assert!(poly < 0.25 * open && n58 < 0.25 * open, "{kit:?}: crash choke {open} {poly} {n58}");
+            let hat = |cc_after: Option<u8>| {
+                tail(&|d| {
+                    d.control_change(4, 127);
+                    d.note_on(46, 105);
+                    render(d, 4_800);
+                    if let Some(v) = cc_after {
+                        d.control_change(4, v);
+                        d.note_on(44, 60);
+                    }
+                })
+            };
+            assert!(hat(Some(0)) < 0.5 * hat(None), "{kit:?}: closing the pedal does not choke the hat");
+            // CC4 is continuous: half open rings between closed and open
+            let ring = |cc: u8| {
+                tail(&|d| {
+                    d.control_change(4, cc);
+                    d.note_on(46, 105);
+                })
+            };
+            assert!(ring(0) < ring(64) && ring(64) < ring(127), "{kit:?}: CC4 is not monotonic");
+        }
+    }
+
+    #[test]
+    fn extreme_settings_stay_finite() {
+        for x in [0.0, 1.0] {
+            let mut dk = DrumKitSynth::new(DrumKitPreset::ExtremeBlast, FS, 1);
+            for c in CONTROLS {
+                if c.id != "volume" {
+                    dk.set_control(c.id, x);
+                }
+            }
+            dk.set_wear(Wear::new(1.0, 2));
+            dk.pitch_bend(if x > 0.5 { 16383 } else { 0 });
+            for k in 0..200u32 {
+                dk.note_on(35 + (k * 7 % 25) as u8, 127);
+                render(&mut dk, 1_200);
+            }
+        }
     }
 }
