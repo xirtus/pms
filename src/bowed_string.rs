@@ -77,6 +77,19 @@ impl InstrumentKind {
         db.map(|x| 10f64.powf(x / 20.0))
     }
 
+    /// Intonation habit of the reference players: the low strings sit a few cents
+    /// high and the upper positions a few cents low (the flattening of a heavily
+    /// bowed short string), within +-3.5 cents.
+    pub fn intonation_cents(self, note: f64) -> f64 {
+        let (c, mid, w) = match self {
+            Self::Violin => return 0.0,
+            Self::Viola => (3.0, 58.0, 6.0),
+            Self::Cello => (3.5, 55.0, 9.0),
+            Self::Bass => (3.5, 48.0, 8.0),
+        };
+        -c * ((note - mid) / w).tanh()
+    }
+
     /// Main air/wood resonance that can wolf against the string.
     pub fn wolf_hz(self) -> f64 {
         match self {
@@ -326,8 +339,8 @@ pub struct StringWear {
 const VOICINGS: [[f64; 14]; 8] = [
     [0.025, 0.06, 0.85, 3.4, 0.0, 30.0, 0.07, 3.0, 0.7, 2.6, 0.7, 0.25, 0.004, 0.0], // solo_violin
     [0.04, 0.03, 0.5, 2.5, 0.03, 30.0, 0.15, 1.0, 0.7, 2.2, 0.7, 0.35, 0.004, 1.0], // solo_viola
-    [0.04, 0.04, 0.6, 3.0, 0.03, 30.0, 0.03, 0.3, 1.5, 1.25, 0.7, 0.35, 0.004, 0.0], // solo_cello
-    [0.025, 0.07, 0.3, 3.0, 0.03, 30.0, 0.03, 0.3, 1.5, 1.25, 0.7, 0.35, 0.004, 0.6], // solo_bass
+    [0.04, 0.04, 0.8, 3.0, 0.03, 30.0, 0.03, 0.3, 0.7, 1.25, 0.7, 0.35, 0.004, 0.0], // solo_cello
+    [0.025, 0.07, 0.5, 4.0, 0.03, 30.0, 0.03, 0.3, 0.3, 1.25, 0.7, 0.35, 0.004, 8.0], // solo_bass
     [0.04, 0.04, 0.5, 3.4, 0.03, 30.0, 0.03, 0.0, 0.14, 1.25, 0.45, 0.35, 0.004, 0.0], // sec_violin
     [0.04, 0.04, 0.5, 3.4, 0.03, 30.0, 0.03, 0.0, 0.14, 1.25, 0.45, 0.35, 0.004, 0.0], // sec_viola
     [0.04, 0.04, 0.3, 3.0, 0.03, 30.0, 0.03, 0.3, 0.14, 1.25, 0.5, 0.35, 0.004, 0.0], // sec_cello
@@ -360,7 +373,7 @@ pub(crate) struct Voicing {
     pub early: f64,
     /// Bridge-to-open-strings coupling.
     pub symp: f64,
-    /// Bow force kept on the string while the arm stops (share of the playing force).
+    /// dB taken out of the string by the hair as the bow comes to rest and leaves.
     pub hold: f64,
 }
 
@@ -450,6 +463,7 @@ pub struct BowedString {
     target_note: f64,
     velocity: f64,
     release_velocity: f64,
+    release_age: f64,
     bow_dir: f64,
     string: usize,
 
@@ -583,6 +597,7 @@ impl BowedString {
             target_note: 69.0,
             velocity: 0.8,
             release_velocity: 0.5,
+            release_age: 0.0,
             bow_dir: 1.0,
             string: 2,
             bow_env: 0.0,
@@ -830,6 +845,9 @@ impl BowedString {
     /// one lets it sail off.
     pub fn note_off_velocity(&mut self, release_velocity: f64) {
         if self.active {
+            if !self.releasing {
+                self.release_age = 0.0;
+            }
             self.releasing = true;
             self.release_velocity = release_velocity.clamp(0.0, 1.0);
         }
@@ -888,6 +906,7 @@ impl BowedString {
             + p.micro_tuning_cents[pc]
             + self.drift_depth_cents * self.drift_phase.sin()
             + vib_depth * self.vib_env * vib_sin
+            + self.kind.intonation_cents(self.note)
             + w.detune[self.string]
             + w.falseness * 9.0 * (arm_x + 0.6 * (self.vib_wander_phase * 3.1).sin());
         let harm_mult = p.harmonics.multiple();
@@ -914,10 +933,15 @@ impl BowedString {
         // finger that lets go of it.
         if self.releasing {
             let on_string = p.bow_lift == BowLift::OnString || self.release_velocity > 0.8;
+            self.release_age += dt;
             if pizz {
                 loss_db += 250.0 / f0;
-            } else if on_string && self.lifted {
+            } else if on_string {
                 loss_db += 400.0 / f0;
+            } else {
+                // the hair still brushes the string while it leaves
+                let tau = vo.rel_tau;
+                loss_db += vo.hold / tau * (-self.release_age / tau).exp() / f0;
             }
         }
         self.g_b = 10f64.powf(-loss_db / 20.0);
@@ -1041,9 +1065,7 @@ impl BowedString {
         // moves it from the lower edge (surface sound) to the upper edge (crushed).
         let kappa = dbg(0, KAPPA) * self.force_trim * 3f64.powf(2.0 * pres - 1.0) * if p.harmonics == HarmonicsMode::Off { 1.0 } else { 0.55 } * grip;
         let lead = vo.bite * 4f64.powf(p.attack.clamp(0.0, 1.0) - 0.5) * self.velocity * v_full * (1.0 - self.bow_env).powi(4);
-        // A bow that stops on the string keeps its weight on it and catches the string.
-        let hold = if self.releasing { vo.hold * v_full } else { 0.0 };
-        self.fb_t = if arco { kappa / (self.beta_t * (MU_S - MU_D)) * (self.vb_t.abs().max(hold) + lead) * self.pres_env * thrown.sqrt() } else { 0.0 };
+        self.fb_t = if arco { kappa / (self.beta_t * (MU_S - MU_D)) * (self.vb_t.abs() + lead) * self.pres_env * thrown.sqrt() } else { 0.0 };
         self.noise_amt = 0.3 * (2.0 * p.bow_noise).powi(2) * (1.0 + 1.5 * p.bow_catch * self.catch_env) + 2.0 * w.hiss;
         let slide = (self.vb.abs() / (0.7 * V_MAX)).powf(0.75);
         self.hiss_gain = vo.noise * (2.0 * p.bow_noise).powi(2) * slide * (1.0 + 1.5 * p.bow_catch * self.catch_env + 6.0 * w.hiss)
