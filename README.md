@@ -4,7 +4,7 @@ Zero-dependency Rust library and CLI (`pms-edu`) for clean-room physical modelin
 
 ## v2 at a glance
 
-61 instruments behind one trait, with no dependencies, no samples and no stored waveforms.
+61 instruments behind one trait, with no dependencies, no samples and no recordings.
 
 - **One control surface.** Every instrument lists its controls with CC and NRPN numbers: `pms-edu controls <id>`.
   MIDI learn, program change, RPN and MPE all work.
@@ -14,9 +14,12 @@ Zero-dependency Rust library and CLI (`pms-edu`) for clean-room physical modelin
 - **A reproducible bench.** `tools/bench/` plays each engine with the same performance as each reference and scores both.
   v1 and v2 scores are in `tools/bench/v1.json` and `v2.json`; the atlas shows them side by side.
 
-**Known weak spots.** Drums are the least convincing family: cymbals are still closer to shaped noise than to ringing
-bronze, and several groove clips are transcribed wrongly in the bench. Harps and guitars decay too smoothly and have too
-little body knock. Section violins and the older trumpets still score worse than v1 on some measures.
+**Drums** ring through modes measured from the reference hits (`tools/drums/modal.py`, up to 512 per cymbal), struck
+together by one blow; noise only fills what the modes leave over. The table holds mode data, not recordings.
+
+**Known weak spots.** Reeds are the least accurate winds. Harps and guitars decay too smoothly and have too little body
+knock. Section violins and the older trumpets still score worse than v1 on some measures. The drum groove parts in the
+bench are transcribed from the audio, since the drivers that played them are not in the repository.
 
 ```bash
 ./target/release/pms-edu list
