@@ -20,6 +20,7 @@
 
 use crate::bass::{BassKind, BassSynth};
 use crate::bowed_string::{InstrumentKind, MicroTuningPreset};
+use crate::didgeridoo::{DidgeridooKind, DidgeridooSynth};
 use crate::drums::{DrumKitPreset, DrumKitSynth};
 use crate::flute::{FluteKind, FluteSynth};
 use crate::freereed::{FreeReedKind, FreeReedSynth};
@@ -46,6 +47,7 @@ enum Make {
     FreeReed(FreeReedKind),
     Organ(OrganKind),
     Mallet(MalletKind),
+    Didgeridoo(DidgeridooKind),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -135,8 +137,12 @@ pub static CATALOG: &[InstrumentDef] = &[
     d("vibraphone", "Motor Vibraphone", "mallets", 53, 89, Make::Mallet(MalletKind::Vibraphone)),
     d("celesta", "Concert Celesta", "mallets", 60, 108, Make::Mallet(MalletKind::Celesta)),
     d("tubular_bells", "Tubular Bells", "mallets", 60, 79, Make::Mallet(MalletKind::TubularBells)),
+    d("steelpan", "Steelpan Drums", "mallets", 60, 84, Make::Mallet(MalletKind::Steelpan)),
     d("bongos", "Acoustic Bongos", "mallets", 60, 67, Make::Mallet(MalletKind::Bongos)),
     d("congas", "Acoustic Congas", "mallets", 55, 64, Make::Mallet(MalletKind::Congas)),
+    d("didgeridoo", "Yidaki Didgeridoo", "didgeridoo", 31, 55, Make::Didgeridoo(DidgeridooKind::Yidaki)),
+    d("mago_didgeridoo", "Mago Flared Didgeridoo", "didgeridoo", 34, 58, Make::Didgeridoo(DidgeridooKind::Mago)),
+    d("acid_didgeridoo", "Acid Resonant Didgeridoo", "didgeridoo", 28, 60, Make::Didgeridoo(DidgeridooKind::AcidDidge)),
 ];
 
 impl InstrumentDef {
@@ -169,6 +175,7 @@ impl InstrumentDef {
             Make::FreeReed(k) => Box::new(FreeReedSynth::new(k, fs, seed)),
             Make::Organ(k) => Box::new(OrganSynth::new(k, fs, seed)),
             Make::Mallet(k) => Box::new(MalletSynth::new(k, fs, seed)),
+            Make::Didgeridoo(k) => Box::new(DidgeridooSynth::with_kind(k, fs, seed)),
         }
     }
 }
@@ -524,7 +531,7 @@ mod tests {
 
     #[test]
     fn catalog_is_consistent_and_everything_speaks() {
-        assert_eq!(CATALOG.len(), 73);
+        assert_eq!(CATALOG.len(), 77);
         for (i, def) in CATALOG.iter().enumerate() {
             assert!(CATALOG[..i].iter().all(|o| o.id != def.id), "duplicate {}", def.id);
             let mut s = Suite::new(def.id, FS, 1).unwrap();

@@ -1213,7 +1213,7 @@ mod tests {
 
     #[test]
     fn clap_descriptor_instantiation_render_and_family_switching() {
-        assert_eq!(CATALOG.len(), 73);
+        assert_eq!(CATALOG.len(), 77);
         unsafe {
             assert!((clap_entry.init.unwrap())(ptr::null()));
 
@@ -1250,11 +1250,11 @@ mod tests {
             let params = &*(params_ptr as *const ClapPluginParams);
             assert_eq!((params.count.unwrap())(plugin), PARAM_COUNT as u32);
 
-            // Check Program parameter range covers all 73 instruments (0..=72)
+            // Check Program parameter range covers all 77 instruments (0..=76)
             let mut pinfo = core::mem::zeroed::<ClapParamInfo>();
             assert!((params.get_info.unwrap())(plugin, PARAM_PROGRAM as u32, &mut pinfo));
             assert_eq!(pinfo.min_value, 0.0);
-            assert_eq!(pinfo.max_value, 72.0);
+            assert_eq!(pinfo.max_value, 76.0);
 
             // Test switching across distinct instrument families and rendering audible stereo output:
             //   0 = Solo Violin (strings)
