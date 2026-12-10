@@ -34,8 +34,8 @@
     --led-green: #39ff88;
     --led-cyan: #2ae8ff;
 
-    --font-ui: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    --font-mono: "SF Mono", "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+    --font-ui: "Geist", "Geist Sans", "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    --font-mono: "Geist Mono", "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   }
 
   * {
@@ -145,10 +145,10 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 5px 10px;
-    font-size: 9.5px;
-    font-weight: 900;
-    letter-spacing: 0.15em;
+    padding: 6px 12px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.11em;
     text-transform: uppercase;
     border-bottom: 1px solid rgba(0,0,0,0.45);
   }
@@ -277,12 +277,12 @@
   }
   .btn-group button {
     background: #171a20;
-    color: var(--silk-dim);
+    color: #cbd5e1;
     border: none;
     border-right: 1px solid #2e333f;
-    padding: 3px 6px;
-    font-family: var(--font-mono);
-    font-size: 8.5px;
+    padding: 4px 8px;
+    font-family: var(--font-ui);
+    font-size: 10px;
     font-weight: 700;
     cursor: pointer;
     text-transform: uppercase;
@@ -342,11 +342,11 @@
     background: #1a1e26;
     border: 1px solid #383f4d;
     border-radius: 3px;
-    color: var(--silk-light);
+    color: #f8fafc;
     font-family: var(--font-mono);
-    font-size: 9px;
+    font-size: 10.5px;
     font-weight: 800;
-    padding: 2px 0;
+    padding: 3px 0;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -368,9 +368,10 @@
     height: 100%;
   }
   .v-slider-lbl {
-    font-family: var(--font-mono);
-    font-size: 7.5px;
-    color: var(--silk-dim);
+    font-family: var(--font-ui);
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #cbd5e1;
   }
   .v-track {
     position: relative;
@@ -402,9 +403,10 @@
   }
   .seq-note-readout {
     font-family: var(--font-mono);
-    font-size: 8px;
-    color: #8fd8e8;
-    height: 11px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #a5f3fc;
+    height: 14px;
   }
 
   /* =========================================================================
@@ -513,12 +515,12 @@
     gap: 3px;
   }
   .jack-label {
-    font-family: var(--font-mono);
-    font-size: 6.8px;
+    font-family: var(--font-ui);
+    font-size: 8.8px;
     font-weight: 800;
     letter-spacing: 0.02em;
-    padding: 1px 3.5px;
-    border-radius: 2px;
+    padding: 2px 4px;
+    border-radius: 3px;
     text-align: center;
     white-space: nowrap;
     line-height: 1.15;
@@ -590,16 +592,17 @@
   /* Module Title Bar */
   .v-mod-title {
     text-align: center;
-    font-size: 9.5px;
-    font-weight: 900;
-    letter-spacing: 0.14em;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.09em;
     text-transform: uppercase;
-    padding: 6px 4px 5px;
-    border-bottom: 1.5px solid rgba(0,0,0,0.18);
+    padding: 7px 4px 6px;
+    border-bottom: 1.5px solid rgba(0,0,0,0.22);
+    color: #07090d;
   }
   .theme-black .v-mod-title {
-    border-bottom: 1px solid #2b303b;
-    color: #f0ece2;
+    border-bottom: 1px solid #333a47;
+    color: #f8fafc;
   }
 
   .v-mod-body {
@@ -621,25 +624,25 @@
     gap: 2px;
   }
   .knob-label {
-    font-size: 7.8px;
+    font-size: 10.2px;
     font-weight: 800;
-    letter-spacing: 0.07em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     text-align: center;
-    line-height: 1.1;
+    line-height: 1.15;
   }
-  .v-mod:not(.theme-black) .knob-label { color: #121418; }
-  .theme-black .knob-label { color: #e8e4da; }
+  .v-mod:not(.theme-black) .knob-label { color: #07090d; }
+  .theme-black .knob-label { color: #f8fafc; }
 
   .knob-val {
     font-family: var(--font-mono);
-    font-size: 7.5px;
+    font-size: 9.8px;
     font-weight: 700;
     text-align: center;
-    min-height: 10px;
+    min-height: 13px;
   }
-  .v-mod:not(.theme-black) .knob-val { color: rgba(18,20,24,0.72); }
-  .theme-black .knob-val { color: #8c93a3; }
+  .v-mod:not(.theme-black) .knob-val { color: #161b24; }
+  .theme-black .knob-val { color: #cbd5e1; }
 
   .knob-dial {
     position: relative;
