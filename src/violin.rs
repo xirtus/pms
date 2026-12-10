@@ -435,7 +435,7 @@ impl ViolinEnsemble {
                 sw.wolf = st * (0.5 + 0.5 * w.part(part(0), 6).abs());
             }
             for s in &mut pl.strings {
-                s.wear = sw;
+                s.set_wear(sw);
             }
             pl.symp.tune(self.fs, open, sw.detune);
         }
