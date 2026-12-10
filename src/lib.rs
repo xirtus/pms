@@ -4,6 +4,7 @@
 
 pub mod analyze;
 pub mod bass;
+pub mod blender;
 pub mod body;
 pub mod bowed_string;
 pub mod drums;
@@ -13,6 +14,7 @@ pub mod ensemble_engine;
 pub mod flute;
 pub mod instrument;
 pub mod midi;
+pub mod moan;
 mod modal_bank;
 pub mod piano;
 pub mod plucked;
@@ -27,6 +29,7 @@ pub mod voicing;
 pub mod wear;
 
 pub use bass::{BassArticulation, BassKind, BassParams, BassSynth, BassVoice, CabType, StringType};
+pub use blender::{BlendLayerConfig, PresetBlender};
 pub use bowed_string::{
     Articulation, BowLift, HarmonicsMode, InstrumentKind, MicroTuningPreset, ViolinParams,
 };
@@ -35,6 +38,10 @@ pub use ensemble::{Ensemble, Player};
 pub use flute::{FluteAcoustics, FluteKind, FluteParams, FluteSynth, FluteVoice, TubeType};
 pub use instrument::{ControlGroup, ControlSpec, PmsInstrument};
 pub use midi::{PolyphonyMode, StringsSynth};
+pub use moan::{
+    build_ui_schema, resolve_moan_default, AdaptiveUiSchema, EasyMacro, MoanTarget, PmsInstance,
+    PmsRack, RackSlot, UiMode,
+};
 pub use piano::{PianoKind, PianoParams, PianoSynth};
 pub use plucked::{PluckedKind, PluckedParams, PluckedSynth};
 pub use reed::{BoreType, ReedAcoustics, ReedKind, ReedParams, ReedSynth, ReedType, ReedVoice};
