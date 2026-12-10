@@ -185,7 +185,7 @@ pub fn build_ui_schema(suite: &Suite) -> AdaptiveUiSchema {
     let def = suite.def();
     let controls = suite.engine().controls();
 
-    // Curated Easy-mode macro candidates per instrument family (first matching control wins)
+    // Curated Easy-mode macro candidates per instrument family (every physical effect gets its own knob)
     let wanted: &[(&'static str, &[&'static str])] = match def.family {
         "strings" => &[
             ("Expression", &["expression"]),
@@ -193,30 +193,37 @@ pub fn build_ui_schema(suite: &Suite) -> AdaptiveUiSchema {
             ("Bow Position", &["bow_position"]),
             ("Vibrato", &["vibrato_depth"]),
             ("Sordino", &["sordino"]),
+            ("Tremolo", &["tremolo"]),
+            ("Harmonics", &["harmonics"]),
             ("Stage Room", &["room", "ambience"]),
         ],
         "brass" => &[
             ("Expression", &["expression"]),
-            ("Brightness", &["brassiness", "brightness"]),
             ("Vibrato", &["vibrato_depth"]),
-            ("Growl / Flutter", &["growl", "flutter"]),
+            ("Flutter Tongue", &["flutter"]),
+            ("Growl", &["growl"]),
+            ("Breath Noise", &["breath_noise"]),
             ("Mute", &["mute", "hand_stop"]),
+            ("Mute Wah", &["mute_wah"]),
             ("Stage Room", &["room"]),
         ],
         "reeds" => &[
             ("Expression", &["expression"]),
-            ("Reed / Formant", &["formant", "formant_shift", "brightness"]),
             ("Vibrato", &["vibrato_depth"]),
-            ("Growl / Subtone", &["growl", "subtone"]),
+            ("Flutter Tongue", &["flutter"]),
+            ("Growl", &["growl"]),
+            ("Subtone", &["subtone"]),
             ("Breath Noise", &["breath_noise", "pad_noise"]),
+            ("Formant", &["formant", "formant_shift", "brightness"]),
             ("Stage Room", &["room"]),
         ],
         "flutes" => &[
             ("Expression", &["expression"]),
-            ("Breath / Air", &["breath_noise", "air"]),
             ("Vibrato", &["vibrato_depth"]),
-            ("Flutter", &["flutter", "flutter_tongue"]),
+            ("Flutter Tongue", &["flutter", "flutter_tongue"]),
+            ("Breath Noise", &["breath_noise", "air"]),
             ("Overblow", &["overblow"]),
+            ("Jet / Pipe", &["pipe_length", "jet"]),
             ("Stage Room", &["room"]),
         ],
         "basses" => &[
@@ -254,7 +261,7 @@ pub fn build_ui_schema(suite: &Suite) -> AdaptiveUiSchema {
         _ => &[],
     };
 
-    let mut easy_macros = Vec::with_capacity(6);
+    let mut easy_macros = Vec::with_capacity(8);
     for &(label, candidates) in wanted {
         if let Some(spec) = candidates
             .iter()

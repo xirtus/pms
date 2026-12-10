@@ -1,0 +1,3590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SYMP Monolith 4 — Semi-Modular Paraphonic Analog Synthesizer</title>
+<style>
+  :root {
+    --bg-studio: #0b0c0e;
+    --panel-dark: #15171b;
+    --panel-mid: #1c1f25;
+    --panel-border: #2a2e36;
+    --silkscreen: #e4ded0;
+    --silkscreen-dim: #9a9588;
+    --cream: #e8dcc4;
+    --mustard: #d4a234;
+    --teal: #2d8a8a;
+    --terracotta: #c85a32;
+    --steelblue: #3c6e91;
+    --copper: #b86b35;
+    --olive: #6f7f42;
+    --led-red: #ff3b30;
+    --led-amber: #ffaa22;
+    --led-green: #39ff88;
+    --led-cyan: #38e4ff;
+    --wood-1: #5a341b;
+    --wood-2: #3d2110;
+    --wood-3: #6e4123;
+    --font-ui: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: "SF Mono", "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: radial-gradient(ellipse at 50% 0%, #1d2026 0%, #0d0e11 55%, #070809 100%);
+    color: var(--silkscreen);
+    font-family: var(--font-ui);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Studio Desk Wrapper */
+  .studio-wrap {
+    max-width: 1520px;
+    margin: 12px auto 24px;
+    padding: 0 12px;
+    position: relative;
+  }
+
+  /* Hardware Synth Chassis with Oiled Walnut Cheeks */
+  .synth-chassis {
+    position: relative;
+    display: grid;
+    grid-template-columns: 28px 1fr 28px;
+    border-radius: 10px;
+    box-shadow:
+      0 28px 70px rgba(0, 0, 0, 0.85),
+      0 6px 18px rgba(0, 0, 0, 0.7),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    background: #111316;
+  }
+
+  .wood-cheek {
+    position: relative;
+    background:
+      repeating-linear-gradient(
+        88deg,
+        rgba(0,0,0,0) 0px,
+        rgba(0,0,0,0.16) 2px,
+        rgba(255,190,120,0.04) 4px,
+        rgba(0,0,0,0.22) 7px,
+        rgba(0,0,0,0) 11px
+      ),
+      linear-gradient(180deg, #6b3e20 0%, #4b2812 22%, #5c3318 48%, #3c1f0e 76%, #4e2b14 100%);
+    box-shadow:
+      inset 1px 0 1px rgba(255, 210, 160, 0.25),
+      inset -2px 0 4px rgba(0, 0, 0, 0.65);
+  }
+  .wood-cheek.left {
+    border-radius: 10px 0 0 10px;
+    border-right: 2px solid #090a0c;
+  }
+  .wood-cheek.right {
+    border-radius: 0 10px 10px 0;
+    border-left: 2px solid #090a0c;
+    box-shadow:
+      inset 2px 0 4px rgba(0, 0, 0, 0.65),
+      inset -1px 0 1px rgba(255, 210, 160, 0.25);
+  }
+
+  /* Recessed Hex Screws */
+  .hex-screw {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #777d88, #2b2e35 70%, #14161a 100%);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.9), 0 1px 0 rgba(255,255,255,0.12);
+    z-index: 5;
+  }
+  .hex-screw::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    background: #14161a;
+    clip-path: polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+  }
+
+  /* Main Brushed Steel Faceplate */
+  .faceplate {
+    position: relative;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        rgba(255,255,255,0.012) 0px,
+        rgba(255,255,255,0.012) 1px,
+        transparent 1px,
+        transparent 3px
+      ),
+      linear-gradient(180deg, #1b1e24 0%, #14161b 50%, #111317 100%);
+    padding: 12px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Top Hardware Nameplate & Preset Bar */
+  .top-header {
+    display: grid;
+    grid-template-columns: 270px 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    background: linear-gradient(180deg, #101216 0%, #171a20 100%);
+    border: 1px solid #2b2f38;
+    border-radius: 6px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.6);
+  }
+
+  .brand-plate {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .brand-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .brand-symp {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.24em;
+    color: var(--mustard);
+    border: 1px solid var(--mustard);
+    padding: 1px 5px;
+    border-radius: 2px;
+  }
+  .brand-name {
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    color: var(--cream);
+    text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+  }
+  .brand-sub {
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    color: var(--silkscreen-dim);
+    text-transform: uppercase;
+  }
+
+  /* Preset LCD Strip */
+  .preset-lcd-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #070a09;
+    border: 2px solid #2a2e36;
+    border-radius: 5px;
+    padding: 5px 8px;
+    box-shadow: inset 0 2px 10px rgba(0,0,0,0.9), 0 1px 0 rgba(255,255,255,0.06);
+  }
+  .lcd-info {
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+    padding: 0 4px;
+  }
+  .lcd-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: #5bc292;
+    opacity: 0.85;
+  }
+  .lcd-name {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--led-green);
+    text-shadow: 0 0 8px rgba(57, 255, 136, 0.45);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hw-btn {
+    background: linear-gradient(180deg, #2d313a 0%, #1d2026 100%);
+    color: var(--cream);
+    border: 1px solid #404652;
+    border-radius: 4px;
+    padding: 5px 9px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 2px 3px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12);
+    transition: all 0.08s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .hw-btn:hover {
+    background: linear-gradient(180deg, #373c47 0%, #242830 100%);
+    border-color: #565e6d;
+  }
+  .hw-btn:active {
+    transform: translateY(1px);
+    box-shadow: 0 1px 1px rgba(0,0,0,0.6);
+  }
+  .hw-btn.active {
+    background: linear-gradient(180deg, #3a2b14 0%, #261b0b 100%);
+    border-color: var(--led-amber);
+    color: var(--led-amber);
+    box-shadow: 0 0 10px rgba(255, 170, 34, 0.3), inset 0 1px 0 rgba(255, 220, 150, 0.2);
+  }
+  .hw-btn.active-green {
+    background: linear-gradient(180deg, #123322 0%, #0a2015 100%);
+    border-color: var(--led-green);
+    color: var(--led-green);
+    box-shadow: 0 0 10px rgba(57, 255, 136, 0.3);
+  }
+  .hw-btn.active-red {
+    background: linear-gradient(180deg, #3f1515 0%, #260b0b 100%);
+    border-color: var(--led-red);
+    color: #ff7b74;
+    box-shadow: 0 0 10px rgba(255, 59, 48, 0.35);
+  }
+
+  .master-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* LED Indicator */
+  .led {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #2a1818;
+    border: 1px solid #0a0b0d;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.8);
+    display: inline-block;
+    transition: background 0.06s, box-shadow 0.06s;
+  }
+  .led.on-red {
+    background: radial-gradient(circle at 35% 35%, #ff9994, var(--led-red));
+    box-shadow: 0 0 8px var(--led-red), 0 0 14px rgba(255, 59, 48, 0.5);
+  }
+  .led.on-green {
+    background: radial-gradient(circle at 35% 35%, #b8ffd6, var(--led-green));
+    box-shadow: 0 0 8px var(--led-green), 0 0 14px rgba(57, 255, 136, 0.5);
+  }
+  .led.on-amber {
+    background: radial-gradient(circle at 35% 35%, #ffe3a8, var(--led-amber));
+    box-shadow: 0 0 8px var(--led-amber), 0 0 14px rgba(255, 170, 34, 0.5);
+  }
+
+  /* Modular Rows */
+  .rack-row {
+    display: grid;
+    gap: 10px;
+  }
+  .row-1 {
+    grid-template-columns: 310px 1fr 230px;
+  }
+  .row-2 {
+    grid-template-columns: 1.15fr 1.25fr 0.95fr;
+  }
+  .row-3 {
+    grid-template-columns: 1.12fr 0.88fr;
+  }
+
+  /* Individual Hardware Module */
+  .module {
+    background: linear-gradient(180deg, #1b1e24 0%, #15171c 100%);
+    border: 1px solid #2b2f39;
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 3px 8px rgba(0,0,0,0.4);
+  }
+
+  /* Vintage Color-Coded Modular Panel Strips */
+  .mod-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 10px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #101215;
+    border-bottom: 1px solid rgba(0,0,0,0.5);
+  }
+  .strip-cream { background: linear-gradient(180deg, #efe4ce, #d9cbb0); }
+  .strip-mustard { background: linear-gradient(180deg, #e0b044, #c29128); }
+  .strip-teal { background: linear-gradient(180deg, #399e9e, #247878); color: #f2efe9; }
+  .strip-terracotta { background: linear-gradient(180deg, #d6683f, #b44c26); color: #f6efe9; }
+  .strip-steelblue { background: linear-gradient(180deg, #4b82a8, #325e7d); color: #f2f5f7; }
+  .strip-copper { background: linear-gradient(180deg, #c77b43, #9e5a28); color: #f6efe9; }
+  .strip-patch { background: linear-gradient(180deg, #272b33, #191c22); color: var(--cream); border-bottom: 1px solid #3c424f; }
+
+  .mod-body {
+    padding: 9px 10px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* CRT Oscilloscope */
+  .crt-bezel {
+    position: relative;
+    background: #060908;
+    border: 3px solid #262a32;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow:
+      inset 0 0 24px rgba(0,0,0,0.95),
+      inset 0 0 4px rgba(57,255,136,0.15),
+      0 1px 0 rgba(255,255,255,0.08);
+    height: 152px;
+  }
+  #scopeCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .crt-glass {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 30% 20%, rgba(255,255,255,0.07) 0%, transparent 55%),
+      radial-gradient(ellipse at 50% 50%, transparent 62%, rgba(0,0,0,0.55) 100%);
+  }
+  .scope-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .btn-group {
+    display: inline-flex;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid #3a404d;
+  }
+  .btn-group button {
+    background: #1b1e24;
+    color: var(--silkscreen-dim);
+    border: none;
+    border-right: 1px solid #303540;
+    padding: 3px 7px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+  .btn-group button:last-child { border-right: none; }
+  .btn-group button.active {
+    background: #2d3440;
+    color: var(--cream);
+    box-shadow: inset 0 -2px 0 var(--mustard);
+  }
+
+  /* Rotary Knob Component */
+  .knob-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 48px;
+  }
+  .knob-wrap.sm { min-width: 40px; }
+  .knob-label {
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--silkscreen);
+    text-align: center;
+    line-height: 1.1;
+  }
+  .knob-val {
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    color: var(--silkscreen-dim);
+    text-align: center;
+    min-height: 11px;
+  }
+  .knob-dial {
+    position: relative;
+    width: 42px;
+    height: 42px;
+    cursor: ns-resize;
+    touch-action: none;
+  }
+  .knob-wrap.sm .knob-dial {
+    width: 34px;
+    height: 34px;
+  }
+  .knob-wrap.lg .knob-dial {
+    width: 50px;
+    height: 50px;
+  }
+  .knob-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* 4-Oscillator Bank Grid */
+  .osc-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .osc-col {
+    background: rgba(0,0,0,0.25);
+    border: 1px solid #292d36;
+    border-radius: 5px;
+    padding: 6px 5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .osc-title {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 800;
+    color: var(--mustard);
+    letter-spacing: 0.1em;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #282c35;
+    padding-bottom: 3px;
+  }
+  .mini-sel {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2px;
+    width: 100%;
+  }
+  .mini-sel button {
+    background: #171a20;
+    border: 1px solid #323743;
+    color: var(--silkscreen-dim);
+    font-family: var(--font-mono);
+    font-size: 8px;
+    font-weight: 700;
+    padding: 3px 0;
+    border-radius: 2px;
+    cursor: pointer;
+  }
+  .mini-sel button.active {
+    background: #3b2f16;
+    border-color: var(--mustard);
+    color: #ffe399;
+  }
+  .osc-footer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 4px;
+    border-top: 1px solid #262a33;
+    flex-wrap: wrap;
+  }
+
+  /* Mixer Grid */
+  .knob-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px 4px;
+    justify-items: center;
+    align-items: start;
+  }
+  .knob-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-around;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  /* Envelopes & LFO Sub-panels */
+  .env-lfo-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .sub-box {
+    background: rgba(0,0,0,0.22);
+    border: 1px solid #292d36;
+    border-radius: 5px;
+    padding: 6px 6px 7px;
+  }
+  .sub-title {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: var(--cream);
+    opacity: 0.85;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* DFAM 8-Step Sequencer */
+  .seq-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #262b34;
+  }
+  .seq-steps {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 6px;
+    flex: 1;
+  }
+  .seq-col {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid #2a2f3a;
+    border-radius: 5px;
+    padding: 5px 4px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 0.08s, box-shadow 0.08s;
+  }
+  .seq-col.playing {
+    border-color: var(--led-amber);
+    box-shadow: inset 0 0 12px rgba(255, 170, 34, 0.2), 0 0 8px rgba(255, 170, 34, 0.25);
+  }
+  .seq-col.muted {
+    opacity: 0.45;
+  }
+  .seq-step-btn {
+    width: 100%;
+    background: #1a1e25;
+    border: 1px solid #353b48;
+    border-radius: 3px;
+    color: var(--cream);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 800;
+    padding: 2px 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .seq-sliders {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    height: 112px;
+  }
+  .v-slider-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    height: 100%;
+  }
+  .v-slider-lbl {
+    font-family: var(--font-mono);
+    font-size: 7.5px;
+    color: var(--silkscreen-dim);
+  }
+  .v-track {
+    position: relative;
+    width: 14px;
+    flex: 1;
+    background: #0b0d10;
+    border: 1px solid #2d323d;
+    border-radius: 3px;
+    cursor: ns-resize;
+    touch-action: none;
+    overflow: hidden;
+  }
+  .v-fill {
+    position: absolute;
+    left: 1px;
+    right: 1px;
+    bottom: 1px;
+    border-radius: 2px;
+    pointer-events: none;
+  }
+  .v-fill.pitch {
+    background: linear-gradient(180deg, #5ec4ff, #2a6e99);
+  }
+  .v-fill.vel {
+    background: linear-gradient(180deg, #ff9944, #b84a1c);
+  }
+  .v-thumb {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 5px;
+    background: var(--cream);
+    border-radius: 1px;
+    box-shadow: 0 0 4px rgba(0,0,0,0.8);
+    pointer-events: none;
+  }
+  .seq-note-readout {
+    font-family: var(--font-mono);
+    font-size: 8px;
+    color: #88c8f0;
+    height: 11px;
+  }
+
+  /* Patch Bay Matrix (24 Realistic Chrome 3.5mm Jacks) */
+  .patch-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px 5px;
+    padding: 4px 2px;
+  }
+  .jack-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .jack-label {
+    font-family: var(--font-mono);
+    font-size: 7.5px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    padding: 1px 4px;
+    border-radius: 2px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .jack-label.out {
+    background: var(--cream);
+    color: #111317;
+  }
+  .jack-label.in {
+    background: #14171d;
+    color: var(--cream);
+    border: 1px solid #484f5e;
+  }
+  .jack-socket {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #e8ecf2 0%, #98a0ad 38%, #4d535e 75%, #242830 100%);
+    box-shadow:
+      0 2px 4px rgba(0,0,0,0.8),
+      inset 0 1px 1px rgba(255,255,255,0.6);
+    cursor: crosshair;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.1s, box-shadow 0.12s;
+  }
+  .jack-socket::before {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    border: 2px solid #59606e;
+    background: radial-gradient(circle at 40% 40%, #b5bcc8, #6c7380);
+  }
+  .jack-socket::after {
+    content: "";
+    position: relative;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 50%, #050608 60%, #1d2026 100%);
+    box-shadow: inset 0 1px 3px rgba(0,0,0,1);
+    z-index: 2;
+  }
+  .jack-socket:hover {
+    transform: scale(1.08);
+    box-shadow: 0 0 10px rgba(255, 210, 120, 0.55);
+  }
+  .jack-socket.valid-target {
+    box-shadow: 0 0 12px var(--led-green), 0 0 0 2px var(--led-green);
+    transform: scale(1.1);
+  }
+  .jack-socket.patched {
+    box-shadow: 0 0 8px rgba(255, 170, 34, 0.6);
+  }
+
+  /* Patch Cable SVG Overlay */
+  #cableOverlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 40;
+    overflow: visible;
+  }
+  .cable-hit {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 14;
+    cursor: pointer;
+    pointer-events: stroke;
+  }
+  .cable-shadow {
+    fill: none;
+    stroke: rgba(0, 0, 0, 0.55);
+    stroke-width: 7;
+    stroke-linecap: round;
+    pointer-events: none;
+  }
+  .cable-jacket {
+    fill: none;
+    stroke-width: 4.5;
+    stroke-linecap: round;
+    pointer-events: none;
+    transition: stroke-width 0.1s;
+  }
+  .cable-sheen {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.35);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-dasharray: 4 6;
+    pointer-events: none;
+  }
+  .cable-group:hover .cable-jacket {
+    stroke-width: 6;
+    filter: brightness(1.25);
+  }
+
+  /* 4-Octave Playable Keyboard Console */
+  .keyboard-console {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 10px;
+    background: linear-gradient(180deg, #101216 0%, #171a20 100%);
+    border: 1px solid #2b2f38;
+    border-radius: 6px;
+    padding: 8px 10px;
+    align-items: center;
+  }
+  .kbd-side {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .kbd-wheels {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+  }
+  .wheel-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .wheel-slot {
+    width: 22px;
+    height: 58px;
+    background: #07080a;
+    border: 1px solid #353b46;
+    border-radius: 4px;
+    position: relative;
+    cursor: ns-resize;
+    overflow: hidden;
+  }
+  .wheel-rib {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    height: 12px;
+    background: linear-gradient(180deg, #5c6370, #2c3038 50%, #4b525e);
+    border-radius: 2px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.9);
+  }
+  .piano-keys {
+    position: relative;
+    height: 98px;
+    display: flex;
+    background: #090a0c;
+    border: 2px solid #232730;
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: inset 0 3px 8px rgba(0,0,0,0.8);
+  }
+  .w-key {
+    flex: 1;
+    position: relative;
+    background: linear-gradient(180deg, #eae6dc 0%, #f7f4ec 78%, #d6d0c2 100%);
+    border-right: 1px solid #9e988c;
+    border-bottom: 3px solid #bfb8a8;
+    border-radius: 0 0 3px 3px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding-bottom: 4px;
+    color: #6b665c;
+    font-family: var(--font-mono);
+    font-size: 8px;
+    font-weight: 700;
+  }
+  .w-key:last-child { border-right: none; }
+  .w-key.active {
+    background: linear-gradient(180deg, #ffd480 0%, #f5b642 100%);
+    border-bottom-width: 1px;
+    color: #2c1d05;
+  }
+  .b-key {
+    position: absolute;
+    top: 0;
+    height: 60%;
+    width: 2.1%;
+    background: linear-gradient(180deg, #2d3038 0%, #14161a 82%, #252830 100%);
+    border: 1px solid #090a0c;
+    border-bottom: 4px solid #07080a;
+    border-radius: 0 0 3px 3px;
+    z-index: 3;
+    cursor: pointer;
+    box-shadow: 0 3px 5px rgba(0,0,0,0.7);
+  }
+  .b-key.active {
+    background: linear-gradient(180deg, #d4892a 0%, #995812 100%);
+    border-bottom-width: 2px;
+  }
+
+  /* Preset Browser Drawer */
+  .browser-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 6, 8, 0.72);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .browser-backdrop.open { display: flex; }
+  .browser-modal {
+    width: min(1140px, 96vw);
+    height: min(82vh, 760px);
+    background: linear-gradient(180deg, #171a20 0%, #101216 100%);
+    border: 2px solid #353b47;
+    border-radius: 10px;
+    box-shadow: 0 30px 90px rgba(0,0,0,0.9);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .browser-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    background: #0d0f13;
+    border-bottom: 1px solid #2b303a;
+  }
+  .browser-search {
+    flex: 1;
+    max-width: 360px;
+    background: #171a20;
+    border: 1px solid #3b4250;
+    border-radius: 5px;
+    padding: 7px 10px;
+    color: var(--cream);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    outline: none;
+  }
+  .browser-search:focus { border-color: var(--mustard); }
+  .browser-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 10px 16px;
+    background: #13161b;
+    border-bottom: 1px solid #262b34;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    background: #1b1f27;
+    border: 1px solid #343a47;
+    color: var(--silkscreen-dim);
+    border-radius: 4px;
+    padding: 5px 11px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: #332712;
+    border-color: var(--mustard);
+    color: #ffe399;
+  }
+  .preset-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+    gap: 8px;
+    align-content: start;
+  }
+  .preset-card {
+    background: #181b22;
+    border: 1px solid #2a2f3a;
+    border-radius: 5px;
+    padding: 8px 10px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: all 0.08s;
+  }
+  .preset-card:hover {
+    background: #21252f;
+    border-color: #4f5768;
+  }
+  .preset-card.selected {
+    background: #241f14;
+    border-color: var(--mustard);
+    box-shadow: 0 0 12px rgba(212, 162, 52, 0.22);
+  }
+  .preset-card-top {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--silkscreen-dim);
+  }
+  .preset-card-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--cream);
+  }
+  .preset-card-meta {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: #7ea8c4;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Responsive */
+  @media (max-width: 1200px) {
+    .row-1 { grid-template-columns: 1fr 1fr; }
+    .row-2 { grid-template-columns: 1fr 1fr; }
+    .row-3 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 820px) {
+    .synth-chassis { grid-template-columns: 12px 1fr 12px; }
+    .top-header { grid-template-columns: 1fr; }
+    .row-1, .row-2, .row-3 { grid-template-columns: 1fr; }
+    .keyboard-console { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="studio-wrap">
+  <div class="synth-chassis" id="synthChassis">
+    <!-- Left Walnut Cheek -->
+    <div class="wood-cheek left"></div>
+
+    <!-- Main Matte Steel Faceplate -->
+    <div class="faceplate" id="faceplate">
+      <!-- Corner Hex Screws -->
+      <div class="hex-screw" style="top:6px;left:6px;"></div>
+      <div class="hex-screw" style="top:6px;right:6px;"></div>
+      <div class="hex-screw" style="bottom:6px;left:6px;"></div>
+      <div class="hex-screw" style="bottom:6px;right:6px;"></div>
+
+      <!-- TOP HEADER: Brand + Preset LCD + Master -->
+      <div class="top-header">
+        <div class="brand-plate">
+          <div class="brand-title">
+            <span class="brand-symp">SYMP</span>
+            <span class="brand-name">MONOLITH 4</span>
+          </div>
+          <div class="brand-sub">4-Osc Semi-Modular Paraphonic Analog &bull; DFAM Sequencer</div>
+        </div>
+
+        <div class="preset-lcd-bar">
+          <button class="hw-btn" id="btnPrevPreset" title="Previous Preset">&#9664;</button>
+          <div class="lcd-info" id="lcdOpenBrowser" title="Click to open 256-Preset Browser">
+            <div class="lcd-top">
+              <span id="lcdCat">SEMI-MODULAR CLASSICS</span>
+              <span id="lcdIdx">001 / 256</span>
+            </div>
+            <div class="lcd-name" id="lcdName">001 — Monolith Brass Paraphonic</div>
+          </div>
+          <button class="hw-btn" id="btnNextPreset" title="Next Preset">&#9654;</button>
+          <button class="hw-btn" id="btnOpenBrowser">Patches (256)</button>
+        </div>
+
+        <div class="master-controls">
+          <button class="hw-btn" id="btnAudition" title="Play Test Chord / Note">&#9834; Audition</button>
+          <div id="knobMasterVol"></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+            <span class="led on-green" id="ledPower"></span>
+            <span style="font-size:8px;font-family:var(--font-mono);color:var(--silkscreen-dim);">PWR</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROW 1: CRT Scope | 4-Oscillator Bank | CP3 Overdrive Mixer -->
+      <div class="rack-row row-1">
+        <!-- 1. LIVE CRT PHOSPHOR OSCILLOSCOPE -->
+        <div class="module">
+          <div class="mod-header strip-cream">
+            <span>CRT Phosphor Scope</span>
+            <span style="font-family:var(--font-mono);font-size:9px;" id="scopeBadge">TIME DOMAIN</span>
+          </div>
+          <div class="mod-body">
+            <div class="crt-bezel">
+              <canvas id="scopeCanvas" width="320" height="160"></canvas>
+              <div class="crt-glass"></div>
+            </div>
+            <div class="scope-controls">
+              <div class="btn-group" id="scopeModeGroup">
+                <button data-mode="time" class="active">Wave</button>
+                <button data-mode="fft">FFT</button>
+                <button data-mode="xy">Lissajous X-Y</button>
+              </div>
+              <div class="btn-group" id="scopeColorGroup">
+                <button data-color="green" class="active">P31 Grn</button>
+                <button data-color="amber">P3 Amb</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 4-OSCILLATOR BANK -->
+        <div class="module">
+          <div class="mod-header strip-mustard">
+            <span>4-Oscillator Bank (OSC 1–4)</span>
+            <span style="font-family:var(--font-mono);font-size:9px;" id="voiceModeBadge">PARAPHONIC QUAD</span>
+          </div>
+          <div class="mod-body">
+            <div class="osc-grid" id="oscGrid"></div>
+            <div class="osc-footer-bar">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span style="font-size:8.5px;font-weight:800;letter-spacing:0.08em;color:var(--silkscreen-dim);">VOICE</span>
+                <div class="btn-group" id="voiceModeGroup">
+                  <button data-vmode="mono">Mono</button>
+                  <button data-vmode="duo">Duo</button>
+                  <button data-vmode="quad" class="active">Quad</button>
+                  <button data-vmode="unison">Unison</button>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button class="hw-btn" id="btnHardSync" style="padding:3px 8px;font-size:9px;">Hard Sync 1&rarr;2</button>
+                <div id="knobPwm" style="display:inline-flex;"></div>
+                <div id="knobGlide" style="display:inline-flex;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. CP3 OVERDRIVE MIXER -->
+        <div class="module">
+          <div class="mod-header strip-teal">
+            <span>CP3 Overdrive Mixer</span>
+            <span class="led" id="ledClip" title="Overdrive Saturation"></span>
+          </div>
+          <div class="mod-body">
+            <div class="knob-grid" id="mixerKnobs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROW 2: Dual Stereo Ladder Filters | Dual ADSR + Audio-Rate LFO | BBD Delay + Spring Reverb -->
+      <div class="rack-row row-2">
+        <!-- 4. DUAL STEREO LADDER FILTERS -->
+        <div class="module">
+          <div class="mod-header strip-teal">
+            <span>Dual Stereo Ladder Filters (VCF 1 &amp; 2)</span>
+            <span style="font-family:var(--font-mono);font-size:9px;">24dB/OCT</span>
+          </div>
+          <div class="mod-body">
+            <div class="knob-row" id="vcfKnobs"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding-top:4px;border-top:1px solid #262b34;">
+              <span style="font-size:8.5px;font-weight:800;letter-spacing:0.08em;color:var(--silkscreen-dim);">FILTER TOPOLOGY</span>
+              <div class="btn-group" id="filterModeGroup">
+                <button data-fmode="series">Series HP&rarr;LP</button>
+                <button data-fmode="stereo" class="active">Stereo Dual LP</button>
+                <button data-fmode="parallel">Parallel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. DUAL ADSR ENVELOPES & AUDIO-RATE LFO -->
+        <div class="module">
+          <div class="mod-header strip-terracotta">
+            <span>Dual Snappy ADSR &amp; Audio-Rate LFO</span>
+            <span class="led" id="ledLfo"></span>
+          </div>
+          <div class="mod-body">
+            <div class="env-lfo-split">
+              <div class="sub-box">
+                <div class="sub-title"><span>FILTER ENV (ENV 1)</span></div>
+                <div class="knob-row" id="env1Knobs"></div>
+              </div>
+              <div class="sub-box">
+                <div class="sub-title"><span>AMP ENV (ENV 2)</span></div>
+                <div class="knob-row" id="env2Knobs"></div>
+              </div>
+            </div>
+            <div class="sub-box" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <div style="display:flex;flex-direction:column;gap:4px;">
+                <span style="font-family:var(--font-mono);font-size:9px;font-weight:800;color:var(--terracotta);">AUDIO-RATE LFO</span>
+                <div class="btn-group" id="lfoWaveGroup">
+                  <button data-lwave="sine">Sin</button>
+                  <button data-lwave="triangle" class="active">Tri</button>
+                  <button data-lwave="sawtooth">Saw</button>
+                  <button data-lwave="square">Sq</button>
+                  <button data-lwave="sh">S&amp;H</button>
+                </div>
+              </div>
+              <div class="knob-row" id="lfoKnobs"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. STEREO BBD ANALOG DELAY & SPRING REVERB -->
+        <div class="module">
+          <div class="mod-header strip-copper">
+            <span>Stereo BBD Delay &amp; Spring Tank</span>
+            <span style="font-family:var(--font-mono);font-size:9px;">ANALOG FX</span>
+          </div>
+          <div class="mod-body">
+            <div class="knob-grid" id="fxKnobs"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding-top:4px;border-top:1px solid #262b34;">
+              <button class="hw-btn active" id="btnPingPong" style="font-size:9px;padding:4px 9px;">Ping-Pong Stereo</button>
+              <span style="font-family:var(--font-mono);font-size:8.5px;color:var(--silkscreen-dim);">BBD LP 3.2kHz + TANK</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROW 3: DFAM 8-Step Sequencer | Interactive 24-Jack Patch Bay -->
+      <div class="rack-row row-3">
+        <!-- 7. DFAM-STYLE 8-STEP SEQUENCER -->
+        <div class="module">
+          <div class="mod-header strip-steelblue">
+            <span>DFAM 8-Step Analog Percussion &amp; Bassline Sequencer</span>
+            <span style="font-family:var(--font-mono);font-size:9px;" id="seqBpmBadge">124 BPM</span>
+          </div>
+          <div class="mod-body">
+            <div class="seq-top-bar">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <button class="hw-btn" id="btnSeqRun">&#9654; Run / Stop</button>
+                <button class="hw-btn" id="btnSeqTrig">Trigger</button>
+                <button class="hw-btn" id="btnSeqRand" title="Randomize 8-step pattern">Rand</button>
+              </div>
+              <div class="knob-row" id="seqKnobs"></div>
+            </div>
+            <div class="seq-steps" id="seqSteps"></div>
+          </div>
+        </div>
+
+        <!-- 8. INTERACTIVE 24-JACK PATCH BAY MATRIX -->
+        <div class="module">
+          <div class="mod-header strip-patch">
+            <span>Semi-Modular Patch Bay (Drag Jack &rarr; Jack &bull; Click Cable to Unplug)</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="font-family:var(--font-mono);font-size:9px;color:var(--mustard);" id="cableCountBadge">0 CABLES</span>
+              <button class="hw-btn" id="btnClearPatch" style="padding:2px 6px;font-size:8.5px;">Clear</button>
+            </div>
+          </div>
+          <div class="mod-body">
+            <div class="patch-grid" id="patchGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4-OCTAVE PLAYABLE KEYBOARD -->
+      <div class="keyboard-console">
+        <div class="kbd-side">
+          <div class="kbd-wheels">
+            <div class="wheel-box">
+              <div class="wheel-slot" id="wheelPitch"><div class="wheel-rib" style="top:22px;"></div></div>
+              <span class="knob-label">PITCH</span>
+            </div>
+            <div class="wheel-box">
+              <div class="wheel-slot" id="wheelMod"><div class="wheel-rib" style="top:42px;"></div></div>
+              <span class="knob-label">MOD</span>
+            </div>
+          </div>
+          <div style="display:flex;gap:4px;justify-content:center;">
+            <button class="hw-btn" id="btnOctDown" style="padding:3px 7px;font-size:9px;">Oct -</button>
+            <button class="hw-btn" id="btnOctUp" style="padding:3px 7px;font-size:9px;">Oct +</button>
+            <button class="hw-btn" id="btnHold" style="padding:3px 7px;font-size:9px;">Hold</button>
+          </div>
+          <div style="font-family:var(--font-mono);font-size:8px;color:var(--silkscreen-dim);text-align:center;" id="kbdHint">
+            Keys: A-K / W-U &bull; Z/X Oct
+          </div>
+        </div>
+        <div class="piano-keys" id="pianoKeys"></div>
+      </div>
+
+      <!-- LIVE SVG PATCH CABLE OVERLAY -->
+      <svg id="cableOverlay"></svg>
+    </div>
+
+    <!-- Right Walnut Cheek -->
+    <div class="wood-cheek right"></div>
+  </div>
+</div>
+
+<!-- 256-PRESET BROWSER MODAL -->
+<div class="browser-backdrop" id="browserModal">
+  <div class="browser-modal">
+    <div class="browser-header">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="brand-symp">SYMP</span>
+        <span style="font-weight:800;letter-spacing:0.12em;color:var(--cream);">MONOLITH 4 FACTORY LIBRARY</span>
+        <span style="font-family:var(--font-mono);font-size:11px;color:var(--led-green);" id="browserCount">256 PATCHES</span>
+      </div>
+      <input type="text" class="browser-search" id="browserSearch" placeholder="Search presets (e.g. Cello, Acid, DFAM, Harp, Brass, Dub)...">
+      <button class="hw-btn" id="btnCloseBrowser">Close &times;</button>
+    </div>
+    <div class="browser-tabs" id="browserTabs"></div>
+    <div class="preset-list" id="presetList"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================================
+   * 1. PATCH BAY DEFINITIONS (24 REALISTIC 3.5mm MODULAR JACKS)
+   * ========================================================================== */
+  const PATCH_JACKS = [
+    // Row 1-2: 10 OUTPUTS (cream labels) + 2 INPUTS
+    { id: 'Osc1',     label: 'OSC 1 OUT',  dir: 'out' },
+    { id: 'Osc2',     label: 'OSC 2 OUT',  dir: 'out' },
+    { id: 'LFO',      label: 'LFO OUT',    dir: 'out' },
+    { id: 'S&H',      label: 'S&H OUT',    dir: 'out' },
+    { id: 'Env1',     label: 'ENV 1 OUT',  dir: 'out' },
+    { id: 'Env2',     label: 'ENV 2 OUT',  dir: 'out' },
+
+    { id: 'SeqPitch', label: 'SEQ PITCH',  dir: 'out' },
+    { id: 'SeqVel',   label: 'SEQ VEL',    dir: 'out' },
+    { id: 'Noise',    label: 'NOISE OUT',  dir: 'out' },
+    { id: 'KbdCV',    label: 'KBD CV OUT', dir: 'out' },
+    { id: 'Osc1Pitch',label: 'OSC1 PITCH', dir: 'in' },
+    { id: 'Osc2Pitch',label: 'OSC2 PITCH', dir: 'in' },
+
+    // Row 3-4: 12 INPUTS (framed labels)
+    { id: 'Osc2FM',   label: 'OSC 2 FM',   dir: 'in' },
+    { id: 'PWM',      label: 'PWM IN',     dir: 'in' },
+    { id: 'Cutoff1',  label: 'CUTOFF 1',   dir: 'in' },
+    { id: 'Cutoff2',  label: 'CUTOFF 2',   dir: 'in' },
+    { id: 'Res',      label: 'RESONANCE',  dir: 'in' },
+    { id: 'Drive',    label: 'CP3 DRIVE',  dir: 'in' },
+
+    { id: 'DelayTime',label: 'DELAY TIME', dir: 'in' },
+    { id: 'VCA',      label: 'VCA CV IN',  dir: 'in' },
+    { id: 'Pan',      label: 'STEREO PAN', dir: 'in' },
+    { id: 'LfoRate',  label: 'LFO RATE',   dir: 'in' },
+    { id: 'EnvDecay', label: 'ENV DECAY',  dir: 'in' },
+    { id: 'SpringMix',label: 'SPRING MIX', dir: 'in' }
+  ];
+
+  const CABLE_COLORS = [
+    '#e84545', '#f5a623', '#38d9a9', '#4dabf7',
+    '#cc5de8', '#ff6b6b', '#ffd43b', '#69db7c',
+    '#ff922b', '#22b8cf'
+  ];
+
+  /* ============================================================================
+   * 2. SYNTH STATE MODEL
+   * ========================================================================== */
+  const state = {
+    masterVol: 0.72,
+    voiceMode: 'quad',      // mono | duo | quad | unison
+    hardSync: false,
+    pwm: 0.5,
+    glide: 0.02,
+    oscs: [
+      { wave: 'sawtooth', oct: 0,   fine: 0,  lvl: 0.85 },
+      { wave: 'sawtooth', oct: 0,   fine: 7,  lvl: 0.75 },
+      { wave: 'pulse',    oct: -12, fine: -6, lvl: 0.65 },
+      { wave: 'triangle', oct: 12,  fine: 4,  lvl: 0.45 }
+    ],
+    noiseLvl: 0.05,
+    drive: 0.25,
+    // Dual Stereo Ladder Filters
+    cutoff1: 2400,
+    spacing: 4,             // semitones offset for VCF 2 (-24..+24)
+    res1: 0.28,
+    res2: 0.32,
+    envAmt: 0.45,           // -1..+1
+    filterMode: 'stereo',   // series | stereo | parallel
+    // Envelopes
+    env1: { a: 0.015, d: 0.42, s: 0.35, r: 0.55 },
+    env2: { a: 0.012, d: 0.35, s: 0.72, r: 0.48 },
+    // LFO
+    lfoRate: 2.4,
+    lfoDepth: 0.25,
+    lfoWave: 'triangle',
+    // FX
+    delayTime: 0.32,
+    delayFb: 0.38,
+    delayMix: 0.26,
+    pingPong: true,
+    springMix: 0.22,
+    // DFAM 8-Step Sequencer
+    seqRunning: false,
+    seqStep: 0,
+    seqBpm: 124,
+    seqPitchAmt: 1.0,
+    seqFilterAmt: 0.55,
+    seqPitchDecay: 0.0,     // 0..1 DFAM percussive pitch-envelope punch
+    seqSteps: [
+      { on: true,  pitch: 0,   vel: 0.95 },
+      { on: true,  pitch: 0,   vel: 0.55 },
+      { on: true,  pitch: 7,   vel: 0.80 },
+      { on: false, pitch: 5,   vel: 0.45 },
+      { on: true,  pitch: 12,  vel: 0.90 },
+      { on: true,  pitch: 10,  vel: 0.60 },
+      { on: true,  pitch: 7,   vel: 0.85 },
+      { on: true,  pitch: 3,   vel: 0.70 }
+    ],
+    // Patch Cables: [{ from, to, color }]
+    cables: [
+      { from: 'LFO', to: 'Cutoff1', color: '#38d9a9' },
+      { from: 'Env1', to: 'Pan', color: '#f5a623' }
+    ],
+    // Performance
+    kbdOctave: 3,
+    hold: false,
+    pitchBend: 0,
+    modWheel: 0,
+    scopeMode: 'time',
+    scopeColor: 'green',
+    currentPreset: 0
+  };
+
+  /* ============================================================================
+   * 3. WEB AUDIO SEMI-MODULAR ENGINE
+   * ========================================================================== */
+  let ctx = null;
+  let audioReady = false;
+  let nodes = {};
+  let activeCableNodes = [];
+  let heldNotes = []; // midi notes currently held
+  let lastMidi = 48;
+  let shTimer = null;
+  let seqTimer = null;
+
+  function midiToFreq(m) {
+    return 440 * Math.pow(2, (m - 69) / 12);
+  }
+
+  function makeCP3Curve(amount) {
+    const n = 2048;
+    const curve = new Float32Array(n);
+    const k = 1 + amount * 14;
+    for (let i = 0; i < n; i++) {
+      const x = (i * 2) / n - 1;
+      // Asymmetric transistor CP3 soft-clipping
+      const asym = x + 0.08 * amount * (x * x);
+      curve[i] = Math.tanh(asym * k) / Math.tanh(k);
+    }
+    return curve;
+  }
+
+  function makePulseComparatorCurve() {
+    const n = 1024;
+    const curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = (i * 2) / n - 1;
+      curve[i] = Math.tanh(x * 28);
+    }
+    return curve;
+  }
+
+  function makeSpringImpulse(audioCtx) {
+    const sr = audioCtx.sampleRate;
+    const len = Math.floor(sr * 2.1);
+    const buf = audioCtx.createBuffer(2, len, sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      let lp = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        const env = Math.exp(-t * 2.35);
+        // Dispersive metallic spring chirp + dense reflections
+        const boing = Math.sin(2 * Math.PI * (145 + ch * 13) * t + 6 * Math.exp(-t * 14)) * Math.exp(-t * 6.5) * 0.22;
+        const n = (Math.random() * 2 - 1) * env;
+        lp = lp * 0.62 + n * 0.38;
+        d[i] = (lp * 0.72 + boing) * (i < 400 ? i / 400 : 1);
+      }
+    }
+    return buf;
+  }
+
+  function initAudio() {
+    if (audioReady) {
+      if (ctx.state === 'suspended') ctx.resume();
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    ctx = new AC();
+
+    // Master Chain + Stereo Analysers for CRT Scope
+    const masterGain = ctx.createGain();
+    masterGain.gain.value = state.masterVol;
+
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -3;
+    limiter.knee.value = 6;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.12;
+
+    const splitter = ctx.createChannelSplitter(2);
+    const analyserL = ctx.createAnalyser();
+    const analyserR = ctx.createAnalyser();
+    const analyserMix = ctx.createAnalyser();
+    analyserL.fftSize = 1024;
+    analyserR.fftSize = 1024;
+    analyserMix.fftSize = 2048;
+    analyserMix.smoothingTimeConstant = 0.78;
+
+    masterGain.connect(limiter);
+    limiter.connect(analyserMix);
+    limiter.connect(splitter);
+    splitter.connect(analyserL, 0);
+    splitter.connect(analyserR, 1);
+    limiter.connect(ctx.destination);
+
+    // 4 Continuous Analog-Style Oscillators (with true PWM shaper path)
+    const pwmBias = ctx.createConstantSource();
+    pwmBias.offset.value = (state.pwm - 0.5) * 1.6;
+    pwmBias.start();
+
+    const oscNodes = [];
+    const mixerSum = ctx.createGain();
+    mixerSum.gain.value = 0.42;
+
+    for (let i = 0; i < 4; i++) {
+      const osc = ctx.createOscillator();
+      osc.type = state.oscs[i].wave === 'pulse' ? 'triangle' : state.oscs[i].wave;
+      osc.frequency.value = midiToFreq(48 + state.oscs[i].oct);
+      osc.detune.value = state.oscs[i].fine;
+
+      // Direct path (Tri/Saw/Sq) vs Pulse Comparator path (PWM)
+      const directGain = ctx.createGain();
+      const pulsePre = ctx.createGain();
+      const pulseShaper = ctx.createWaveShaper();
+      pulseShaper.curve = makePulseComparatorCurve();
+      const pulseGain = ctx.createGain();
+      const lvlGain = ctx.createGain();
+      lvlGain.gain.value = state.oscs[i].lvl;
+
+      const isPulse = state.oscs[i].wave === 'pulse';
+      directGain.gain.value = isPulse ? 0 : 1;
+      pulseGain.gain.value = isPulse ? 0.85 : 0;
+
+      osc.connect(directGain);
+      directGain.connect(lvlGain);
+
+      osc.connect(pulsePre);
+      pwmBias.connect(pulsePre);
+      pulsePre.connect(pulseShaper);
+      pulseShaper.connect(pulseGain);
+      pulseGain.connect(lvlGain);
+
+      lvlGain.connect(mixerSum);
+
+      // Raw tap for Patch Bay OUT (Osc1, Osc2)
+      const rawOut = ctx.createGain();
+      rawOut.gain.value = 1.0;
+      osc.connect(rawOut);
+
+      osc.start();
+      oscNodes.push({ osc, directGain, pulsePre, pulseGain, lvlGain, rawOut });
+    }
+
+    // Hard Sync 1->2 harmonic cross-mod link
+    const syncGain = ctx.createGain();
+    syncGain.gain.value = state.hardSync ? 480 : 0;
+    oscNodes[0].rawOut.connect(syncGain);
+    syncGain.connect(oscNodes[1].osc.frequency);
+
+    // White/Pink Noise Generator
+    const noiseLen = ctx.sampleRate * 3;
+    const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+    const nd = noiseBuf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < noiseLen; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + w * 0.029;
+      b1 = 0.985 * b1 + w * 0.032;
+      b2 = 0.950 * b2 + w * 0.048;
+      nd[i] = (w * 0.55 + (b0 + b1 + b2) * 1.4) * 0.5;
+    }
+    const noiseSrc = ctx.createBufferSource();
+    noiseSrc.buffer = noiseBuf;
+    noiseSrc.loop = true;
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.value = state.noiseLvl;
+    noiseSrc.connect(noiseGain);
+    noiseGain.connect(mixerSum);
+    noiseSrc.start();
+
+    // CP3 Overdrive Stage
+    const drivePre = ctx.createGain();
+    drivePre.gain.value = 1 + state.drive * 2.5;
+    const cp3Shaper = ctx.createWaveShaper();
+    cp3Shaper.curve = makeCP3Curve(state.drive);
+    cp3Shaper.oversample = '2x';
+    mixerSum.connect(drivePre);
+    drivePre.connect(cp3Shaper);
+
+    // Dual Stereo 24dB/oct Ladder Filters (2 cascaded Biquads per VCF)
+    const vcf1a = ctx.createBiquadFilter();
+    const vcf1b = ctx.createBiquadFilter();
+    const vcf2a = ctx.createBiquadFilter();
+    const vcf2b = ctx.createBiquadFilter();
+    vcf1a.connect(vcf1b);
+    vcf2a.connect(vcf2b);
+
+    const vcf1In = ctx.createGain();
+    const vcf2In = ctx.createGain();
+    const vcf1To2 = ctx.createGain(); // used in Series mode
+    const vcf1Out = ctx.createGain();
+    const vcf2Out = ctx.createGain();
+
+    cp3Shaper.connect(vcf1In);
+    cp3Shaper.connect(vcf2In);
+    vcf1In.connect(vcf1a);
+    vcf2In.connect(vcf2a);
+    vcf1b.connect(vcf1To2);
+    vcf1To2.connect(vcf2a);
+
+    const panL = ctx.createStereoPanner();
+    const panR = ctx.createStereoPanner();
+    panL.pan.value = -0.65;
+    panR.pan.value = 0.65;
+
+    vcf1b.connect(vcf1Out);
+    vcf2b.connect(vcf2Out);
+    vcf1Out.connect(panL);
+    vcf2Out.connect(panR);
+
+    // Main VCA + Stereo Panner
+    const vca = ctx.createGain();
+    vca.gain.value = 0.0001;
+    const mainPanner = ctx.createStereoPanner();
+    mainPanner.pan.value = 0;
+
+    panL.connect(vca);
+    panR.connect(vca);
+    vca.connect(mainPanner);
+
+    // Stereo BBD Analog Delay (with 3.2kHz BBD lowpass & Ping-Pong routing)
+    const delayDry = ctx.createGain();
+    const delayWet = ctx.createGain();
+    const delayL = ctx.createDelay(1.5);
+    const delayR = ctx.createDelay(1.5);
+    const bbdLpL = ctx.createBiquadFilter();
+    const bbdLpR = ctx.createBiquadFilter();
+    bbdLpL.type = 'lowpass'; bbdLpL.frequency.value = 3200;
+    bbdLpR.type = 'lowpass'; bbdLpR.frequency.value = 3200;
+
+    const fbLtoL = ctx.createGain();
+    const fbRtoR = ctx.createGain();
+    const fbLtoR = ctx.createGain();
+    const fbRtoL = ctx.createGain();
+    const dPanL = ctx.createStereoPanner(); dPanL.pan.value = -0.85;
+    const dPanR = ctx.createStereoPanner(); dPanR.pan.value = 0.85;
+
+    mainPanner.connect(delayDry);
+    mainPanner.connect(delayL);
+    mainPanner.connect(delayR);
+
+    delayL.connect(bbdLpL);
+    delayR.connect(bbdLpR);
+    bbdLpL.connect(fbLtoL); fbLtoL.connect(delayL);
+    bbdLpR.connect(fbRtoR); fbRtoR.connect(delayR);
+    bbdLpL.connect(fbLtoR); fbLtoR.connect(delayR);
+    bbdLpR.connect(fbRtoL); fbRtoL.connect(delayL);
+
+    bbdLpL.connect(dPanL); dPanL.connect(delayWet);
+    bbdLpR.connect(dPanR); dPanR.connect(delayWet);
+
+    // Spring Reverb Tank
+    const postDelaySum = ctx.createGain();
+    delayDry.connect(postDelaySum);
+    delayWet.connect(postDelaySum);
+
+    const springConv = ctx.createConvolver();
+    springConv.buffer = makeSpringImpulse(ctx);
+    const springDry = ctx.createGain();
+    const springWet = ctx.createGain();
+
+    postDelaySum.connect(springDry);
+    postDelaySum.connect(springConv);
+    springConv.connect(springWet);
+
+    springDry.connect(masterGain);
+    springWet.connect(masterGain);
+
+    // Modulation Sources for Patch Bay & Internal Routing
+    const lfoOsc = ctx.createOscillator();
+    lfoOsc.type = state.lfoWave === 'sh' ? 'square' : state.lfoWave;
+    lfoOsc.frequency.value = state.lfoRate;
+    const lfoOutGain = ctx.createGain();
+    lfoOutGain.gain.value = state.lfoDepth;
+    lfoOsc.connect(lfoOutGain);
+    lfoOsc.start();
+
+    const shSource = ctx.createConstantSource();
+    shSource.offset.value = 0;
+    shSource.start();
+
+    const env1CV = ctx.createConstantSource();
+    env1CV.offset.value = 0;
+    env1CV.start();
+
+    const env2CV = ctx.createConstantSource();
+    env2CV.offset.value = 0;
+    env2CV.start();
+
+    const seqPitchCV = ctx.createConstantSource();
+    seqPitchCV.offset.value = 0;
+    seqPitchCV.start();
+
+    const seqVelCV = ctx.createConstantSource();
+    seqVelCV.offset.value = 0;
+    seqVelCV.start();
+
+    const kbdCV = ctx.createConstantSource();
+    kbdCV.offset.value = 0;
+    kbdCV.start();
+
+    // Filter Envelope internal modulation -> VCF1 & VCF2 cutoff
+    const env1ToVcf = ctx.createGain();
+    env1ToVcf.gain.value = state.envAmt * 4200;
+    env1CV.connect(env1ToVcf);
+    env1ToVcf.connect(vcf1a.frequency);
+    env1ToVcf.connect(vcf1b.frequency);
+    env1ToVcf.connect(vcf2a.frequency);
+    env1ToVcf.connect(vcf2b.frequency);
+
+    // Mod wheel -> gentle LFO vibrato on all oscs
+    const modWheelGain = ctx.createGain();
+    modWheelGain.gain.value = 0;
+    lfoOsc.connect(modWheelGain);
+    oscNodes.forEach(o => modWheelGain.connect(o.osc.detune));
+
+    nodes = {
+      masterGain, analyserL, analyserR, analyserMix,
+      pwmBias, oscNodes, syncGain, noiseSrc, noiseGain,
+      drivePre, cp3Shaper,
+      vcf1a, vcf1b, vcf2a, vcf2b, vcf1In, vcf2In, vcf1To2, vcf1Out, vcf2Out,
+      panL, panR, vca, mainPanner,
+      delayDry, delayWet, delayL, delayR, fbLtoL, fbRtoR, fbLtoR, fbRtoL,
+      springDry, springWet,
+      lfoOsc, lfoOutGain, shSource, env1CV, env2CV, seqPitchCV, seqVelCV, kbdCV,
+      env1ToVcf, modWheelGain
+    };
+
+    audioReady = true;
+    applyAllAudioParams();
+    rewirePatchMatrix();
+    startSHClock();
+  }
+
+  function startSHClock() {
+    if (shTimer) clearInterval(shTimer);
+    let lastStep = performance.now();
+    const tick = () => {
+      if (!audioReady) return;
+      const now = performance.now();
+      const periodMs = Math.max(25, 1000 / Math.max(0.15, state.lfoRate));
+      if (now - lastStep >= periodMs) {
+        lastStep = now;
+        const val = Math.random() * 2 - 1;
+        nodes.shSource.offset.setTargetAtTime(val * Math.max(0.25, state.lfoDepth), ctx.currentTime, 0.005);
+        // Flash LFO LED
+        const led = document.getElementById('ledLfo');
+        if (led) {
+          led.classList.add('on-amber');
+          setTimeout(() => led.classList.remove('on-amber'), Math.min(120, periodMs * 0.45));
+        }
+      }
+    };
+    shTimer = setInterval(tick, 20);
+  }
+
+  function applyAllAudioParams() {
+    if (!audioReady) return;
+    const t = ctx.currentTime;
+
+    nodes.masterGain.gain.setTargetAtTime(state.masterVol, t, 0.015);
+    nodes.pwmBias.offset.setTargetAtTime((state.pwm - 0.5) * 1.55, t, 0.015);
+    nodes.syncGain.gain.setTargetAtTime(state.hardSync ? 520 : 0, t, 0.015);
+    nodes.noiseGain.gain.setTargetAtTime(state.noiseLvl * 0.75, t, 0.015);
+
+    nodes.drivePre.gain.setTargetAtTime(1 + state.drive * 2.8, t, 0.02);
+    nodes.cp3Shaper.curve = makeCP3Curve(state.drive);
+
+    const clipLed = document.getElementById('ledClip');
+    if (clipLed) {
+      clipLed.classList.toggle('on-red', state.drive > 0.58);
+      clipLed.classList.toggle('on-amber', state.drive > 0.25 && state.drive <= 0.58);
+    }
+
+    // Oscillators
+    state.oscs.forEach((o, i) => {
+      const on = nodes.oscNodes[i];
+      const isPulse = o.wave === 'pulse';
+      const targetType = isPulse ? 'triangle' : o.wave;
+      if (on.osc.type !== targetType) on.osc.type = targetType;
+      on.directGain.gain.setTargetAtTime(isPulse ? 0 : 1, t, 0.01);
+      on.pulseGain.gain.setTargetAtTime(isPulse ? 0.85 : 0, t, 0.01);
+      on.lvlGain.gain.setTargetAtTime(o.lvl, t, 0.015);
+    });
+    updateOscPitches(false);
+
+    // Dual Stereo Ladder Filters
+    const c1 = Math.max(25, Math.min(18000, state.cutoff1));
+    const c2 = Math.max(25, Math.min(18000, c1 * Math.pow(2, state.spacing / 12)));
+    const q1 = 0.5 + Math.pow(state.res1, 1.8) * 18;
+    const q2 = 0.5 + Math.pow(state.res2, 1.8) * 18;
+
+    if (state.filterMode === 'series') {
+      nodes.vcf1a.type = 'highpass'; nodes.vcf1b.type = 'highpass';
+      nodes.vcf2a.type = 'lowpass';  nodes.vcf2b.type = 'lowpass';
+      nodes.vcf1In.gain.setTargetAtTime(1, t, 0.01);
+      nodes.vcf2In.gain.setTargetAtTime(0, t, 0.01);
+      nodes.vcf1To2.gain.setTargetAtTime(1, t, 0.01);
+      nodes.vcf1Out.gain.setTargetAtTime(0, t, 0.01);
+      nodes.vcf2Out.gain.setTargetAtTime(1, t, 0.01);
+      nodes.panR.pan.setTargetAtTime(0, t, 0.01);
+    } else if (state.filterMode === 'stereo') {
+      nodes.vcf1a.type = 'lowpass'; nodes.vcf1b.type = 'lowpass';
+      nodes.vcf2a.type = 'lowpass'; nodes.vcf2b.type = 'lowpass';
+      nodes.vcf1In.gain.setTargetAtTime(1, t, 0.01);
+      nodes.vcf2In.gain.setTargetAtTime(1, t, 0.01);
+      nodes.vcf1To2.gain.setTargetAtTime(0, t, 0.01);
+      nodes.vcf1Out.gain.setTargetAtTime(0.85, t, 0.01);
+      nodes.vcf2Out.gain.setTargetAtTime(0.85, t, 0.01);
+      nodes.panL.pan.setTargetAtTime(-0.72, t, 0.01);
+      nodes.panR.pan.setTargetAtTime(0.72, t, 0.01);
+    } else {
+      // Parallel
+      nodes.vcf1a.type = 'lowpass'; nodes.vcf1b.type = 'lowpass';
+      nodes.vcf2a.type = 'bandpass'; nodes.vcf2b.type = 'bandpass';
+      nodes.vcf1In.gain.setTargetAtTime(1, t, 0.01);
+      nodes.vcf2In.gain.setTargetAtTime(1, t, 0.01);
+      nodes.vcf1To2.gain.setTargetAtTime(0, t, 0.01);
+      nodes.vcf1Out.gain.setTargetAtTime(0.75, t, 0.01);
+      nodes.vcf2Out.gain.setTargetAtTime(0.75, t, 0.01);
+      nodes.panL.pan.setTargetAtTime(-0.25, t, 0.01);
+      nodes.panR.pan.setTargetAtTime(0.25, t, 0.01);
+    }
+
+    nodes.vcf1a.frequency.setTargetAtTime(c1, t, 0.015);
+    nodes.vcf1b.frequency.setTargetAtTime(c1, t, 0.015);
+    nodes.vcf2a.frequency.setTargetAtTime(c2, t, 0.015);
+    nodes.vcf2b.frequency.setTargetAtTime(c2, t, 0.015);
+    nodes.vcf1a.Q.setTargetAtTime(q1 * 0.55, t, 0.015);
+    nodes.vcf1b.Q.setTargetAtTime(q1 * 0.55, t, 0.015);
+    nodes.vcf2a.Q.setTargetAtTime(q2 * 0.55, t, 0.015);
+    nodes.vcf2b.Q.setTargetAtTime(q2 * 0.55, t, 0.015);
+
+    nodes.env1ToVcf.gain.setTargetAtTime(state.envAmt * 5500, t, 0.015);
+
+    // LFO
+    const ltype = state.lfoWave === 'sh' ? 'square' : state.lfoWave;
+    if (nodes.lfoOsc.type !== ltype) nodes.lfoOsc.type = ltype;
+    nodes.lfoOsc.frequency.setTargetAtTime(state.lfoRate, t, 0.015);
+    nodes.lfoOutGain.gain.setTargetAtTime(state.lfoDepth, t, 0.015);
+
+    // BBD Delay & Spring Reverb
+    const dt = Math.max(0.015, Math.min(1.2, state.delayTime));
+    nodes.delayL.delayTime.setTargetAtTime(dt, t, 0.03);
+    nodes.delayR.delayTime.setTargetAtTime(state.pingPong ? dt * 0.75 : dt * 1.02, t, 0.03);
+    const fb = Math.min(0.88, state.delayFb);
+    if (state.pingPong) {
+      nodes.fbLtoL.gain.setTargetAtTime(0, t, 0.02);
+      nodes.fbRtoR.gain.setTargetAtTime(0, t, 0.02);
+      nodes.fbLtoR.gain.setTargetAtTime(fb, t, 0.02);
+      nodes.fbRtoL.gain.setTargetAtTime(fb, t, 0.02);
+    } else {
+      nodes.fbLtoL.gain.setTargetAtTime(fb, t, 0.02);
+      nodes.fbRtoR.gain.setTargetAtTime(fb, t, 0.02);
+      nodes.fbLtoR.gain.setTargetAtTime(0, t, 0.02);
+      nodes.fbRtoL.gain.setTargetAtTime(0, t, 0.02);
+    }
+    nodes.delayDry.gain.setTargetAtTime(1 - state.delayMix * 0.45, t, 0.02);
+    nodes.delayWet.gain.setTargetAtTime(state.delayMix * 0.9, t, 0.02);
+
+    nodes.springDry.gain.setTargetAtTime(1 - state.springMix * 0.45, t, 0.02);
+    nodes.springWet.gain.setTargetAtTime(state.springMix * 0.95, t, 0.02);
+  }
+
+  /* Live Patch-Cable Web Audio Wiring */
+  function rewirePatchMatrix() {
+    if (!audioReady) return;
+    // Disconnect previous patch-cable gain nodes
+    activeCableNodes.forEach(g => {
+      try { g.disconnect(); } catch (e) {}
+    });
+    activeCableNodes = [];
+
+    const sourceMap = {
+      'Osc1':     nodes.oscNodes[0].rawOut,
+      'Osc2':     nodes.oscNodes[1].rawOut,
+      'LFO':      nodes.lfoOutGain,
+      'S&H':      nodes.shSource,
+      'Env1':     nodes.env1CV,
+      'Env2':     nodes.env2CV,
+      'SeqPitch': nodes.seqPitchCV,
+      'SeqVel':   nodes.seqVelCV,
+      'Noise':    nodes.noiseSrc,
+      'KbdCV':    nodes.kbdCV
+    };
+
+    const destConfig = {
+      'Osc1Pitch': { params: [nodes.oscNodes[0].osc.detune], scale: 700 },
+      'Osc2Pitch': { params: [nodes.oscNodes[1].osc.detune], scale: 700 },
+      'Osc2FM':    { params: [nodes.oscNodes[1].osc.frequency], scale: 320 },
+      'PWM':       { params: [nodes.pwmBias.offset], scale: 0.75 },
+      'Cutoff1':   { params: [nodes.vcf1a.frequency, nodes.vcf1b.frequency], scale: 2600 },
+      'Cutoff2':   { params: [nodes.vcf2a.frequency, nodes.vcf2b.frequency], scale: 2600 },
+      'Res':       { params: [nodes.vcf1a.Q, nodes.vcf2a.Q], scale: 8 },
+      'Drive':     { params: [nodes.drivePre.gain], scale: 1.8 },
+      'DelayTime': { params: [nodes.delayL.delayTime, nodes.delayR.delayTime], scale: 0.045 },
+      'VCA':       { params: [nodes.vca.gain], scale: 0.35 },
+      'Pan':       { params: [nodes.mainPanner.pan], scale: 0.85 },
+      'LfoRate':   { params: [nodes.lfoOsc.frequency], scale: 14 },
+      'EnvDecay':  { params: [nodes.env1ToVcf.gain], scale: 1800 },
+      'SpringMix': { params: [nodes.springWet.gain], scale: 0.5 }
+    };
+
+    state.cables.forEach(c => {
+      const src = sourceMap[c.from];
+      const dst = destConfig[c.to];
+      if (!src || !dst) return;
+      const g = ctx.createGain();
+      // Audio-rate sources get sensible scaling so FM/Cutoff mod sounds musical
+      let scale = dst.scale;
+      if (c.from === 'Noise' && (c.to === 'Cutoff1' || c.to === 'Cutoff2')) scale *= 0.45;
+      if (c.from === 'Osc1' && c.to === 'Osc2FM') scale = 420;
+      g.gain.value = scale;
+      src.connect(g);
+      dst.params.forEach(p => g.connect(p));
+      activeCableNodes.push(g);
+    });
+  }
+
+  /* Paraphonic Pitch Assignment & Envelope Triggering */
+  function updateOscPitches(immediate = false, pitchEnvPunch = 0) {
+    if (!audioReady) return;
+    const t = ctx.currentTime;
+    const gl = immediate ? 0.004 : Math.max(0.004, state.glide * 0.25);
+    const notes = heldNotes.length ? heldNotes : [lastMidi];
+    const bendSemis = state.pitchBend * 2;
+    const unisonDetunes = [-14, -5, 5, 14];
+
+    for (let i = 0; i < 4; i++) {
+      let note = notes[notes.length - 1];
+      if (state.voiceMode === 'duo') {
+        note = notes.length >= 2 ? (i < 2 ? notes[0] : notes[notes.length - 1]) : notes[0];
+      } else if (state.voiceMode === 'quad') {
+        note = notes[i % notes.length];
+      }
+      const semis = note + state.oscs[i].oct + bendSemis;
+      const freq = midiToFreq(semis);
+      const detune = state.oscs[i].fine + (state.voiceMode === 'unison' ? unisonDetunes[i] : 0);
+
+      const osc = nodes.oscNodes[i].osc;
+      if (pitchEnvPunch > 0.01) {
+        // DFAM percussive pitch envelope punch!
+        const startFreq = Math.min(8000, freq * Math.pow(2, pitchEnvPunch * 3.2));
+        osc.frequency.cancelScheduledValues(t);
+        osc.frequency.setValueAtTime(startFreq, t);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq), t + 0.015 + (1 - pitchEnvPunch * 0.65) * 0.14);
+      } else {
+        osc.frequency.setTargetAtTime(freq, t, gl);
+      }
+      osc.detune.setTargetAtTime(detune, t, 0.01);
+    }
+    nodes.kbdCV.offset.setTargetAtTime((notes[notes.length - 1] - 48) / 24, t, 0.01);
+  }
+
+  function triggerEnvelopes(velocity = 0.85, gateLen = null) {
+    if (!audioReady) return;
+    const t = ctx.currentTime;
+    const e1 = state.env1;
+    const e2 = state.env2;
+
+    // Filter Env (Env 1)
+    nodes.env1CV.offset.cancelScheduledValues(t);
+    nodes.env1CV.offset.setValueAtTime(nodes.env1CV.offset.value, t);
+    nodes.env1CV.offset.linearRampToValueAtTime(velocity, t + Math.max(0.003, e1.a));
+    nodes.env1CV.offset.exponentialRampToValueAtTime(Math.max(0.001, velocity * e1.s), t + Math.max(0.003, e1.a) + Math.max(0.01, e1.d));
+
+    // Amp Env (Env 2) -> VCA + Env2 CV
+    const peak = Math.max(0.05, velocity * 0.9);
+    const sus = Math.max(0.001, peak * e2.s);
+    nodes.vca.gain.cancelScheduledValues(t);
+    nodes.vca.gain.setValueAtTime(Math.max(0.0001, nodes.vca.gain.value), t);
+    nodes.vca.gain.linearRampToValueAtTime(peak, t + Math.max(0.003, e2.a));
+    nodes.vca.gain.exponentialRampToValueAtTime(sus, t + Math.max(0.003, e2.a) + Math.max(0.01, e2.d));
+
+    nodes.env2CV.offset.cancelScheduledValues(t);
+    nodes.env2CV.offset.setValueAtTime(nodes.env2CV.offset.value, t);
+    nodes.env2CV.offset.linearRampToValueAtTime(velocity, t + Math.max(0.003, e2.a));
+    nodes.env2CV.offset.exponentialRampToValueAtTime(Math.max(0.001, velocity * e2.s), t + Math.max(0.003, e2.a) + Math.max(0.01, e2.d));
+
+    if (gateLen !== null) {
+      const relT = t + gateLen;
+      nodes.env1CV.offset.setTargetAtTime(0, relT, Math.max(0.015, e1.r * 0.35));
+      nodes.vca.gain.setTargetAtTime(0.0001, relT, Math.max(0.015, e2.r * 0.35));
+      nodes.env2CV.offset.setTargetAtTime(0, relT, Math.max(0.015, e2.r * 0.35));
+    }
+  }
+
+  function releaseEnvelopes() {
+    if (!audioReady) return;
+    const t = ctx.currentTime;
+    nodes.env1CV.offset.cancelScheduledValues(t);
+    nodes.env1CV.offset.setTargetAtTime(0, t, Math.max(0.015, state.env1.r * 0.35));
+    nodes.vca.gain.cancelScheduledValues(t);
+    nodes.vca.gain.setTargetAtTime(0.0001, t, Math.max(0.015, state.env2.r * 0.35));
+    nodes.env2CV.offset.cancelScheduledValues(t);
+    nodes.env2CV.offset.setTargetAtTime(0, t, Math.max(0.015, state.env2.r * 0.35));
+  }
+
+  function noteOn(midi, vel = 0.85) {
+    initAudio();
+    if (!heldNotes.includes(midi)) heldNotes.push(midi);
+    lastMidi = midi;
+    updateOscPitches(heldNotes.length === 1, state.seqPitchDecay);
+    triggerEnvelopes(vel);
+    highlightKey(midi, true);
+  }
+
+  function noteOff(midi) {
+    if (state.hold) return;
+    heldNotes = heldNotes.filter(n => n !== midi);
+    highlightKey(midi, false);
+    if (heldNotes.length > 0) {
+      updateOscPitches(false);
+    } else {
+      releaseEnvelopes();
+    }
+  }
+
+  /* ============================================================================
+   * 4. DFAM 8-STEP SEQUENCER ENGINE
+   * ========================================================================== */
+  function fireSeqStep(stepIdx) {
+    initAudio();
+    state.seqStep = stepIdx;
+    updateSeqPlayingUI();
+    const step = state.seqSteps[stepIdx];
+    const t = ctx.currentTime;
+
+    // Update CV outs for Patch Bay
+    nodes.seqPitchCV.offset.setTargetAtTime(step.pitch / 12, t, 0.005);
+    nodes.seqVelCV.offset.setTargetAtTime(step.vel, t, 0.005);
+
+    if (!step.on) return;
+
+    const baseMidi = heldNotes.length ? heldNotes[heldNotes.length - 1] : lastMidi;
+    const stepMidi = baseMidi + Math.round(step.pitch * state.seqPitchAmt);
+    const savedHeld = heldNotes.slice();
+    heldNotes = [stepMidi];
+    updateOscPitches(true, state.seqPitchDecay);
+    heldNotes = savedHeld;
+
+    // Modulate filter cutoff proportionally to step velocity * seqFilterAmt
+    if (state.seqFilterAmt > 0.01) {
+      const boost = step.vel * state.seqFilterAmt * 3800;
+      const c1 = Math.min(18000, state.cutoff1 + boost);
+      const c2 = Math.min(18000, c1 * Math.pow(2, state.spacing / 12));
+      nodes.vcf1a.frequency.setTargetAtTime(c1, t, 0.005);
+      nodes.vcf1b.frequency.setTargetAtTime(c1, t, 0.005);
+      nodes.vcf2a.frequency.setTargetAtTime(c2, t, 0.005);
+      nodes.vcf2b.frequency.setTargetAtTime(c2, t, 0.005);
+    }
+
+    const stepDur = (60 / state.seqBpm) / 2; // 8th-note steps
+    triggerEnvelopes(step.vel, stepDur * 0.62);
+  }
+
+  function startSequencer() {
+    initAudio();
+    if (seqTimer) clearInterval(seqTimer);
+    state.seqRunning = true;
+    document.getElementById('btnSeqRun').classList.add('active-green');
+    let idx = state.seqStep;
+    const runTick = () => {
+      if (!state.seqRunning) return;
+      fireSeqStep(idx);
+      idx = (idx + 1) % 8;
+      const ms = (60000 / state.seqBpm) / 2;
+      seqTimer = setTimeout(runTick, ms);
+    };
+    runTick();
+  }
+
+  function stopSequencer() {
+    state.seqRunning = false;
+    if (seqTimer) clearTimeout(seqTimer);
+    seqTimer = null;
+    document.getElementById('btnSeqRun').classList.remove('active-green');
+    releaseEnvelopes();
+    updateSeqPlayingUI();
+  }
+
+  /* ============================================================================
+   * 5. 256-PRESET FACTORY LIBRARY (CLASSICS + DFAM + 144 PMS ACOUSTIC HYBRIDS)
+   * ========================================================================== */
+  function buildPresetLibrary() {
+    const presets = [];
+    const rng = (seed) => {
+      let s = seed >>> 0;
+      return () => {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    };
+
+    const mkPreset = (name, cat, sub, cfg) => {
+      presets.push(Object.assign({
+        name, cat, sub,
+        voiceMode: 'quad', hardSync: false, pwm: 0.5, glide: 0.02,
+        oscs: [
+          { wave: 'sawtooth', oct: 0, fine: 0, lvl: 0.85 },
+          { wave: 'sawtooth', oct: 0, fine: 6, lvl: 0.75 },
+          { wave: 'pulse',    oct: -12, fine: -5, lvl: 0.55 },
+          { wave: 'triangle', oct: 12, fine: 3, lvl: 0.35 }
+        ],
+        noiseLvl: 0.04, drive: 0.22,
+        cutoff1: 2200, spacing: 3, res1: 0.25, res2: 0.28, envAmt: 0.42, filterMode: 'stereo',
+        env1: { a: 0.015, d: 0.4, s: 0.35, r: 0.45 },
+        env2: { a: 0.01,  d: 0.35, s: 0.75, r: 0.45 },
+        lfoRate: 2.2, lfoDepth: 0.22, lfoWave: 'triangle',
+        delayTime: 0.32, delayFb: 0.35, delayMix: 0.22, pingPong: true, springMix: 0.20,
+        seqBpm: 122, seqPitchAmt: 1.0, seqFilterAmt: 0.5, seqPitchDecay: 0.0,
+        seqSteps: [
+          { on:true, pitch:0, vel:0.9 }, { on:true, pitch:0, vel:0.55 },
+          { on:true, pitch:7, vel:0.8 }, { on:false, pitch:5, vel:0.4 },
+          { on:true, pitch:12, vel:0.9 }, { on:true, pitch:10, vel:0.6 },
+          { on:true, pitch:7, vel:0.85 }, { on:true, pitch:3, vel:0.7 }
+        ],
+        cables: []
+      }, cfg));
+    };
+
+    // --- A. 56 SEMI-MODULAR CLASSICS ---
+    const classicArchetypes = [
+      {
+        sub: 'Paraphonic Brass', names: ['Monolith Brass Paraphonic', 'Matriarch Horizon Brass', 'Oberheim Velvet Horn', 'Detroit Poly Brass', 'Warm Tape Fanfare', 'CS-80 Sunset Brass', 'CP3 Saturated Brass', 'Stereo Ladder Brass'],
+        base: { voiceMode:'quad', cutoff1:1450, spacing:5, res1:0.26, res2:0.32, envAmt:0.58, drive:0.32, env1:{a:0.06,d:0.55,s:0.45,r:0.65}, env2:{a:0.04,d:0.4,s:0.82,r:0.6}, delayMix:0.24, springMix:0.26, cables:[{from:'LFO',to:'PWM',color:'#38d9a9'},{from:'Env1',to:'Pan',color:'#f5a623'}] }
+      },
+      {
+        sub: 'Sub Bass', names: ['Taurus Sub Monolith', 'CP3 Overdrive Sub', 'Moog Foundation 16ft', 'Dark Berlin Sub', 'Hollow Square Sub', 'Subharmonic Weight', 'Detuned Reese Sub', 'Analog Octave Bass'],
+        base: { voiceMode:'mono', cutoff1:420, spacing:-4, res1:0.22, res2:0.18, envAmt:0.48, drive:0.52, oscs:[{wave:'sawtooth',oct:-12,fine:0,lvl:0.95},{wave:'square',oct:-12,fine:4,lvl:0.8},{wave:'triangle',oct:-12,fine:-3,lvl:0.7},{wave:'sawtooth',oct:0,fine:5,lvl:0.3}], env1:{a:0.005,d:0.28,s:0.15,r:0.18}, env2:{a:0.004,d:0.25,s:0.8,r:0.16}, delayMix:0.05, springMix:0.06, cables:[{from:'Env1',to:'Drive',color:'#e84545'}] }
+      },
+      {
+        sub: 'Acid', names: ['303 Acid Squelch', 'Dual Ladder Acid', 'Resonant Acid Worm', 'Rubber Acid Line', 'Saturated Acid 303', 'Berlin Bunker Acid', 'Stereo Filter Acid', 'Hyper-Q Acid'],
+        base: { voiceMode:'mono', glide:0.12, cutoff1:620, spacing:7, res1:0.78, res2:0.74, envAmt:0.82, drive:0.64, filterMode:'series', oscs:[{wave:'sawtooth',oct:-12,fine:0,lvl:0.95},{wave:'square',oct:-12,fine:2,lvl:0.45},{wave:'sawtooth',oct:0,fine:-3,lvl:0.2},{wave:'triangle',oct:0,fine:0,lvl:0.0}], env1:{a:0.003,d:0.22,s:0.05,r:0.15}, env2:{a:0.003,d:0.24,s:0.25,r:0.14}, delayTime:0.24, delayFb:0.45, delayMix:0.28, seqBpm:132, cables:[{from:'SeqVel',to:'Res',color:'#cc5de8'},{from:'SeqPitch',to:'Cutoff2',color:'#4dabf7'}] }
+      },
+      {
+        sub: 'Sync Leads', names: ['Hard Sync Screamer', 'Prophet Sync Tear', 'Liquid Sync Solo', 'FM Sync Edge', 'Dual Sync Glide', 'Laser Sync Lead', 'Aggressive Sync VCO', 'Vintage Sync Sweep'],
+        base: { voiceMode:'mono', hardSync:true, glide:0.08, cutoff1:3400, spacing:6, res1:0.42, res2:0.38, envAmt:0.65, drive:0.48, oscs:[{wave:'sawtooth',oct:0,fine:0,lvl:0.8},{wave:'sawtooth',oct:12,fine:14,lvl:0.95},{wave:'pulse',oct:0,fine:-6,lvl:0.45},{wave:'triangle',oct:-12,fine:0,lvl:0.3}], env1:{a:0.008,d:0.48,s:0.35,r:0.32}, env2:{a:0.005,d:0.2,s:0.85,r:0.25}, delayMix:0.34, springMix:0.18, cables:[{from:'Env1',to:'Osc2Pitch',color:'#e84545'},{from:'LFO',to:'Osc2FM',color:'#ffd43b'}] }
+      },
+      {
+        sub: 'BBD Dub', names: ['Kingston BBD Chord', 'Ping-Pong Dub Stab', 'Tape Echo Minor', 'Analog Bucket Dub', 'Submerged Dub Pad', 'Reggae Spring Stab', 'Feedback BBD Cloud', 'Dark Echo Chord'],
+        base: { voiceMode:'quad', cutoff1:980, spacing:8, res1:0.52, res2:0.56, envAmt:0.62, drive:0.36, delayTime:0.375, delayFb:0.68, delayMix:0.58, pingPong:true, springMix:0.48, env1:{a:0.005,d:0.18,s:0.08,r:0.22}, env2:{a:0.004,d:0.2,s:0.12,r:0.25}, cables:[{from:'LFO',to:'DelayTime',color:'#22b8cf'},{from:'LFO',to:'Pan',color:'#38d9a9'}] }
+      },
+      {
+        sub: 'Spring Drones', names: ['Metallic Spring Drone', 'Tectonic Monolith', 'Cathedral Tank Hum', 'Evolving Dual Filter', 'Subterranean Resonator', 'Copper Coil Swell', 'Slow Orbit Drone', 'Dark Matter Pad'],
+        base: { voiceMode:'unison', cutoff1:820, spacing:12, res1:0.58, res2:0.64, envAmt:0.28, drive:0.28, filterMode:'parallel', env1:{a:0.85,d:1.2,s:0.75,r:1.8}, env2:{a:0.75,d:1.0,s:0.88,r:2.1}, lfoRate:0.28, lfoDepth:0.48, delayMix:0.42, springMix:0.72, cables:[{from:'LFO',to:'Cutoff1',color:'#38d9a9'},{from:'S&H',to:'Cutoff2',color:'#cc5de8'},{from:'Noise',to:'SpringMix',color:'#f5a623'}] }
+      },
+      {
+        sub: 'Generative S&H', names: ['Buchla S&H Computer', 'Random Stepped Arps', 'Cosmic Telemetry', 'Krell Patch Study', 'Quantum Stepping', 'Modular R2-D2', 'Stepped Filter Matrix', 'Clocked Chaos Loop'],
+        base: { voiceMode:'duo', cutoff1:1600, spacing:-9, res1:0.68, res2:0.62, envAmt:0.55, lfoRate:6.5, lfoDepth:0.65, lfoWave:'sh', delayTime:0.27, delayFb:0.55, delayMix:0.45, springMix:0.35, cables:[{from:'S&H',to:'Osc1Pitch',color:'#4dabf7'},{from:'S&H',to:'Cutoff1',color:'#38d9a9'},{from:'LFO',to:'Pan',color:'#ff922b'}] }
+      }
+    ];
+
+    let seed = 101;
+    classicArchetypes.forEach(arch => {
+      arch.names.forEach((nm, idx) => {
+        const r = rng(seed++);
+        const b = JSON.parse(JSON.stringify(arch.base));
+        b.cutoff1 = Math.round(b.cutoff1 * (0.78 + r() * 0.55));
+        b.spacing = Math.round((b.spacing || 0) + (r() * 8 - 4));
+        b.res1 = +(Math.min(0.88, Math.max(0.08, b.res1 + (r() * 0.16 - 0.08)))).toFixed(2);
+        b.drive = +(Math.min(0.85, Math.max(0.05, b.drive + (r() * 0.2 - 0.1)))).toFixed(2);
+        b.lfoRate = +(Math.max(0.15, b.lfoRate * (0.7 + r() * 0.8))).toFixed(2);
+        if (b.oscs) b.oscs[1].fine = Math.round(r() * 20 - 10);
+        mkPreset(nm, 'Semi-Modular Classics', arch.sub, b);
+      });
+    });
+
+    // --- B. 56 DFAM PERCUSSION & SEQUENCES ---
+    const dfamArchetypes = [
+      {
+        sub: 'Analog Kicks', names: ['DFAM Sub Kick', '909 Punch Monolith', 'Overdriven Techno Kick', 'Deep 808 Boom', 'Industrial Hammer', 'Woody Analog Thump', 'Distorted Warehouse Kick', 'Sub-Floor Pulse'],
+        base: { voiceMode:'mono', cutoff1:520, spacing:-6, res1:0.48, res2:0.35, envAmt:0.75, drive:0.72, noiseLvl:0.14, oscs:[{wave:'triangle',oct:-12,fine:0,lvl:1.0},{wave:'triangle',oct:-12,fine:0,lvl:0.7},{wave:'sawtooth',oct:-12,fine:0,lvl:0.25},{wave:'triangle',oct:0,fine:0,lvl:0.0}], env1:{a:0.002,d:0.14,s:0.02,r:0.12}, env2:{a:0.002,d:0.22,s:0.02,r:0.15}, seqBpm:128, seqPitchDecay:0.88, seqPitchAmt:0.25, seqFilterAmt:0.7, delayMix:0.08, springMix:0.10, cables:[{from:'Env1',to:'Osc1Pitch',color:'#e84545'},{from:'SeqVel',to:'Drive',color:'#ff922b'}] }
+      },
+      {
+        sub: 'Analog Zaps', names: ['Laser Zap 8-Step', 'Modular Pew Matrix', 'FM Tom & Zap', 'Resonant Raygun', 'Syndrum Disco Zap', 'Liquid Pitch Drop', 'Electro Blip Groove', 'Hyper-Resonance Zap'],
+        base: { voiceMode:'mono', cutoff1:1850, spacing:10, res1:0.82, res2:0.76, envAmt:0.88, drive:0.45, noiseLvl:0.18, env1:{a:0.002,d:0.11,s:0.02,r:0.09}, env2:{a:0.002,d:0.15,s:0.02,r:0.1}, seqBpm:134, seqPitchDecay:0.95, seqPitchAmt:1.0, seqFilterAmt:0.85, delayTime:0.22, delayFb:0.48, delayMix:0.32, springMix:0.22, cables:[{from:'Osc1',to:'Osc2FM',color:'#cc5de8'},{from:'Env1',to:'Cutoff1',color:'#38d9a9'}] }
+      },
+      {
+        sub: 'Industrial Grooves', names: ['Berlin Concrete Groove', 'Metallic Foundry 8', 'CP3 Noise Percussion', 'Broken Machine Loop', 'Dark Warehouse DFAM', 'Grinding Piston Seq', 'Rusted Spring Rhythm', 'Harsh FM Perc'],
+        base: { voiceMode:'mono', hardSync:true, cutoff1:1400, spacing:14, res1:0.65, res2:0.72, envAmt:0.72, drive:0.82, noiseLvl:0.48, filterMode:'parallel', env1:{a:0.002,d:0.16,s:0.04,r:0.12}, env2:{a:0.002,d:0.18,s:0.03,r:0.14}, seqBpm:136, seqPitchDecay:0.55, seqPitchAmt:0.85, seqFilterAmt:0.9, delayTime:0.18, delayFb:0.52, delayMix:0.34, springMix:0.38, cables:[{from:'Noise',to:'Cutoff1',color:'#f5a623'},{from:'Osc1',to:'Osc2FM',color:'#e84545'},{from:'SeqVel',to:'Pan',color:'#4dabf7'}] }
+      },
+      {
+        sub: 'Polyrhythmic Plucks', names: ['Polyrhythmic Woodblock', 'Euclidean Pluck 8', 'Stereo Ping-Pong Seq', 'BBD Pluck Cascade', 'Modular Kalimbatic', 'Off-Grid Analog Arp', 'Velocity Pluck Study', 'Dual-Filter Bounce'],
+        base: { voiceMode:'duo', cutoff1:1200, spacing:9, res1:0.44, res2:0.52, envAmt:0.68, drive:0.26, env1:{a:0.003,d:0.19,s:0.04,r:0.18}, env2:{a:0.003,d:0.22,s:0.04,r:0.2}, seqBpm:124, seqPitchDecay:0.18, seqPitchAmt:1.0, seqFilterAmt:0.75, delayTime:0.36, delayFb:0.54, delayMix:0.44, pingPong:true, springMix:0.28, cables:[{from:'SeqVel',to:'Cutoff2',color:'#38d9a9'},{from:'SeqPitch',to:'Pan',color:'#4dabf7'}] }
+      },
+      {
+        sub: 'Bassline Sequences', names: ['Italo Disco Octaves', 'EBM Rolling Bass', 'Kraftwerk Motorik 8', 'Electro Funk Slap', 'Darkwave Saw Pulse', 'Acid House 8-Step', 'Synthwave Drive Seq', 'Berlin School 16th'],
+        base: { voiceMode:'mono', cutoff1:880, spacing:4, res1:0.54, res2:0.46, envAmt:0.72, drive:0.54, oscs:[{wave:'sawtooth',oct:-12,fine:0,lvl:0.92},{wave:'pulse',oct:-12,fine:5,lvl:0.72},{wave:'sawtooth',oct:0,fine:-4,lvl:0.48},{wave:'triangle',oct:-12,fine:0,lvl:0.35}], env1:{a:0.004,d:0.21,s:0.08,r:0.16}, env2:{a:0.003,d:0.24,s:0.22,r:0.16}, seqBpm:122, seqPitchDecay:0.05, seqPitchAmt:1.0, seqFilterAmt:0.65, delayTime:0.245, delayFb:0.35, delayMix:0.24, springMix:0.14, cables:[{from:'SeqVel',to:'Cutoff1',color:'#f5a623'},{from:'LFO',to:'PWM',color:'#38d9a9'}] }
+      },
+      {
+        sub: 'FM Snares & Hats', names: ['Analog Noise Snare', 'Crispy Metallic Hat', 'Clap & Snap Matrix', 'DFAM Rimshot Loop', 'Sizzle Hi-Hat Seq', 'FM Gong Percussion', 'Lo-Fi Drum Machine', 'Spring Tank Snare'],
+        base: { voiceMode:'mono', cutoff1:3600, spacing:12, res1:0.58, res2:0.66, envAmt:0.64, drive:0.58, noiseLvl:0.85, filterMode:'series', env1:{a:0.001,d:0.12,s:0.01,r:0.1}, env2:{a:0.001,d:0.14,s:0.01,r:0.1}, seqBpm:130, seqPitchDecay:0.62, seqPitchAmt:0.6, seqFilterAmt:0.85, delayMix:0.18, springMix:0.44, cables:[{from:'Noise',to:'Osc2FM',color:'#e84545'},{from:'SeqVel',to:'SpringMix',color:'#ff922b'}] }
+      },
+      {
+        sub: 'Techno Rumbles', names: ['Subterranean Rumble', 'BBD Reverb Techno', 'Hypnotic 8-Step Dub', 'Acid Rumble Kick', 'Tunnel Echo Seq', 'Dark Modular Pulse', 'Sub-Bass Ostinato', 'Warehouse Chord Seq'],
+        base: { voiceMode:'mono', cutoff1:640, spacing:-5, res1:0.62, res2:0.58, envAmt:0.66, drive:0.68, noiseLvl:0.2, env1:{a:0.003,d:0.24,s:0.06,r:0.22}, env2:{a:0.003,d:0.28,s:0.1,r:0.25}, seqBpm:132, seqPitchDecay:0.45, seqPitchAmt:0.75, seqFilterAmt:0.8, delayTime:0.227, delayFb:0.62, delayMix:0.46, springMix:0.52, cables:[{from:'Env1',to:'Drive',color:'#e84545'},{from:'LFO',to:'Cutoff2',color:'#22b8cf'}] }
+      }
+    ];
+
+    const scales = [
+      [0, 0, 7, 5, 12, 10, 7, 3],
+      [0, 12, 0, 7, 0, 10, 7, 5],
+      [0, 3, 7, 10, 12, 7, 3, 0],
+      [0, 0, 0, 12, 0, 5, 7, 10],
+      [0, -5, 0, 7, 3, 0, -2, 5],
+      [0, 2, 5, 7, 9, 7, 5, 2]
+    ];
+
+    dfamArchetypes.forEach(arch => {
+      arch.names.forEach((nm, idx) => {
+        const r = rng(seed++);
+        const b = JSON.parse(JSON.stringify(arch.base));
+        b.cutoff1 = Math.round(b.cutoff1 * (0.8 + r() * 0.45));
+        b.seqBpm = Math.round(b.seqBpm + (r() * 18 - 9));
+        const sc = scales[idx % scales.length];
+        b.seqSteps = sc.map((p, si) => ({
+          on: si === 0 ? true : r() > 0.16,
+          pitch: p + (r() > 0.78 ? 12 : 0),
+          vel: +(0.35 + r() * 0.65).toFixed(2)
+        }));
+        mkPreset(nm, 'DFAM Percussion & Seq', arch.sub, b);
+      });
+    });
+
+    // --- C. 144 PMS ACOUSTIC-MEETS-ANALOG HYBRIDS ---
+    const hybridFamilies = [
+      {
+        sub: 'Analog Cello & Strings',
+        names: [
+          'Analog Cello', 'Bowed Solina Cello', 'Chamber Double Bass', 'Tape String Ensemble',
+          'Warm Viola Swell', 'Baroque Saw Violins', 'Rosin Bowed Drone', 'Cinematic Low Strings',
+          'Paraphonic Quartet', 'Melancholy Cello Pad', 'Muted Pizzicato Strings', 'Nordic Bowed Bass',
+          'Vintage String Machine', 'Resonant Wood Cello', 'Octave Symphonic Pad', 'Spring Hall Strings'
+        ],
+        base: {
+          voiceMode:'quad', cutoff1:1350, spacing:6, res1:0.32, res2:0.38, envAmt:0.38, drive:0.22, noiseLvl:0.06,
+          oscs:[{wave:'sawtooth',oct:0,fine:-4,lvl:0.88},{wave:'sawtooth',oct:0,fine:5,lvl:0.85},{wave:'pulse',oct:-12,fine:2,lvl:0.55},{wave:'sawtooth',oct:12,fine:-6,lvl:0.32}],
+          env1:{a:0.24,d:0.65,s:0.68,r:0.85}, env2:{a:0.22,d:0.55,s:0.85,r:0.95},
+          lfoRate:4.8, lfoDepth:0.14, lfoWave:'sine', delayMix:0.22, springMix:0.46,
+          cables:[{from:'LFO',to:'Osc1Pitch',color:'#38d9a9'},{from:'LFO',to:'PWM',color:'#4dabf7'}]
+        }
+      },
+      {
+        sub: 'Brass Swells & Horns',
+        names: [
+          'Brass Swell', 'French Horn Quartet', 'Warm Flugelhorn', 'Muted Trumpet Analog',
+          'Trombone Choir', 'Alpine Horn Drone', 'Cinematic Brass Bloom', 'Big Band Section',
+          'Velvet Cornet', 'Golden Tuba Sub', 'Baritone Horn Lead', 'Paraphonic Brass Fanfare',
+          'Smoky Jazz Trumpet', 'Resonant Bugle Call', 'Symphonic Horn Swell', 'Copper Bell Brass'
+        ],
+        base: {
+          voiceMode:'quad', cutoff1:1100, spacing:4, res1:0.28, res2:0.34, envAmt:0.66, drive:0.34, noiseLvl:0.05,
+          oscs:[{wave:'sawtooth',oct:0,fine:0,lvl:0.9},{wave:'sawtooth',oct:0,fine:7,lvl:0.8},{wave:'pulse',oct:-12,fine:-4,lvl:0.48},{wave:'triangle',oct:0,fine:3,lvl:0.4}],
+          env1:{a:0.14,d:0.52,s:0.58,r:0.55}, env2:{a:0.09,d:0.45,s:0.82,r:0.52},
+          lfoRate:5.2, lfoDepth:0.12, lfoWave:'sine', delayMix:0.20, springMix:0.38,
+          cables:[{from:'Env1',to:'Cutoff2',color:'#f5a623'},{from:'LFO',to:'Osc2Pitch',color:'#ffd43b'}]
+        }
+      },
+      {
+        sub: 'Woody Marimba & Mallets',
+        names: [
+          'Woody Marimba', 'Rosewood Xylophone', 'Warm Vibraphone', 'Hollow Balafon',
+          'Bamboo Tongue Drum', 'Acoustic Kalimba', 'Concert Marimba Duo', 'Motorized Vibe Trem',
+          'Gamelan Wood Mallet', 'Felt Mallet Pluck', 'Resonant Log Drum', 'Glass Marimba Shimmer',
+          'African Mbira Hybrid', 'Soft Toy Celesta', 'Mellow Bar Mallet', 'BBD Echo Marimba'
+        ],
+        base: {
+          voiceMode:'quad', cutoff1:1650, spacing:9, res1:0.46, res2:0.52, envAmt:0.58, drive:0.16, noiseLvl:0.08,
+          oscs:[{wave:'triangle',oct:0,fine:0,lvl:0.95},{wave:'triangle',oct:12,fine:3,lvl:0.45},{wave:'pulse',oct:0,fine:-2,lvl:0.25},{wave:'triangle',oct:24,fine:0,lvl:0.18}],
+          env1:{a:0.002,d:0.24,s:0.02,r:0.28}, env2:{a:0.002,d:0.34,s:0.02,r:0.36},
+          lfoRate:5.6, lfoDepth:0.18, lfoWave:'sine', delayTime:0.31, delayFb:0.36, delayMix:0.28, springMix:0.32,
+          cables:[{from:'LFO',to:'VCA',color:'#38d9a9'},{from:'Env1',to:'Cutoff1',color:'#ff922b'}]
+        }
+      },
+      {
+        sub: 'Resonant Flutes & Reeds',
+        names: [
+          'Resonant Flute', 'Breathy Bamboo Shakuhachi', 'Woodwind Oboe Hybrid', 'Warm Clarinet Pulse',
+          'Panpipe Andean Air', 'Bassoon Analog Reed', 'Silver Concert Flute', 'Mellotron Tape Flute',
+          'Celtic Whistle Air', 'Duduk Melancholy', 'Harmonium Reed Organ', 'Accordion Musette',
+          'Soprano Recorder', 'English Horn Warmth', 'Bansuri Breath Lead', 'Hollow Ocarina'
+        ],
+        base: {
+          voiceMode:'mono', glide:0.05, cutoff1:2100, spacing:5, res1:0.52, res2:0.44, envAmt:0.32, drive:0.15, noiseLvl:0.22,
+          oscs:[{wave:'triangle',oct:0,fine:0,lvl:0.92},{wave:'pulse',oct:0,fine:2,lvl:0.35},{wave:'triangle',oct:12,fine:-2,lvl:0.28},{wave:'sawtooth',oct:0,fine:0,lvl:0.1}],
+          env1:{a:0.08,d:0.45,s:0.65,r:0.42}, env2:{a:0.065,d:0.3,s:0.84,r:0.38},
+          lfoRate:5.4, lfoDepth:0.18, lfoWave:'sine', delayMix:0.30, springMix:0.42,
+          cables:[{from:'LFO',to:'Osc1Pitch',color:'#4dabf7'},{from:'Noise',to:'Cutoff1',color:'#38d9a9'}]
+        }
+      },
+      {
+        sub: 'Plucked Harp & Guitars',
+        names: [
+          'Plucked Harp', 'Celtic Nylon Harp', 'Acoustic Nylon Guitar', 'Koto Silk Pluck',
+          'Baroque Harpsichord', 'Lute Renaissance', 'Steel 12-String', 'Pipa Resonant Pluck',
+          'Zither Spring Shimmer', 'Sitar Drone Twang', 'Banjo Analog Snap', 'Classical Guitar Duo',
+          'Autoharp Strum', 'Muted Jazz Guitar', 'Harp Arpeggio Cloud', 'Dulcimer Hammered'
+        ],
+        base: {
+          voiceMode:'quad', cutoff1:2600, spacing:8, res1:0.34, res2:0.38, envAmt:0.62, drive:0.18, noiseLvl:0.05,
+          oscs:[{wave:'sawtooth',oct:0,fine:0,lvl:0.75},{wave:'triangle',oct:0,fine:3,lvl:0.85},{wave:'pulse',oct:12,fine:-3,lvl:0.32},{wave:'triangle',oct:-12,fine:0,lvl:0.22}],
+          env1:{a:0.002,d:0.42,s:0.05,r:0.55}, env2:{a:0.002,d:0.58,s:0.04,r:0.68},
+          lfoRate:3.2, lfoDepth:0.1, lfoWave:'triangle', delayTime:0.34, delayFb:0.42, delayMix:0.34, springMix:0.44,
+          cables:[{from:'KbdCV',to:'Cutoff1',color:'#ffd43b'},{from:'Env1',to:'Pan',color:'#38d9a9'}]
+        }
+      },
+      {
+        sub: 'Sub Upright & Acoustic Bass',
+        names: [
+          'Sub Upright', 'Jazz Pizzicato Upright', 'Woody Acoustic Bass', 'Fretless Warmth',
+          'Bowed Contrabass', 'Muted Hofner Bass', 'Chamber Pluck Bass', 'Deep Cello Pizz',
+          'Motown Felt Bass', 'Slap Upright Hybrid', 'Hollow Body Bass', 'Sub-Acoustic Blend',
+          'Dub Upright Bass', 'Warm Studio Pluck', 'Acoustic Fretless Glide', 'Tactile Wood Bass'
+        ],
+        base: {
+          voiceMode:'mono', glide:0.04, cutoff1:680, spacing:-3, res1:0.34, res2:0.26, envAmt:0.48, drive:0.28, noiseLvl:0.06,
+          oscs:[{wave:'triangle',oct:-12,fine:0,lvl:0.95},{wave:'sawtooth',oct:-12,fine:3,lvl:0.55},{wave:'triangle',oct:0,fine:-2,lvl:0.35},{wave:'pulse',oct:-12,fine:0,lvl:0.22}],
+          env1:{a:0.004,d:0.32,s:0.12,r:0.28}, env2:{a:0.004,d:0.48,s:0.18,r:0.35},
+          lfoRate:1.8, lfoDepth:0.08, lfoWave:'sine', delayMix:0.06, springMix:0.18,
+          cables:[{from:'Env1',to:'Drive',color:'#f5a623'}]
+        }
+      },
+      {
+        sub: 'Bronze Bells & Chimes',
+        names: [
+          'Bronze Bell', 'Temple Singing Bowl', 'Tubular Chimes', 'FM Metallic Bell',
+          'Cathedral Carillon', 'Wind Chime Shimmer', 'Glass Harmonica', 'Tibetan Copper Gong',
+          'Crystalline Music Box', 'Glockenspiel Bright', 'Crotales Ring', 'Clocktower Chime',
+          'Celestial Bell Pad', 'Resonant Tuning Fork', 'Frozen Ice Chime', 'Analog FM Bell'
+        ],
+        base: {
+          voiceMode:'quad', hardSync:false, cutoff1:3800, spacing:14, res1:0.56, res2:0.64, envAmt:0.55, drive:0.2, noiseLvl:0.04,
+          oscs:[{wave:'triangle',oct:0,fine:0,lvl:0.85},{wave:'triangle',oct:12,fine:28,lvl:0.75},{wave:'square',oct:24,fine:-18,lvl:0.38},{wave:'triangle',oct:12,fine:7,lvl:0.45}],
+          env1:{a:0.002,d:0.95,s:0.08,r:1.45}, env2:{a:0.002,d:1.25,s:0.06,r:1.65},
+          lfoRate:3.5, lfoDepth:0.22, lfoWave:'sine', delayTime:0.42, delayFb:0.48, delayMix:0.42, springMix:0.62,
+          cables:[{from:'Osc1',to:'Osc2FM',color:'#cc5de8'},{from:'LFO',to:'Pan',color:'#4dabf7'}]
+        }
+      },
+      {
+        sub: 'Vintage Piano & Keys',
+        names: [
+          'Vintage Piano', 'Felt Upright Piano', 'Wurlitzer Reed EP', 'Rhodes Tine Glow',
+          'Clavinet Funk Snap', 'CP-70 Electric Grand', 'Lo-Fi Tape Piano', 'Honky-Tonk Analog',
+          'Warm Electric Clav', 'Muted Studio Keys', 'BBD Chorus Tines', 'Analog Electric Piano',
+          'Spinet Parlor Keys', 'Pianet Sticky Reed', 'Toy Piano Box', 'Dreamy Felt Keys'
+        ],
+        base: {
+          voiceMode:'quad', cutoff1:1950, spacing:5, res1:0.22, res2:0.26, envAmt:0.54, drive:0.24, noiseLvl:0.03,
+          oscs:[{wave:'triangle',oct:0,fine:0,lvl:0.92},{wave:'pulse',oct:0,fine:4,lvl:0.58},{wave:'sawtooth',oct:12,fine:-3,lvl:0.26},{wave:'triangle',oct:-12,fine:2,lvl:0.22}],
+          env1:{a:0.003,d:0.52,s:0.18,r:0.55}, env2:{a:0.003,d:0.75,s:0.22,r:0.65},
+          lfoRate:4.2, lfoDepth:0.16, lfoWave:'sine', delayTime:0.28, delayFb:0.32, delayMix:0.24, springMix:0.34,
+          cables:[{from:'LFO',to:'Pan',color:'#38d9a9'},{from:'KbdCV',to:'Cutoff2',color:'#f5a623'}]
+        }
+      },
+      {
+        sub: 'Choir Formant & Vocal',
+        names: [
+          'Choir Formant', 'Cathedral Aah Choir', 'Mellotron Tape Choir', 'Angelica Ooh Pad',
+          'Gregorian Low Monks', 'Synthetic Soprano', 'Vowel Formant Sweep', 'Etheric Vocal Cloud',
+          'Baritone Throat Hum', 'Glass Choir Shimmer', 'Nordic Vocal Drone', 'Warm Gospel Organ',
+          'Formant Filter Voices', 'Haunting Ghost Choir', 'Choral Spring Wash', 'Velvet Vocalise'
+        ],
+        base: {
+          voiceMode:'quad', cutoff1:1150, spacing:11, res1:0.62, res2:0.68, envAmt:0.24, drive:0.18, filterMode:'parallel', noiseLvl:0.08,
+          oscs:[{wave:'sawtooth',oct:0,fine:-5,lvl:0.8},{wave:'pulse',oct:0,fine:6,lvl:0.78},{wave:'sawtooth',oct:12,fine:3,lvl:0.42},{wave:'triangle',oct:-12,fine:0,lvl:0.38}],
+          env1:{a:0.42,d:0.8,s:0.78,r:1.35}, env2:{a:0.38,d:0.75,s:0.88,r:1.45},
+          lfoRate:4.4, lfoDepth:0.2, lfoWave:'sine', delayTime:0.46, delayFb:0.44, delayMix:0.36, springMix:0.66,
+          cables:[{from:'LFO',to:'Cutoff1',color:'#cc5de8'},{from:'LFO',to:'Cutoff2',color:'#38d9a9'}]
+        }
+      }
+    ];
+
+    hybridFamilies.forEach(fam => {
+      fam.names.forEach((nm, idx) => {
+        const r = rng(seed++);
+        const b = JSON.parse(JSON.stringify(fam.base));
+        b.cutoff1 = Math.round(b.cutoff1 * (0.76 + r() * 0.56));
+        b.spacing = Math.round(b.spacing + (r() * 6 - 3));
+        b.res1 = +(Math.min(0.84, Math.max(0.1, b.res1 + (r() * 0.16 - 0.08)))).toFixed(2);
+        b.springMix = +(Math.min(0.85, Math.max(0.08, b.springMix + (r() * 0.24 - 0.12)))).toFixed(2);
+        b.delayMix = +(Math.min(0.65, Math.max(0.04, b.delayMix + (r() * 0.18 - 0.09)))).toFixed(2);
+        if (idx % 3 === 1) b.pwm = +(0.25 + r() * 0.5).toFixed(2);
+        const sc = scales[(idx + 2) % scales.length];
+        b.seqSteps = sc.map((p, si) => ({
+          on: true,
+          pitch: p,
+          vel: +(0.55 + r() * 0.42).toFixed(2)
+        }));
+        mkPreset(nm, 'PMS Acoustic Hybrids', fam.sub, b);
+      });
+    });
+
+    return presets;
+  }
+
+  const PRESETS = buildPresetLibrary(); // 56 + 56 + 144 = 256 presets!
+
+  /* ============================================================================
+   * 6. HARDWARE ROTARY KNOB WIDGET
+   * ========================================================================== */
+  const knobRegistry = [];
+
+  function createKnob(container, opts) {
+    // opts: { label, min, max, value, step, log, size, fmt, onChange, getVal }
+    const wrap = document.createElement('div');
+    wrap.className = 'knob-wrap' + (opts.size ? ' ' + opts.size : '');
+
+    const dial = document.createElement('div');
+    dial.className = 'knob-dial';
+    dial.innerHTML = `
+      <svg class="knob-svg" viewBox="0 0 48 48">
+        <defs>
+          <radialGradient id="kcap_${knobRegistry.length}" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#525866"/>
+            <stop offset="55%" stop-color="#22262e"/>
+            <stop offset="100%" stop-color="#111318"/>
+          </radialGradient>
+        </defs>
+        <path class="k-arc-bg" d="" fill="none" stroke="#2c313c" stroke-width="2.6" stroke-linecap="round"/>
+        <path class="k-arc-val" d="" fill="none" stroke="${opts.accent || '#d4a234'}" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="24" cy="24" r="16.5" fill="#0d0f13" stroke="#3c4250" stroke-width="1"/>
+        <circle cx="24" cy="24" r="14" fill="url(#kcap_${knobRegistry.length})" stroke="#101216" stroke-width="1"/>
+        <g class="k-rot" transform="rotate(0 24 24)">
+          <line x1="24" y1="24" x2="24" y2="11.5" stroke="#f5efe2" stroke-width="2.3" stroke-linecap="round"/>
+        </g>
+      </svg>
+    `;
+
+    const lbl = document.createElement('div');
+    lbl.className = 'knob-label';
+    lbl.textContent = opts.label;
+
+    const valEl = document.createElement('div');
+    valEl.className = 'knob-val';
+
+    wrap.appendChild(dial);
+    wrap.appendChild(lbl);
+    wrap.appendChild(valEl);
+    container.appendChild(wrap);
+
+    const arcBg = dial.querySelector('.k-arc-bg');
+    const arcVal = dial.querySelector('.k-arc-val');
+    const rotG = dial.querySelector('.k-rot');
+
+    function polar(cx, cy, r, deg) {
+      const rad = (deg - 90) * Math.PI / 180;
+      return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+    }
+    function arcPath(startDeg, endDeg) {
+      if (Math.abs(endDeg - startDeg) < 0.5) return '';
+      const [x1, y1] = polar(24, 24, 20.5, startDeg);
+      const [x2, y2] = polar(24, 24, 20.5, endDeg);
+      const large = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
+      const sweep = endDeg > startDeg ? 1 : 0;
+      return `M ${x1.toFixed(1)} ${y1.toFixed(1)} A 20.5 20.5 0 ${large} ${sweep} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+    }
+    arcBg.setAttribute('d', arcPath(-135, 135));
+
+    const normFromVal = (v) => {
+      if (opts.log) {
+        return Math.log(v / opts.min) / Math.log(opts.max / opts.min);
+      }
+      return (v - opts.min) / (opts.max - opts.min);
+    };
+    const valFromNorm = (n) => {
+      n = Math.max(0, Math.min(1, n));
+      if (opts.log) {
+        return opts.min * Math.pow(opts.max / opts.min, n);
+      }
+      return opts.min + n * (opts.max - opts.min);
+    };
+
+    const defVal = opts.value;
+    let curVal = opts.value;
+
+    function render(v) {
+      curVal = v;
+      const n = Math.max(0, Math.min(1, normFromVal(v)));
+      const deg = -135 + n * 270;
+      rotG.setAttribute('transform', `rotate(${deg.toFixed(1)} 24 24)`);
+      if (opts.bipolar) {
+        arcVal.setAttribute('d', arcPath(0, deg));
+      } else {
+        arcVal.setAttribute('d', arcPath(-135, deg));
+      }
+      valEl.textContent = opts.fmt ? opts.fmt(v) : v.toFixed(2);
+    }
+
+    let dragging = false, startY = 0, startNorm = 0;
+    dial.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      initAudio();
+      dragging = true;
+      startY = e.clientY;
+      startNorm = normFromVal(curVal);
+      dial.setPointerCapture(e.pointerId);
+    });
+    dial.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dy = startY - e.clientY;
+      const sens = e.shiftKey ? 450 : 150;
+      let v = valFromNorm(startNorm + dy / sens);
+      if (opts.step) v = Math.round(v / opts.step) * opts.step;
+      v = Math.max(opts.min, Math.min(opts.max, v));
+      render(v);
+      opts.onChange(v);
+    });
+    dial.addEventListener('pointerup', () => { dragging = false; });
+    dial.addEventListener('dblclick', () => {
+      render(defVal);
+      opts.onChange(defVal);
+    });
+    dial.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      initAudio();
+      const delta = e.deltaY < 0 ? 0.035 : -0.035;
+      let v = valFromNorm(normFromVal(curVal) + delta);
+      if (opts.step) v = Math.round(v / opts.step) * opts.step;
+      v = Math.max(opts.min, Math.min(opts.max, v));
+      render(v);
+      opts.onChange(v);
+    }, { passive: false });
+
+    render(curVal);
+    const entry = { render, getVal: opts.getVal };
+    knobRegistry.push(entry);
+    return entry;
+  }
+
+  /* ============================================================================
+   * 7. BUILD FRONT PANEL UI MODULES
+   * ========================================================================== */
+  function buildFrontPanel() {
+    // Master Volume Knob
+    createKnob(document.getElementById('knobMasterVol'), {
+      label: 'MASTER', min: 0, max: 1, value: state.masterVol, size: 'sm', accent: '#39ff88',
+      fmt: v => Math.round(v * 100) + '%',
+      getVal: () => state.masterVol,
+      onChange: v => { state.masterVol = v; applyAllAudioParams(); }
+    });
+
+    // 4-Oscillator Bank
+    const oscGrid = document.getElementById('oscGrid');
+    const waves = [
+      { id: 'triangle', lbl: 'Tri' },
+      { id: 'sawtooth', lbl: 'Saw' },
+      { id: 'square',   lbl: 'Sq'  },
+      { id: 'pulse',    lbl: 'Pls' }
+    ];
+    const octs = [
+      { v: -12, lbl: "16'" },
+      { v: 0,   lbl: "8'"  },
+      { v: 12,  lbl: "4'"  },
+      { v: 24,  lbl: "2'"  }
+    ];
+
+    state.oscs.forEach((o, i) => {
+      const col = document.createElement('div');
+      col.className = 'osc-col';
+      col.innerHTML = `<div class="osc-title"><span>OSC ${i + 1}</span><span style="color:var(--silkscreen-dim);font-size:8px;">VCO</span></div>`;
+
+      const wRow = document.createElement('div');
+      wRow.className = 'mini-sel';
+      wRow.dataset.oscWave = i;
+      waves.forEach(w => {
+        const b = document.createElement('button');
+        b.textContent = w.lbl;
+        b.dataset.wave = w.id;
+        if (o.wave === w.id) b.classList.add('active');
+        b.addEventListener('click', () => {
+          initAudio();
+          state.oscs[i].wave = w.id;
+          wRow.querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.wave === w.id));
+          applyAllAudioParams();
+        });
+        wRow.appendChild(b);
+      });
+      col.appendChild(wRow);
+
+      const oRow = document.createElement('div');
+      oRow.className = 'mini-sel';
+      oRow.dataset.oscOct = i;
+      octs.forEach(oc => {
+        const b = document.createElement('button');
+        b.textContent = oc.lbl;
+        b.dataset.oct = oc.v;
+        if (o.oct === oc.v) b.classList.add('active');
+        b.addEventListener('click', () => {
+          initAudio();
+          state.oscs[i].oct = oc.v;
+          oRow.querySelectorAll('button').forEach(x => x.classList.toggle('active', Number(x.dataset.oct) === oc.v));
+          applyAllAudioParams();
+        });
+        oRow.appendChild(b);
+      });
+      col.appendChild(oRow);
+
+      const kWrap = document.createElement('div');
+      createKnob(kWrap, {
+        label: 'FINE', min: -50, max: 50, value: o.fine, step: 1, size: 'sm', bipolar: true, accent: '#d4a234',
+        fmt: v => (v > 0 ? '+' : '') + Math.round(v) + 'c',
+        getVal: () => state.oscs[i].fine,
+        onChange: v => { state.oscs[i].fine = v; applyAllAudioParams(); }
+      });
+      col.appendChild(kWrap);
+      oscGrid.appendChild(col);
+    });
+
+    createKnob(document.getElementById('knobPwm'), {
+      label: 'PWM', min: 0.1, max: 0.9, value: state.pwm, size: 'sm', accent: '#d4a234',
+      fmt: v => Math.round(v * 100) + '%',
+      getVal: () => state.pwm,
+      onChange: v => { state.pwm = v; applyAllAudioParams(); }
+    });
+    createKnob(document.getElementById('knobGlide'), {
+      label: 'GLIDE', min: 0, max: 1, value: state.glide, size: 'sm', accent: '#d4a234',
+      fmt: v => Math.round(v * 250) + 'ms',
+      getVal: () => state.glide,
+      onChange: v => { state.glide = v; }
+    });
+
+    // CP3 Overdrive Mixer Knobs
+    const mixEl = document.getElementById('mixerKnobs');
+    for (let i = 0; i < 4; i++) {
+      createKnob(mixEl, {
+        label: `OSC ${i + 1}`, min: 0, max: 1, value: state.oscs[i].lvl, size: 'sm', accent: '#2d8a8a',
+        fmt: v => Math.round(v * 100) + '%',
+        getVal: () => state.oscs[i].lvl,
+        onChange: v => { state.oscs[i].lvl = v; applyAllAudioParams(); }
+      });
+    }
+    createKnob(mixEl, {
+      label: 'NOISE', min: 0, max: 1, value: state.noiseLvl, size: 'sm', accent: '#2d8a8a',
+      fmt: v => Math.round(v * 100) + '%',
+      getVal: () => state.noiseLvl,
+      onChange: v => { state.noiseLvl = v; applyAllAudioParams(); }
+    });
+    createKnob(mixEl, {
+      label: 'CP3 DRIVE', min: 0, max: 1, value: state.drive, size: 'sm', accent: '#ff6b4a',
+      fmt: v => Math.round(v * 100) + '%',
+      getVal: () => state.drive,
+      onChange: v => { state.drive = v; applyAllAudioParams(); }
+    });
+
+    // Dual Stereo Ladder Filters Knobs
+    const vcfEl = document.getElementById('vcfKnobs');
+    createKnob(vcfEl, {
+      label: 'CUTOFF 1', min: 30, max: 16000, value: state.cutoff1, log: true, size: 'lg', accent: '#39c6c6',
+      fmt: v => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : Math.round(v) + 'Hz',
+      getVal: () => state.cutoff1,
+      onChange: v => { state.cutoff1 = v; applyAllAudioParams(); }
+    });
+    createKnob(vcfEl, {
+      label: 'SPACING', min: -24, max: 24, value: state.spacing, step: 1, bipolar: true, accent: '#39c6c6',
+      fmt: v => (v > 0 ? '+' : '') + Math.round(v) + 'st',
+      getVal: () => state.spacing,
+      onChange: v => { state.spacing = v; applyAllAudioParams(); }
+    });
+    createKnob(vcfEl, {
+      label: 'RES 1', min: 0, max: 0.92, value: state.res1, accent: '#39c6c6',
+      fmt: v => Math.round(v * 100) + '%',
+      getVal: () => state.res1,
+      onChange: v => { state.res1 = v; applyAllAudioParams(); }
+    });
+    createKnob(vcfEl, {
+      label: 'RES 2', min: 0, max: 0.92, value: state.res2, accent: '#39c6c6',
+      fmt: v => Math.round(v * 100) + '%',
+      getVal: () => state.res2,
+      onChange: v => { state.res2 = v; applyAllAudioParams(); }
+    });
+    createKnob(vcfEl, {
+      label: 'ENV AMT', min: -1, max: 1, value: state.envAmt, bipolar: true, accent: '#d6683f',
+      fmt: v => (v > 0 ? '+' : '') + Math.round(v * 100) + '%',
+      getVal: () => state.envAmt,
+      onChange: v => { state.envAmt = v; applyAllAudioParams(); }
+    });
+
+    // Dual ADSR Envelopes
+    const buildEnv = (el, key) => {
+      ['a', 'd', 's', 'r'].forEach((p, idx) => {
+        const lbls = ['ATK', 'DEC', 'SUS', 'REL'];
+        const isS = p === 's';
+        createKnob(el, {
+          label: lbls[idx],
+          min: isS ? 0 : 0.002,
+          max: isS ? 1 : 2.5,
+          log: !isS,
+          value: state[key][p],
+          size: 'sm',
+          accent: '#d6683f',
+          fmt: v => isS ? Math.round(v * 100) + '%' : (v < 0.1 ? Math.round(v * 1000) + 'm' : v.toFixed(2) + 's'),
+          getVal: () => state[key][p],
+          onChange: v => { state[key][p] = v; }
+        });
+      });
+    };
+    buildEnv(document.getElementById('env1Knobs'), 'env1');
+    buildEnv(document.getElementById('env2Knobs'), 'env2');
+
+    // LFO Knobs
+    const lfoEl = document.getElementById('lfoKnobs');
+    createKnob(lfoEl, {
+      label: 'RATE', min: 0.1, max: 110, value: state.lfoRate, log: true, size: 'sm', accent: '#ffaa22',
+      fmt: v => v >= 10 ? Math.round(v) + 'Hz' : v.toFixed(1) + 'Hz',
+      getVal: () => state.lfoRate,
+      onChange: v => { state.lfoRate = v; applyAllAudioParams(); }
+    });
+    createKnob(lfoEl, {
+      label: 'DEPTH', min: 0, max: 1, value: state.lfoDepth, size: 'sm', accent: '#ffaa22',
+      fmt: v => Math.round(v * 100) + '%',
+      getVal: () => state.lfoDepth,
+      onChange: v => { state.lfoDepth = v; applyAllAudioParams(); }
+    });
+
+    // Stereo BBD Analog Delay & Spring Reverb Knobs
+    const fxEl = document.getElementById('fxKnobs');
+    createKnob(fxEl, {
+      label: 'BBD TIME', min: 0.02, max: 0.85, value: state.delayTime, log: true, accent: '#c77b43',
+      fmt: v => Math.round(v * 1000) + 'ms',
+      getVal: () => state.delayTime,
+      onChange: v => { state.delayTime = v; applyAllAudioParams(); }
+    });
+    createKnob(fxEl, {
+      label: 'FEEDBACK', min: 0, max: 0.88, value: state.delayFb, accent: '#c77b43',
+      fmt: v => Math.round(v * 100) + '%',
+      getVal: () => state.delayFb,
+      onChange: v => { state.delayFb = v; applyAllAudioParams(); }
+    });
+    createKnob(fxEl, {
+      label: 'BBD MIX', min: 0, max: 1, value: state.delayMix, accent: '#c77b43',
+      fmt: v => Math.round(v * 100) + '%',
+      getVal: () => state.delayMix,
+      onChange: v => { state.delayMix = v; applyAllAudioParams(); }
+    });
+    createKnob(fxEl, {
+      label: 'SPRING TANK', min: 0, max: 1, value: state.springMix, size: 'lg', accent: '#e0b044',
+      fmt: v => Math.round(v * 100) + '%',
+      getVal: () => state.springMix,
+      onChange: v => { state.springMix = v; applyAllAudioParams(); }
+    });
+
+    // DFAM Sequencer Knobs
+    const sqEl = document.getElementById('seqKnobs');
+    createKnob(sqEl, {
+      label: 'BPM', min: 45, max: 220, value: state.seqBpm, step: 1, size: 'sm', accent: '#4b82a8',
+      fmt: v => Math.round(v),
+      getVal: () => state.seqBpm,
+      onChange: v => {
+        state.seqBpm = Math.round(v);
+        document.getElementById('seqBpmBadge').textContent = state.seqBpm + ' BPM';
+      }
+    });
+    createKnob(sqEl, {
+      label: 'SEQ->PITCH', min: 0, max: 1, value: state.seqPitchAmt, size: 'sm', accent: '#4b82a8',
+      fmt: v => Math.round(v * 100) + '%',
+      getVal: () => state.seqPitchAmt,
+      onChange: v => { state.seqPitchAmt = v; }
+    });
+    createKnob(sqEl, {
+      label: 'SEQ->VCF', min: 0, max: 1, value: state.seqFilterAmt, size: 'sm', accent: '#4b82a8',
+      fmt: v => Math.round(v * 100) + '%',
+      getVal: () => state.seqFilterAmt,
+      onChange: v => { state.seqFilterAmt = v; }
+    });
+    createKnob(sqEl, {
+      label: 'PITCH ENV', min: 0, max: 1, value: state.seqPitchDecay, size: 'sm', accent: '#ff7b54',
+      fmt: v => Math.round(v * 100) + '%',
+      getVal: () => state.seqPitchDecay,
+      onChange: v => { state.seqPitchDecay = v; }
+    });
+
+    buildSequencerColumns();
+    buildPatchBay();
+    buildKeyboard();
+    bindButtons();
+  }
+
+  /* ============================================================================
+   * 8. DFAM 8-STEP SEQUENCER UI
+   * ========================================================================== */
+  const seqColEls = [];
+
+  function buildSequencerColumns() {
+    const host = document.getElementById('seqSteps');
+    host.innerHTML = '';
+    seqColEls.length = 0;
+
+    for (let i = 0; i < 8; i++) {
+      const col = document.createElement('div');
+      col.className = 'seq-col';
+
+      const btn = document.createElement('button');
+      btn.className = 'seq-step-btn';
+      btn.innerHTML = `<span class="led"></span><span>${i + 1}</span>`;
+      btn.addEventListener('click', () => {
+        state.seqSteps[i].on = !state.seqSteps[i].on;
+        refreshSequencerUI();
+      });
+
+      const sliders = document.createElement('div');
+      sliders.className = 'seq-sliders';
+
+      // Pitch vertical slider (-24..+24)
+      const pWrap = document.createElement('div');
+      pWrap.className = 'v-slider-wrap';
+      pWrap.innerHTML = `<div class="v-track"><div class="v-fill pitch"></div><div class="v-thumb"></div></div><div class="v-slider-lbl">PIT</div>`;
+      const pTrack = pWrap.querySelector('.v-track');
+
+      // Velocity vertical slider (0..1)
+      const vWrap = document.createElement('div');
+      vWrap.className = 'v-slider-wrap';
+      vWrap.innerHTML = `<div class="v-track"><div class="v-fill vel"></div><div class="v-thumb"></div></div><div class="v-slider-lbl">VEL</div>`;
+      const vTrack = vWrap.querySelector('.v-track');
+
+      const readout = document.createElement('div');
+      readout.className = 'seq-note-readout';
+
+      const bindVSlider = (track, onNorm) => {
+        let down = false;
+        const update = (e) => {
+          const r = track.getBoundingClientRect();
+          const n = Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height));
+          onNorm(n);
+          refreshSequencerUI();
+        };
+        track.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          down = true;
+          track.setPointerCapture(e.pointerId);
+          update(e);
+        });
+        track.addEventListener('pointermove', (e) => { if (down) update(e); });
+        track.addEventListener('pointerup', () => { down = false; });
+      };
+
+      bindVSlider(pTrack, n => { state.seqSteps[i].pitch = Math.round(n * 48 - 24); });
+      bindVSlider(vTrack, n => { state.seqSteps[i].vel = +n.toFixed(2); });
+
+      sliders.appendChild(pWrap);
+      sliders.appendChild(vWrap);
+      col.appendChild(btn);
+      col.appendChild(sliders);
+      col.appendChild(readout);
+      host.appendChild(col);
+
+      seqColEls.push({
+        col,
+        led: btn.querySelector('.led'),
+        pFill: pWrap.querySelector('.v-fill'),
+        pThumb: pWrap.querySelector('.v-thumb'),
+        vFill: vWrap.querySelector('.v-fill'),
+        vThumb: vWrap.querySelector('.v-thumb'),
+        readout
+      });
+    }
+    refreshSequencerUI();
+  }
+
+  function refreshSequencerUI() {
+    for (let i = 0; i < 8; i++) {
+      const s = state.seqSteps[i];
+      const ui = seqColEls[i];
+      ui.col.classList.toggle('muted', !s.on);
+      const pn = (s.pitch + 24) / 48;
+      ui.pFill.style.height = (pn * 100) + '%';
+      ui.pThumb.style.bottom = `calc(${pn * 100}% - 2.5px)`;
+      ui.vFill.style.height = (s.vel * 100) + '%';
+      ui.vThumb.style.bottom = `calc(${s.vel * 100}% - 2.5px)`;
+      ui.readout.textContent = (s.pitch > 0 ? '+' : '') + s.pitch + 'st';
+    }
+    updateSeqPlayingUI();
+  }
+
+  function updateSeqPlayingUI() {
+    for (let i = 0; i < 8; i++) {
+      const active = state.seqRunning && state.seqStep === i;
+      seqColEls[i].col.classList.toggle('playing', active);
+      seqColEls[i].led.classList.toggle('on-amber', active);
+      seqColEls[i].led.classList.toggle('on-green', !active && state.seqSteps[i].on);
+    }
+  }
+
+  /* ============================================================================
+   * 9. INTERACTIVE DRAG-AND-DROP PATCH-CABLE MATRIX (24 JACKS + SVG CABLES)
+   * ========================================================================== */
+  const jackEls = {};
+  let dragCable = null; // { startId, startDir, x, y, color }
+
+  function buildPatchBay() {
+    const grid = document.getElementById('patchGrid');
+    grid.innerHTML = '';
+
+    PATCH_JACKS.forEach(j => {
+      const cell = document.createElement('div');
+      cell.className = 'jack-cell';
+
+      const lbl = document.createElement('div');
+      lbl.className = 'jack-label ' + j.dir;
+      lbl.textContent = j.label;
+
+      const sock = document.createElement('div');
+      sock.className = 'jack-socket';
+      sock.dataset.jackId = j.id;
+      sock.dataset.dir = j.dir;
+      sock.title = `${j.label} (${j.dir.toUpperCase()}) — Drag to patch`;
+
+      sock.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        initAudio();
+        const pos = getJackCenter(j.id);
+        dragCable = {
+          startId: j.id,
+          startDir: j.dir,
+          x: pos.x,
+          y: pos.y,
+          color: CABLE_COLORS[state.cables.length % CABLE_COLORS.length]
+        };
+        // Highlight valid opposite-direction jacks
+        Object.values(jackEls).forEach(el => {
+          el.classList.toggle('valid-target', el.dataset.dir !== j.dir);
+        });
+        renderCables();
+      });
+
+      cell.appendChild(lbl);
+      cell.appendChild(sock);
+      grid.appendChild(cell);
+      jackEls[j.id] = sock;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!dragCable) return;
+      const fp = document.getElementById('faceplate').getBoundingClientRect();
+      dragCable.x = e.clientX - fp.left;
+      dragCable.y = e.clientY - fp.top;
+      renderCables();
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!dragCable) return;
+      const target = document.elementFromPoint(e.clientX, e.clientY);
+      const sock = target ? target.closest('.jack-socket') : null;
+      if (sock && sock.dataset.dir !== dragCable.startDir) {
+        const from = dragCable.startDir === 'out' ? dragCable.startId : sock.dataset.jackId;
+        const to   = dragCable.startDir === 'in'  ? dragCable.startId : sock.dataset.jackId;
+        const exists = state.cables.some(c => c.from === from && c.to === to);
+        if (!exists) {
+          state.cables.push({ from, to, color: dragCable.color });
+          rewirePatchMatrix();
+        }
+      }
+      dragCable = null;
+      Object.values(jackEls).forEach(el => el.classList.remove('valid-target'));
+      renderCables();
+    });
+
+    window.addEventListener('resize', () => renderCables());
+    setTimeout(renderCables, 60);
+  }
+
+  function getJackCenter(id) {
+    const el = jackEls[id];
+    const fp = document.getElementById('faceplate');
+    if (!el || !fp) return { x: 0, y: 0 };
+    const r = el.getBoundingClientRect();
+    const fr = fp.getBoundingClientRect();
+    return {
+      x: r.left - fr.left + r.width / 2,
+      y: r.top - fr.top + r.height / 2
+    };
+  }
+
+  function cablePathD(x1, y1, x2, y2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const dist = Math.hypot(dx, dy);
+    // Natural gravity catenary sag
+    const sag = Math.min(130, 32 + dist * 0.28);
+    const mx = (x1 + x2) / 2;
+    const my = Math.max(y1, y2) + sag;
+    return `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  }
+
+  function renderCables() {
+    const svg = document.getElementById('cableOverlay');
+    if (!svg) return;
+    svg.innerHTML = '';
+
+    // Mark patched sockets
+    const patchedSet = new Set();
+    state.cables.forEach(c => { patchedSet.add(c.from); patchedSet.add(c.to); });
+    Object.entries(jackEls).forEach(([id, el]) => {
+      el.classList.toggle('patched', patchedSet.has(id));
+    });
+
+    document.getElementById('cableCountBadge').textContent =
+      state.cables.length + (state.cables.length === 1 ? ' CABLE' : ' CABLES');
+
+    const ns = 'http://www.w3.org/2000/svg';
+    const addCableGraphic = (x1, y1, x2, y2, color, onClick) => {
+      const d = cablePathD(x1, y1, x2, y2);
+      const g = document.createElementNS(ns, 'g');
+      g.setAttribute('class', 'cable-group');
+
+      const shadow = document.createElementNS(ns, 'path');
+      shadow.setAttribute('class', 'cable-shadow');
+      shadow.setAttribute('d', cablePathD(x1, y1 + 4, x2, y2 + 4));
+
+      const jacket = document.createElementNS(ns, 'path');
+      jacket.setAttribute('class', 'cable-jacket');
+      jacket.setAttribute('d', d);
+      jacket.setAttribute('stroke', color);
+
+      const sheen = document.createElementNS(ns, 'path');
+      sheen.setAttribute('class', 'cable-sheen');
+      sheen.setAttribute('d', d);
+
+      // Chrome 3.5mm Plugs at endpoints
+      const mkPlug = (cx, cy) => {
+        const c = document.createElementNS(ns, 'circle');
+        c.setAttribute('cx', cx); c.setAttribute('cy', cy); c.setAttribute('r', '5.5');
+        c.setAttribute('fill', color); c.setAttribute('stroke', '#111'); c.setAttribute('stroke-width', '1.5');
+        return c;
+      };
+
+      g.appendChild(shadow);
+      g.appendChild(jacket);
+      g.appendChild(sheen);
+      g.appendChild(mkPlug(x1, y1));
+      g.appendChild(mkPlug(x2, y2));
+
+      if (onClick) {
+        const hit = document.createElementNS(ns, 'path');
+        hit.setAttribute('class', 'cable-hit');
+        hit.setAttribute('d', d);
+        hit.addEventListener('click', onClick);
+        g.appendChild(hit);
+      }
+      svg.appendChild(g);
+    };
+
+    state.cables.forEach((c, idx) => {
+      const p1 = getJackCenter(c.from);
+      const p2 = getJackCenter(c.to);
+      addCableGraphic(p1.x, p1.y, p2.x, p2.y, c.color, () => {
+        state.cables.splice(idx, 1);
+        rewirePatchMatrix();
+        renderCables();
+      });
+    });
+
+    if (dragCable) {
+      const p1 = getJackCenter(dragCable.startId);
+      addCableGraphic(p1.x, p1.y, dragCable.x, dragCable.y, dragCable.color, null);
+    }
+  }
+
+  /* ============================================================================
+   * 10. 4-OCTAVE PLAYABLE KEYBOARD + WHEELS + COMPUTER KEYS
+   * ========================================================================== */
+  const keyEls = {};
+
+  function buildKeyboard() {
+    const host = document.getElementById('pianoKeys');
+    host.innerHTML = '';
+    const startMidi = 36; // C2
+    const endMidi = 84;   // C6 (4 octaves)
+    const isBlack = (m) => [1, 3, 6, 8, 10].includes(m % 12);
+    const noteNames = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+
+    const whites = [];
+    for (let m = startMidi; m <= endMidi; m++) {
+      if (!isBlack(m)) whites.push(m);
+    }
+
+    let pointerDown = false;
+    window.addEventListener('pointerup', () => { pointerDown = false; });
+
+    whites.forEach((m) => {
+      const k = document.createElement('div');
+      k.className = 'w-key';
+      k.dataset.midi = m;
+      if (m % 12 === 0) k.textContent = 'C' + (Math.floor(m / 12) - 1);
+      k.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        pointerDown = true;
+        noteOn(m, 0.85);
+      });
+      k.addEventListener('pointerenter', () => { if (pointerDown) noteOn(m, 0.82); });
+      k.addEventListener('pointerleave', () => { if (pointerDown) noteOff(m); });
+      k.addEventListener('pointerup', () => { noteOff(m); });
+      host.appendChild(k);
+      keyEls[m] = k;
+    });
+
+    const wCount = whites.length;
+    let wIdx = 0;
+    for (let m = startMidi; m <= endMidi; m++) {
+      if (!isBlack(m)) {
+        wIdx++;
+      } else {
+        const bk = document.createElement('div');
+        bk.className = 'b-key';
+        bk.dataset.midi = m;
+        bk.title = noteNames[m % 12] + (Math.floor(m / 12) - 1);
+        bk.style.left = `calc(${(wIdx / wCount) * 100}% - 1.05%)`;
+        bk.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          pointerDown = true;
+          noteOn(m, 0.88);
+        });
+        bk.addEventListener('pointerenter', () => { if (pointerDown) noteOn(m, 0.85); });
+        bk.addEventListener('pointerleave', () => { if (pointerDown) noteOff(m); });
+        bk.addEventListener('pointerup', () => { noteOff(m); });
+        host.appendChild(bk);
+        keyEls[m] = bk;
+      }
+    }
+
+    // Pitch & Mod Wheels
+    const bindWheel = (el, isSpring, onVal) => {
+      let down = false;
+      const rib = el.querySelector('.wheel-rib');
+      const setN = (n) => {
+        n = Math.max(0, Math.min(1, n));
+        rib.style.top = ((1 - n) * 44) + 'px';
+        onVal(n);
+      };
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        initAudio();
+        down = true;
+        el.setPointerCapture(e.pointerId);
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (!down) return;
+        const r = el.getBoundingClientRect();
+        setN(1 - (e.clientY - r.top) / r.height);
+      });
+      el.addEventListener('pointerup', () => {
+        down = false;
+        if (isSpring) setN(0.5);
+      });
+    };
+
+    bindWheel(document.getElementById('wheelPitch'), true, n => {
+      state.pitchBend = (n - 0.5) * 2;
+      updateOscPitches(true);
+    });
+    bindWheel(document.getElementById('wheelMod'), false, n => {
+      state.modWheel = n;
+      if (audioReady) nodes.modWheelGain.gain.setTargetAtTime(n * 85, ctx.currentTime, 0.015);
+    });
+
+    // Computer Keyboard Mapping (A-K / W-U)
+    const keyMap = {
+      'a':0, 'w':1, 's':2, 'e':3, 'd':4, 'f':5, 't':6,
+      'g':7, 'y':8, 'h':9, 'u':10, 'j':11, 'k':12, 'o':13, 'l':14
+    };
+    const pressedKeys = new Set();
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      const k = e.key.toLowerCase();
+      if (k === 'z') { state.kbdOctave = Math.max(1, state.kbdOctave - 1); updateOctHint(); return; }
+      if (k === 'x') { state.kbdOctave = Math.min(5, state.kbdOctave + 1); updateOctHint(); return; }
+      if (k in keyMap && !pressedKeys.has(k)) {
+        pressedKeys.add(k);
+        noteOn(state.kbdOctave * 12 + 12 + keyMap[k], 0.85);
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (k in keyMap && pressedKeys.has(k)) {
+        pressedKeys.delete(k);
+        noteOff(state.kbdOctave * 12 + 12 + keyMap[k]);
+      }
+    });
+  }
+
+  function highlightKey(midi, on) {
+    if (keyEls[midi]) keyEls[midi].classList.toggle('active', on);
+  }
+  function updateOctHint() {
+    document.getElementById('kbdHint').textContent = `Oct C${state.kbdOctave} • A-K / W-U • Z/X`;
+  }
+
+  /* ============================================================================
+   * 11. LIVE CRT PHOSPHOR OSCILLOSCOPE & SPECTRUM BAY
+   * ========================================================================== */
+  function startScopeLoop() {
+    const canvas = document.getElementById('scopeCanvas');
+    const c2d = canvas.getContext('2d');
+    const timeBuf = new Float32Array(2048);
+    const freqBuf = new Uint8Array(1024);
+    const lBuf = new Float32Array(1024);
+    const rBuf = new Float32Array(1024);
+
+    function drawGraticule(w, h, col) {
+      c2d.strokeStyle = col;
+      c2d.lineWidth = 1;
+      c2d.beginPath();
+      for (let i = 1; i < 8; i++) {
+        const x = (w / 8) * i;
+        c2d.moveTo(x, 0); c2d.lineTo(x, h);
+      }
+      for (let j = 1; j < 6; j++) {
+        const y = (h / 6) * j;
+        c2d.moveTo(0, y); c2d.lineTo(w, y);
+      }
+      c2d.stroke();
+    }
+
+    function frame() {
+      requestAnimationFrame(frame);
+      const w = canvas.width, h = canvas.height;
+      const isAmber = state.scopeColor === 'amber';
+      const strokeCol = isAmber ? '#ffb830' : '#39ff88';
+      const glowCol   = isAmber ? 'rgba(255, 176, 32, 0.75)' : 'rgba(57, 255, 136, 0.75)';
+      const gridCol   = isAmber ? 'rgba(255, 176, 32, 0.08)' : 'rgba(57, 255, 136, 0.08)';
+
+      // Phosphor persistence trail
+      c2d.fillStyle = state.scopeMode === 'xy' ? 'rgba(5, 9, 7, 0.22)' : 'rgba(5, 9, 7, 0.34)';
+      c2d.fillRect(0, 0, w, h);
+      drawGraticule(w, h, gridCol);
+
+      if (!audioReady) {
+        // Idle phosphor baseline
+        c2d.strokeStyle = strokeCol;
+        c2d.shadowColor = glowCol;
+        c2d.shadowBlur = 8;
+        c2d.lineWidth = 1.6;
+        c2d.beginPath();
+        c2d.moveTo(0, h / 2);
+        c2d.lineTo(w, h / 2);
+        c2d.stroke();
+        c2d.shadowBlur = 0;
+        return;
+      }
+
+      c2d.strokeStyle = strokeCol;
+      c2d.shadowColor = glowCol;
+      c2d.shadowBlur = 9;
+      c2d.lineWidth = 1.9;
+
+      if (state.scopeMode === 'time') {
+        nodes.analyserMix.getFloatTimeDomainData(timeBuf);
+        // Zero-crossing trigger stabilization
+        let start = 0;
+        for (let i = 1; i < 600; i++) {
+          if (timeBuf[i - 1] <= 0 && timeBuf[i] > 0) { start = i; break; }
+        }
+        c2d.beginPath();
+        const len = 512;
+        for (let i = 0; i < len; i++) {
+          const x = (i / (len - 1)) * w;
+          const y = h / 2 - timeBuf[start + i] * (h * 0.44);
+          if (i === 0) c2d.moveTo(x, y); else c2d.lineTo(x, y);
+        }
+        c2d.stroke();
+      } else if (state.scopeMode === 'fft') {
+        nodes.analyserMix.getByteFrequencyData(freqBuf);
+        c2d.beginPath();
+        const bins = 220;
+        for (let i = 0; i < bins; i++) {
+          // Logarithmic frequency spread
+          const idx = Math.floor(Math.pow(i / bins, 1.85) * (freqBuf.length * 0.65));
+          const mag = freqBuf[idx] / 255;
+          const x = (i / (bins - 1)) * w;
+          const y = h - 4 - mag * (h - 14);
+          if (i === 0) c2d.moveTo(x, y); else c2d.lineTo(x, y);
+        }
+        c2d.stroke();
+        c2d.lineTo(w, h); c2d.lineTo(0, h); c2d.closePath();
+        c2d.fillStyle = isAmber ? 'rgba(255, 176, 32, 0.14)' : 'rgba(57, 255, 136, 0.14)';
+        c2d.fill();
+      } else {
+        // Lissajous Stereo X-Y
+        nodes.analyserL.getFloatTimeDomainData(lBuf);
+        nodes.analyserR.getFloatTimeDomainData(rBuf);
+        c2d.beginPath();
+        const cx = w / 2, cy = h / 2, rad = Math.min(w, h) * 0.46;
+        for (let i = 0; i < 512; i++) {
+          const x = cx + lBuf[i] * rad;
+          const y = cy - rBuf[i] * rad;
+          if (i === 0) c2d.moveTo(x, y); else c2d.lineTo(x, y);
+        }
+        c2d.stroke();
+      }
+      c2d.shadowBlur = 0;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ============================================================================
+   * 12. PRESET LOADER + 256-PRESET BROWSER
+   * ========================================================================== */
+  function loadPreset(index, playDemo = false) {
+    index = ((index % PRESETS.length) + PRESETS.length) % PRESETS.length;
+    state.currentPreset = index;
+    const p = PRESETS[index];
+
+    state.voiceMode = p.voiceMode;
+    state.hardSync = p.hardSync;
+    state.pwm = p.pwm;
+    state.glide = p.glide;
+    state.oscs = JSON.parse(JSON.stringify(p.oscs));
+    state.noiseLvl = p.noiseLvl;
+    state.drive = p.drive;
+    state.cutoff1 = p.cutoff1;
+    state.spacing = p.spacing;
+    state.res1 = p.res1;
+    state.res2 = p.res2;
+    state.envAmt = p.envAmt;
+    state.filterMode = p.filterMode;
+    state.env1 = Object.assign({}, p.env1);
+    state.env2 = Object.assign({}, p.env2);
+    state.lfoRate = p.lfoRate;
+    state.lfoDepth = p.lfoDepth;
+    state.lfoWave = p.lfoWave;
+    state.delayTime = p.delayTime;
+    state.delayFb = p.delayFb;
+    state.delayMix = p.delayMix;
+    state.pingPong = p.pingPong;
+    state.springMix = p.springMix;
+    state.seqBpm = p.seqBpm;
+    state.seqPitchAmt = p.seqPitchAmt;
+    state.seqFilterAmt = p.seqFilterAmt;
+    state.seqPitchDecay = p.seqPitchDecay;
+    state.seqSteps = JSON.parse(JSON.stringify(p.seqSteps));
+    state.cables = JSON.parse(JSON.stringify(p.cables));
+
+    syncUIFromState();
+    applyAllAudioParams();
+    rewirePatchMatrix();
+    renderCables();
+
+    // Update LCD
+    const numStr = String(index + 1).padStart(3, '0');
+    document.getElementById('lcdCat').textContent = `${p.cat.toUpperCase()} • ${p.sub.toUpperCase()}`;
+    document.getElementById('lcdIdx').textContent = `${numStr} / ${PRESETS.length}`;
+    document.getElementById('lcdName').textContent = `${numStr} — ${p.name}`;
+
+    if (playDemo) {
+      auditionCurrentPatch();
+    }
+  }
+
+  function syncUIFromState() {
+    knobRegistry.forEach(k => { if (k.getVal) k.render(k.getVal()); });
+
+    // Oscillator wave & octave buttons
+    state.oscs.forEach((o, i) => {
+      const wRow = document.querySelector(`[data-osc-wave="${i}"]`);
+      if (wRow) wRow.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.wave === o.wave));
+      const oRow = document.querySelector(`[data-osc-oct="${i}"]`);
+      if (oRow) oRow.querySelectorAll('button').forEach(b => b.classList.toggle('active', Number(b.dataset.oct) === o.oct));
+    });
+
+    // Mode groups
+    document.querySelectorAll('#voiceModeGroup button').forEach(b => b.classList.toggle('active', b.dataset.vmode === state.voiceMode));
+    document.getElementById('voiceModeBadge').textContent =
+      state.voiceMode === 'quad' ? 'PARAPHONIC QUAD' :
+      state.voiceMode === 'duo' ? 'PARAPHONIC DUO' :
+      state.voiceMode === 'unison' ? '4-OSC UNISON' : 'MONO 4-OSC';
+
+    document.getElementById('btnHardSync').classList.toggle('active', state.hardSync);
+    document.querySelectorAll('#filterModeGroup button').forEach(b => b.classList.toggle('active', b.dataset.fmode === state.filterMode));
+    document.querySelectorAll('#lfoWaveGroup button').forEach(b => b.classList.toggle('active', b.dataset.lwave === state.lfoWave));
+    document.getElementById('btnPingPong').classList.toggle('active', state.pingPong);
+    document.getElementById('seqBpmBadge').textContent = state.seqBpm + ' BPM';
+
+    refreshSequencerUI();
+  }
+
+  function auditionCurrentPatch() {
+    initAudio();
+    const p = PRESETS[state.currentPreset];
+    if (p.cat === 'DFAM Percussion & Seq') {
+      fireSeqStep(0);
+      setTimeout(() => fireSeqStep(2), 180);
+      setTimeout(() => fireSeqStep(4), 360);
+      return;
+    }
+    const chord = state.voiceMode === 'quad' ? [48, 55, 60, 64] :
+                  state.voiceMode === 'duo'  ? [48, 55] : [48];
+    heldNotes = chord.slice();
+    lastMidi = chord[0];
+    chord.forEach(m => highlightKey(m, true));
+    updateOscPitches(true, state.seqPitchDecay);
+    triggerEnvelopes(0.85, 0.55);
+    setTimeout(() => {
+      chord.forEach(m => highlightKey(m, false));
+      heldNotes = [];
+    }, 620);
+  }
+
+  /* Preset Browser Modal */
+  let browserCat = 'All';
+  function initBrowser() {
+    const tabsEl = document.getElementById('browserTabs');
+    const cats = ['All', 'Semi-Modular Classics', 'DFAM Percussion & Seq', 'PMS Acoustic Hybrids'];
+    tabsEl.innerHTML = '';
+    cats.forEach(c => {
+      const count = c === 'All' ? PRESETS.length : PRESETS.filter(p => p.cat === c).length;
+      const b = document.createElement('button');
+      b.className = 'tab-btn' + (c === browserCat ? ' active' : '');
+      b.textContent = `${c} (${count})`;
+      b.addEventListener('click', () => {
+        browserCat = c;
+        tabsEl.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        renderPresetList();
+      });
+      tabsEl.appendChild(b);
+    });
+
+    document.getElementById('browserSearch').addEventListener('input', renderPresetList);
+    document.getElementById('btnOpenBrowser').addEventListener('click', openBrowser);
+    document.getElementById('lcdOpenBrowser').addEventListener('click', openBrowser);
+    document.getElementById('btnCloseBrowser').addEventListener('click', closeBrowser);
+    document.getElementById('browserModal').addEventListener('click', (e) => {
+      if (e.target.id === 'browserModal') closeBrowser();
+    });
+    renderPresetList();
+  }
+
+  function openBrowser() {
+    document.getElementById('browserModal').classList.add('open');
+    renderPresetList();
+    document.getElementById('browserSearch').focus();
+  }
+  function closeBrowser() {
+    document.getElementById('browserModal').classList.remove('open');
+  }
+
+  function renderPresetList() {
+    const q = document.getElementById('browserSearch').value.trim().toLowerCase();
+    const list = document.getElementById('presetList');
+    list.innerHTML = '';
+    let shown = 0;
+
+    PRESETS.forEach((p, idx) => {
+      if (browserCat !== 'All' && p.cat !== browserCat) return;
+      if (q && !(p.name.toLowerCase().includes(q) || p.sub.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q))) return;
+      shown++;
+      const card = document.createElement('div');
+      card.className = 'preset-card' + (idx === state.currentPreset ? ' selected' : '');
+      card.innerHTML = `
+        <div class="preset-card-top">
+          <span>#${String(idx + 1).padStart(3, '0')}</span>
+          <span>${p.sub}</span>
+        </div>
+        <div class="preset-card-name">${p.name}</div>
+        <div class="preset-card-meta">
+          <span>${p.voiceMode.toUpperCase()} • ${p.filterMode.toUpperCase()}</span>
+          <span>${p.cables.length} CABLES</span>
+        </div>
+      `;
+      card.addEventListener('click', () => {
+        loadPreset(idx, true);
+        renderPresetList();
+      });
+      list.appendChild(card);
+    });
+    document.getElementById('browserCount').textContent = `${shown} / ${PRESETS.length} PATCHES`;
+  }
+
+  /* ============================================================================
+   * 13. BUTTON & SWITCH BINDINGS
+   * ========================================================================== */
+  function bindButtons() {
+    document.getElementById('btnPrevPreset').addEventListener('click', () => loadPreset(state.currentPreset - 1, true));
+    document.getElementById('btnNextPreset').addEventListener('click', () => loadPreset(state.currentPreset + 1, true));
+    document.getElementById('btnAudition').addEventListener('click', auditionCurrentPatch);
+
+    // Scope Mode & Color
+    document.querySelectorAll('#scopeModeGroup button').forEach(b => {
+      b.addEventListener('click', () => {
+        state.scopeMode = b.dataset.mode;
+        document.querySelectorAll('#scopeModeGroup button').forEach(x => x.classList.toggle('active', x === b));
+        document.getElementById('scopeBadge').textContent =
+          state.scopeMode === 'time' ? 'TIME DOMAIN' : state.scopeMode === 'fft' ? 'HARMONIC FFT' : 'STEREO X-Y';
+      });
+    });
+    document.querySelectorAll('#scopeColorGroup button').forEach(b => {
+      b.addEventListener('click', () => {
+        state.scopeColor = b.dataset.color;
+        document.querySelectorAll('#scopeColorGroup button').forEach(x => x.classList.toggle('active', x === b));
+      });
+    });
+
+    // Voice Mode & Sync
+    document.querySelectorAll('#voiceModeGroup button').forEach(b => {
+      b.addEventListener('click', () => {
+        initAudio();
+        state.voiceMode = b.dataset.vmode;
+        syncUIFromState();
+        updateOscPitches(false);
+      });
+    });
+    document.getElementById('btnHardSync').addEventListener('click', () => {
+      initAudio();
+      state.hardSync = !state.hardSync;
+      syncUIFromState();
+      applyAllAudioParams();
+    });
+
+    // Filter Mode
+    document.querySelectorAll('#filterModeGroup button').forEach(b => {
+      b.addEventListener('click', () => {
+        initAudio();
+        state.filterMode = b.dataset.fmode;
+        syncUIFromState();
+        applyAllAudioParams();
+      });
+    });
+
+    // LFO Wave
+    document.querySelectorAll('#lfoWaveGroup button').forEach(b => {
+      b.addEventListener('click', () => {
+        initAudio();
+        state.lfoWave = b.dataset.lwave;
+        syncUIFromState();
+        applyAllAudioParams();
+      });
+    });
+
+    // Ping-Pong
+    document.getElementById('btnPingPong').addEventListener('click', () => {
+      initAudio();
+      state.pingPong = !state.pingPong;
+      syncUIFromState();
+      applyAllAudioParams();
+    });
+
+    // Sequencer Controls
+    document.getElementById('btnSeqRun').addEventListener('click', () => {
+      if (state.seqRunning) stopSequencer(); else startSequencer();
+    });
+    document.getElementById('btnSeqTrig').addEventListener('click', () => {
+      fireSeqStep((state.seqStep + 1) % 8);
+    });
+    document.getElementById('btnSeqRand').addEventListener('click', () => {
+      const pent = [-12, -5, 0, 3, 5, 7, 10, 12, 15];
+      state.seqSteps = state.seqSteps.map((_, i) => ({
+        on: i === 0 ? true : Math.random() > 0.2,
+        pitch: pent[Math.floor(Math.random() * pent.length)],
+        vel: +(0.35 + Math.random() * 0.65).toFixed(2)
+      }));
+      refreshSequencerUI();
+    });
+
+    // Patch Bay Clear
+    document.getElementById('btnClearPatch').addEventListener('click', () => {
+      state.cables = [];
+      rewirePatchMatrix();
+      renderCables();
+    });
+
+    // Keyboard Octave & Hold
+    document.getElementById('btnOctDown').addEventListener('click', () => {
+      state.kbdOctave = Math.max(1, state.kbdOctave - 1);
+      updateOctHint();
+    });
+    document.getElementById('btnOctUp').addEventListener('click', () => {
+      state.kbdOctave = Math.min(5, state.kbdOctave + 1);
+      updateOctHint();
+    });
+    document.getElementById('btnHold').addEventListener('click', (e) => {
+      state.hold = !state.hold;
+      e.target.classList.toggle('active', state.hold);
+      if (!state.hold) {
+        heldNotes.forEach(m => highlightKey(m, false));
+        heldNotes = [];
+        releaseEnvelopes();
+      }
+    });
+  }
+
+  /* ============================================================================
+   * 14. BOOTSTRAP
+   * ========================================================================== */
+  buildFrontPanel();
+  initBrowser();
+  loadPreset(0, false);
+  startScopeLoop();
+})();
+</script>
+</body>
+</html>

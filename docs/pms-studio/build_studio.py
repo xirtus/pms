@@ -1235,6 +1235,67 @@ let eqLowNode = null, eqMidNode = null, eqHighNode = null;
 let sordinoFilter = null;
 let delayNode = null, delayFeedback = null, delayWet = null;
 const activeVoices = new Map();
+let rustBridgeOnline = false;
+const activeRustSources = new Set();
+
+(async function checkRustBridge() {
+  try {
+    const r = await fetch("/api/health", { cache: "no-store" });
+    if (r.ok) {
+      const j = await r.json();
+      if (j && j.ok) {
+        rustBridgeOnline = true;
+        const badge = document.getElementById("scopeNoteTag");
+        if (badge) badge.textContent = "RUST 48kHz LIVE";
+      }
+    }
+  } catch (_) {
+    rustBridgeOnline = false;
+  }
+})();
+
+async function playRustNotes(notes, velNorm = 0.82, dur = 2.1, hold = 1.15) {
+  ensureAudio();
+  if (audioCtx && audioCtx.state === "suspended") {
+    try { await audioCtx.resume(); } catch (_) {}
+  }
+  try {
+    const controls = {};
+    for (const k of (state.touchedParams || [])) {
+      const v = state.params[k];
+      if (typeof v === "number" && Number.isFinite(v)) controls[k] = v;
+    }
+    const resp = await fetch("/api/render", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: state.inst.id,
+        notes,
+        dur,
+        hold,
+        vel: Math.round(clamp(velNorm * 127, 20, 127)),
+        controls,
+        wear: state.wear ? state.wear.age : 0,
+      }),
+    });
+    if (!resp.ok) return false;
+    const arr = await resp.arrayBuffer();
+    const buf = await audioCtx.decodeAudioData(arr.slice(0));
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    const g = audioCtx.createGain();
+    g.gain.value = clamp(state.masterGain * 1.15, 0.1, 1.5);
+    src.connect(g);
+    g.connect(audioCtx.destination);
+    activeRustSources.add(src);
+    src.onended = () => activeRustSources.delete(src);
+    src.start(0);
+    return true;
+  } catch (err) {
+    console.warn("Rust bridge audio error:", err);
+    return false;
+  }
+}
 
 function ensureAudio() {
   if (!audioCtx) {
@@ -1309,6 +1370,11 @@ function triggerDrumPiece(piece) {
   const t = audioCtx.currentTime;
   state.vuLevel = 0.92;
   state.stringExcite = 1.0;
+  if (rustBridgeOnline) {
+    const gmMap = { kick: 36, snare: 38, hihat: 42, tom1: 48, tom2: 45, floortom: 43, crash: 49, ride: 51 };
+    playRustNotes([gmMap[piece] || 38], state.meters.velocity || 0.86, 1.6, 0.25);
+    return;
+  }
   const strikePos = state.params.strike_pos !== undefined ? state.params.strike_pos : 0.25;
 
   if (piece === "kick") {
@@ -1386,6 +1452,11 @@ function noteOn(midi, vel = state.meters.velocity) {
     return;
   }
 
+  if (rustBridgeOnline) {
+    playRustNotes([midi], vel, 2.2, 1.2);
+    return;
+  }
+
   if (activeVoices.has(midi)) noteOff(midi);
 
   const t = audioCtx.currentTime;
@@ -1441,6 +1512,8 @@ function noteOff(midi) {
 
 function panicAll() {
   [...activeVoices.keys()].forEach(m => noteOff(m));
+  activeRustSources.forEach(s => { try { s.stop(); } catch (_) {} });
+  activeRustSources.clear();
   state.activeNotes.clear();
   document.querySelectorAll(".key-w.active, .key-b.active").forEach(k => k.classList.remove("active"));
 }
@@ -1448,6 +1521,7 @@ function panicAll() {
 // === SELECT INSTRUMENT & APPLY ADAPTIVE THEME ===
 function selectInstrument(inst) {
   state.inst = inst;
+  state.touchedParams = new Set();
   document.body.setAttribute("data-family", inst.family);
   initParamsForInstrument(inst);
 
@@ -1506,6 +1580,8 @@ function renderBrowserList() {
 function setParam(id, val, skipStage = false) {
   const v = clamp(val, 0, 1);
   state.params[id] = v;
+  if (!state.touchedParams) state.touchedParams = new Set();
+  state.touchedParams.add(id);
   if (id === "vibrato_depth") state.meters.vibrato = v;
   if (id === "expression" || id === "dynamics") state.meters.expression = v;
   if (id === "angle") state.mic.x = v;
