@@ -12,8 +12,10 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(HERE +
 sys.path.insert(0, ROOT + "/tools/bench")
 import bench as B
 DROP = 2.6
-FS = 48000; NB = 16; OUT_DB = 20 * math.log10(2.8)
-FB = 50.0 * 320.0 ** (np.arange(NB) / (NB - 1))
+FS = 48000; NB = 24; OUT_DB = 20 * math.log10(2.8)
+_mel = lambda h: 2595 * np.log10(1 + h / 700); _inv = lambda m: 700 * (10 ** (m / 2595) - 1)
+def mel_hz(i): return _inv(_mel(35) + np.asarray(i, float) * (_mel(16000) - _mel(35)) / 49)
+FB = mel_hz(2 * np.arange(NB) + 1.5)
 PJ = HERE + "/params.json"
 KITS = ["studio_kit", "metal_kit", "extreme_kit"]
 PIECES = ["kick", "kick2", "snare", "rim", "stick", "tom41", "tom43", "tom45", "tom47", "tom48", "tom50", "hat", "crash1", "crash2", "ride", "bell", "splash", "china"]
@@ -43,23 +45,19 @@ def onset(c): return next(e[0] for e in c["events"] if e[1] == "on")
 def uvel(c): return (c["vel"] - 1) / 126.0
 
 # ------------------------------------------------------------------ analysis
-EDGE = np.concatenate([[FB[0] / 1.21], np.sqrt(FB[1:] * FB[:-1]), [FB[-1] * 1.21]])
-BINF = np.fft.rfftfreq(2048, 1 / FS)
-MASK = np.array([(BINF >= EDGE[b]) & (BINF < EDGE[b + 1]) for b in range(NB)], float)
-for b in range(NB):
-    if MASK[b].sum() == 0: MASK[b, np.argmin(abs(BINF - FB[b]))] = 1
+EDGE = mel_hz(2 * np.arange(NB + 1) + 0.5); EDGE[0] = 20.0; EDGE[-1] = 24000.0
+NBIN = (mel_hz(np.arange(48) + 2) - mel_hz(np.arange(48))) / 2 / (FS / 2048)
 
 def bands(m):
-    """Band mean-square tracks (frames x NB), same STFT as the bench melgram."""
-    n = max(0, (len(m) - 2048) // 480 + 1); idx = np.arange(2048)[None] + 480 * np.arange(n)[:, None]
-    S = np.abs(np.fft.rfft(m[idx] * B.HANN, axis=1)) ** 2 / (2048 * 2048 / 16)
-    return S @ MASK.T / 3.0
+    """Band mean-square tracks (frames x NB) from the bench melgram: two mel bands per field band."""
+    P = 10 ** (B.melgram(m) / 10) * NBIN[None] / 3.0
+    return P[:, 0::2] + P[:, 1::2]
 
 def dB(x): return 10 * np.log10(np.maximum(x, 1e-20))
 
-def lvl_law(v, u): return -(v[0] * (1 - u) + v[1] * (1 - u) ** 2)
+def lvl_law(v, u): return v[1] * (1 - u) / 0.333 if u >= 0.667 else v[1] + (v[0] - v[1]) * (0.667 - u) / 0.397
 
-def find_modes(m, on, fmin, fmax, nmax, n, rel=-45.0, prom=8.0, span=0.5):
+def find_modes(m, on, fmin, fmax, nmax, n, rel=-45.0, prom=8.0, span=0.5, glide=1):
     """Persistent spectral lines: peaks of the time-averaged spectrum, then level/T60 from their tracks."""
     i = int((on + 0.004) * FS); seg = m[i:i + int(1.3 * FS)]
     if len(seg) < 2 * n: seg = np.pad(seg, (0, 2 * n - len(seg)))
@@ -73,13 +71,36 @@ def find_modes(m, on, fmin, fmax, nmax, n, rel=-45.0, prom=8.0, span=0.5):
             nb = np.concatenate([A[max(1, k - 9):k - 2], A[k + 3:k + 10]])
             if A[k] < nb.mean() + prom: continue
             y = A[k - 1:k + 2]; q = y[0] - 2 * y[1] + y[2]; o = 0.5 * (y[0] - y[2]) / q if q < 0 else 0
-            tr = P[:, k - 1:k + 2].max(1); t = (np.arange(nf) * hop + n / 2) / FS + 0.004
+            tr = P[:, max(1, k - glide):k + glide + 1].max(1); t = (np.arange(nf) * hop + n / 2) / FS + 0.004
             ok = np.flatnonzero((tr < tr[:3].max() - 25) | (tr < floor + 6)); j = max(3, ok[0] if len(ok) else nf)
             sl, c0 = np.polyfit(t[:j], tr[:j], 1)
+            x20 = np.flatnonzero(tr < tr[:2].max() - 20)       # robust: time to fall 20 dB
+            if len(x20): sl = min(sl, -20 / max(t[x20[0]] - t[0], 0.02) * 0.8)
             if sl >= -5: sl = -5.0
-            out.append([(k + o) * df, min(-60 / sl, 12.0), min(c0, tr[:3].max() + 12)])
+            out.append([(k + o) * df, min(-60 / sl, 12.0), min(tr[0] - sl * t[0], tr[:3].max() + 12)])
     out.sort(key=lambda x: -x[2])
     return sorted(out[:nmax])
+
+def esprit_modes(m, on, nmax=14, fmax=1500.0, t0=0.035, dur=0.42, order=44):
+    """Damped-sinusoid (ESPRIT) fit of a drum's low modes: [Hz, T60, onset level dB]."""
+    D = 12; fsd = FS / D; i = int((on - 0.01) * FS); seg = m[i:i + int((dur + t0 + 0.05) * FS)]
+    X = np.fft.rfft(seg); f = np.fft.rfftfreq(len(seg), 1 / FS); X[f > 0.9 * fsd / 2] = 0; y = np.fft.irfft(X, len(seg))[::D]
+    k0 = int((0.01 + t0) * fsd); y = y[k0:k0 + int(dur * fsd)]; N = len(y); L = N // 2
+    H = np.lib.stride_tricks.sliding_window_view(y, L).T
+    U = np.linalg.svd(H, full_matrices=False)[0][:, :order]
+    z = np.linalg.eigvals(np.linalg.pinv(U[:-1]) @ U[1:]); fr = np.angle(z) * fsd / (2 * np.pi); dmp = -np.log(np.abs(z) + 1e-12) * fsd
+    V = z[None, :] ** np.arange(N)[:, None]; a = np.linalg.lstsq(V, y.astype(complex), rcond=None)[0]
+    out = []
+    for fq, d, am in zip(fr, dmp, a):
+        if not (25 < fq < fmax) or d <= 0.8: continue
+        t60 = 6.908 / d
+        if t60 < 0.05 or t60 > 8: continue
+        out.append([float(fq), float(t60), float(20 * np.log10(2 * abs(am) + 1e-12) + min(8.686 * d * t0, 14.0))])
+    if not out: return []
+    top = max(x[2] for x in out); out = [x for x in out if x[2] > top - 48]; out.sort(key=lambda x: -x[2]); keep = []
+    for x in out:
+        if all(abs(x[0] - k[0]) > 4 for k in keep): keep.append(x)
+    return sorted(keep[:nmax])
 
 def glide_of(m, on, f0):
     n = 2048; w = np.hanning(n); nf = 16384; fr = []
@@ -117,7 +138,7 @@ def casc_of(m, on):
     return [float(np.mean(fr)) if tau[1] > 0.008 else 0.0, tau[0], tau[1]]
 
 def blank():
-    return dict(modes=[], glide=[0.0, 0.1, 0.06], field_db=[-200.0] * NB, field_t60=[0.3] * NB, casc=[0.0, 0.01, 0.05], vel=[30.0, 0.0, 0.0],
+    return dict(modes=[], glide=[0.0, 0.1, 0.06], field_db=[-200.0] * NB, field_t60=[0.3] * NB, casc=[0.0, 0.01, 0.05], vel=[-20.4, -9.3, 0.0],
                 contact_ms=0.4, pan_db=0.0, width=0.3, mwidth=0.0, room_db=-200.0, delay_ms=0.0, alt_db=[-200.0] * NB, alt_t60=[0.1] * NB, alt2_db=[-200.0] * NB, aux=[0.0] * 4)
 
 def band_init(Er, c):
@@ -144,27 +165,29 @@ def init():
             E = [(uvel(c), bands(B.load(os.path.join(B.REF, c["ref"])).mean(1)), c) for _, c in v]; E.sort(key=lambda x: x[0])
             lv = [dB(e[int(onset(c) * 100):int(onset(c) * 100) + 12].max(0)) for _, e, c in E]; tot = [dB((10 ** (l / 10)).sum()) for l in lv]
             u = np.array([x[0] for x in E]); d = np.array(tot) - tot[-1]
-            if len(u) >= 3:
-                A = np.stack([-(1 - u) + (1 - u[-1]), -((1 - u) ** 2) + (1 - u[-1]) ** 2], 1); s = np.linalg.lstsq(A[:-1], d[:-1], rcond=None)[0]
-            else: s = [d[0] / (-(1 - u[0]) + (1 - u[-1])), 0.0]
+            lm = float(np.interp(0.667, u, d)) if u[0] <= 0.667 else float(d[0] * 0.333 / (1 - u[0]))
+            ls = float(np.interp(0.27, u, d)) if u[0] <= 0.3 else 2.2 * lm
             ok = (lv[0] > lv[0].max() - 35) & (FB > 150); oct_ = np.log2(FB / 500)
             rel = (lv[0] - lv[-1])[ok] / min(d[0], -1); beta = float(np.clip(np.polyfit(oct_[ok], rel, 1)[0], -0.05, 0.25)) if ok.sum() > 3 else 0.0
-            laws[p] = [float(s[0]), float(s[1]), beta]
+            laws[p] = [min(ls, -2.0), min(lm, -1.0), beta]
         dflt = laws.get("snare", laws.get("kick", [30.0, 0.0, 0.05]))
         for (p, tb), v in by.items():
             if tb == "half": continue
             f, c = max(v, key=lambda x: x[1]["vel"]); a = B.load(os.path.join(B.REF, c["ref"])); m = a.mean(1); on = onset(c); u = uvel(c)
-            S = K["pieces"][p]; S["vel"] = laws.get(p, laws.get("kick" if p == "kick2" else "snare" if p in ("rim", "stick") else None, list(dflt) if isdrum(p) else [dflt[0], dflt[1], 0.03]))
+            S = K["pieces"][p]; S["vel"] = list(laws.get(p, laws.get("kick" if p == "kick2" else "snare" if p in ("rim", "stick") else None, [-20.4, -9.3, 0.02])))
             L = lvl_law(S["vel"], u); tilt = np.clip(1 + S["vel"][2] * np.log2(FB / 500), .3, 2.5)
             lev, t60 = band_init(bands(m), c); lev = [float(x - L * t) for x, t in zip(lev, tilt)]
             if tb == "field" or p == "snare":
-                if isdrum(p): md = find_modes(m, on, 25, 1500, 14, 8192)
+                if isdrum(p): md = find_modes(m, on, 25, 1500, 14, 8192, glide=3)
                 else: md = find_modes(m, on, 150, 9000, 56, 4096, rel=-40, prom=8, span=1.0)
                 f0 = max(md, key=lambda x: x[2] - (20 if x[0] > 400 else 0))[0] if md else 100
                 if isdrum(p) and md:
                     md.sort(key=lambda x: abs(x[0] - f0)); g, tau = glide_of(m, on, f0) if p not in ("rim", "stick") else (0.0, 0.05)
                     S["glide"] = [g / max((10 ** (L / 20)) ** 0.1, 1e-3), 0.1, tau]
                 S["modes"] = []
+                for x in md:
+                    bb = int(np.argmax(EDGE > x[0])) - 1
+                    if isdrum(p): x[1] = float(min(x[1], 2.0 * max(t60[max(0, min(bb, NB - 1))], 0.15)))
                 for fq, t6, g0 in md:
                     sh = 255
                     if isdrum(p) and p not in ("rim", "stick"):
@@ -172,13 +195,23 @@ def init():
                     S["modes"].append([float(fq), float(t6), float(g0 - L * np.clip(1 + S["vel"][2] * math.log2(fq / 500), .3, 2.5)), sh])
             if S["modes"] and (tb == "field" or p == "snare"):
                 Mb = mode_bands(S["modes"], u, S["vel"], c["dur"], on, S["glide"]); i0 = int(on * 100); mp = Mb[i0:i0 + 30].max(0); Eb = bands(m)[max(0, i0 - 3):i0 + 30].max(0)
-                own = mp > 0.5 * Eb; res = dB(np.maximum(Eb - mp, 0.02 * Eb)); ok = ~own
+                if isdrum(p):        # low drum bands are modal: trust the band level over the smeared peak estimate
+                    for b in range(6):
+                        mm = [x for x in S["modes"] if EDGE[b] <= x[0] < EDGE[b + 1]]
+                        if mm and mp[b] > 0.03 * Eb[b]:
+                            dlt = float(np.clip(dB(Eb[b]) - dB(mp[b]), -6, 14))
+                            for x in mm: x[2] += dlt
+                            mp[b] = Eb[b] * 0.98
+                own = mp > 0.5 * Eb; res = dB(np.maximum(Eb - mp, 0.02 * Eb)); ok = ~own; S["own"] = [bool(x) for x in own]
                 for b in range(NB):
                     if own[b]:
                         lev[b] = float(res[b] - L * tilt[b]); nb = [t60[j] for j in range(NB) if ok[j] and abs(j - b) <= 3]; t60[b] = float(np.median(nb)) if nb else 0.15
             if tb == "field": S["field_db"], S["field_t60"] = lev, t60
             elif tb == "alt":
-                S["alt_db"] = lev if p == "hat" else [x + 30 for x in lev]; S["alt_t60"] = t60
+                S["alt_db"] = lev if p == "hat" else [x - 7 for x in lev]; S["alt_t60"] = t60
+                if p == "snare":
+                    cap = float(np.mean(S["alt_db"][4:8]))
+                    for b in range(4): S["alt_db"][b] = min(S["alt_db"][b], cap)
             elif tb == "alt2": S["alt2_db"] = lev
             l, r = a[:, 0], a[:, 1]; i = int(on * FS); l, r = l[i:i + 36000], r[i:i + 36000]
             if tb != "alt2":
@@ -187,7 +220,7 @@ def init():
             S["room_db"] = -14.0 if isdrum(p) else -24.0
             S["contact_ms"] = 3.0 if p.startswith("kick") else 0.35
             if not isdrum(p) and tb == "field": S["casc"] = casc_of(m, on)
-        K["pieces"]["snare"]["aux"] = [0.05, 420.0, 0.003, 0.0]; K["pieces"]["rim"]["aux"] = [-3.0, 0, 0, 0]; K["pieces"]["stick"]["aux"] = [-30.0, 0, 0, 0]
+        K["pieces"]["snare"]["aux"] = [2.5, 420.0, 0.003, 0.0]; K["pieces"]["rim"]["aux"] = [-3.0, 0, 0, 0]; K["pieces"]["stick"]["aux"] = [-30.0, 0, 0, 0]
         K["pieces"]["hat"]["aux"] = [0.6, -12.0, 0.04, 0.3]
     json.dump(P, open(PJ, "w"), indent=0)
 
@@ -252,76 +285,89 @@ def stereo(a, on):
 
 def clampf(x, a, b): return float(min(max(x, a), b))
 
-def iterate(P, verbose=False, gain_k=0.8, do=("band", "room", "stereo", "delay", "vel"), sets=()):
+def iterate(P, verbose=False, gain_k=0.7, do=("band", "room", "stereo", "delay", "vel"), sets=()):
     for kit in KITS:
         K = P[kit]; pcs = K["pieces"]; full = derive(P)[kit]["pieces"]; cl = clips(kit)
-        aud = render([(kit, c) for _, c, _, _ in cl], sets); acc = {}; room = {}; rt = [[], [], []]; st = {}; dl = {}; lv = {}
-        for (f, c, p, tb), ac in zip(cl, aud):
-            ar, Er = ref(c); mr = ar.mean(1); mc = ac.mean(1) / 10 ** (OUT_DB / 20); on = onset(c); u = uvel(c)
-            Ec = bands(mc); n = min(len(Er), len(Ec)); Er_, Ec = Er[:n], np.maximum(Ec[:n], 1e-18)
-            S = full[p]; Mb = mode_bands(S["modes"], u, S["vel"], c["dur"], on, S["glide"]) if S["modes"] and not (p == "hat" and tb != "field") else np.zeros((n, NB))
-            Mb = np.pad(Mb, ((0, max(0, n - len(Mb))), (0, 0)))[:n]
-            ia = int(math.ceil(on * 100)); g0, g1 = max(0, ia - 3), ia + 6; floor = np.median(Er_[-15:], 0) * 4 + 1e-14
-            tot = []
+        aud = render([(kit, c) for _, c, _, _ in cl], sets); acc = {}; room = {}; rt = [[], [], []]; st = {}; dl = {}; lv = {}; half = []
+        cs = [dict(c, decays=True) for _, c, _, _ in cl]; FR = [B._ref(c) for c in cs]; FC = [B.features(a, c) for a, c in zip(aud, cs)]
+        g = float(np.median([r["rms"] - c["rms"] for r, c in zip(FR, FC)]))
+        for (f, c, p, tb), ac, fr, fc in zip(cl, aud, FR, FC):
+            ar = B.load(os.path.join(B.REF, c["ref"])); on = onset(c); u = uvel(c)
+            M, N = fr["mel"].astype(float), fc["mel"].astype(float) + g; n = min(len(M), len(N)); M, N = M[:n], N[:n]
+            pk = M.max(); fl = pk - 65; D = np.maximum(M, fl) - np.maximum(N, fl); act = M.max(1) > pk - 45; e0 = int(np.argmax(M.max(1) > pk - 35)); valid = np.maximum(M, N) > fl + 3
+            S = full[p]; owner = np.zeros(NB)
+            if S["modes"] and not (p == "hat" and tb != "field"):
+                t = np.arange(int((c["dur"] - on) * FS)) / FS; x = np.zeros(len(t)); L = lvl_law(S["vel"], u)
+                for fq, t60, gg, shp in S["modes"]:
+                    x += 10 ** ((gg + L * np.clip(1 + S["vel"][2] * math.log2(max(fq, 1) / 500), .3, 2.5)) / 20) * np.exp(-6.9078 * t / t60) * np.sin(2 * np.pi * fq * t)
+                Mm = B.melgram(np.concatenate([np.zeros(int(on * FS)), x]))[:n]; k0 = max(0, e0 - 1)
+                for b in range(NB):
+                    owner[b] = min(1.0, (10 ** (Mm[k0:k0 + 12, 2 * b:2 * b + 2] / 10)).sum() / max((10 ** (M[k0:k0 + 12, 2 * b:2 * b + 2] / 10)).sum(), 1e-30))
+            tail = isdrum(p) or (p == "hat" and tb != "field"); fi = np.arange(n); tot = []; late_d = []
             for b in range(NB):
-                er, ec = Er_[:, b], Ec[:, b]; pk = er[g0:g0 + 40].max()
-                if pk < floor[b] * 3: continue
-                if not isdrum(p): g1b = g0 + 9 + int(np.argmax(er[g0:g0 + 40]))
-                else: g1b = g1
-                gd = dB(er[g0:g1b].sum()) - dB(ec[g0:g1b].sum()); frac = min(1.0, Mb[g0:g1b, b].sum() / er[g0:g1b].sum())
-                k = np.flatnonzero(er[ia + 3:] < max(pk * 10 ** -DROP, floor[b])); ie = min(ia + 3 + (k[0] if len(k) else n), ia + 130, n)
-                sl = None
-                if ie - ia >= 5:
-                    t = np.arange(ia, ie) * 0.01; d = dB(er[ia:ie]) - dB(ec[ia:ie]); sl = float(np.polyfit(t, d, 1)[0])
-                acc.setdefault((p, tb, b), []).append((gd, sl, frac, u)); tot.append((gd, pk))
+                cols = slice(2 * b, 2 * b + 2); v = act & valid[:, cols].any(1) & (fi >= e0 - 1); mb = M[:, cols].max(1); d = D[:, cols].mean(1)
+                if v.sum() < 2: continue
+                ip = max(0, e0 - 1) + int(np.argmax(mb[max(0, e0 - 1):e0 + 40])); bp = mb[ip]
+                if tail:
+                    k = np.flatnonzero(mb[ip:] < bp - 22); end = ip + (k[0] if len(k) else n)
+                else: end = n
+                dv = v & (fi < end); lt = v & (fi >= end + 3)
+                if dv.sum() >= 1:
+                    w = np.where(fi[dv] < e0 + 8, 3.0, 1.0); tt = (fi[dv] - e0) * 0.01; dd = np.clip(d[dv], -25, 25)
+                    if dv.sum() >= 6 and tt.max() - tt.min() > 0.05:
+                        c1, c0 = np.polyfit(tt, dd, 1, w=w); c0 = c0 + c1 * 0.02
+                        if not tail and tt.max() > 0.5:      # long ringers: keep the attack right, then fit the slope
+                            c0 = float(np.average(dd[tt < 0.12], weights=w[tt < 0.12])) if (tt < 0.12).sum() else c0
+                    else: c0, c1 = float(np.average(dd, weights=w)), None
+                    acc.setdefault((p, tb, b), []).append((float(c0), None if c1 is None else float(c1), owner[b])); tot.append((float(c0), bp))
+                if tail and lt.sum() >= 3 and b >= 2: late_d.append((b, fi[lt], d[lt]))
             if tot:
-                wts = np.array([x[1] for x in tot]) ** 0.5; lv.setdefault((p, tb), []).append((u, float(np.sum(wts * [x[0] for x in tot]) / wts.sum())))
-            # late window: room
-            if isdrum(p):
-                br = Er_[:, 4:13].sum(1); bc = Ec[:, 4:13].sum(1); pk = br.max(); fl = np.median(br[-15:]) * 4
-                k = np.flatnonzero(br[ia + 5:] < pk * 10 ** -2.8); 
-                if len(k):
-                    a0 = ia + 5 + k[0]; k2 = np.flatnonzero(br[a0:] < max(pk * 10 ** -5.5, fl)); a1 = a0 + (k2[0] if len(k2) else len(br) - a0)
-                    if a1 - a0 >= 8:
-                        room.setdefault(p, []).append(float(dB(br[a0:a1].sum()) - dB(bc[a0:a1].sum())))
-                        for gi, (x, y) in enumerate(((1, 5), (5, 11), (11, 16))):
-                            er, ec = Er_[a0:a1, x:y].sum(1), Ec[a0:a1, x:y].sum(1); ok = er > np.median(Er_[-15:, x:y].sum(1)) * 4
-                            if ok.sum() >= 8: rt[gi].append(float(np.polyfit(np.arange(a0, a1)[ok] * 0.01, (dB(er) - dB(ec))[ok], 1)[0]))
+                wts = 10 ** (np.array([x[1] for x in tot]) / 20); lv.setdefault((p, tb), []).append((u, float(np.sum(wts * [x[0] for x in tot]) / wts.sum())))
+            if late_d:
+                room.setdefault(p, []).append(float(np.mean(np.concatenate([np.clip(x[2], -20, 20) for x in late_d]))))
+                for gi, (x, y) in enumerate(((2, 5), (5, 15), (15, NB))):
+                    q = [(a_, b_) for bb, a_, b_ in late_d if x <= bb < y]
+                    if q:
+                        tt = np.concatenate([a_ for a_, _ in q]) * 0.01; dd = np.concatenate([np.clip(b_, -20, 20) for _, b_ in q])
+                        if len(tt) >= 12 and tt.max() - tt.min() > 0.15: rt[gi].append(float(np.polyfit(tt, dd, 1)[0]))
+            if tb == "half": half.append(float(np.mean([x[1] for k, v_ in acc.items() if k[0] == p and k[1] == "half" for x in v_ if x[1] is not None] or [0.0])))
             if tb in ("field", "alt"):
                 (pr, sr), (pc_, sc) = stereo(ar, on), stereo(ac, on); st.setdefault(p, []).append((pr - pc_, sr - sc))
-                dl.setdefault(p, []).append((t_on(mr) - t_on(mc)) * 1000)
-        # ---- apply
+                dl.setdefault(p, []).append((t_on(ar.mean(1)) - t_on(ac.mean(1))) * 1000)
         if "band" in do:
             for (p, tb, b), v in acc.items():
-                S = pcs[p]; g = float(np.mean([x[0] for x in v])); sl = [x[1] for x in v if x[1] is not None]; frac = float(np.mean([x[2] for x in v]))
                 if tb == "half": continue
-                if frac < 0.5 or (p == "hat" and tb != "field") or not S["modes"]:
-                    key = {"field": "field_db", "alt": "alt_db", "alt2": "alt2_db"}[tb]
-                    S[key][b] = clampf(S[key][b] + clampf(gain_k * g, -12, 12), -200, 60)
-                    tk = {"field": "field_t60", "alt": "alt_t60"}.get(tb)
+                S = pcs[p]; gd = float(np.mean([x[0] for x in v])); sl = [x[1] for x in v if x[1] is not None]; own = float(np.mean([x[2] for x in v]))
+                key = {"field": "field_db", "alt": "alt_db", "alt2": "alt2_db"}[tb]; tk = {"field": "field_t60", "alt": "alt_t60"}.get(tb)
+                owned = S.get("own", [False] * NB)[b] and not (p == "hat" and tb != "field")
+                if p == "snare" and tb == "alt" and b < 4: continue
+                if not owned:
+                    S[key][b] = clampf(S[key][b] + clampf(gain_k * gd, -12, 12), -200, 10 if (p == 'snare' and tb == 'alt') else -12)
                     if tk and sl and not (p == "snare" and tb == "alt"):
-                        S[tk][b] = 60 / clampf(60 / S[tk][b] - 0.6 * float(np.mean(sl)), 60 / 14, 60 / 0.012)
+                        S[tk][b] = 60 / clampf(60 / S[tk][b] - gain_k * float(np.mean(sl)), 60 / 14, 60 / 0.012)
                 else:
-                    if g < 0 and tb in ("field", "alt"):
-                        key = {"field": "field_db", "alt": "alt_db"}[tb]; S[key][b] = clampf(S[key][b] + 0.5 * g, -200, 60)
                     for md in S["modes"]:
                         if EDGE[b] <= md[0] < EDGE[b + 1]:
-                            md[2] = clampf(md[2] + clampf(gain_k * g, -10, 10), -160, 20)
-                            if sl: md[1] = 60 / clampf(60 / md[1] - 0.6 * float(np.mean(sl)), 60 / 14, 60 / 0.02)
+                            md[2] = clampf(md[2] + clampf(gain_k * gd, -10, 10), -160, -6)
+                            if sl: md[1] = 60 / clampf(60 / md[1] - gain_k * float(np.mean(sl)), 60 / 14, 60 / 0.02)
         if "vel" in do:
             for (p, tb), v in lv.items():
-                us = sorted({round(x[0], 3) for x in v})
-                if len(us) < 2 or tb == "half": continue
-                u = np.array([x[0] for x in v]); d = np.array([x[1] for x in v])
-                if len(us) >= 3: A = np.stack([np.ones(len(u)), -(1 - u), -(1 - u) ** 2], 1)
-                else: A = np.stack([np.ones(len(u)), -(1 - u)], 1)
-                s = np.linalg.lstsq(A, d, rcond=None)[0]; pcs[p]["vel"][0] += 0.7 * float(s[1])
-                if len(us) >= 3: pcs[p]["vel"][1] += 0.7 * float(s[2])
-            if "kick" in pcs and pcs["kick2"]["modes"] == [] : pass
+                if tb == "half" or len({round(x[0], 2) for x in v}) < 2: continue
+                top = max(x[0] for x in v); rh = float(np.mean([x[1] for x in v if x[0] > top - 0.02])); rows = []; rhs = []
+                for u, r in v:
+                    if u > top - 0.02: continue
+                    ws = max(0.0, (0.667 - u) / 0.397); wm = (1 - u) / 0.333 if u >= 0.667 else 1 - ws; rows.append([wm, ws]); rhs.append(r - rh)
+                A = np.array(rows); S = pcs[p]
+                if A[:, 1].max() > 0.3:
+                    dm, ds = np.linalg.lstsq(A, np.array(rhs), rcond=None)[0]; S["vel"][1] = clampf(S["vel"][1] + 0.7 * dm, -40, -0.5); S["vel"][0] = clampf(S["vel"][0] + 0.7 * ds, -60, S["vel"][1])
+                else:
+                    dm = float(np.sum(A[:, 0] * rhs) / np.sum(A[:, 0] ** 2)); S["vel"][1] = clampf(S["vel"][1] + 0.7 * dm, -40, -0.5); S["vel"][0] = 2.2 * S["vel"][1]
         if "room" in do:
-            for p, v in room.items(): pcs[p]["room_db"] = clampf(pcs[p]["room_db"] + clampf(0.7 * float(np.mean(v)), -6, 6), -60, 12)
+            for p, v in room.items(): pcs[p]["room_db"] = clampf(pcs[p]["room_db"] + clampf(0.7 * float(np.mean(v)), -6, 6), -70, 20)
+            for q in PIECES[12:]: pcs[q]["room_db"] = pcs["hat"]["room_db"]
             for gi in range(3):
-                if len(rt[gi]) >= 3: K["room"][gi] = 60 / clampf(60 / K["room"][gi] - 0.5 * float(np.median(rt[gi])), 60 / 4, 60 / 0.15)
+                if len(rt[gi]) >= 3: K["room"][gi] = 60 / clampf(60 / K["room"][gi] - 0.3 * float(np.median(rt[gi])), 60 / 2.5, 60 / 0.3)
+        if half and "band" in do: pcs["hat"]["aux"][0] = clampf(pcs["hat"]["aux"][0] * (1 + clampf(float(np.mean(half)) / 60, -0.15, 0.15)), 0.05, 0.95)
         if "stereo" in do:
             for p, v in st.items():
                 S = pcs[p]; S["pan_db"] = clampf(S["pan_db"] + 0.8 * float(np.mean([x[0] for x in v])), -12, 12)
@@ -329,7 +375,7 @@ def iterate(P, verbose=False, gain_k=0.8, do=("band", "room", "stereo", "delay",
                 if not isdrum(p): S["mwidth"] = min(S["width"], 1.5)
         if "delay" in do:
             for p, v in dl.items(): pcs[p]["delay_ms"] = clampf(pcs[p]["delay_ms"] + 0.8 * float(np.mean(v)), 0, 30)
-        if verbose: print(kit, "room", [round(x, 2) for x in K["room"]], {p: round(float(np.mean(v)), 1) for p, v in room.items()})
+        if verbose: print(kit, "gain %.1f" % g, "room", [round(x, 2) for x in K["room"]], {p: round(float(np.mean(v)), 1) for p, v in room.items()})
     return P
 
 def build():
@@ -348,9 +394,7 @@ if __name__ == "__main__":
     elif cmd == "iter":
         P = json.load(open(PJ)); stage = sys.argv[3] if len(sys.argv) > 3 else "joint"
         for it in range(int(sys.argv[2]) if len(sys.argv) > 2 else 1):
-            if stage == "direct": DROP = 1.6; P = iterate(P, do=("band", "delay", "vel"), sets=(("room_level", 0),))
-            elif stage == "room": P = iterate(P, verbose=True, do=("room", "stereo"))
-            else: DROP = 2.2; P = iterate(P, gain_k=0.5)
+            P = iterate(P, verbose="-v" in sys.argv, do=tuple(stage.split(",")) if stage != "joint" else ("band", "room", "stereo", "delay", "vel"))
             json.dump(P, open(PJ, "w"), indent=0); emit(P); build(); print(it, stage, line(score()), flush=True)
     elif cmd == "show":
         kit = sys.argv[2]; import re
@@ -360,8 +404,8 @@ if __name__ == "__main__":
             ar, Er = ref(c); mr = ar.mean(1); mc = ac.mean(1) / 10 ** (OUT_DB / 20); on = onset(c)
             sh = B.xalign(B.envelope(mr, 480, 960), B.envelope(mc, 480, 960)); Ec = B.shifted(bands(mc), sh); ia = int(math.ceil(on * 100))
             print(f, p, tb, "shift", sh, "t_on ref/cand %.4f %.4f" % (t_on(mr), t_on(mc)), "stereo", [round(x, 1) for x in stereo(ar, on) + stereo(ac, on)])
-            print("   Hz  " + " ".join("%4.0f" % (x if x < 1000 else x / 100) for x in FB))
+            print("   Hz  " + " ".join("%4.0f" % (x if x < 1000 else x / 100) for x in FB[::2]))
             for k in (-3, -1, 1, 3, 6, 10, 20, 40, 80, 150):
                 i = ia + k
                 if i < min(len(Er), len(Ec)):
-                    print("%5dms r " % (k * 10) + " ".join("%4.0f" % x for x in dB(Er[i])) + "\n        c " + " ".join("%4.0f" % x for x in dB(Ec[i])))
+                    print("%5dms r " % (k * 10) + " ".join("%4.0f" % x for x in dB(Er[i])[::2]) + "\n        c " + " ".join("%4.0f" % x for x in dB(Ec[i])[::2]))

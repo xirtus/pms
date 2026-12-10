@@ -25,7 +25,7 @@ mod kits;
 pub const CTRL_STRIDE: usize = 32;
 pub const DRUM_MODES: usize = 24;
 pub const CYMBAL_MODES: usize = 64;
-pub(crate) const NB: usize = 16;
+pub(crate) const NB: usize = 24;
 const MAXM: usize = 72;
 const CH: usize = CTRL_STRIDE;
 const NV: usize = 18;
@@ -57,7 +57,7 @@ pub(crate) struct Piece {
     pub field_t60: [f32; NB],
     /// Build-up (energy cascade): fraction that arrives late, arrival time s at 500 Hz and at 8 kHz.
     pub casc: [f32; 3],
-    /// Velocity law: dB lost per unit (1-v), quadratic term, brightness coupling per octave.
+    /// Velocity law: level dB at MIDI 35 and at MIDI 85 (re 127), brightness coupling per octave.
     pub vel: [f32; 3],
     pub contact_ms: f32,
     pub pan_db: f32,
@@ -234,9 +234,17 @@ fn db(x: f64) -> f64 {
     10f64.powf(x / 20.0)
 }
 
+/// Field bands are mel-spaced (35 Hz .. 16 kHz in 49 steps, two steps per band): the ear's
+/// resolution, and the resolution at which unresolved cymbal modes are described.
+fn mel_hz(i: f64) -> f64 {
+    let mel = |h: f64| 2595.0 * (1.0 + h / 700.0).log10();
+    let m = mel(35.0) + i * (mel(16_000.0) - mel(35.0)) / 49.0;
+    700.0 * (10f64.powf(m / 2595.0) - 1.0)
+}
+
 #[inline]
 fn band_hz(b: usize) -> f64 {
-    50.0 * 320f64.powf(b as f64 / (NB - 1) as f64)
+    mel_hz(2.0 * b as f64 + 1.5)
 }
 
 /// |FT| of a raised-cosine contact pulse of length tau at frequency f (x = f tau), unit DC.
@@ -263,7 +271,8 @@ impl Bands {
         let mut s = Self { b0: [0.0; NB], a1: [0.0; NB], a2: [0.0; NB], norm: [1.0; NB] };
         for b in 0..NB {
             let w = TAU * band_hz(b).min(0.45 * fs) / fs;
-            let alpha = w.sin() / (2.0 * 1.9);
+            let q = 0.644 * band_hz(b) / (mel_hz(2.0 * b as f64 + 2.5) - mel_hz(2.0 * b as f64 + 0.5));
+            let alpha = w.sin() / (2.0 * q);
             let a0 = 1.0 + alpha;
             s.b0[b] = alpha / a0;
             s.a1[b] = -2.0 * w.cos() / a0;
@@ -543,7 +552,9 @@ impl Voice {
         let (sp, tr) = (self.sp, self.tr);
         let u = (h.vel as f64).clamp(0.0, 1.0);
         let scat = tr.scatter;
-        let mut l = -(sp.vel[0] as f64 * tr.dyn_scale * (1.0 - u) + sp.vel[1] as f64 * (1.0 - u) * (1.0 - u))
+        let (ls, lm) = (sp.vel[0] as f64, sp.vel[1] as f64);
+        let curve = if u >= 0.667 { lm * (1.0 - u) / 0.333 } else { lm + (ls - lm) * (0.667 - u) / 0.397 };
+        let mut l = curve * tr.dyn_scale
             + tr.ghost * (1.0 - u)
             + h.gain_db as f64
             + scat * 1.2 * rng.next_bipolar();
@@ -786,20 +797,25 @@ impl Voice {
 }
 
 const NS: usize = 6;
-/// Rest offsets of the wire strands relative to the head, in units of the gap scale:
-/// negative = pressed in (preloaded), positive = free gap that only large motion closes.
-const STRAND: [f64; NS] = [-0.6, -0.2, 0.0, 0.15, 0.4, 1.0];
+/// Preload of the wire strands against the head, in units of the preload scale. A strand
+/// only leaves the head (and chatters) while the head accelerates away faster than the
+/// strand's tension can follow, so strands drop out one by one as the head rings down.
+const STRAND: [f64; NS] = [-0.02, -0.08, -0.25, -0.6, -1.2, -2.0];
 
 /// Snare wires (also reused for hardware rattle): strands as mass-spring oscillators in
-/// unilateral contact with a moving surface. The contact penetration drives a wide-band
-/// response; a multiplicative roughness term stands for the many coils of each strand.
+/// unilateral contact with a moving surface. Every re-impact after a flight sets the
+/// strand's coils chattering (a short noise burst, strength compressed by coil compliance);
+/// a strand that stays in contact is silent.
 struct Wires {
     fs: f64,
     y: [f64; NS],
     v: [f64; NS],
     gap: [f64; NS],
     w2: [f64; NS],
-    stat: [f64; NS],
+    touch: [bool; NS],
+    env: [f64; NS],
+    xz: f64,
+    edec: f64,
     k: f64,
     zm: [[f64; 4]; NB],
     zs: [[f64; 4]; NB],
@@ -818,7 +834,10 @@ impl Wires {
             v: [0.0; NS],
             gap: [0.0; NS],
             w2: [0.0; NS],
-            stat: [0.0; NS],
+            touch: [true; NS],
+            env: [0.0; NS],
+            xz: 0.0,
+            edec: (-1.0 / (0.012 * fs)).exp(),
             k: (TAU * 3000.0f64).powi(2),
             zm: [[0.0; 4]; NB],
             zs: [[0.0; 4]; NB],
@@ -836,10 +855,11 @@ impl Wires {
     /// gap scale, preload shift (tension), strand resonance Hz, band table, level dB, tilt dB/oct.
     fn set(&mut self, scale: f64, shift: f64, hz: f64, tbl: &[f32; NB], level_db: f64, tilt: f64) {
         for i in 0..NS {
+            // keep each strand on its (moving) rest position so a control change cannot ring
+            let rest0 = -self.k * self.gap[i].min(0.0) / (self.w2[i] + self.k).max(1.0);
             self.gap[i] = scale * (STRAND[i] - shift);
             self.w2[i] = (TAU * hz * (0.7 + 0.12 * i as f64)).powi(2);
-            let g = self.gap[i].min(0.0);
-            self.stat[i] = -g * self.w2[i] / (self.w2[i] + self.k);
+            self.y[i] += -self.k * self.gap[i].min(0.0) / (self.w2[i] + self.k) - rest0;
         }
         for b in 0..NB {
             self.g[b] = db(tbl[b] as f64 + level_db + tilt * (band_hz(b) / 1000.0).log2());
@@ -853,6 +873,9 @@ impl Wires {
         }
         self.zm = [[0.0; 4]; NB];
         self.zs = [[0.0; 4]; NB];
+        self.touch = [true; NS];
+        self.env = [0.0; NS];
+        self.xz = 0.0;
         self.act = 0.0;
     }
 
@@ -871,23 +894,34 @@ impl Wires {
         let mut act = self.act * 0.98;
         for i in 0..n {
             let mut p = 0.0;
+            let mut tick = 0.0;
+            let vx = (x[i] - self.xz) * self.fs;
+            self.xz = x[i];
             for j in 0..NS {
-                let d = (x[i] - self.y[j] - self.gap[j]).max(0.0);
+                let d = x[i] - self.y[j] - self.gap[j];
+                let c = d > 0.0;
+                if c && !self.touch[j] {
+                    // landing after a flight: approach speed, compressed by the coils
+                    let k = (((vx - self.v[j]).max(0.0)) * (1.0 / 300.0)).powf(0.7);
+                    self.env[j] = (self.env[j] * self.env[j] + k * k).sqrt();
+                    tick += k;
+                }
+                self.touch[j] = c;
                 let w = self.w2[j].sqrt();
-                // semi-implicit: relaxing a preload shift must not ring
-                let a = -self.w2[j] * self.y[j] - 0.5 * w * self.v[j] + self.k * d;
+                let a = -self.w2[j] * self.y[j] - 0.5 * w * self.v[j] + self.k * d.max(0.0);
                 self.v[j] += a * dt;
                 self.y[j] += self.v[j] * dt;
-                p += d - self.stat[j];
+                self.env[j] *= self.edec;
+                p += self.env[j];
             }
             z ^= z << 13;
             z ^= z >> 7;
             z ^= z << 17;
             let n1 = (z as u32 as i32) as f64 * (1.7320508 / 2147483648.0);
             let n2 = ((z >> 32) as u32 as i32) as f64 * (1.7320508 / 2147483648.0);
-            cm[i] = p * (1.0 - self.rough + self.rough * n1);
+            cm[i] = p * self.rough * n1 + (1.0 - self.rough) * tick * 8.0;
             cs[i] = p * self.rough * n2;
-            act = act.max(p.abs());
+            act = act.max(p);
         }
         self.noise = z;
         self.act = act;
@@ -1252,7 +1286,12 @@ impl DrumKitSynth {
             1.5 * tens - 2.0 * lo,
         );
         self.wires.width = sn.width as f64 * 2.0 * c[C_WIDTH];
-        self.rattle.set(0.12, -0.3, 900.0, &RATTLE_DB, 0.0, 0.0);
+        let mut rattle_db = [0f32; NB];
+        for (b, x) in rattle_db.iter_mut().enumerate() {
+            // loose-hardware clatter sits around 1-5 kHz
+            *x = (-38.0 - 9.0 * (band_hz(b) / 2500.0).log2().powi(2)) as f32;
+        }
+        self.rattle.set(0.12, -0.3, 900.0, &rattle_db, 0.0, 0.0);
         self.rattle.width = 1.0;
         let sq = |x: f64| x * x;
         self.gt = [
@@ -1518,9 +1557,6 @@ impl DrumKitSynth {
 
 /// Make-up gain: the reference captures peak around -14 dBFS.
 const OUT_GAIN: f64 = 2.8;
-/// Lug/stand rattle response (wear only): a band of loose-hardware clatter around 1-5 kHz.
-const RATTLE_DB: [f32; NB] = [-90., -90., -80., -70., -62., -56., -50., -44., -40., -38., -38., -40., -44., -50., -58., -66.];
-
 #[inline]
 fn soft_limit(x: f32) -> f32 {
     let ax = x.abs();
