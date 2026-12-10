@@ -1,351 +1,266 @@
-//! Physically inspired 28-mode violin body resonator + sympathetic open-string
-//! bridge coupling (G3, D4, A4, E5).
+//! Instrument body and room-facing radiation as a bank of modes, plus the
+//! sympathetic open strings that the bridge keeps ringing.
 //!
-//! Mode frequencies and Q-factors follow published violin bridge-admittance
-//! measurements (Hutchins, Jansson, Schleske, Woodhouse):
-//!   - A0 (Helmholtz air): ~276 Hz
-//!   - CBR / B1- / A1 / B1+: ~405, 465, 495, 535 Hz
-//!   - Mid-plate cluster: 680 - 1800 Hz
-//!   - Bridge hill: 2050 - 3450 Hz
-//!   - Upper wood radiation: 3850 - 8500 Hz
+//! Every mode is a damped resonance (frequency, Q) that radiates with its own
+//! complex strength toward the mid and side of the microphone pair, so the two
+//! channels differ per harmonic the way a directional radiator does. The mode
+//! tables (`body_modes.rs`) are identified from the bridge-force-to-sound
+//! transfer of the reference instruments.
 
 use crate::bowed_string::InstrumentKind;
-use crate::dsp::{midi_to_hz, Biquad, DcBlocker, DelayLine, OnePole};
+use crate::dsp::{midi_to_hz, Biquad, DelayLine, OnePole, TWO_PI};
 
-const NUM_MODES: usize = 28;
+pub const MAX_MODES: usize = 64;
 
-// Fitted 28-mode body tables (optimized against 0-click 9-note SWAM Solo Strings
-// CoreAudio HAL captures: Violin 3.33 dB, Viola 4.93 dB, Cello 3.76 dB, Bass 4.70 dB weighted MAE).
-const VIOLIN_MODES: [(f64, f64, f64, f64); NUM_MODES] = [
-    ( 272.0, 14.0,  0.484,  0.456),
-    ( 405.0, 14.0, -2.441, -2.299),
-    ( 462.0, 13.0,  2.091,  1.969),
-    ( 495.0, 13.0,  1.246,  1.174),
-    ( 524.0, 16.0,  2.364,  2.226),
-    ( 611.8,  7.7, -0.160, -0.150),
-    ( 755.0,  8.0, -1.231, -1.159),
-    ( 865.0,  7.5,  0.608,  0.572),
-    ( 985.0,  7.5, -0.572, -0.538),
-    (1140.0,  8.0,  0.618,  0.582),
-    (1280.0,  7.5, -0.618, -0.582),
-    (1440.0,  6.0,  0.051,  0.048),
-    (1630.0,  8.4, -0.015, -0.015),
-    (1820.0,  7.5, -0.803, -0.757),
-    (2040.0,  8.0,  0.376,  0.354),
-    (2280.0,  7.5,  0.515,  0.485),
-    (2540.0,  7.5,  0.618,  0.582),
-    (2820.0,  6.3, -0.185, -0.175),
-    (3120.0,  7.0,  0.407,  0.383),
-    (3450.0,  6.5, -0.654, -0.616),
-    (3850.0,  6.0,  0.628,  0.592),
-    (4320.0,  5.5, -1.390, -1.309),
-    (4860.0,  5.2,  1.184,  1.115),
-    (5500.0,  4.8, -0.906, -0.854),
-    (6250.0,  4.5,  0.762,  0.718),
-    (7120.0,  4.2, -0.628, -0.592),
-    (8100.0,  3.8,  1.184,  1.115),
-    (9250.0,  3.5, -0.762, -0.718),
-];
+/// One body mode in continuous-time form: impulse response
+/// `exp(-pi f t / q) * (a cos(wd t) + c sin(wd t))` for mid (`m`) and side (`s`).
+#[derive(Clone, Copy)]
+pub struct Mode {
+    pub f: f32,
+    pub q: f32,
+    pub m: [f32; 2],
+    pub s: [f32; 2],
+}
 
-const VIOLA_MODES: [(f64, f64, f64, f64); NUM_MODES] = [
-    ( 272.0, 14.0,  2.446,  2.304),
-    ( 405.0, 11.2, -3.270, -3.080),
-    ( 462.0, 16.2, -1.772, -1.668),
-    ( 495.0, 16.2, -1.339, -1.261),
-    ( 524.0, 16.0, -2.745, -2.585),
-    ( 698.2,  6.8,  0.103,  0.097),
-    ( 755.0,  8.0, -0.309, -0.291),
-    ( 865.0,  7.5,  0.566,  0.533),
-    ( 985.0,  7.5,  0.191,  0.179),
-    (1140.0,  8.0, -0.206, -0.194),
-    (1280.0,  7.5, -0.618, -0.582),
-    (1440.0,  7.5,  0.639,  0.601),
-    (1630.0,  7.5,  0.206,  0.194),
-    (1820.0,  7.5, -0.412, -0.388),
-    (2040.0,  8.0,  1.112,  1.048),
-    (2280.0,  7.5, -0.324, -0.306),
-    (2667.0,  7.6,  0.031,  0.029),
-    (2820.0,  7.0, -1.082, -1.018),
-    (3120.0,  7.0,  0.670,  0.630),
-    (3450.0,  7.3, -0.618, -0.582),
-    (3850.0,  6.0, -0.206, -0.194),
-    (4320.0,  5.5,  0.263,  0.247),
-    (4860.0,  5.2,  0.319,  0.301),
-    (5500.0,  4.8, -0.412, -0.388),
-    (6250.0,  4.5,  0.618,  0.582),
-    (7120.0,  4.7, -0.165, -0.155),
-    (8100.0,  3.8, -0.180, -0.170),
-    (10175.0, 3.5,  0.566,  0.533),
-];
+pub struct BodyTable {
+    pub modes: &'static [Mode],
+    /// Direct (massless) path gains for mid and side.
+    pub direct: [f32; 2],
+}
 
-const CELLO_MODES: [(f64, f64, f64, f64); NUM_MODES] = [
-    ( 312.8, 11.2,  2.524,  2.377),
-    ( 421.2, 12.6, -2.153, -2.027),
-    ( 462.0, 13.0,  2.627,  2.473),
-    ( 495.0, 14.6, -0.474, -0.446),
-    ( 524.0, 16.0,  1.241,  1.169),
-    ( 665.0,  8.5,  1.298,  1.222),
-    ( 755.0,  9.0, -0.505, -0.475),
-    ( 865.0,  7.5,  1.056,  0.994),
-    ( 985.0,  7.5, -2.024, -1.906),
-    (1140.0,  8.0,  0.268,  0.252),
-    (1280.0,  7.5,  0.417,  0.393),
-    (1440.0,  7.5,  0.484,  0.456),
-    (1564.8,  7.5, -0.809, -0.761),
-    (1892.8,  6.7, -0.149, -0.141),
-    (2121.6,  7.2,  0.031,  0.029),
-    (2462.4,  8.4, -0.031, -0.029),
-    (2540.0,  7.5,  0.618,  0.582),
-    (2820.0,  7.0, -0.582, -0.548),
-    (3120.0,  7.0,  0.520,  0.490),
-    (3450.0,  6.5, -0.417, -0.393),
-    (3850.0,  6.0,  0.489,  0.461),
-    (4320.0,  5.5, -0.700, -0.660),
-    (4860.0,  5.2,  0.690,  0.650),
-    (5500.0,  5.4, -0.180, -0.170),
-    (6500.0,  4.5,  0.304,  0.286),
-    (7120.0,  4.2, -0.592, -0.558),
-    (8748.0,  2.7,  0.221,  0.209),
-    (9250.0,  3.5, -0.556, -0.524),
-];
+include!("body_modes.rs");
 
-const BASS_MODES: [(f64, f64, f64, f64); NUM_MODES] = [
-    ( 258.4,  8.4, -3.008, -2.832),
-    ( 445.5, 14.0,  1.313,  1.237),
-    ( 462.0, 16.3,  1.581,  1.489),
-    ( 519.8,  8.3,  0.165,  0.155),
-    ( 524.0, 16.0,  3.517,  3.313),
-    ( 630.2,  8.6, -0.149, -0.141),
-    ( 755.0,  8.0, -1.148, -1.082),
-    ( 951.5,  8.4, -0.361, -0.340),
-    ( 985.0,  7.5, -0.948, -0.892),
-    (1140.0,  8.0,  0.577,  0.543),
-    (1280.0,  7.5,  0.242,  0.228),
-    (1440.0,  6.8,  0.458,  0.432),
-    (1797.1,  6.0, -0.175, -0.165),
-    (1820.0,  7.5, -1.442, -1.358),
-    (2142.0, 10.0,  0.438,  0.412),
-    (2280.0,  7.5, -2.266, -2.134),
-    (2540.0,  7.5,  1.401,  1.319),
-    (2820.0,  5.0, -0.206, -0.194),
-    (3120.0,  7.0,  0.618,  0.582),
-    (3450.0,  6.5, -0.670, -0.630),
-    (3850.0,  5.4,  0.206,  0.194),
-    (4320.0,  5.5, -1.416, -1.334),
-    (4860.0,  5.2,  1.138,  1.072),
-    (5500.0,  4.8, -0.597, -0.563),
-    (6250.0,  4.5,  0.407,  0.383),
-    (7120.0,  4.2, -0.670, -0.631),
-    (8100.0,  3.8,  0.500,  0.470),
-    (9250.0,  3.9, -0.340, -0.320),
-];
+pub fn body_table(kind: InstrumentKind, section: bool) -> &'static BodyTable {
+    match (kind, section) {
+        (InstrumentKind::Violin, false) => &SOLO_VIOLIN,
+        (InstrumentKind::Viola, false) => &SOLO_VIOLA,
+        (InstrumentKind::Cello, false) => &SOLO_CELLO,
+        (InstrumentKind::Bass, false) => &SOLO_BASS,
+        (InstrumentKind::Violin, true) => &SEC_VIOLIN,
+        (InstrumentKind::Viola, true) => &SEC_VIOLA,
+        (InstrumentKind::Cello, true) => &SEC_CELLO,
+        (InstrumentKind::Bass, true) => &SEC_BASS,
+    }
+}
+
+/// Changes to the wooden box itself (wear): all neutral by default.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BodyWear {
+    /// Open seams and a wandering sound post: modes drift and lose Q, 0..1.
+    pub seams: f64,
+    /// Something loose (seam, fingerboard, fine tuner) buzzes against the plate, 0..1.
+    pub buzz: f64,
+    pub seed: u64,
+}
+
+impl Default for BodyWear {
+    fn default() -> Self {
+        Self { seams: 0.0, buzz: 0.0, seed: 1 }
+    }
+}
 
 pub struct ViolinBody {
     fs: f64,
     kind: InstrumentKind,
-    modes: [Biquad; NUM_MODES],
-    gain_l: [f64; NUM_MODES],
-    gain_r: [f64; NUM_MODES],
-    // Post-body tonal shaping (fullness, bridge-hill warmth & sordino mute)
-    air_hp: Biquad,
-    fullness_l: Biquad,
-    fullness_r: Biquad,
-    body_tilt_l: Biquad,
-    body_tilt_r: Biquad,
-    sordino_lp_l: Biquad,
-    sordino_lp_r: Biquad,
-    sordino_nasal_l: Biquad,
-    sordino_nasal_r: Biquad,
-    dc_l: DcBlocker,
-    dc_r: DcBlocker,
-    last_sordino: f64,
-    last_brightness: f64,
-    last_fullness: f64,
+    table: &'static BodyTable,
+    size: f64,
+    n: usize,
+    a1: [f64; MAX_MODES],
+    a2: [f64; MAX_MODES],
+    cm: [[f64; 2]; MAX_MODES],
+    cs: [[f64; 2]; MAX_MODES],
+    w1: [f64; MAX_MODES],
+    w2: [f64; MAX_MODES],
+    direct: [f64; 2],
+    // Bridge mute and low-mid fullness
+    mute_shelf: [Biquad; 2],
+    mute_peak: [Biquad; 2],
+    full: [Biquad; 2],
+    mute_gain: f64,
+    last: (f64, f64),
+    buzz: f64,
+    buzz_lp: OnePole,
+    buzz_state: f64,
 }
 
 impl ViolinBody {
     pub fn new(fs: f64, kind: InstrumentKind, body_size_scale: f64) -> Self {
-        let mut modes = [Biquad::bypass(); NUM_MODES];
-        let mut gain_l = [0.0; NUM_MODES];
-        let mut gain_r = [0.0; NUM_MODES];
-
-        let table = match kind {
-            InstrumentKind::Violin => &VIOLIN_MODES,
-            InstrumentKind::Viola => &VIOLA_MODES,
-            InstrumentKind::Cello => &CELLO_MODES,
-            InstrumentKind::Bass => &BASS_MODES,
-        };
-        let scale = kind.body_scale() * body_size_scale;
-        for (i, &(hz, q, gl, gr)) in table.iter().enumerate() {
-            let f = (hz * scale).clamp(32.0, fs * 0.45);
-            modes[i] = Biquad::bandpass_peak(fs, f, q);
-            gain_l[i] = gl;
-            gain_r[i] = gr;
-        }
-
-        let fullness_eq = Biquad::peaking(fs, (420.0 * kind.body_scale()).clamp(75.0, 500.0), 1.1, 0.0);
-        let body_tilt = Biquad::high_shelf(fs, (2200.0 * kind.body_scale()).clamp(350.0, 4000.0), 0.65, -2.5);
-        let sordino_lp = Biquad::lowpass(fs, 18000.0, 0.707);
-        let sordino_nasal = Biquad::peaking(fs, (900.0 * kind.body_scale()).clamp(220.0, 1400.0), 1.6, 0.0);
-
-        Self {
-            fs,
-            kind,
-            modes,
-            gain_l,
-            gain_r,
-            air_hp: Biquad::highpass(fs, kind.air_hp_hz(), 0.707),
-            fullness_l: fullness_eq,
-            fullness_r: fullness_eq,
-            body_tilt_l: body_tilt,
-            body_tilt_r: body_tilt,
-            sordino_lp_l: sordino_lp,
-            sordino_lp_r: sordino_lp,
-            sordino_nasal_l: sordino_nasal,
-            sordino_nasal_r: sordino_nasal,
-            dc_l: DcBlocker::new(fs, 16.0),
-            dc_r: DcBlocker::new(fs, 16.0),
-            last_sordino: -1.0,
-            last_brightness: -1.0,
-            last_fullness: -1.0,
-        }
+        Self::with_table(fs, kind, body_table(kind, false), body_size_scale)
     }
 
-    pub fn update_controls(&mut self, brightness: f64, fullness: f64, sordino: f64) {
-        if (brightness - self.last_brightness).abs() < 1e-4
-            && (fullness - self.last_fullness).abs() < 1e-4
-            && (sordino - self.last_sordino).abs() < 1e-4
-        {
+    pub fn with_table(fs: f64, kind: InstrumentKind, table: &'static BodyTable, body_size_scale: f64) -> Self {
+        let mut buzz_lp = OnePole::new();
+        buzz_lp.set_cutoff(fs, 2500.0);
+        let mut b = Self {
+            fs,
+            kind,
+            table,
+            size: body_size_scale,
+            n: table.modes.len().min(MAX_MODES),
+            a1: [0.0; MAX_MODES],
+            a2: [0.0; MAX_MODES],
+            cm: [[0.0; 2]; MAX_MODES],
+            cs: [[0.0; 2]; MAX_MODES],
+            w1: [0.0; MAX_MODES],
+            w2: [0.0; MAX_MODES],
+            direct: [table.direct[0] as f64, table.direct[1] as f64],
+            mute_shelf: [Biquad::bypass(); 2],
+            mute_peak: [Biquad::bypass(); 2],
+            full: [Biquad::bypass(); 2],
+            mute_gain: 1.0,
+            last: (-1.0, -1.0),
+            buzz: 0.0,
+            buzz_lp,
+            buzz_state: 0.0,
+        };
+        b.set_wear(BodyWear::default());
+        b.update_controls(0.5, 0.5, 0.0);
+        b
+    }
+
+    /// (Re)build the mode filters. A smaller `size` raises every mode.
+    pub fn set_wear(&mut self, w: BodyWear) {
+        let t = 1.0 / self.fs;
+        let mut z = w.seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
+        let mut rnd = || {
+            z ^= z << 13;
+            z ^= z >> 7;
+            z ^= z << 17;
+            (z >> 11) as f64 / (1u64 << 52) as f64 - 1.0
+        };
+        for (i, md) in self.table.modes.iter().take(self.n).enumerate() {
+            let (dev_f, dev_q) = (rnd(), rnd());
+            let f = (md.f as f64 / self.size * (1.0 + 0.06 * w.seams * dev_f)).clamp(20.0, 0.45 * self.fs);
+            let q = (md.q as f64 * (1.0 - 0.6 * w.seams * dev_q.abs())).max(1.5);
+            let alpha = std::f64::consts::PI * f / q;
+            let wd = (TWO_PI * f).powi(2) - alpha * alpha;
+            let wd = wd.max(1.0).sqrt();
+            let r = (-alpha * t).exp();
+            let (c, s) = ((wd * t).cos(), (wd * t).sin());
+            self.a1[i] = -2.0 * r * c;
+            self.a2[i] = r * r;
+            for (dst, src) in [(&mut self.cm[i], md.m), (&mut self.cs[i], md.s)] {
+                // tables are scaled for 48 kHz
+                let k = 48_000.0 * t;
+                let (a, cc) = (src[0] as f64 * k, src[1] as f64 * k);
+                dst[0] = a;
+                dst[1] = r * (-a * c + cc * s);
+            }
+        }
+        self.buzz = w.buzz;
+    }
+
+    /// `brightness` is kept for API compatibility (the string owns it now).
+    pub fn update_controls(&mut self, _brightness: f64, fullness: f64, sordino: f64) {
+        if (fullness - self.last.0).abs() < 1e-5 && (sordino - self.last.1).abs() < 1e-5 {
             return;
         }
-        self.last_brightness = brightness;
-        self.last_fullness = fullness;
-        self.last_sordino = sordino;
-
-        let b = brightness.clamp(0.0, 1.0);
-        let f = fullness.clamp(0.0, 1.0);
+        self.last = (fullness, sordino);
+        let sc = self.kind.body_scale();
         let s = sordino.clamp(0.0, 1.0);
+        // A mute is mass on the bridge: the bridge hill drops in frequency and
+        // everything above it is shielded from the body.
+        let shelf = Biquad::high_shelf(self.fs, (1700.0 * sc.powf(0.6)).clamp(500.0, 2500.0) * (1.0 - 0.3 * s), 0.8, -15.0 * s);
+        let peak = Biquad::peaking(self.fs, (1050.0 * sc.powf(0.6)).clamp(300.0, 1400.0) * (1.0 - 0.2 * s), 1.4, 5.0 * s.sqrt() * s.min(0.5) * 2.0);
+        let full = Biquad::peaking(self.fs, (420.0 * sc).clamp(75.0, 500.0), 1.0, (fullness.clamp(0.0, 1.0) - 0.5) * 12.0);
+        for ch in 0..2 {
+            self.mute_shelf[ch].set_coeffs_from(shelf);
+            self.mute_peak[ch].set_coeffs_from(peak);
+            self.full[ch].set_coeffs_from(full);
+        }
+        self.mute_gain = 1.0 - 0.2 * s;
+    }
 
-        // Fullness Gain: shapes the A0/B1 main wood body warmth (-6 dB .. +6 dB)
-        let full_db = (f - 0.5) * 12.0;
-        let full_fc = (420.0 * self.kind.body_scale()).clamp(75.0, 500.0);
-        let full = Biquad::peaking(self.fs, full_fc, 1.05, full_db);
-        self.fullness_l = full;
-        self.fullness_r = full;
-
-        // Brightness tilts the upper body radiation smoothly (0 dB at default brightness=0.55)
-        let tilt_db = (b - 0.55) * 10.0;
-        let tilt_fc = (2100.0 * self.kind.body_scale()).clamp(450.0, 2200.0);
-        let tilt = Biquad::high_shelf(self.fs, tilt_fc, 0.65, tilt_db);
-        self.body_tilt_l = tilt;
-        self.body_tilt_r = tilt;
-
-        // Sordino (bridge mute) rolls off the bridge hill and adds subtle nasal warmth;
-        // even with sordino=0, apply a smooth instrument-appropriate wood-radiation lowpass.
-        let base_lp = match self.kind {
-            InstrumentKind::Violin => 9500.0,
-            InstrumentKind::Viola => 9500.0,
-            InstrumentKind::Cello => 8500.0,
-            InstrumentKind::Bass => 3600.0,
-        };
-        let mute_fc = (base_lp * (0.75 + 0.55 * b) * (1.0 - 0.72 * s)).clamp(450.0, 14000.0);
-        let lp = Biquad::lowpass(self.fs, mute_fc, 0.707);
-        let nasal = Biquad::peaking(self.fs, 920.0, 1.5, 3.2 * s);
-        self.sordino_lp_l = lp;
-        self.sordino_lp_r = lp;
-        self.sordino_nasal_l = nasal;
-        self.sordino_nasal_r = nasal;
+    /// Bridge force in, (mid, side) sound pressure out.
+    #[inline]
+    pub fn process_ms(&mut self, x: f64) -> (f64, f64) {
+        let (mut m, mut s) = (self.direct[0] * x, self.direct[1] * x);
+        for i in 0..self.n {
+            let w = x - self.a1[i] * self.w1[i] - self.a2[i] * self.w2[i];
+            m += self.cm[i][0] * w + self.cm[i][1] * self.w1[i];
+            s += self.cs[i][0] * w + self.cs[i][1] * self.w1[i];
+            self.w2[i] = self.w1[i];
+            self.w1[i] = w;
+        }
+        if self.buzz > 0.0 {
+            // A loose part lifts off on one half of the plate motion and lands with a tick.
+            let thr = 0.004 / (0.05 + self.buzz);
+            let gap = (m - thr).max(0.0);
+            let hit = self.buzz_lp.process(gap - self.buzz_state);
+            self.buzz_state = gap;
+            m += self.buzz * 2.5 * hit;
+            s += self.buzz * 1.2 * hit;
+        }
+        let g = self.mute_gain;
+        let m = self.full[0].process(self.mute_peak[0].process(self.mute_shelf[0].process(m * g)));
+        let s = self.full[1].process(self.mute_peak[1].process(self.mute_shelf[1].process(s * g)));
+        (m, s)
     }
 
     #[inline]
     pub fn process_stereo(&mut self, bridge_force: f64) -> (f64, f64) {
-        let x = self.air_hp.process(bridge_force);
-        let mut l = x * 0.06;
-        let mut r = x * 0.06;
-
-        for i in 0..NUM_MODES {
-            let m = self.modes[i].process(x);
-            l += m * self.gain_l[i];
-            r += m * self.gain_r[i];
-        }
-
-        // Sordino adds bridge mass: ~-6 dB overall attenuation when fully muted
-        // (matched to measured SWAM Sordino -8.2 dB RMS delta).
-        let mute_gain = 1.0 - 0.50 * self.last_sordino.clamp(0.0, 1.0);
-        let norm = 0.62 * mute_gain;
-        let l = self.dc_l.process(self.sordino_nasal_l.process(
-            self.sordino_lp_l
-                .process(self.body_tilt_l.process(self.fullness_l.process(l * norm))),
-        ));
-        let r = self.dc_r.process(self.sordino_nasal_r.process(
-            self.sordino_lp_r
-                .process(self.body_tilt_r.process(self.fullness_r.process(r * norm))),
-        ));
-        (l, r)
+        let (m, s) = self.process_ms(bridge_force);
+        (m + s, m - s)
     }
 
     pub fn reset(&mut self) {
-        for m in &mut self.modes {
-            m.reset();
+        self.w1 = [0.0; MAX_MODES];
+        self.w2 = [0.0; MAX_MODES];
+        for ch in 0..2 {
+            self.mute_shelf[ch].reset();
+            self.mute_peak[ch].reset();
+            self.full[ch].reset();
         }
-        self.air_hp.reset();
-        self.body_tilt_l.reset();
-        self.body_tilt_r.reset();
-        self.sordino_lp_l.reset();
-        self.sordino_lp_r.reset();
-        self.sordino_nasal_l.reset();
-        self.sordino_nasal_r.reset();
-        self.dc_l.reset();
-        self.dc_r.reset();
+        self.buzz_state = 0.0;
     }
 }
 
-/// Sympathetic resonance bank for the 4 open violin strings: G3, D4, A4, E5.
+/// The four open strings, driven through the bridge by whatever is being played.
 pub struct SympatheticStrings {
     delays: [DelayLine; 4],
     lps: [OnePole; 4],
     d_samples: [f64; 4],
+    gain: [f64; 4],
+    /// Strings damped by the left hand or being bowed themselves (0 = free, 1 = damped).
+    pub damp: [f64; 4],
 }
 
 impl SympatheticStrings {
     pub fn new(fs: f64, kind: InstrumentKind) -> Self {
-        let open_midi = kind.open_midi();
-        let open_hz = [
-            midi_to_hz(open_midi[0]),
-            midi_to_hz(open_midi[1]),
-            midi_to_hz(open_midi[2]),
-            midi_to_hz(open_midi[3]),
-        ];
-        let max_len = (fs / 28.0) as usize + 16;
-        let mut delays = std::array::from_fn(|_| DelayLine::new(max_len));
-        let mut lps = [OnePole::new(); 4];
-        let mut d_samples = [0.0; 4];
+        let open = kind.open_midi();
+        let max_len = (fs / 26.0) as usize + 16;
+        let mut s = Self {
+            delays: std::array::from_fn(|_| DelayLine::new(max_len)),
+            lps: [OnePole::new(); 4],
+            d_samples: [0.0; 4],
+            gain: [0.0; 4],
+            damp: [0.0; 4],
+        };
+        s.tune(fs, open, [0.0; 4]);
+        s
+    }
 
-        let (fam_fc, _, _) = kind.string_family_physics();
+    /// Retune (slipped pegs detune the sympathetic strings too).
+    pub fn tune(&mut self, fs: f64, open_midi: [f64; 4], cents: [f64; 4]) {
         for i in 0..4 {
-            lps[i].set_cutoff(fs, (3600.0 + i as f64 * 900.0) * fam_fc);
-            let pd = lps[i].phase_delay(fs, open_hz[i]);
-            d_samples[i] = (fs / open_hz[i] - pd).max(2.0);
-            delays[i].clear();
-        }
-
-        Self {
-            delays,
-            lps,
-            d_samples,
+            let hz = midi_to_hz(open_midi[i] + cents[i] / 100.0);
+            self.lps[i].set_cutoff(fs, (hz * 18.0).min(0.4 * fs));
+            self.d_samples[i] = (fs / hz - self.lps[i].phase_delay(fs, hz)).max(2.0);
+            // free decay of an open string: about 3 sqrt(f) dB per second
+            self.gain[i] = 10f64.powf(-3.0 * hz.sqrt() / hz / 20.0);
         }
     }
 
     #[inline]
     pub fn process(&mut self, bridge_in: f64) -> f64 {
         let mut sum = 0.0;
-        let drive = bridge_in * 0.012;
         for i in 0..4 {
-            let y = self.lps[i].process(self.delays[i].read_cubic(self.d_samples[i])) * 0.9968;
-            self.delays[i].write(y + drive);
+            let g = self.gain[i] * (1.0 - 0.5 * self.damp[i]);
+            let y = self.lps[i].process(self.delays[i].read_cubic(self.d_samples[i])) * g;
+            self.delays[i].write(y + bridge_in);
             sum += y;
         }
-        sum * 0.25
+        sum
     }
 
     pub fn reset(&mut self) {
