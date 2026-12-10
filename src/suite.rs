@@ -478,3 +478,148 @@ impl Suite {
         self.engine.render(out_l, out_r);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FS: f64 = 48_000.0;
+
+    fn rms(s: &mut Suite, n: usize) -> f64 {
+        let (mut l, mut r) = (vec![0f32; n], vec![0f32; n]);
+        s.render(&mut l, &mut r);
+        assert!(l.iter().chain(&r).all(|x| x.is_finite() && x.abs() <= 1.0), "{}", s.def().id);
+        (l.iter().map(|x| (x * x) as f64).sum::<f64>() / n as f64).sqrt()
+    }
+
+    #[test]
+    fn catalog_is_consistent_and_everything_speaks() {
+        assert_eq!(CATALOG.len(), 61);
+        for (i, def) in CATALOG.iter().enumerate() {
+            assert!(CATALOG[..i].iter().all(|o| o.id != def.id), "duplicate {}", def.id);
+            let mut s = Suite::new(def.id, FS, 1).unwrap();
+            let note = if def.family == "drums" { 38 } else { (def.range.0 + def.range.1) / 2 };
+            s.note_on(note, 100);
+            assert!(rms(&mut s, 14_400) > 1e-4, "{} is silent", def.id);
+            s.panic();
+        }
+    }
+
+    #[test]
+    fn control_tables_are_sound() {
+        for def in CATALOG {
+            let mut s = Suite::new(def.id, FS, 1).unwrap();
+            let t = s.engine().controls();
+            for (i, c) in t.iter().enumerate() {
+                assert!(t[..i].iter().all(|o| o.id != c.id), "{}: duplicate control {}", def.id, c.id);
+                if let Some(cc) = c.cc {
+                    assert!(
+                        !(CC_WEAR..=CC_PRESSURE_TARGET).contains(&cc) && ![6, 38, 98, 99, 100, 101].contains(&cc) && cc < 120,
+                        "{}: {} uses reserved CC {cc}", def.id, c.id
+                    );
+                    assert!(t[..i].iter().all(|o| o.cc != c.cc), "{}: CC {cc} used twice", def.id);
+                }
+                let v = s.engine().get_control(c.id).unwrap_or_else(|| panic!("{}: cannot read {}", def.id, c.id));
+                assert!((0.0..=1.0).contains(&v), "{}: {} = {v}", def.id, c.id);
+                assert!(s.engine_mut().set_control(c.id, v), "{}: cannot set {}", def.id, c.id);
+                let v2 = s.engine().get_control(c.id).unwrap();
+                assert!((v - v2).abs() < 1e-6, "{}: {} drifts {v} -> {v2}", def.id, c.id);
+            }
+            assert!(!s.engine_mut().set_control("no_such_control", 0.5));
+        }
+    }
+
+    #[test]
+    fn zero_wear_is_bit_identical_and_wear_survives_program_change() {
+        for def in CATALOG {
+            let render = |wear: Option<Wear>| {
+                let mut s = Suite::new(def.id, FS, 5).unwrap();
+                if let Some(w) = wear {
+                    s.set_wear(w);
+                }
+                s.note_on(if def.family == "drums" { 38 } else { (def.range.0 + def.range.1) / 2 }, 90);
+                let (mut l, mut r) = (vec![0f32; 9_600], vec![0f32; 9_600]);
+                s.render(&mut l, &mut r);
+                l
+            };
+            let mint = render(None);
+            assert!(mint == render(Some(Wear::new(0.0, 9))), "{}: wear 0 changes the sound", def.id);
+            assert!(mint != render(Some(Wear::new(0.7, 9))), "{}: wear does nothing", def.id);
+        }
+        let mut s = Suite::new("flute", FS, 1).unwrap();
+        s.cc(CC_WEAR, 127);
+        s.midi(&[0xC0, 50]);
+        assert_eq!(s.def().id, "concert_grand");
+        assert_eq!(s.engine().wear().amount, 1.0);
+    }
+
+    fn pitch(s: &mut Suite) -> f64 {
+        // Period from upward crossings of the low-passed signal.
+        let n = 24_000;
+        let (mut l, mut r) = (vec![0f32; n], vec![0f32; n]);
+        s.render(&mut l, &mut r);
+        s.render(&mut l, &mut r);
+        let best = (40..500)
+            .map(|k| (k, (0..n - 500).map(|i| (l[i] * l[i + k]) as f64).sum::<f64>()))
+            .collect::<Vec<_>>();
+        let top = best.iter().map(|b| b.1).fold(0.0, f64::max);
+        let i = (1..best.len() - 1)
+            .find(|&i| best[i].1 > 0.93 * top && best[i].1 >= best[i - 1].1 && best[i].1 >= best[i + 1].1)
+            .unwrap();
+        let (a, b, c) = (best[i - 1].1, best[i].1, best[i + 1].1);
+        FS / (best[i].0 as f64 + 0.5 * (a - c) / (a - 2.0 * b + c))
+    }
+
+    #[test]
+    fn rpn_bend_range_tuning_and_velocity_curve() {
+        for id in ["bb_clarinet", "solo_violin", "flute", "j_bass", "concert_grand", "classical_guitar"] {
+            let mut s = Suite::new(id, FS, 1).unwrap();
+            let n = if id == "j_bass" { 55 } else { 60 };
+            let cents = |s: &mut Suite| {
+                s.note_on(n, 90);
+                let c = 1200.0 * (pitch(s) / (440.0 * 2f64.powf((n as f64 - 69.0) / 12.0))).log2();
+                s.note_off(n);
+                s.panic();
+                rms(s, 96_000);
+                c
+            };
+            for (cc, v) in [(101, 0), (100, 0), (6, 12)] {
+                s.cc(cc, v);
+            }
+            s.pitch_bend(8192 + 4096);
+            let up = cents(&mut s);
+            assert!((up - 600.0).abs() < 25.0, "{id}: +6 st bend gave {up} cents");
+            s.pitch_bend(8192);
+            for (cc, v) in [(101, 0), (100, 1), (6, 96)] {
+                s.cc(cc, v); // +50 cents fine tuning
+            }
+            let fine = cents(&mut s);
+            assert!((fine - 50.0).abs() < 20.0, "{id}: +50 cent fine tune gave {fine}");
+        }
+        let mut s = Suite::new("concert_grand", FS, 1).unwrap();
+        s.cc(CC_VELOCITY_CURVE, 127);
+        assert!(s.shape_velocity(40) > 60 && s.shape_velocity(127) == 127 && s.shape_velocity(0) == 0);
+    }
+
+    #[test]
+    fn nrpn_learn_and_mpe_route() {
+        let mut s = Suite::new("alto_sax", FS, 1).unwrap();
+        let t = s.engine().controls();
+        let (i, id) = t.iter().enumerate().map(|(i, c)| (i, c.id)).nth(2).unwrap();
+        for (cc, v) in [(99, 0), (98, i as u8), (6, 127), (38, 127)] {
+            s.cc(cc, v);
+        }
+        assert!((s.engine().get_control(id).unwrap() - 1.0).abs() < 1e-3);
+        assert!(s.learn(14, id) && !s.learn(14, "nope"));
+        s.cc(14, 0);
+        assert!(s.engine().get_control(id).unwrap() < 1e-6);
+
+        // Two MPE notes on one piano: only one of them bends.
+        let mut s = Suite::new("concert_grand", FS, 1).unwrap();
+        s.set_mpe(5);
+        s.midi(&[0xE1, 0, 64 + 5]);
+        s.midi(&[0x91, 60, 100]);
+        let bent = 1200.0 * (pitch(&mut s) / 261.6256).log2();
+        assert!((bent - 375.0).abs() < 30.0, "MPE bend gave {bent} cents");
+    }
+}
