@@ -486,9 +486,10 @@ def summarize(clips, kinds=("note",)):
     return s
 
 
-def held_out(f):
-    """A fixed quarter of the clips is never used for fitting."""
-    return hashlib.md5(f.encode()).digest()[0] % 4 == 0
+def held_out(i, cs):
+    """A fixed quarter of each instrument's single-note clips is never used for fitting."""
+    n = sorted((f for f, c in cs.items() if c["kind"] == "note"), key=lambda f: hashlib.md5((i + f).encode()).digest())
+    return set(n[:max(1, round(len(n) / 4))]) if len(n) > 3 else set()
 
 
 def select(man, ids, pat):
@@ -503,7 +504,8 @@ def select(man, ids, pat):
 def run(ids=(), pat=None, binary=None, jobs=4, seed=2026, wear=None, sets=(), fit_only=False):
     """Render and score. Importable: returns {instrument: {"summary":…, "clips":…}}."""
     man = manifests(); sel = select(man, ids, pat)
-    if fit_only: sel = {i: {f: c for f, c in cs.items() if not held_out(f)} for i, cs in sel.items()}
+    HO = {i: held_out(i, {f: c for f, c in man[i].items() if f != "_setup" and c["events"]}) for i in sel}
+    if fit_only: sel = {i: {f: c for f, c in cs.items() if f not in HO[i]} for i, cs in sel.items()}
     tmp = tempfile.mkdtemp(prefix="pms_"); lines, order = [], []
     for i, cs in sel.items():
         for f, c in cs.items():
@@ -530,9 +532,10 @@ def run(ids=(), pat=None, binary=None, jobs=4, seed=2026, wear=None, sets=(), fi
         # instrument-wide tuning offset of the capture is reported, not scored
         tune = [1200 * math.log2(C[k]["f0"] / R[k]["f0"]) for k in notes if "f0" in R[k]]; tune = float(np.median(tune)) if tune else 0.0
         cl = {order[k][1]: dict(compare(R[k], C[k], order[k][2], g), kind=order[k][2]["kind"]) for k in ix}
-        for x in cl.values():
+        for f, x in cl.items():
+            x["ho"] = f in HO[i]
             if "cents" in x: x["cents"] -= tune
-        ho = summarize({f: x for f, x in cl.items() if held_out(f)})
+        ho = summarize({f: x for f, x in cl.items() if f in HO[i]})
         out[i] = {"summary": dict(summarize(cl), **{"harm_ho": ho["harm"]} if "harm" in ho else {}, **{"spec_ho": ho["spec"]} if "spec" in ho else {}, tune=round(tune, 1), gain=round(g, 2), cpu=round(max(float(cpu[order[k][3]]) for k in ix), 4)), "clips": cl}
     return out
 
@@ -550,7 +553,7 @@ def cmd_score(a):
         for i, r in res.items():
             print(f"\n{i}")
             for f, c in r["clips"].items():
-                print(f"  {f[:34]:34} " + " ".join(f"{k}={c[k]:+.2f}" if k in ("cents", "level", "corr", "sm", "noise") else f"{k}={c[k]:.2f}" for k in KEYS if k in c and k != "h1rel") + f" cent={c['cent']:+.0f}" + (f"  dH={c['dH']}" if "dH" in c else ""))
+                print(f"  {f[:34]:34} " + ("HO " if c.get("ho") else "   ") + " ".join(f"{k}={c[k]:+.2f}" if k in ("cents", "level", "corr", "sm", "noise") else f"{k}={c[k]:.2f}" for k in KEYS if k in c and k != "h1rel") + f" cent={c['cent']:+.0f}" + (f"  dH={c['dH']}" if "dH" in c else ""))
     if a.json: json.dump(res, open(a.json, "w"), indent=0, default=float)
 
 
