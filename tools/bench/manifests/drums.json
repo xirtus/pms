@@ -1,96 +1,3068 @@
 {
  "studio_kit": {
-  "01_kick_v040_soft": {"ref": "drums/studio_kit/01_kick_v040_soft.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.106, "on", 36, 40], [0.646, "off", 36]], "hit": 36, "vel": 40},
-  "02_kick_v085_med": {"ref": "drums/studio_kit/02_kick_v085_med.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.108, "on", 36, 85], [0.418, "off", 36]], "hit": 36, "vel": 85},
-  "03_kick_v125_hard": {"ref": "drums/studio_kit/03_kick_v125_hard.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.106, "on", 36, 125], [0.766, "off", 36]], "hit": 36, "vel": 125},
-  "04_snare_v035_soft": {"ref": "drums/studio_kit/04_snare_v035_soft.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.092, "on", 38, 35], [0.508, "off", 38]], "hit": 38, "vel": 35},
-  "05_snare_v085_med": {"ref": "drums/studio_kit/05_snare_v085_med.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.082, "on", 38, 85], [1.002, "off", 38]], "hit": 38, "vel": 85},
-  "06_snare_v125_hard": {"ref": "drums/studio_kit/06_snare_v125_hard.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.078, "on", 38, 125], [0.544, "off", 38]], "hit": 38, "vel": 125},
-  "07_snare_radial_cc1_000_center": {"ref": "drums/studio_kit/07_snare_radial_cc1_000_center.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.0, "cc", 1, 0], [0.084, "on", 38, 90], [0.998, "off", 38]], "hit": 38, "vel": 90},
-  "08_snare_radial_cc1_064_mid": {"ref": "drums/studio_kit/08_snare_radial_cc1_064_mid.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.0, "cc", 1, 64], [0.082, "on", 38, 90], [1.0, "off", 38]], "hit": 38, "vel": 90},
-  "09_snare_radial_cc1_127_edge": {"ref": "drums/studio_kit/09_snare_radial_cc1_127_edge.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.0, "cc", 1, 127], [0.084, "on", 38, 90], [0.998, "off", 38]], "hit": 38, "vel": 90},
-  "10_snare_rimshot_m40_v115": {"ref": "drums/studio_kit/10_snare_rimshot_m40_v115.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.076, "on", 40, 115], [0.532, "off", 40]], "hit": 40, "vel": 115},
-  "11_snare_sidestick_m37_v105": {"ref": "drums/studio_kit/11_snare_sidestick_m37_v105.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.088, "on", 37, 105], [2.002, "off", 37]], "hit": 37, "vel": 105},
-  "12_snare_roll_ghost_to_accent": {"ref": "drums/studio_kit/12_snare_roll_ghost_to_accent.wav", "dur": 3.8, "note": null, "kind": "todo", "events": null},
-  "13_tom_high_m50_v110": {"ref": "drums/studio_kit/13_tom_high_m50_v110.wav", "dur": 2.8, "note": null, "kind": "note", "events": [[0.082, "on", 50, 110], [0.898, "off", 50]], "hit": 50, "vel": 110},
-  "14_tom_mid_m47_v110": {"ref": "drums/studio_kit/14_tom_mid_m47_v110.wav", "dur": 2.8, "note": null, "kind": "note", "events": [[0.082, "on", 47, 110], [0.396, "off", 47]], "hit": 47, "vel": 110},
-  "15_tom_floor1_m43_v110": {"ref": "drums/studio_kit/15_tom_floor1_m43_v110.wav", "dur": 3.0, "note": null, "kind": "note", "events": [[0.1, "on", 43, 110], [2.62, "off", 43]], "hit": 43, "vel": 110},
-  "16_tom_floor2_m41_v110": {"ref": "drums/studio_kit/16_tom_floor2_m41_v110.wav", "dur": 3.0, "note": null, "kind": "note", "events": [[0.09, "on", 41, 110], [0.384, "off", 41]], "hit": 41, "vel": 110},
-  "17_hihat_closed_m42_v105": {"ref": "drums/studio_kit/17_hihat_closed_m42_v105.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.084, "on", 42, 105], [0.648, "off", 42]], "hit": 42, "vel": 105},
-  "18_hihat_pedal_chick_m44_v105": {"ref": "drums/studio_kit/18_hihat_pedal_chick_m44_v105.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.072, "on", 44, 105], [0.758, "off", 44]], "hit": 44, "vel": 105},
-  "19_hihat_half_open_cc4_064_m46_v105": {"ref": "drums/studio_kit/19_hihat_half_open_cc4_064_m46_v105.wav", "dur": 4.2, "note": null, "kind": "note", "events": [[0.0, "cc", 4, 64], [0.09, "on", 46, 105], [1.994, "off", 46]], "hit": 46, "vel": 105},
-  "20_hihat_wide_open_cc4_127_m46_v105": {"ref": "drums/studio_kit/20_hihat_wide_open_cc4_127_m46_v105.wav", "dur": 5.0, "note": null, "kind": "note", "events": [[0.0, "cc", 4, 127], [0.106, "on", 46, 105], [3.096, "off", 46]], "hit": 46, "vel": 105},
-  "21_hihat_open_to_closed_choke": {"ref": "drums/studio_kit/21_hihat_open_to_closed_choke.wav", "dur": 2.8, "note": null, "kind": "todo", "events": null},
-  "22_cymbal_crash1_m49_v110": {"ref": "drums/studio_kit/22_cymbal_crash1_m49_v110.wav", "dur": 6.0, "note": null, "kind": "note", "events": [[0.106, "on", 49, 110], [4.286, "off", 49]], "hit": 49, "vel": 110},
-  "23_cymbal_crash2_m57_v110": {"ref": "drums/studio_kit/23_cymbal_crash2_m57_v110.wav", "dur": 6.0, "note": null, "kind": "note", "events": [[0.092, "on", 57, 110], [3.376, "off", 57]], "hit": 57, "vel": 110},
-  "24_cymbal_ride_bow_m51_v110": {"ref": "drums/studio_kit/24_cymbal_ride_bow_m51_v110.wav", "dur": 6.0, "note": null, "kind": "note", "events": [[0.078, "on", 51, 110], [3.638, "off", 51]], "hit": 51, "vel": 110},
-  "25_cymbal_ride_bell_m53_v110": {"ref": "drums/studio_kit/25_cymbal_ride_bell_m53_v110.wav", "dur": 6.0, "note": null, "kind": "note", "events": [[0.082, "on", 53, 110], [0.376, "off", 53]], "hit": 53, "vel": 110},
-  "26_cymbal_splash_m55_v110": {"ref": "drums/studio_kit/26_cymbal_splash_m55_v110.wav", "dur": 4.5, "note": null, "kind": "note", "events": [[0.092, "on", 55, 110], [2.474, "off", 55]], "hit": 55, "vel": 110},
-  "27_cymbal_china_m52_v110": {"ref": "drums/studio_kit/27_cymbal_china_m52_v110.wav", "dur": 6.0, "note": null, "kind": "note", "events": [[0.102, "on", 52, 110], [4.222, "off", 52]], "hit": 52, "vel": 110},
-  "28_studio_drum_groove_2bar": {"ref": "drums/studio_kit/28_studio_drum_groove_2bar.wav", "dur": 10.0, "note": null, "kind": "todo", "events": null}
+  "01_kick_v040_soft": {
+   "ref": "drums/studio_kit/01_kick_v040_soft.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.106,
+     "on",
+     36,
+     40
+    ],
+    [
+     0.646,
+     "off",
+     36
+    ]
+   ],
+   "hit": 36,
+   "vel": 40
+  },
+  "02_kick_v085_med": {
+   "ref": "drums/studio_kit/02_kick_v085_med.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.108,
+     "on",
+     36,
+     85
+    ],
+    [
+     0.418,
+     "off",
+     36
+    ]
+   ],
+   "hit": 36,
+   "vel": 85
+  },
+  "03_kick_v125_hard": {
+   "ref": "drums/studio_kit/03_kick_v125_hard.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.106,
+     "on",
+     36,
+     125
+    ],
+    [
+     0.766,
+     "off",
+     36
+    ]
+   ],
+   "hit": 36,
+   "vel": 125
+  },
+  "04_snare_v035_soft": {
+   "ref": "drums/studio_kit/04_snare_v035_soft.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.092,
+     "on",
+     38,
+     35
+    ],
+    [
+     0.508,
+     "off",
+     38
+    ]
+   ],
+   "hit": 38,
+   "vel": 35
+  },
+  "05_snare_v085_med": {
+   "ref": "drums/studio_kit/05_snare_v085_med.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.082,
+     "on",
+     38,
+     85
+    ],
+    [
+     1.002,
+     "off",
+     38
+    ]
+   ],
+   "hit": 38,
+   "vel": 85
+  },
+  "06_snare_v125_hard": {
+   "ref": "drums/studio_kit/06_snare_v125_hard.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.078,
+     "on",
+     38,
+     125
+    ],
+    [
+     0.544,
+     "off",
+     38
+    ]
+   ],
+   "hit": 38,
+   "vel": 125
+  },
+  "07_snare_radial_cc1_000_center": {
+   "ref": "drums/studio_kit/07_snare_radial_cc1_000_center.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     1,
+     0
+    ],
+    [
+     0.084,
+     "on",
+     38,
+     90
+    ],
+    [
+     0.998,
+     "off",
+     38
+    ]
+   ],
+   "hit": 38,
+   "vel": 90
+  },
+  "08_snare_radial_cc1_064_mid": {
+   "ref": "drums/studio_kit/08_snare_radial_cc1_064_mid.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     1,
+     64
+    ],
+    [
+     0.082,
+     "on",
+     38,
+     90
+    ],
+    [
+     1.0,
+     "off",
+     38
+    ]
+   ],
+   "hit": 38,
+   "vel": 90
+  },
+  "09_snare_radial_cc1_127_edge": {
+   "ref": "drums/studio_kit/09_snare_radial_cc1_127_edge.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     1,
+     127
+    ],
+    [
+     0.084,
+     "on",
+     38,
+     90
+    ],
+    [
+     0.998,
+     "off",
+     38
+    ]
+   ],
+   "hit": 38,
+   "vel": 90
+  },
+  "10_snare_rimshot_m40_v115": {
+   "ref": "drums/studio_kit/10_snare_rimshot_m40_v115.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.076,
+     "on",
+     40,
+     115
+    ],
+    [
+     0.532,
+     "off",
+     40
+    ]
+   ],
+   "hit": 40,
+   "vel": 115
+  },
+  "11_snare_sidestick_m37_v105": {
+   "ref": "drums/studio_kit/11_snare_sidestick_m37_v105.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.088,
+     "on",
+     37,
+     105
+    ],
+    [
+     2.002,
+     "off",
+     37
+    ]
+   ],
+   "hit": 37,
+   "vel": 105
+  },
+  "12_snare_roll_ghost_to_accent": {
+   "ref": "drums/studio_kit/12_snare_roll_ghost_to_accent.wav",
+   "dur": 3.8,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.092,
+     "on",
+     38,
+     11
+    ],
+    [
+     0.179,
+     "on",
+     38,
+     5
+    ],
+    [
+     0.259,
+     "on",
+     38,
+     13
+    ],
+    [
+     0.339,
+     "on",
+     38,
+     8
+    ],
+    [
+     0.422,
+     "on",
+     38,
+     17
+    ],
+    [
+     0.504,
+     "on",
+     38,
+     31
+    ],
+    [
+     0.587,
+     "on",
+     38,
+     32
+    ],
+    [
+     0.669,
+     "on",
+     38,
+     43
+    ],
+    [
+     0.754,
+     "on",
+     38,
+     48
+    ],
+    [
+     0.832,
+     "on",
+     38,
+     57
+    ],
+    [
+     0.917,
+     "on",
+     38,
+     69
+    ],
+    [
+     0.997,
+     "on",
+     38,
+     88
+    ],
+    [
+     1.074,
+     "on",
+     38,
+     90
+    ],
+    [
+     1.157,
+     "on",
+     38,
+     108
+    ],
+    [
+     1.239,
+     "on",
+     38,
+     114
+    ],
+    [
+     1.319,
+     "on",
+     38,
+     120
+    ]
+   ],
+   "by": "hand"
+  },
+  "13_tom_high_m50_v110": {
+   "ref": "drums/studio_kit/13_tom_high_m50_v110.wav",
+   "dur": 2.8,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.082,
+     "on",
+     50,
+     110
+    ],
+    [
+     0.898,
+     "off",
+     50
+    ]
+   ],
+   "hit": 50,
+   "vel": 110
+  },
+  "14_tom_mid_m47_v110": {
+   "ref": "drums/studio_kit/14_tom_mid_m47_v110.wav",
+   "dur": 2.8,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.082,
+     "on",
+     47,
+     110
+    ],
+    [
+     0.396,
+     "off",
+     47
+    ]
+   ],
+   "hit": 47,
+   "vel": 110
+  },
+  "15_tom_floor1_m43_v110": {
+   "ref": "drums/studio_kit/15_tom_floor1_m43_v110.wav",
+   "dur": 3.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.1,
+     "on",
+     43,
+     110
+    ],
+    [
+     2.62,
+     "off",
+     43
+    ]
+   ],
+   "hit": 43,
+   "vel": 110
+  },
+  "16_tom_floor2_m41_v110": {
+   "ref": "drums/studio_kit/16_tom_floor2_m41_v110.wav",
+   "dur": 3.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.09,
+     "on",
+     41,
+     110
+    ],
+    [
+     0.384,
+     "off",
+     41
+    ]
+   ],
+   "hit": 41,
+   "vel": 110
+  },
+  "17_hihat_closed_m42_v105": {
+   "ref": "drums/studio_kit/17_hihat_closed_m42_v105.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.084,
+     "on",
+     42,
+     105
+    ],
+    [
+     0.648,
+     "off",
+     42
+    ]
+   ],
+   "hit": 42,
+   "vel": 105
+  },
+  "18_hihat_pedal_chick_m44_v105": {
+   "ref": "drums/studio_kit/18_hihat_pedal_chick_m44_v105.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.072,
+     "on",
+     44,
+     105
+    ],
+    [
+     0.758,
+     "off",
+     44
+    ]
+   ],
+   "hit": 44,
+   "vel": 105
+  },
+  "19_hihat_half_open_cc4_064_m46_v105": {
+   "ref": "drums/studio_kit/19_hihat_half_open_cc4_064_m46_v105.wav",
+   "dur": 4.2,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     4,
+     64
+    ],
+    [
+     0.09,
+     "on",
+     46,
+     105
+    ],
+    [
+     1.994,
+     "off",
+     46
+    ]
+   ],
+   "hit": 46,
+   "vel": 105
+  },
+  "20_hihat_wide_open_cc4_127_m46_v105": {
+   "ref": "drums/studio_kit/20_hihat_wide_open_cc4_127_m46_v105.wav",
+   "dur": 5.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     4,
+     127
+    ],
+    [
+     0.106,
+     "on",
+     46,
+     105
+    ],
+    [
+     3.096,
+     "off",
+     46
+    ]
+   ],
+   "hit": 46,
+   "vel": 105
+  },
+  "21_hihat_open_to_closed_choke": {
+   "ref": "drums/studio_kit/21_hihat_open_to_closed_choke.wav",
+   "dur": 2.8,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.0,
+     "cc",
+     4,
+     127
+    ],
+    [
+     0.097,
+     "on",
+     46,
+     105
+    ],
+    [
+     0.427,
+     "cc",
+     4,
+     85
+    ],
+    [
+     0.437,
+     "cc",
+     4,
+     43
+    ],
+    [
+     0.447,
+     "cc",
+     4,
+     1
+    ],
+    [
+     0.457,
+     "on",
+     44,
+     80
+    ]
+   ],
+   "by": "hand"
+  },
+  "22_cymbal_crash1_m49_v110": {
+   "ref": "drums/studio_kit/22_cymbal_crash1_m49_v110.wav",
+   "dur": 6.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.106,
+     "on",
+     49,
+     110
+    ],
+    [
+     4.286,
+     "off",
+     49
+    ]
+   ],
+   "hit": 49,
+   "vel": 110
+  },
+  "23_cymbal_crash2_m57_v110": {
+   "ref": "drums/studio_kit/23_cymbal_crash2_m57_v110.wav",
+   "dur": 6.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.092,
+     "on",
+     57,
+     110
+    ],
+    [
+     3.376,
+     "off",
+     57
+    ]
+   ],
+   "hit": 57,
+   "vel": 110
+  },
+  "24_cymbal_ride_bow_m51_v110": {
+   "ref": "drums/studio_kit/24_cymbal_ride_bow_m51_v110.wav",
+   "dur": 6.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.078,
+     "on",
+     51,
+     110
+    ],
+    [
+     3.638,
+     "off",
+     51
+    ]
+   ],
+   "hit": 51,
+   "vel": 110
+  },
+  "25_cymbal_ride_bell_m53_v110": {
+   "ref": "drums/studio_kit/25_cymbal_ride_bell_m53_v110.wav",
+   "dur": 6.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.082,
+     "on",
+     53,
+     110
+    ],
+    [
+     0.376,
+     "off",
+     53
+    ]
+   ],
+   "hit": 53,
+   "vel": 110
+  },
+  "26_cymbal_splash_m55_v110": {
+   "ref": "drums/studio_kit/26_cymbal_splash_m55_v110.wav",
+   "dur": 4.5,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.092,
+     "on",
+     55,
+     110
+    ],
+    [
+     2.474,
+     "off",
+     55
+    ]
+   ],
+   "hit": 55,
+   "vel": 110
+  },
+  "27_cymbal_china_m52_v110": {
+   "ref": "drums/studio_kit/27_cymbal_china_m52_v110.wav",
+   "dur": 6.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.102,
+     "on",
+     52,
+     110
+    ],
+    [
+     4.222,
+     "off",
+     52
+    ]
+   ],
+   "hit": 52,
+   "vel": 110
+  },
+  "28_studio_drum_groove_2bar": {
+   "ref": "drums/studio_kit/28_studio_drum_groove_2bar.wav",
+   "dur": 10.0,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.102,
+     "on",
+     36,
+     127
+    ],
+    [
+     0.385,
+     "on",
+     42,
+     63
+    ],
+    [
+     0.666,
+     "on",
+     43,
+     106
+    ],
+    [
+     0.666,
+     "on",
+     50,
+     63
+    ],
+    [
+     0.667,
+     "on",
+     38,
+     80
+    ],
+    [
+     1.094,
+     "on",
+     38,
+     7
+    ],
+    [
+     1.094,
+     "on",
+     50,
+     8
+    ],
+    [
+     1.237,
+     "on",
+     36,
+     127
+    ],
+    [
+     1.378,
+     "on",
+     49,
+     83
+    ],
+    [
+     1.383,
+     "on",
+     41,
+     24
+    ],
+    [
+     1.527,
+     "on",
+     36,
+     115
+    ],
+    [
+     1.806,
+     "on",
+     43,
+     113
+    ],
+    [
+     1.806,
+     "on",
+     50,
+     70
+    ],
+    [
+     1.807,
+     "on",
+     38,
+     88
+    ],
+    [
+     2.094,
+     "on",
+     51,
+     72
+    ],
+    [
+     2.095,
+     "on",
+     42,
+     85
+    ],
+    [
+     2.241,
+     "on",
+     43,
+     15
+    ],
+    [
+     2.241,
+     "on",
+     50,
+     5
+    ],
+    [
+     2.242,
+     "on",
+     38,
+     7
+    ],
+    [
+     2.389,
+     "on",
+     36,
+     127
+    ],
+    [
+     2.67,
+     "on",
+     42,
+     70
+    ],
+    [
+     2.946,
+     "on",
+     43,
+     106
+    ],
+    [
+     2.946,
+     "on",
+     50,
+     61
+    ],
+    [
+     2.947,
+     "on",
+     38,
+     80
+    ],
+    [
+     3.227,
+     "on",
+     42,
+     72
+    ],
+    [
+     3.368,
+     "on",
+     43,
+     18
+    ],
+    [
+     3.369,
+     "on",
+     38,
+     4
+    ],
+    [
+     3.369,
+     "on",
+     50,
+     4
+    ],
+    [
+     3.507,
+     "on",
+     36,
+     127
+    ],
+    [
+     3.789,
+     "on",
+     36,
+     121
+    ],
+    [
+     4.069,
+     "on",
+     50,
+     108
+    ],
+    [
+     4.07,
+     "on",
+     47,
+     76
+    ],
+    [
+     4.215,
+     "on",
+     47,
+     112
+    ],
+    [
+     4.356,
+     "on",
+     43,
+     103
+    ],
+    [
+     4.357,
+     "on",
+     38,
+     41
+    ],
+    [
+     4.501,
+     "on",
+     43,
+     86
+    ],
+    [
+     4.502,
+     "on",
+     38,
+     54
+    ],
+    [
+     4.649,
+     "on",
+     36,
+     127
+    ]
+   ],
+   "by": "hand"
+  }
  },
  "metal_kit": {
-  "01_kick1_m36_v040_soft": {"ref": "drums/metal_kit/01_kick1_m36_v040_soft.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.092, "on", 36, 40], [0.95, "off", 36]], "hit": 36, "vel": 40},
-  "02_kick1_m36_v085_med": {"ref": "drums/metal_kit/02_kick1_m36_v085_med.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.114, "on", 36, 85], [0.788, "off", 36]], "hit": 36, "vel": 85},
-  "03_kick1_m36_v125_hard": {"ref": "drums/metal_kit/03_kick1_m36_v125_hard.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.098, "on", 36, 125], [0.922, "off", 36]], "hit": 36, "vel": 125},
-  "04_kick2_m35_v125_hard": {"ref": "drums/metal_kit/04_kick2_m35_v125_hard.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.098, "on", 35, 125], [0.474, "off", 35]], "hit": 35, "vel": 125},
-  "05_snare_v035_soft": {"ref": "drums/metal_kit/05_snare_v035_soft.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.092, "on", 38, 35], [0.386, "off", 38]], "hit": 38, "vel": 35},
-  "06_snare_v085_med": {"ref": "drums/metal_kit/06_snare_v085_med.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.09, "on", 38, 85], [0.4, "off", 38]], "hit": 38, "vel": 85},
-  "07_snare_v125_hard": {"ref": "drums/metal_kit/07_snare_v125_hard.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.1, "on", 38, 125], [0.394, "off", 38]], "hit": 38, "vel": 125},
-  "08_snare_radial_cc1_000_center": {"ref": "drums/metal_kit/08_snare_radial_cc1_000_center.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.0, "cc", 1, 0], [0.11, "on", 38, 90], [0.42, "off", 38]], "hit": 38, "vel": 90},
-  "09_snare_radial_cc1_064_mid": {"ref": "drums/metal_kit/09_snare_radial_cc1_064_mid.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.0, "cc", 1, 64], [0.106, "on", 38, 90], [0.416, "off", 38]], "hit": 38, "vel": 90},
-  "10_snare_radial_cc1_127_edge": {"ref": "drums/metal_kit/10_snare_radial_cc1_127_edge.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.0, "cc", 1, 127], [0.102, "on", 38, 90], [1.016, "off", 38]], "hit": 38, "vel": 90},
-  "11_snare_rimshot_m40_v115": {"ref": "drums/metal_kit/11_snare_rimshot_m40_v115.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.088, "on", 40, 115], [0.382, "off", 40]], "hit": 40, "vel": 115},
-  "12_snare_sidestick_m37_v105": {"ref": "drums/metal_kit/12_snare_sidestick_m37_v105.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.108, "on", 37, 105], [0.402, "off", 37]], "hit": 37, "vel": 105},
-  "13_snare_roll_ghost_to_accent": {"ref": "drums/metal_kit/13_snare_roll_ghost_to_accent.wav", "dur": 3.8, "note": null, "kind": "todo", "events": null},
-  "14_tom1_high_m50_v110": {"ref": "drums/metal_kit/14_tom1_high_m50_v110.wav", "dur": 2.8, "note": null, "kind": "note", "events": [[0.066, "on", 50, 110], [0.578, "off", 50]], "hit": 50, "vel": 110},
-  "15_tom2_himid_m47_v110": {"ref": "drums/metal_kit/15_tom2_himid_m47_v110.wav", "dur": 2.8, "note": null, "kind": "note", "events": [[0.098, "on", 47, 110], [0.396, "off", 47]], "hit": 47, "vel": 110},
-  "16_tom3_lomid_m45_v110": {"ref": "drums/metal_kit/16_tom3_lomid_m45_v110.wav", "dur": 2.8, "note": null, "kind": "note", "events": [[0.098, "on", 45, 110], [0.392, "off", 45]], "hit": 45, "vel": 110},
-  "17_tom4_floor1_m43_v110": {"ref": "drums/metal_kit/17_tom4_floor1_m43_v110.wav", "dur": 3.0, "note": null, "kind": "note", "events": [[0.096, "on", 43, 110], [0.552, "off", 43]], "hit": 43, "vel": 110},
-  "18_tom5_floor2_m41_v110": {"ref": "drums/metal_kit/18_tom5_floor2_m41_v110.wav", "dur": 3.0, "note": null, "kind": "note", "events": [[0.104, "on", 41, 110], [0.568, "off", 41]], "hit": 41, "vel": 110},
-  "19_hihat_closed_m42_v105": {"ref": "drums/metal_kit/19_hihat_closed_m42_v105.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.1, "on", 42, 105], [0.92, "off", 42]], "hit": 42, "vel": 105},
-  "20_hihat_pedal_chick_m44_v105": {"ref": "drums/metal_kit/20_hihat_pedal_chick_m44_v105.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.086, "on", 44, 105], [0.744, "off", 44]], "hit": 44, "vel": 105},
-  "21_hihat_half_open_cc4_064_m46_v105": {"ref": "drums/metal_kit/21_hihat_half_open_cc4_064_m46_v105.wav", "dur": 4.2, "note": null, "kind": "note", "events": [[0.0, "cc", 4, 64], [0.102, "on", 46, 105], [2.172, "off", 46]], "hit": 46, "vel": 105},
-  "22_hihat_wide_open_cc4_127_m46_v105": {"ref": "drums/metal_kit/22_hihat_wide_open_cc4_127_m46_v105.wav", "dur": 5.0, "note": null, "kind": "note", "events": [[0.0, "cc", 4, 127], [0.09, "on", 46, 105], [1.838, "off", 46]], "hit": 46, "vel": 105},
-  "23_hihat_open_to_closed_choke": {"ref": "drums/metal_kit/23_hihat_open_to_closed_choke.wav", "dur": 2.8, "note": null, "kind": "todo", "events": null},
-  "24_cymbal_crash1_m49_v110": {"ref": "drums/metal_kit/24_cymbal_crash1_m49_v110.wav", "dur": 6.0, "note": null, "kind": "note", "events": [[0.092, "on", 49, 110], [3.214, "off", 49]], "hit": 49, "vel": 110},
-  "25_cymbal_crash2_m57_v110": {"ref": "drums/metal_kit/25_cymbal_crash2_m57_v110.wav", "dur": 6.0, "note": null, "kind": "note", "events": [[0.096, "on", 57, 110], [5.7, "off", 57]], "hit": 57, "vel": 110},
-  "26_cymbal_ride_bow_m51_v110": {"ref": "drums/metal_kit/26_cymbal_ride_bow_m51_v110.wav", "dur": 6.0, "note": null, "kind": "note", "events": [[0.094, "on", 51, 110], [3.764, "off", 51]], "hit": 51, "vel": 110},
-  "27_cymbal_ride_bell_m53_v110": {"ref": "drums/metal_kit/27_cymbal_ride_bell_m53_v110.wav", "dur": 6.0, "note": null, "kind": "note", "events": [[0.112, "on", 53, 110], [5.7, "off", 53]], "hit": 53, "vel": 110},
-  "28_cymbal_splash_m55_v110": {"ref": "drums/metal_kit/28_cymbal_splash_m55_v110.wav", "dur": 4.5, "note": null, "kind": "note", "events": [[0.09, "on", 55, 110], [4.2, "off", 55]], "hit": 55, "vel": 110},
-  "29_cymbal_china_m52_v110": {"ref": "drums/metal_kit/29_cymbal_china_m52_v110.wav", "dur": 6.0, "note": null, "kind": "note", "events": [[0.098, "on", 52, 110], [5.7, "off", 52]], "hit": 52, "vel": 110},
-  "30_metal_doublekick_china_groove": {"ref": "drums/metal_kit/30_metal_doublekick_china_groove.wav", "dur": 9.5, "note": null, "kind": "todo", "events": null}
+  "01_kick1_m36_v040_soft": {
+   "ref": "drums/metal_kit/01_kick1_m36_v040_soft.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.092,
+     "on",
+     36,
+     40
+    ],
+    [
+     0.95,
+     "off",
+     36
+    ]
+   ],
+   "hit": 36,
+   "vel": 40
+  },
+  "02_kick1_m36_v085_med": {
+   "ref": "drums/metal_kit/02_kick1_m36_v085_med.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.114,
+     "on",
+     36,
+     85
+    ],
+    [
+     0.788,
+     "off",
+     36
+    ]
+   ],
+   "hit": 36,
+   "vel": 85
+  },
+  "03_kick1_m36_v125_hard": {
+   "ref": "drums/metal_kit/03_kick1_m36_v125_hard.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.098,
+     "on",
+     36,
+     125
+    ],
+    [
+     0.922,
+     "off",
+     36
+    ]
+   ],
+   "hit": 36,
+   "vel": 125
+  },
+  "04_kick2_m35_v125_hard": {
+   "ref": "drums/metal_kit/04_kick2_m35_v125_hard.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.098,
+     "on",
+     35,
+     125
+    ],
+    [
+     0.474,
+     "off",
+     35
+    ]
+   ],
+   "hit": 35,
+   "vel": 125
+  },
+  "05_snare_v035_soft": {
+   "ref": "drums/metal_kit/05_snare_v035_soft.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.092,
+     "on",
+     38,
+     35
+    ],
+    [
+     0.386,
+     "off",
+     38
+    ]
+   ],
+   "hit": 38,
+   "vel": 35
+  },
+  "06_snare_v085_med": {
+   "ref": "drums/metal_kit/06_snare_v085_med.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.09,
+     "on",
+     38,
+     85
+    ],
+    [
+     0.4,
+     "off",
+     38
+    ]
+   ],
+   "hit": 38,
+   "vel": 85
+  },
+  "07_snare_v125_hard": {
+   "ref": "drums/metal_kit/07_snare_v125_hard.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.1,
+     "on",
+     38,
+     125
+    ],
+    [
+     0.394,
+     "off",
+     38
+    ]
+   ],
+   "hit": 38,
+   "vel": 125
+  },
+  "08_snare_radial_cc1_000_center": {
+   "ref": "drums/metal_kit/08_snare_radial_cc1_000_center.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     1,
+     0
+    ],
+    [
+     0.11,
+     "on",
+     38,
+     90
+    ],
+    [
+     0.42,
+     "off",
+     38
+    ]
+   ],
+   "hit": 38,
+   "vel": 90
+  },
+  "09_snare_radial_cc1_064_mid": {
+   "ref": "drums/metal_kit/09_snare_radial_cc1_064_mid.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     1,
+     64
+    ],
+    [
+     0.106,
+     "on",
+     38,
+     90
+    ],
+    [
+     0.416,
+     "off",
+     38
+    ]
+   ],
+   "hit": 38,
+   "vel": 90
+  },
+  "10_snare_radial_cc1_127_edge": {
+   "ref": "drums/metal_kit/10_snare_radial_cc1_127_edge.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     1,
+     127
+    ],
+    [
+     0.102,
+     "on",
+     38,
+     90
+    ],
+    [
+     1.016,
+     "off",
+     38
+    ]
+   ],
+   "hit": 38,
+   "vel": 90
+  },
+  "11_snare_rimshot_m40_v115": {
+   "ref": "drums/metal_kit/11_snare_rimshot_m40_v115.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.088,
+     "on",
+     40,
+     115
+    ],
+    [
+     0.382,
+     "off",
+     40
+    ]
+   ],
+   "hit": 40,
+   "vel": 115
+  },
+  "12_snare_sidestick_m37_v105": {
+   "ref": "drums/metal_kit/12_snare_sidestick_m37_v105.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.108,
+     "on",
+     37,
+     105
+    ],
+    [
+     0.402,
+     "off",
+     37
+    ]
+   ],
+   "hit": 37,
+   "vel": 105
+  },
+  "13_snare_roll_ghost_to_accent": {
+   "ref": "drums/metal_kit/13_snare_roll_ghost_to_accent.wav",
+   "dur": 3.8,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.096,
+     "on",
+     38,
+     29
+    ],
+    [
+     0.176,
+     "on",
+     38,
+     26
+    ],
+    [
+     0.256,
+     "on",
+     38,
+     30
+    ],
+    [
+     0.338,
+     "on",
+     38,
+     45
+    ],
+    [
+     0.421,
+     "on",
+     38,
+     52
+    ],
+    [
+     0.501,
+     "on",
+     38,
+     55
+    ],
+    [
+     0.586,
+     "on",
+     38,
+     56
+    ],
+    [
+     0.666,
+     "on",
+     38,
+     73
+    ],
+    [
+     0.746,
+     "on",
+     38,
+     72
+    ],
+    [
+     0.821,
+     "on",
+     38,
+     78
+    ],
+    [
+     0.903,
+     "on",
+     38,
+     85
+    ],
+    [
+     0.986,
+     "on",
+     38,
+     98
+    ],
+    [
+     1.068,
+     "on",
+     38,
+     110
+    ],
+    [
+     1.153,
+     "on",
+     38,
+     85
+    ],
+    [
+     1.231,
+     "on",
+     38,
+     103
+    ],
+    [
+     1.316,
+     "on",
+     38,
+     87
+    ]
+   ],
+   "by": "hand"
+  },
+  "14_tom1_high_m50_v110": {
+   "ref": "drums/metal_kit/14_tom1_high_m50_v110.wav",
+   "dur": 2.8,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.066,
+     "on",
+     50,
+     110
+    ],
+    [
+     0.578,
+     "off",
+     50
+    ]
+   ],
+   "hit": 50,
+   "vel": 110
+  },
+  "15_tom2_himid_m47_v110": {
+   "ref": "drums/metal_kit/15_tom2_himid_m47_v110.wav",
+   "dur": 2.8,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.098,
+     "on",
+     47,
+     110
+    ],
+    [
+     0.396,
+     "off",
+     47
+    ]
+   ],
+   "hit": 47,
+   "vel": 110
+  },
+  "16_tom3_lomid_m45_v110": {
+   "ref": "drums/metal_kit/16_tom3_lomid_m45_v110.wav",
+   "dur": 2.8,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.098,
+     "on",
+     45,
+     110
+    ],
+    [
+     0.392,
+     "off",
+     45
+    ]
+   ],
+   "hit": 45,
+   "vel": 110
+  },
+  "17_tom4_floor1_m43_v110": {
+   "ref": "drums/metal_kit/17_tom4_floor1_m43_v110.wav",
+   "dur": 3.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.096,
+     "on",
+     43,
+     110
+    ],
+    [
+     0.552,
+     "off",
+     43
+    ]
+   ],
+   "hit": 43,
+   "vel": 110
+  },
+  "18_tom5_floor2_m41_v110": {
+   "ref": "drums/metal_kit/18_tom5_floor2_m41_v110.wav",
+   "dur": 3.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.104,
+     "on",
+     41,
+     110
+    ],
+    [
+     0.568,
+     "off",
+     41
+    ]
+   ],
+   "hit": 41,
+   "vel": 110
+  },
+  "19_hihat_closed_m42_v105": {
+   "ref": "drums/metal_kit/19_hihat_closed_m42_v105.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.1,
+     "on",
+     42,
+     105
+    ],
+    [
+     0.92,
+     "off",
+     42
+    ]
+   ],
+   "hit": 42,
+   "vel": 105
+  },
+  "20_hihat_pedal_chick_m44_v105": {
+   "ref": "drums/metal_kit/20_hihat_pedal_chick_m44_v105.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.086,
+     "on",
+     44,
+     105
+    ],
+    [
+     0.744,
+     "off",
+     44
+    ]
+   ],
+   "hit": 44,
+   "vel": 105
+  },
+  "21_hihat_half_open_cc4_064_m46_v105": {
+   "ref": "drums/metal_kit/21_hihat_half_open_cc4_064_m46_v105.wav",
+   "dur": 4.2,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     4,
+     64
+    ],
+    [
+     0.102,
+     "on",
+     46,
+     105
+    ],
+    [
+     2.172,
+     "off",
+     46
+    ]
+   ],
+   "hit": 46,
+   "vel": 105
+  },
+  "22_hihat_wide_open_cc4_127_m46_v105": {
+   "ref": "drums/metal_kit/22_hihat_wide_open_cc4_127_m46_v105.wav",
+   "dur": 5.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     4,
+     127
+    ],
+    [
+     0.09,
+     "on",
+     46,
+     105
+    ],
+    [
+     1.838,
+     "off",
+     46
+    ]
+   ],
+   "hit": 46,
+   "vel": 105
+  },
+  "23_hihat_open_to_closed_choke": {
+   "ref": "drums/metal_kit/23_hihat_open_to_closed_choke.wav",
+   "dur": 2.8,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.0,
+     "cc",
+     4,
+     127
+    ],
+    [
+     0.079,
+     "on",
+     46,
+     105
+    ],
+    [
+     0.439,
+     "on",
+     42,
+     105
+    ]
+   ],
+   "by": "hand"
+  },
+  "24_cymbal_crash1_m49_v110": {
+   "ref": "drums/metal_kit/24_cymbal_crash1_m49_v110.wav",
+   "dur": 6.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.092,
+     "on",
+     49,
+     110
+    ],
+    [
+     3.214,
+     "off",
+     49
+    ]
+   ],
+   "hit": 49,
+   "vel": 110
+  },
+  "25_cymbal_crash2_m57_v110": {
+   "ref": "drums/metal_kit/25_cymbal_crash2_m57_v110.wav",
+   "dur": 6.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.096,
+     "on",
+     57,
+     110
+    ],
+    [
+     5.7,
+     "off",
+     57
+    ]
+   ],
+   "hit": 57,
+   "vel": 110
+  },
+  "26_cymbal_ride_bow_m51_v110": {
+   "ref": "drums/metal_kit/26_cymbal_ride_bow_m51_v110.wav",
+   "dur": 6.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.094,
+     "on",
+     51,
+     110
+    ],
+    [
+     3.764,
+     "off",
+     51
+    ]
+   ],
+   "hit": 51,
+   "vel": 110
+  },
+  "27_cymbal_ride_bell_m53_v110": {
+   "ref": "drums/metal_kit/27_cymbal_ride_bell_m53_v110.wav",
+   "dur": 6.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.112,
+     "on",
+     53,
+     110
+    ],
+    [
+     5.7,
+     "off",
+     53
+    ]
+   ],
+   "hit": 53,
+   "vel": 110
+  },
+  "28_cymbal_splash_m55_v110": {
+   "ref": "drums/metal_kit/28_cymbal_splash_m55_v110.wav",
+   "dur": 4.5,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.09,
+     "on",
+     55,
+     110
+    ],
+    [
+     4.2,
+     "off",
+     55
+    ]
+   ],
+   "hit": 55,
+   "vel": 110
+  },
+  "29_cymbal_china_m52_v110": {
+   "ref": "drums/metal_kit/29_cymbal_china_m52_v110.wav",
+   "dur": 6.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.098,
+     "on",
+     52,
+     110
+    ],
+    [
+     5.7,
+     "off",
+     52
+    ]
+   ],
+   "hit": 52,
+   "vel": 110
+  },
+  "30_metal_doublekick_china_groove": {
+   "ref": "drums/metal_kit/30_metal_doublekick_china_groove.wav",
+   "dur": 9.5,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.088,
+     "on",
+     43,
+     127
+    ],
+    [
+     0.089,
+     "on",
+     41,
+     127
+    ],
+    [
+     0.089,
+     "on",
+     47,
+     106
+    ],
+    [
+     0.208,
+     "on",
+     43,
+     127
+    ],
+    [
+     0.209,
+     "on",
+     47,
+     107
+    ],
+    [
+     0.329,
+     "on",
+     43,
+     127
+    ],
+    [
+     0.329,
+     "on",
+     47,
+     100
+    ],
+    [
+     0.449,
+     "on",
+     43,
+     127
+    ],
+    [
+     0.449,
+     "on",
+     47,
+     93
+    ],
+    [
+     0.563,
+     "on",
+     38,
+     75
+    ],
+    [
+     0.563,
+     "on",
+     50,
+     127
+    ],
+    [
+     0.564,
+     "on",
+     43,
+     127
+    ],
+    [
+     0.681,
+     "on",
+     43,
+     127
+    ],
+    [
+     0.681,
+     "on",
+     47,
+     99
+    ],
+    [
+     0.793,
+     "on",
+     43,
+     127
+    ],
+    [
+     0.794,
+     "on",
+     47,
+     102
+    ],
+    [
+     0.913,
+     "on",
+     43,
+     127
+    ],
+    [
+     1.028,
+     "on",
+     43,
+     127
+    ],
+    [
+     1.029,
+     "on",
+     47,
+     110
+    ],
+    [
+     1.151,
+     "on",
+     43,
+     127
+    ],
+    [
+     1.266,
+     "on",
+     43,
+     127
+    ],
+    [
+     1.266,
+     "on",
+     47,
+     101
+    ],
+    [
+     1.386,
+     "on",
+     43,
+     127
+    ],
+    [
+     1.386,
+     "on",
+     47,
+     101
+    ],
+    [
+     1.503,
+     "on",
+     38,
+     77
+    ],
+    [
+     1.503,
+     "on",
+     50,
+     126
+    ],
+    [
+     1.504,
+     "on",
+     43,
+     127
+    ],
+    [
+     1.631,
+     "on",
+     43,
+     127
+    ],
+    [
+     1.749,
+     "on",
+     43,
+     127
+    ],
+    [
+     1.749,
+     "on",
+     47,
+     92
+    ],
+    [
+     1.864,
+     "on",
+     43,
+     127
+    ],
+    [
+     1.864,
+     "on",
+     47,
+     93
+    ],
+    [
+     1.979,
+     "on",
+     43,
+     127
+    ],
+    [
+     1.979,
+     "on",
+     47,
+     97
+    ],
+    [
+     2.099,
+     "on",
+     43,
+     127
+    ],
+    [
+     2.216,
+     "on",
+     43,
+     127
+    ],
+    [
+     2.216,
+     "on",
+     47,
+     100
+    ],
+    [
+     2.339,
+     "on",
+     43,
+     127
+    ],
+    [
+     2.339,
+     "on",
+     47,
+     93
+    ],
+    [
+     2.45,
+     "on",
+     50,
+     127
+    ],
+    [
+     2.451,
+     "on",
+     38,
+     75
+    ],
+    [
+     2.451,
+     "on",
+     43,
+     127
+    ],
+    [
+     2.576,
+     "on",
+     43,
+     127
+    ],
+    [
+     2.576,
+     "on",
+     47,
+     93
+    ],
+    [
+     2.694,
+     "on",
+     43,
+     127
+    ],
+    [
+     2.694,
+     "on",
+     47,
+     99
+    ],
+    [
+     2.808,
+     "on",
+     43,
+     127
+    ],
+    [
+     2.809,
+     "on",
+     47,
+     105
+    ],
+    [
+     2.929,
+     "on",
+     43,
+     127
+    ],
+    [
+     2.929,
+     "on",
+     47,
+     89
+    ],
+    [
+     3.046,
+     "on",
+     43,
+     127
+    ],
+    [
+     3.159,
+     "on",
+     36,
+     111
+    ],
+    [
+     3.16,
+     "on",
+     50,
+     107
+    ],
+    [
+     3.161,
+     "on",
+     47,
+     113
+    ],
+    [
+     3.275,
+     "on",
+     50,
+     85
+    ],
+    [
+     3.276,
+     "on",
+     43,
+     127
+    ],
+    [
+     3.393,
+     "on",
+     43,
+     127
+    ],
+    [
+     3.512,
+     "on",
+     36,
+     96
+    ],
+    [
+     3.514,
+     "on",
+     47,
+     104
+    ],
+    [
+     3.629,
+     "on",
+     41,
+     127
+    ],
+    [
+     3.629,
+     "on",
+     47,
+     116
+    ],
+    [
+     3.751,
+     "on",
+     43,
+     127
+    ],
+    [
+     3.751,
+     "on",
+     47,
+     89
+    ],
+    [
+     3.752,
+     "on",
+     41,
+     127
+    ],
+    [
+     3.871,
+     "on",
+     43,
+     127
+    ],
+    [
+     3.871,
+     "on",
+     47,
+     105
+    ],
+    [
+     3.872,
+     "on",
+     41,
+     127
+    ]
+   ],
+   "by": "hand"
+  }
  },
  "extreme_kit": {
-  "01_kick1_m36_v040_soft": {"ref": "drums/extreme_kit/01_kick1_m36_v040_soft.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.122, "on", 36, 40], [0.538, "off", 36]], "hit": 36, "vel": 40},
-  "02_kick1_m36_v085_med": {"ref": "drums/extreme_kit/02_kick1_m36_v085_med.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.106, "on", 36, 85], [1.052, "off", 36]], "hit": 36, "vel": 85},
-  "03_kick1_m36_v125_hard": {"ref": "drums/extreme_kit/03_kick1_m36_v125_hard.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.11, "on", 36, 125], [0.448, "off", 36]], "hit": 36, "vel": 125},
-  "04_kick2_m35_v125_hard": {"ref": "drums/extreme_kit/04_kick2_m35_v125_hard.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.11, "on", 35, 125], [0.404, "off", 35]], "hit": 35, "vel": 125},
-  "05_snare_v035_soft": {"ref": "drums/extreme_kit/05_snare_v035_soft.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.108, "on", 38, 35], [0.418, "off", 38]], "hit": 38, "vel": 35},
-  "06_snare_v085_med": {"ref": "drums/extreme_kit/06_snare_v085_med.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.1, "on", 38, 85], [0.662, "off", 38]], "hit": 38, "vel": 85},
-  "07_snare_v125_hard": {"ref": "drums/extreme_kit/07_snare_v125_hard.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.096, "on", 38, 125], [1.162, "off", 38]], "hit": 38, "vel": 125},
-  "08_snare_radial_cc1_000_center": {"ref": "drums/extreme_kit/08_snare_radial_cc1_000_center.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.0, "cc", 1, 0], [0.09, "on", 38, 90], [1.172, "off", 38]], "hit": 38, "vel": 90},
-  "09_snare_radial_cc1_064_mid": {"ref": "drums/extreme_kit/09_snare_radial_cc1_064_mid.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.0, "cc", 1, 64], [0.094, "on", 38, 90], [1.162, "off", 38]], "hit": 38, "vel": 90},
-  "10_snare_radial_cc1_127_edge": {"ref": "drums/extreme_kit/10_snare_radial_cc1_127_edge.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.0, "cc", 1, 127], [0.094, "on", 38, 90], [1.16, "off", 38]], "hit": 38, "vel": 90},
-  "11_snare_rimshot_m40_v115": {"ref": "drums/extreme_kit/11_snare_rimshot_m40_v115.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.088, "on", 40, 115], [1.184, "off", 40]], "hit": 40, "vel": 115},
-  "12_snare_sidestick_m37_v105": {"ref": "drums/extreme_kit/12_snare_sidestick_m37_v105.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.094, "on", 37, 105], [0.388, "off", 37]], "hit": 37, "vel": 105},
-  "13_snare_blast_roll": {"ref": "drums/extreme_kit/13_snare_blast_roll.wav", "dur": 3.8, "note": null, "kind": "todo", "events": null},
-  "14_tom1_high_m50_v110": {"ref": "drums/extreme_kit/14_tom1_high_m50_v110.wav", "dur": 2.8, "note": null, "kind": "note", "events": [[0.098, "on", 50, 110], [1.09, "off", 50]], "hit": 50, "vel": 110},
-  "15_tom2_himid_m47_v110": {"ref": "drums/extreme_kit/15_tom2_himid_m47_v110.wav", "dur": 2.8, "note": null, "kind": "note", "events": [[0.09, "on", 47, 110], [2.5, "off", 47]], "hit": 47, "vel": 110},
-  "16_tom3_lomid_m45_v110": {"ref": "drums/extreme_kit/16_tom3_lomid_m45_v110.wav", "dur": 2.8, "note": null, "kind": "note", "events": [[0.078, "on", 45, 110], [0.418, "off", 45]], "hit": 45, "vel": 110},
-  "17_tom4_floor1_m43_v110": {"ref": "drums/extreme_kit/17_tom4_floor1_m43_v110.wav", "dur": 3.0, "note": null, "kind": "note", "events": [[0.092, "on", 43, 110], [0.406, "off", 43]], "hit": 43, "vel": 110},
-  "18_tom5_floor2_m41_v110": {"ref": "drums/extreme_kit/18_tom5_floor2_m41_v110.wav", "dur": 3.0, "note": null, "kind": "note", "events": [[0.094, "on", 41, 110], [2.282, "off", 41]], "hit": 41, "vel": 110},
-  "19_hihat_closed_m42_v105": {"ref": "drums/extreme_kit/19_hihat_closed_m42_v105.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.066, "on", 42, 105], [2.1, "off", 42]], "hit": 42, "vel": 105},
-  "20_hihat_pedal_chick_m44_v105": {"ref": "drums/extreme_kit/20_hihat_pedal_chick_m44_v105.wav", "dur": 2.4, "note": null, "kind": "note", "events": [[0.102, "on", 44, 105], [0.998, "off", 44]], "hit": 44, "vel": 105},
-  "21_hihat_half_open_cc4_064_m46_v105": {"ref": "drums/extreme_kit/21_hihat_half_open_cc4_064_m46_v105.wav", "dur": 4.2, "note": null, "kind": "note", "events": [[0.0, "cc", 4, 64], [0.102, "on", 46, 105], [3.9, "off", 46]], "hit": 46, "vel": 105},
-  "22_hihat_wide_open_cc4_127_m46_v105": {"ref": "drums/extreme_kit/22_hihat_wide_open_cc4_127_m46_v105.wav", "dur": 5.0, "note": null, "kind": "note", "events": [[0.0, "cc", 4, 127], [0.088, "on", 46, 105], [4.7, "off", 46]], "hit": 46, "vel": 105},
-  "23_hihat_open_to_closed_choke": {"ref": "drums/extreme_kit/23_hihat_open_to_closed_choke.wav", "dur": 2.8, "note": null, "kind": "todo", "events": null},
-  "24_cymbal_crash1_m49_v110": {"ref": "drums/extreme_kit/24_cymbal_crash1_m49_v110.wav", "dur": 6.0, "note": null, "kind": "note", "events": [[0.098, "on", 49, 110], [5.7, "off", 49]], "hit": 49, "vel": 110},
-  "25_cymbal_crash2_m57_v110": {"ref": "drums/extreme_kit/25_cymbal_crash2_m57_v110.wav", "dur": 6.0, "note": null, "kind": "note", "events": [[0.094, "on", 57, 110], [5.7, "off", 57]], "hit": 57, "vel": 110},
-  "26_cymbal_ride_bow_m51_v110": {"ref": "drums/extreme_kit/26_cymbal_ride_bow_m51_v110.wav", "dur": 6.0, "note": null, "kind": "note", "events": [[0.1, "on", 51, 110], [5.7, "off", 51]], "hit": 51, "vel": 110},
-  "27_cymbal_ride_bell_m53_v110": {"ref": "drums/extreme_kit/27_cymbal_ride_bell_m53_v110.wav", "dur": 6.0, "note": null, "kind": "note", "events": [[0.092, "on", 53, 110], [5.742, "off", 53]], "hit": 53, "vel": 110},
-  "28_cymbal_splash_m55_v110": {"ref": "drums/extreme_kit/28_cymbal_splash_m55_v110.wav", "dur": 4.5, "note": null, "kind": "note", "events": [[0.1, "on", 55, 110], [2.472, "off", 55]], "hit": 55, "vel": 110},
-  "29_cymbal_china_m52_v110": {"ref": "drums/extreme_kit/29_cymbal_china_m52_v110.wav", "dur": 6.0, "note": null, "kind": "note", "events": [[0.09, "on", 52, 110], [2.8, "off", 52]], "hit": 52, "vel": 110},
-  "30_extreme_blastbeat_doublekick_groove": {"ref": "drums/extreme_kit/30_extreme_blastbeat_doublekick_groove.wav", "dur": 9.0, "note": null, "kind": "todo", "events": null}
+  "01_kick1_m36_v040_soft": {
+   "ref": "drums/extreme_kit/01_kick1_m36_v040_soft.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.122,
+     "on",
+     36,
+     40
+    ],
+    [
+     0.538,
+     "off",
+     36
+    ]
+   ],
+   "hit": 36,
+   "vel": 40
+  },
+  "02_kick1_m36_v085_med": {
+   "ref": "drums/extreme_kit/02_kick1_m36_v085_med.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.106,
+     "on",
+     36,
+     85
+    ],
+    [
+     1.052,
+     "off",
+     36
+    ]
+   ],
+   "hit": 36,
+   "vel": 85
+  },
+  "03_kick1_m36_v125_hard": {
+   "ref": "drums/extreme_kit/03_kick1_m36_v125_hard.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.11,
+     "on",
+     36,
+     125
+    ],
+    [
+     0.448,
+     "off",
+     36
+    ]
+   ],
+   "hit": 36,
+   "vel": 125
+  },
+  "04_kick2_m35_v125_hard": {
+   "ref": "drums/extreme_kit/04_kick2_m35_v125_hard.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.11,
+     "on",
+     35,
+     125
+    ],
+    [
+     0.404,
+     "off",
+     35
+    ]
+   ],
+   "hit": 35,
+   "vel": 125
+  },
+  "05_snare_v035_soft": {
+   "ref": "drums/extreme_kit/05_snare_v035_soft.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.108,
+     "on",
+     38,
+     35
+    ],
+    [
+     0.418,
+     "off",
+     38
+    ]
+   ],
+   "hit": 38,
+   "vel": 35
+  },
+  "06_snare_v085_med": {
+   "ref": "drums/extreme_kit/06_snare_v085_med.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.1,
+     "on",
+     38,
+     85
+    ],
+    [
+     0.662,
+     "off",
+     38
+    ]
+   ],
+   "hit": 38,
+   "vel": 85
+  },
+  "07_snare_v125_hard": {
+   "ref": "drums/extreme_kit/07_snare_v125_hard.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.096,
+     "on",
+     38,
+     125
+    ],
+    [
+     1.162,
+     "off",
+     38
+    ]
+   ],
+   "hit": 38,
+   "vel": 125
+  },
+  "08_snare_radial_cc1_000_center": {
+   "ref": "drums/extreme_kit/08_snare_radial_cc1_000_center.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     1,
+     0
+    ],
+    [
+     0.09,
+     "on",
+     38,
+     90
+    ],
+    [
+     1.172,
+     "off",
+     38
+    ]
+   ],
+   "hit": 38,
+   "vel": 90
+  },
+  "09_snare_radial_cc1_064_mid": {
+   "ref": "drums/extreme_kit/09_snare_radial_cc1_064_mid.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     1,
+     64
+    ],
+    [
+     0.094,
+     "on",
+     38,
+     90
+    ],
+    [
+     1.162,
+     "off",
+     38
+    ]
+   ],
+   "hit": 38,
+   "vel": 90
+  },
+  "10_snare_radial_cc1_127_edge": {
+   "ref": "drums/extreme_kit/10_snare_radial_cc1_127_edge.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     1,
+     127
+    ],
+    [
+     0.094,
+     "on",
+     38,
+     90
+    ],
+    [
+     1.16,
+     "off",
+     38
+    ]
+   ],
+   "hit": 38,
+   "vel": 90
+  },
+  "11_snare_rimshot_m40_v115": {
+   "ref": "drums/extreme_kit/11_snare_rimshot_m40_v115.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.088,
+     "on",
+     40,
+     115
+    ],
+    [
+     1.184,
+     "off",
+     40
+    ]
+   ],
+   "hit": 40,
+   "vel": 115
+  },
+  "12_snare_sidestick_m37_v105": {
+   "ref": "drums/extreme_kit/12_snare_sidestick_m37_v105.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.094,
+     "on",
+     37,
+     105
+    ],
+    [
+     0.388,
+     "off",
+     37
+    ]
+   ],
+   "hit": 37,
+   "vel": 105
+  },
+  "13_snare_blast_roll": {
+   "ref": "drums/extreme_kit/13_snare_blast_roll.wav",
+   "dur": 3.8,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.092,
+     "on",
+     38,
+     71
+    ],
+    [
+     0.174,
+     "on",
+     38,
+     59
+    ],
+    [
+     0.257,
+     "on",
+     38,
+     78
+    ],
+    [
+     0.337,
+     "on",
+     38,
+     91
+    ],
+    [
+     0.419,
+     "on",
+     38,
+     82
+    ],
+    [
+     0.502,
+     "on",
+     38,
+     97
+    ],
+    [
+     0.584,
+     "on",
+     38,
+     100
+    ],
+    [
+     0.659,
+     "on",
+     38,
+     86
+    ],
+    [
+     0.742,
+     "on",
+     38,
+     91
+    ],
+    [
+     0.819,
+     "on",
+     38,
+     90
+    ],
+    [
+     0.902,
+     "on",
+     38,
+     100
+    ],
+    [
+     0.982,
+     "on",
+     38,
+     105
+    ],
+    [
+     1.067,
+     "on",
+     38,
+     82
+    ],
+    [
+     1.152,
+     "on",
+     38,
+     72
+    ],
+    [
+     1.229,
+     "on",
+     38,
+     83
+    ],
+    [
+     1.312,
+     "on",
+     38,
+     75
+    ]
+   ],
+   "by": "hand"
+  },
+  "14_tom1_high_m50_v110": {
+   "ref": "drums/extreme_kit/14_tom1_high_m50_v110.wav",
+   "dur": 2.8,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.098,
+     "on",
+     50,
+     110
+    ],
+    [
+     1.09,
+     "off",
+     50
+    ]
+   ],
+   "hit": 50,
+   "vel": 110
+  },
+  "15_tom2_himid_m47_v110": {
+   "ref": "drums/extreme_kit/15_tom2_himid_m47_v110.wav",
+   "dur": 2.8,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.09,
+     "on",
+     47,
+     110
+    ],
+    [
+     2.5,
+     "off",
+     47
+    ]
+   ],
+   "hit": 47,
+   "vel": 110
+  },
+  "16_tom3_lomid_m45_v110": {
+   "ref": "drums/extreme_kit/16_tom3_lomid_m45_v110.wav",
+   "dur": 2.8,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.078,
+     "on",
+     45,
+     110
+    ],
+    [
+     0.418,
+     "off",
+     45
+    ]
+   ],
+   "hit": 45,
+   "vel": 110
+  },
+  "17_tom4_floor1_m43_v110": {
+   "ref": "drums/extreme_kit/17_tom4_floor1_m43_v110.wav",
+   "dur": 3.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.092,
+     "on",
+     43,
+     110
+    ],
+    [
+     0.406,
+     "off",
+     43
+    ]
+   ],
+   "hit": 43,
+   "vel": 110
+  },
+  "18_tom5_floor2_m41_v110": {
+   "ref": "drums/extreme_kit/18_tom5_floor2_m41_v110.wav",
+   "dur": 3.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.094,
+     "on",
+     41,
+     110
+    ],
+    [
+     2.282,
+     "off",
+     41
+    ]
+   ],
+   "hit": 41,
+   "vel": 110
+  },
+  "19_hihat_closed_m42_v105": {
+   "ref": "drums/extreme_kit/19_hihat_closed_m42_v105.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.066,
+     "on",
+     42,
+     105
+    ],
+    [
+     2.1,
+     "off",
+     42
+    ]
+   ],
+   "hit": 42,
+   "vel": 105
+  },
+  "20_hihat_pedal_chick_m44_v105": {
+   "ref": "drums/extreme_kit/20_hihat_pedal_chick_m44_v105.wav",
+   "dur": 2.4,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.102,
+     "on",
+     44,
+     105
+    ],
+    [
+     0.998,
+     "off",
+     44
+    ]
+   ],
+   "hit": 44,
+   "vel": 105
+  },
+  "21_hihat_half_open_cc4_064_m46_v105": {
+   "ref": "drums/extreme_kit/21_hihat_half_open_cc4_064_m46_v105.wav",
+   "dur": 4.2,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     4,
+     64
+    ],
+    [
+     0.102,
+     "on",
+     46,
+     105
+    ],
+    [
+     3.9,
+     "off",
+     46
+    ]
+   ],
+   "hit": 46,
+   "vel": 105
+  },
+  "22_hihat_wide_open_cc4_127_m46_v105": {
+   "ref": "drums/extreme_kit/22_hihat_wide_open_cc4_127_m46_v105.wav",
+   "dur": 5.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     4,
+     127
+    ],
+    [
+     0.088,
+     "on",
+     46,
+     105
+    ],
+    [
+     4.7,
+     "off",
+     46
+    ]
+   ],
+   "hit": 46,
+   "vel": 105
+  },
+  "23_hihat_open_to_closed_choke": {
+   "ref": "drums/extreme_kit/23_hihat_open_to_closed_choke.wav",
+   "dur": 2.8,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.0,
+     "cc",
+     4,
+     127
+    ],
+    [
+     0.052,
+     "on",
+     46,
+     105
+    ],
+    [
+     0.412,
+     "cc",
+     4,
+     0
+    ],
+    [
+     0.412,
+     "on",
+     44,
+     105
+    ]
+   ],
+   "by": "hand"
+  },
+  "24_cymbal_crash1_m49_v110": {
+   "ref": "drums/extreme_kit/24_cymbal_crash1_m49_v110.wav",
+   "dur": 6.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.098,
+     "on",
+     49,
+     110
+    ],
+    [
+     5.7,
+     "off",
+     49
+    ]
+   ],
+   "hit": 49,
+   "vel": 110
+  },
+  "25_cymbal_crash2_m57_v110": {
+   "ref": "drums/extreme_kit/25_cymbal_crash2_m57_v110.wav",
+   "dur": 6.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.094,
+     "on",
+     57,
+     110
+    ],
+    [
+     5.7,
+     "off",
+     57
+    ]
+   ],
+   "hit": 57,
+   "vel": 110
+  },
+  "26_cymbal_ride_bow_m51_v110": {
+   "ref": "drums/extreme_kit/26_cymbal_ride_bow_m51_v110.wav",
+   "dur": 6.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.1,
+     "on",
+     51,
+     110
+    ],
+    [
+     5.7,
+     "off",
+     51
+    ]
+   ],
+   "hit": 51,
+   "vel": 110
+  },
+  "27_cymbal_ride_bell_m53_v110": {
+   "ref": "drums/extreme_kit/27_cymbal_ride_bell_m53_v110.wav",
+   "dur": 6.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.092,
+     "on",
+     53,
+     110
+    ],
+    [
+     5.742,
+     "off",
+     53
+    ]
+   ],
+   "hit": 53,
+   "vel": 110
+  },
+  "28_cymbal_splash_m55_v110": {
+   "ref": "drums/extreme_kit/28_cymbal_splash_m55_v110.wav",
+   "dur": 4.5,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.1,
+     "on",
+     55,
+     110
+    ],
+    [
+     2.472,
+     "off",
+     55
+    ]
+   ],
+   "hit": 55,
+   "vel": 110
+  },
+  "29_cymbal_china_m52_v110": {
+   "ref": "drums/extreme_kit/29_cymbal_china_m52_v110.wav",
+   "dur": 6.0,
+   "note": null,
+   "kind": "note",
+   "events": [
+    [
+     0.09,
+     "on",
+     52,
+     110
+    ],
+    [
+     2.8,
+     "off",
+     52
+    ]
+   ],
+   "hit": 52,
+   "vel": 110
+  },
+  "30_extreme_blastbeat_doublekick_groove": {
+   "ref": "drums/extreme_kit/30_extreme_blastbeat_doublekick_groove.wav",
+   "dur": 9.0,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.089,
+     "on",
+     43,
+     117
+    ],
+    [
+     0.09,
+     "on",
+     47,
+     120
+    ],
+    [
+     0.182,
+     "on",
+     38,
+     64
+    ],
+    [
+     0.182,
+     "on",
+     47,
+     84
+    ],
+    [
+     0.271,
+     "on",
+     43,
+     111
+    ],
+    [
+     0.272,
+     "on",
+     47,
+     93
+    ],
+    [
+     0.362,
+     "on",
+     38,
+     75
+    ],
+    [
+     0.362,
+     "on",
+     47,
+     77
+    ],
+    [
+     0.544,
+     "on",
+     38,
+     55
+    ],
+    [
+     0.729,
+     "on",
+     38,
+     68
+    ],
+    [
+     0.729,
+     "on",
+     46,
+     127
+    ],
+    [
+     0.73,
+     "on",
+     47,
+     83
+    ],
+    [
+     0.919,
+     "on",
+     38,
+     79
+    ],
+    [
+     1.024,
+     "on",
+     43,
+     107
+    ],
+    [
+     1.025,
+     "on",
+     47,
+     91
+    ],
+    [
+     1.114,
+     "on",
+     38,
+     74
+    ],
+    [
+     1.304,
+     "on",
+     38,
+     56
+    ],
+    [
+     1.304,
+     "on",
+     46,
+     127
+    ],
+    [
+     1.305,
+     "on",
+     47,
+     71
+    ],
+    [
+     1.484,
+     "on",
+     38,
+     64
+    ],
+    [
+     1.485,
+     "on",
+     47,
+     76
+    ],
+    [
+     1.675,
+     "on",
+     47,
+     70
+    ],
+    [
+     1.954,
+     "on",
+     38,
+     68
+    ],
+    [
+     1.955,
+     "on",
+     47,
+     94
+    ],
+    [
+     2.239,
+     "on",
+     50,
+     58
+    ],
+    [
+     2.24,
+     "on",
+     47,
+     87
+    ],
+    [
+     2.332,
+     "on",
+     41,
+     93
+    ],
+    [
+     2.332,
+     "on",
+     47,
+     59
+    ],
+    [
+     2.521,
+     "on",
+     43,
+     120
+    ],
+    [
+     2.613,
+     "on",
+     36,
+     68
+    ],
+    [
+     2.711,
+     "on",
+     43,
+     82
+    ],
+    [
+     2.712,
+     "on",
+     47,
+     114
+    ],
+    [
+     2.806,
+     "on",
+     36,
+     61
+    ],
+    [
+     2.806,
+     "on",
+     43,
+     87
+    ],
+    [
+     2.903,
+     "on",
+     36,
+     75
+    ],
+    [
+     2.996,
+     "on",
+     43,
+     77
+    ],
+    [
+     2.997,
+     "on",
+     47,
+     85
+    ],
+    [
+     3.094,
+     "on",
+     43,
+     118
+    ],
+    [
+     3.095,
+     "on",
+     47,
+     81
+    ]
+   ],
+   "by": "hand"
+  }
  }
 }
