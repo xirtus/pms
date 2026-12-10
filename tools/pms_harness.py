@@ -753,6 +753,70 @@ def cmd_probe(args):
 
 
 # ---------------------------------------------------------------------------
+# Subcommand: capture-grid (dense chromatic capture with the exact MIDI kept)
+# ---------------------------------------------------------------------------
+
+def ensure_midi_play():
+    out = Path("/tmp/midi_play")
+    src = REPO_ROOT / "tools" / "midi_play.swift"
+    if not out.exists() or out.stat().st_mtime < src.stat().st_mtime:
+        subprocess.run(["swiftc", "-O", str(src), "-o", str(out), "-framework", "CoreMIDI"], check=True)
+    return str(out)
+
+
+def grid_jobs(lo, hi, step, dynamics, offset, takes, hold, tail):
+    """(clip name, sounding note, seconds, bench events, raw MIDI) for every grid point."""
+    for note in range(lo, hi + 1, step):
+        for label, cc11, vel in dynamics:
+            for take in range(1, takes + 1):
+                sent, on, off = note + offset, 0.30, 0.30 + hold
+                events = [[0.0, "cc", 7, 100], [0.0, "cc", 11, cc11], [on, "on", note, vel], [off, "off", note]]
+                midi = [(0.0, 0xB0, 123, 0), (0.0, 0xE0, 0, 64), (0.0, 0xB0, 1, 0), (0.0, 0xB0, 7, 100),
+                        (0.0, 0xB0, 11, cc11), (on, 0x90, sent, vel), (off, 0x80, sent, 64)]
+                name = f"n{note:03d}-{label}" + (f"-t{take}" if takes > 1 else "")
+                yield name, note, round(off + tail, 3), events, midi
+
+
+def cmd_capture_grid(args):
+    out = Path(args.dir)
+    out.mkdir(parents=True, exist_ok=True)
+    dyn = [(d.split(":")[0], int(d.split(":")[1]), int(d.split(":")[2])) for d in args.dynamics.split(",")]
+    jobs = list(grid_jobs(args.low, args.high, args.step, dyn, args.offset, args.takes, args.hold, args.tail))
+    todo = [j for j in jobs if args.redo or not (out / f"{j[0]}.wav").exists()]
+    secs = sum(j[2] + 0.5 for j in todo)
+    print(f"{len(todo)} of {len(jobs)} clips to record, about {secs / 60:.0f} min. Keep only one instrument app open.")
+    if args.dry_run:
+        for j in todo[:8]:
+            print(" ", j[0], j[2], j[3])
+        return 0
+    rec, play = args.recorder or ensure_rec_blackhole(), args.player or ensure_midi_play()
+    path = out / "grid.json"
+    log = json.loads(path.read_text()) if path.exists() else {}
+    failed = []
+    for i, (name, note, dur, events, midi) in enumerate(todo, 1):
+        wav = out / f"{name}.wav"
+        for attempt in range(3):
+            proc = subprocess.Popen([rec, f"{dur + 0.10:.2f}", str(wav)])
+            time.sleep(0.10)
+            subprocess.run([play], input="\n".join(" ".join(map(str, m)) for m in midi) + "\n", text=True, check=True)
+            proc.wait()
+            r = analyze_wav(str(wav))
+            cents = 1200 * math.log2(r["f0_hz"] / (440 * 2 ** ((note - 69) / 12))) if r["f0_hz"] > 0 else None
+            if r["gate_pass"]:
+                break
+        else:
+            failed.append(name)
+        log[name] = {"ref": wav.name, "dur": r["duration_s"], "note": note, "kind": "note", "by": "capture-grid",
+                     "cc11": events[1][3], "vel": events[2][3], "events": [[round(e[0] + 0.10, 3) if e[0] else 0.0, *e[1:]] for e in events],
+                     "gate_pass": r["gate_pass"], "peak_dbfs": r["peak_dbfs"], "cents": None if cents is None else round(cents, 1)}
+        path.write_text(json.dumps(log, indent=1))
+        print(f"[{i}/{len(todo)}] {name:14} peak {r['peak_dbfs']:6.1f} dBFS  {'ok' if r['gate_pass'] else 'FAILED GATE'}")
+    if failed:
+        print("Still failing after 3 tries:", ", ".join(failed))
+    return 1 if failed else 0
+
+
+# ---------------------------------------------------------------------------
 # Subcommand: rebuild-atlas
 # ---------------------------------------------------------------------------
 
@@ -804,6 +868,23 @@ def build_parser():
     sp_cmp.add_argument("--harmonics", type=int, default=12, help="Number of harmonics for MAE (default: 12, max 16)")
     sp_cmp.add_argument("--json", action="store_true", help="Print JSON scorecard to stdout")
     sp_cmp.set_defaults(func=cmd_compare)
+
+    # capture-grid
+    sp_cap = sub.add_parser("capture-grid", help="Record every semitone at several dynamics, with the exact MIDI saved (resumable)")
+    sp_cap.add_argument("dir", help="Output folder, e.g. ref/dense/oboe")
+    sp_cap.add_argument("--low", type=int, required=True, help="Lowest SOUNDING MIDI note")
+    sp_cap.add_argument("--high", type=int, required=True, help="Highest sounding MIDI note")
+    sp_cap.add_argument("--offset", type=int, default=0, help="Sent note minus sounding note (12 for transposed-octave apps)")
+    sp_cap.add_argument("--step", type=int, default=1)
+    sp_cap.add_argument("--dynamics", default="pp:30:100,mf:96:100,ff:127:100", help="name:CC11:velocity, comma separated")
+    sp_cap.add_argument("--takes", type=int, default=1, help="Repeat each note to measure the reference's own variation")
+    sp_cap.add_argument("--hold", type=float, default=1.4)
+    sp_cap.add_argument("--tail", type=float, default=1.6)
+    sp_cap.add_argument("--redo", action="store_true", help="Re-record clips that already exist")
+    sp_cap.add_argument("--dry-run", action="store_true")
+    sp_cap.add_argument("--recorder", help=argparse.SUPPRESS)
+    sp_cap.add_argument("--player", help=argparse.SUPPRESS)
+    sp_cap.set_defaults(func=cmd_capture_grid)
 
     # rebuild-atlas
     sp_atlas = sub.add_parser("rebuild-atlas", help="Regenerate docs/pms-atlas/index.html from ref/ JSONs & WAVs")
