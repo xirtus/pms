@@ -20,6 +20,12 @@ Metrics (lower is better unless noted):
           Spectra average the power of both channels, never a mono sum.
   level   loudness error against one gain shared by the whole instrument, dB
   *_ho    the same over the held-out quarter of clips (never fit on these)
+  Struck and plucked sounds only; these catch "synthetic" that band averages miss:
+  sharp   first-hit crest and peak-to-body error, dB
+  line    ringing modes versus hiss: error in the share of each band's energy held by its
+          sharpest 1% of bins, dB
+  beat    shimmer: error in the ripple of partials 1-4 as they decay, dB
+  knock   body thump: error in the between-partials energy under the pluck, dB
   corr    stereo correlation error;  sm  side/mid error, dB;  clk  clicks (count)
 """
 import argparse, glob, hashlib, json, math, os, re, shutil, subprocess, sys, tempfile, time
@@ -428,7 +434,31 @@ def features(a, c, shift=0.0):
     r["sm"] = max(-40.0, float(db(np.mean((l - rr) ** 2), 1e-14) - db(np.mean((l + rr) ** 2), 1e-14)))
     r["rms"] = float(db(np.mean(s ** 2)))
     P = spectrum(s, 4096); f = np.fft.rfftfreq(4096, 1 / FS); A = np.sqrt(P); r["cent"] = float((f * A).sum() / max(A.sum(), 1e-12))
+    if k == "note" and c.get("decays"): r["real"] = realism(a, 440 * 2 ** ((c["note"] - 69) / 12) if c.get("note") else None)
     if c.get("note") and k == "note": r["f0"], r["B"], r["H"], r["noise"] = partials(s, 440 * 2 ** ((c["note"] - 69) / 12))
+    return r
+
+
+def realism(a, f0=None):
+    """What band-averaged scores cannot hear: is it sharp, does it ring or hiss, does it shimmer?"""
+    m = a.mean(1); pk = np.abs(m).max(); r = {}
+    if pk < 1e-7: return {"crest": 0.0, "punch": 0.0, "line": [0.0] * 4}
+    k = int(np.argmax(np.abs(m) > 0.04 * pk)); m = np.pad(m[k:], (0, 90000)); w = m[:1440]
+    r["crest"] = float(20 * np.log10(np.abs(w).max() / np.sqrt(np.mean(w ** 2) + 1e-20)))
+    r["punch"] = float(20 * np.log10(np.abs(m[:2400]).max() / np.sqrt(np.mean(m[4800:9600] ** 2) + 1e-12)))
+    r["tpk"] = float(np.argmax(np.abs(m[:2400])) / 48)
+    P = np.abs(np.fft.rfft(m[2400:35168] * np.hanning(32768))) ** 2; f = np.arange(len(P)) * FS / 32768; r["line"] = []
+    for lo, hi in ((200, 800), (800, 3000), (3000, 8000), (8000, 16000)):
+        q = P[(f > lo) & (f < hi)]; r["line"].append(float(db(np.sort(q)[-(len(q) // 100 + 2):].sum() / (q.sum() + 1e-30))))
+    if f0:
+        n = 8192; S = np.abs(np.fft.rfft(m[200:200 + n] * np.hanning(n))) ** 2; g = np.arange(len(S)) * FS / n; off = np.ones(len(S), bool)
+        for h in range(1, 60): off &= np.abs(g - h * f0) > max(18, .012 * h * f0)
+        r["knock"] = [float(db(S[(g >= lo) & (g < hi) & off].sum() / S.sum(), 1e-7)) for lo, hi in ((60, 400), (400, 1500))]
+        r["beat"] = []
+        for h in (1, 2, 3, 4):  # ripple of each partial's decay around a smooth curve, dB
+            z = m[:60000] * np.exp(-2j * np.pi * h * f0 / FS * np.arange(60000)); L = max(480, int(FS / f0 * 1.5)); c = np.concatenate([[0], np.cumsum(z)])
+            e = 20 * np.log10(np.abs(c[L::480] - c[:-L:480]) / L + 1e-7)[20:110]; e = np.maximum(e, e.max() - 35); t = np.arange(len(e))
+            r["beat"].append(float(np.std(e - np.polyval(np.polyfit(t, e, 2), t))))
     return r
 
 
@@ -459,6 +489,12 @@ def compare(fr, fc, c, gain):
     e0 = int(np.argmax(M.max(1) > pk - 35)); r["atk"] = float(d[max(0, e0 - 1):e0 + 8][:, bands].mean())
     r["level"] = float(fc["rms"] + gain - fr["rms"]); r["corr"] = float(fc["corr"] - fr["corr"]); r["sm"] = float(fc["sm"] - fr["sm"])
     r["cent"] = float(fc["cent"] - fr["cent"]); r["clk"] = max(0, fc["clk"] - fr["clk"]); r["lag"] = s * 10
+    if "real" in fr:
+        x, y = fr["real"], fc["real"]
+        r["sharp"] = 0.5 * (abs(x["crest"] - y["crest"]) + abs(x["punch"] - y["punch"]))
+        r["line"] = float(np.mean(np.abs(np.subtract(x["line"], y["line"]))))
+        if "beat" in x: r["beat"] = float(np.mean(np.abs(np.subtract(x["beat"], y["beat"])))); r["knock"] = float(np.mean(np.abs(np.subtract(x["knock"], y["knock"]))))
+        r["real"] = {k: [x[k], y[k]] for k in x}
     if "H" in fr and "H" in fc:
         a, b = fr["H"][:12], fc["H"][:12]; ok = a > a.max() - 60
         dd = np.maximum(b, b.max() - 70)[ok] - a[ok]
@@ -481,7 +517,7 @@ def _cand(job):
     c, p = job; a = load(p); os.unlink(p); return features(a, c)
 
 
-KEYS = ["harm", "h1rel", "cents", "spec", "atk", "env", "noise", "level", "corr", "sm"]
+KEYS = ["harm", "h1rel", "cents", "spec", "atk", "env", "noise", "level", "corr", "sm", "sharp", "line", "beat", "knock"]
 def summarize(clips, kinds=("note",)):
     s = {}
     for k in KEYS:
@@ -555,7 +591,7 @@ def run(ids=(), pat=None, binary=None, jobs=4, seed=2026, wear=None, sets=(), fi
 
 
 def table(res):
-    cols = ["harm", "harm_ho", "cents", "tune", "spec", "spec_ho", "atk", "env", "noise", "level", "corr", "sm", "perf", "clk", "n", "cpu"]
+    cols = ["harm", "harm_ho", "cents", "tune", "spec", "spec_ho", "atk", "env", "noise", "level", "corr", "sm", "sharp", "line", "beat", "knock", "perf", "clk", "n", "cpu"]
     print(f"{'instrument':22}" + "".join(f"{c:>8}" for c in cols))
     for i, r in res.items():
         s = r["summary"]; print(f"{i:22}" + "".join(f"{s[c]:8.2f}" if isinstance(s.get(c), float) else f"{s.get(c, '-'):>8}" for c in cols))
@@ -572,7 +608,7 @@ def cmd_score(a):
 
 
 def cmd_compare(a):
-    A, B = json.load(open(a.a)), json.load(open(a.b)); ks = ["harm", "cents", "spec", "atk", "env", "noise", "level", "perf", "clk"]
+    A, B = json.load(open(a.a)), json.load(open(a.b)); ks = ["harm", "cents", "spec", "atk", "env", "noise", "level", "sharp", "line", "beat", "knock", "perf", "clk"]
     print(f"{'instrument':22}" + "".join(f"{k:>14}" for k in ks)); worse = []
     for i in B:
         if i not in A: continue
