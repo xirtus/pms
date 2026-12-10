@@ -1,6 +1,6 @@
-//! Physically modeled bowed string using a two-segment velocity digital
-//! waveguide with an exact closed-form McIntyre-Schumacher-Woodhouse (1983)
-//! hyperbolic stick-slip friction solver at 2x oversampling.
+//! Bowed, plucked and struck string: a two-segment travelling-wave model with a
+//! hysteretic stick-slip junction (McIntyre, Schumacher & Woodhouse 1983), a
+//! torsional admittance at the bow and per-period string losses, at 2x oversampling.
 
 pub fn dbg(i: usize, default: f64) -> f64 {
     static D: std::sync::OnceLock<Vec<f64>> = std::sync::OnceLock::new();
@@ -8,7 +8,7 @@ pub fn dbg(i: usize, default: f64) -> f64 {
     match v.get(i) { Some(x) if x.is_finite() => *x, _ => default }
 }
 
-use crate::dsp::{midi_to_hz, Allpass1, Decimator2x, DelayLine, OnePole, PinkNoise, TWO_PI};
+use crate::dsp::{midi_to_hz, Allpass1, Biquad, Decimator2x, DelayLine, OnePole, PinkNoise, Rng, TWO_PI};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InstrumentKind {
@@ -66,6 +66,27 @@ impl InstrumentKind {
         }
     }
 
+    /// Wave impedance of the four strings relative to the top string.
+    pub fn string_impedance(self) -> [f64; 4] {
+        let db: [f64; 4] = match self {
+            Self::Violin => [5.5, 3.5, 2.0, 0.0],
+            Self::Viola => [5.5, 3.5, 2.0, 0.0],
+            Self::Cello => [5.5, 3.5, 2.0, 0.0],
+            Self::Bass => [5.5, 3.5, 2.0, 0.0],
+        };
+        db.map(|x| 10f64.powf(x / 20.0))
+    }
+
+    /// Main air/wood resonance that can wolf against the string.
+    pub fn wolf_hz(self) -> f64 {
+        match self {
+            Self::Violin => 466.0,
+            Self::Viola => 311.0,
+            Self::Cello => 185.0,
+            Self::Bass => 98.0,
+        }
+    }
+
     pub fn default_section_players(self) -> usize {
         match self {
             Self::Violin => 8,
@@ -91,6 +112,8 @@ pub enum Articulation {
     Arco,
     Spiccato,
     Pizzicato,
+    /// Struck with the wood of the bow.
+    ColLegno,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -104,12 +127,23 @@ pub enum BowLift {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HarmonicsMode {
     Off,
-    /// 1st harmonic (light finger at 1/2 string length -> glassy octave flageolet)
+    /// Light finger at 1/2 of the string: octave flageolet.
     Octave,
-    /// 2nd harmonic (light finger at 1/3 string length -> airy octave+fifth flageolet)
+    /// Light finger at 1/3: octave + fifth.
     Twelfth,
-    /// 3rd harmonic (light finger at 1/4 string length -> double-octave flageolet, SWAM CC21=115)
+    /// Light finger at 1/4: double octave.
     DoubleOctave,
+}
+
+impl HarmonicsMode {
+    pub fn multiple(self) -> f64 {
+        match self {
+            Self::Off => 1.0,
+            Self::Octave => 2.0,
+            Self::Twelfth => 3.0,
+            Self::DoubleOctave => 4.0,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -129,10 +163,10 @@ impl MicroTuningPreset {
             Self::Equal => [0.0; 12],
             Self::JustMajor => [0.0, -29.3, 3.9, 15.6, -13.7, -2.0, -9.8, 2.0, 13.7, -15.6, 17.6, -11.7],
             Self::Pythagorean => [0.0, -9.8, 3.9, -5.9, 7.8, -2.0, 11.7, 2.0, -7.8, 5.9, -3.9, 9.8],
-            // Quarter-tone E-half-flat (-50c) and B-half-flat (-50c)
+            // Rast on C: E and B half-flat.
             Self::MaqamRast => [0.0, 0.0, 0.0, 0.0, -50.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -50.0],
-            // Quarter-tone D-half-flat / E-half-flat around D root
-            Self::MaqamBayati => [0.0, 0.0, 0.0, 0.0, -50.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -50.0],
+            // Bayati on D (D E-half-flat F G A Bb C): only the second degree moves.
+            Self::MaqamBayati => [0.0, 0.0, 0.0, 0.0, -50.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
             // Augmented second flavor (Db slightly low, F# slightly high)
             Self::MaqamHijaz => [0.0, -12.0, 0.0, 0.0, -14.0, 0.0, 0.0, 0.0, -12.0, 0.0, 0.0, -14.0],
         }
@@ -143,32 +177,46 @@ impl MicroTuningPreset {
 pub struct ViolinParams {
     /// Expression / bow speed [0.0..1.0]
     pub expression: f64,
-    /// Bow normal force / pressure [0.0..1.0]
+    /// Bow normal force [0.0..1.0]; 0.5 rides the middle of the Schelleng wedge.
     pub bow_pressure: f64,
-    /// Bow position as fraction of string length from bridge [0.05..0.38]
-    /// (~0.07 sul ponticello, ~0.12 normal, ~0.24 sul tasto)
+    /// Bow position as a fraction of the sounding length from the bridge
+    /// (~0.04 sul ponticello, ~0.11 ordinario, ~0.22 sul tasto)
     pub bow_position: f64,
-    /// Timbral brightness [0.0..1.0]
+    /// String brightness [0.0..1.0]: how far up the harmonics the Helmholtz corner stays sharp.
     pub brightness: f64,
-    /// Low-mid body fullness [0.0..1.0] (SWAM Fullness Gain)
+    /// Low-mid body fullness [0.0..1.0]
     pub fullness: f64,
     /// Vibrato rate in Hz
     pub vibrato_rate: f64,
     /// Vibrato depth in cents (0..50)
     pub vibrato_depth: f64,
-    /// Tremolo / bow-speed modulation depth [0.0..1.0]
+    /// Seconds for the vibrato to open up after a note starts.
+    pub vibrato_onset: f64,
+    /// Tremolo (rapid bow reversals) depth [0.0..1.0]
     pub tremolo_depth: f64,
     /// Tremolo rate in Hz
     pub tremolo_rate: f64,
     /// Portamento / legato glide time in ms
     pub portamento_ms: f64,
-    /// Sordino (bridge mute) [0.0..1.0]
+    /// Sordino: mass added to the bridge [0.0..1.0] (rubber mute .. heavy practice mute)
     pub sordino: f64,
     /// Rosin / bow-hair noise amount [0.0..1.0]
     pub bow_noise: f64,
+    /// Unsteadiness of the bow arm: slow random speed, force and position [0.0..1.0]
+    pub bow_unsteady: f64,
+    /// Noise of the hair catching the string at onsets and bow changes [0.0..1.0]
+    pub bow_catch: f64,
+    /// Attack character [0.0..1.0]: 0 = slow and soft, 0.5 = reference, 1 = fast, biting consonant.
+    pub attack: f64,
+    /// How much key velocity above the expression level accents the start [0.0..1.0]
+    pub accent: f64,
+    /// Thrown bow [0.0..1.0]: 0 = on the string, 1 = the hair leaves after 60 ms (spiccato).
+    pub bounce: f64,
+    /// Left-hand finger firmness [0.0..1.0]: soft finger pads damp a stopped string.
+    pub finger_damping: f64,
     /// Sympathetic open-string resonance mix [0.0..1.0]
     pub sympathetic: f64,
-    /// Hall / stage ambience amount [0.0..1.0] (SWAM Ambience Amount)
+    /// Hall / stage ambience amount [0.0..1.0]
     pub ambience: f64,
     /// Room size [0.35..1.5]
     pub room_size: f64,
@@ -184,7 +232,7 @@ pub struct ViolinParams {
     pub manual_bowing: bool,
     /// Continuous bow position [0.0..1.0] when `manual_bowing` is enabled
     pub manual_bow_pos: f64,
-    /// Alternate fingering string shift (0 = auto, +1 = warmer lower string)
+    /// Alternate fingering string shift (0 = auto, +1 = one string lower, higher position)
     pub alt_fingering: i8,
     /// Concert A reference pitch in Hz (440.0 standard, 432.0 supported)
     pub tuning_hz: f64,
@@ -208,18 +256,25 @@ impl Default for ViolinParams {
     fn default() -> Self {
         Self {
             expression: 0.72,
-            bow_pressure: 0.48,
-            bow_position: 0.125,
-            brightness: 0.55,
+            bow_pressure: 0.5,
+            bow_position: 0.11,
+            brightness: 0.5,
             fullness: 0.50,
             vibrato_rate: 5.5,
-            vibrato_depth: 12.0,
+            vibrato_depth: 0.0,
+            vibrato_onset: 0.12,
             tremolo_depth: 0.0,
             tremolo_rate: 12.2,
             portamento_ms: 45.0,
             sordino: 0.0,
-            bow_noise: 0.35,
-            sympathetic: 0.18,
+            bow_noise: 0.5,
+            bow_unsteady: 0.25,
+            bow_catch: 0.5,
+            attack: 0.5,
+            accent: 0.5,
+            bounce: 0.0,
+            finger_damping: 0.5,
+            sympathetic: 0.5,
             ambience: 0.50,
             room_size: 0.85,
             source_angle: 0.0,
@@ -241,37 +296,98 @@ impl Default for ViolinParams {
     }
 }
 
-/// Physical string gauge index (0 = lowest/thickest string, 3 = highest/thinnest).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct StringGauge(usize);
+/// Which of the four strings a note is stopped on (0 = lowest).
+pub(crate) fn string_for(kind: InstrumentKind, midi_note: f64, alt_fingering: i8) -> usize {
+    let open = kind.open_midi();
+    let base = (0..4).rev().find(|&i| midi_note >= open[i] - 0.5).unwrap_or(0) as i32;
+    (base - alt_fingering as i32).clamp(0, 3) as usize
+}
 
-impl StringGauge {
-    fn select(kind: InstrumentKind, midi_note: f64, alt_fingering: i8) -> Self {
-        let open = kind.open_midi();
-        let base = if midi_note < open[1] {
-            0
-        } else if midi_note < open[2] {
-            1
-        } else if midi_note < open[3] {
-            2
-        } else {
-            3
+/// What ageing does to one string and the bow hair that plays it (all zero when mint).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct StringWear {
+    /// Pegs that have slipped: cents, per string.
+    pub detune: [f64; 4],
+    /// False (unevenly worn) strings: 0..1 pitch instability and stiffness.
+    pub falseness: f64,
+    /// Dead strings: extra damping of the Helmholtz corner and ring, 0..1.
+    pub dead: f64,
+    /// Bald, unevenly rosined hair: grip lost in patches along the bow, 0..1.
+    pub bald: f64,
+    /// Rosin dust and loose hairs: slip noise, 0..1.
+    pub hiss: f64,
+    /// Wolf: how strongly the main body resonance moves the bridge under the string, 0..1.
+    pub wolf: f64,
+}
+
+/// Per-instrument string and bow-arm constants.
+#[derive(Clone, Copy)]
+pub(crate) struct Voicing {
+    /// Bow-speed attack time constant at the reference pitch, seconds.
+    pub atk_tau: f64,
+    /// Bow-speed decay after note-off, seconds.
+    pub rel_tau: f64,
+    /// Fraction of full speed at which the decelerating bow leaves the string.
+    pub lift_at: f64,
+    /// Free-decay rate: dB per second = `loss_r0` * sqrt(f0).
+    pub loss_r0: f64,
+    /// Extra loss of a finger-stopped string, dB per period.
+    pub finger_db: f64,
+    /// Harmonic number of the corner-rounding lowpass.
+    pub corner: f64,
+    /// Rosin noise: random part of the friction force.
+    pub noise: f64,
+    /// Level of the first release of the string (onset "bite"), 0..1.
+    pub bite: f64,
+}
+
+impl Voicing {
+    pub fn of(kind: InstrumentKind) -> Self {
+        let v = match kind {
+            InstrumentKind::Violin => Self { atk_tau: 0.040, rel_tau: 0.040, lift_at: 0.5, loss_r0: 3.4, finger_db: 0.03, corner: 30.0, noise: 0.3, bite: 0.0 },
+            InstrumentKind::Viola => Self { atk_tau: 0.045, rel_tau: 0.040, lift_at: 0.5, loss_r0: 3.4, finger_db: 0.03, corner: 30.0, noise: 0.3, bite: 0.0 },
+            InstrumentKind::Cello => Self { atk_tau: 0.040, rel_tau: 0.040, lift_at: 0.3, loss_r0: 3.0, finger_db: 0.03, corner: 30.0, noise: 0.3, bite: 0.3 },
+            InstrumentKind::Bass => Self { atk_tau: 0.040, rel_tau: 0.040, lift_at: 0.3, loss_r0: 3.0, finger_db: 0.03, corner: 30.0, noise: 0.3, bite: 0.3 },
         };
-        Self((base - alt_fingering as i32).clamp(0, 3) as usize)
-    }
-
-    /// (bridge_fc_scale, nut_fc_scale, shelf_db_offset, disp_coeff, beta_scale)
-    fn physics(self) -> (f64, f64, f64, f64, f64) {
-        match self.0 {
-            0 => (0.88, 0.85, -0.15, 0.075, 1.04), // lowest wound string: warm
-            1 => (1.15, 1.10, 0.00, 0.060, 1.00),  // lower-mid string: balanced
-            2 => (1.65, 1.55, 0.25, 0.045, 0.90),  // upper-mid string: singing
-            _ => (2.25, 2.05, 0.35, 0.030, 0.84),  // top string: brilliant
+        Self {
+            atk_tau: dbg(20, v.atk_tau),
+            rel_tau: dbg(21, v.rel_tau),
+            lift_at: dbg(22, v.lift_at),
+            loss_r0: dbg(23, v.loss_r0),
+            finger_db: dbg(24, v.finger_db),
+            corner: dbg(25, v.corner),
+            noise: dbg(26, v.noise),
+            bite: dbg(27, v.bite),
         }
     }
 }
 
-/// Single physically modeled bowed string running internally at 2x oversampling.
+/// Slowly wandering random value in [-1, 1] (bow arm, intonation).
+#[derive(Clone)]
+struct Wander {
+    rng: Rng,
+    v: f64,
+    target: f64,
+    left: f64,
+}
+
+impl Wander {
+    fn new(seed: u64) -> Self {
+        Self { rng: Rng::new(seed), v: 0.0, target: 0.0, left: 0.0 }
+    }
+    #[inline]
+    fn next(&mut self, dt: f64, hz: f64) -> f64 {
+        self.left -= dt;
+        if self.left <= 0.0 {
+            self.target = self.rng.next_bipolar();
+            self.left = (0.5 + self.rng.next_unipolar()) / hz;
+        }
+        self.v += (self.target - self.v) * (dt * hz * 3.0).min(1.0);
+        self.v
+    }
+}
+
+/// One string running at 2x oversampling.
 ///
 /// Two travelling-wave segments (bow-bridge, bow-nut) meet at a hysteretic
 /// stick-slip junction. Round-trip losses are defined *per period* (a lowpass
@@ -280,31 +396,43 @@ impl StringGauge {
 /// the bow lifts follows the measured dB/s of a real string.
 pub struct BowedString {
     kind: InstrumentKind,
+    voicing: Voicing,
     fs_os: f64,
 
     delay_b: DelayLine, // bow -> bridge -> bow
     delay_n: DelayLine, // bow -> nut/finger -> bow
     lp_bridge: OnePole,
     disp_nut: Allpass1,
+    wolf: Biquad,
 
     noise: PinkNoise,
     noise_lp: OnePole,
+    tick_lp: OnePole,
     decimator: Decimator2x,
 
     sticking: bool,
     slip_sign: f64,
+    d_prev: f64,
+    tors_x: f64,
+    tors_y: f64,
 
     active: bool,
     releasing: bool,
+    lifted: bool,
+    plucked: bool,
     note: f64,
     target_note: f64,
     velocity: f64,
+    release_velocity: f64,
     bow_dir: f64,
+    string: usize,
 
     bow_env: f64,
     pres_env: f64,
     atk_rate: f64,
     start_delay: usize,
+    age: f64,
+    strike: f64,
 
     rebow_timer: f64,
     rebow_dur: f64,
@@ -313,7 +441,6 @@ pub struct BowedString {
     vib_phase: f64,
     vib_wander_phase: f64,
     vib_env: f64,
-    arm_phase: f64,
     trem_phase: f64,
     drift_phase: f64,
     drift_rate: f64,
@@ -321,6 +448,8 @@ pub struct BowedString {
     detune_cents: f64,
     pos_offset: f64,
     pressure_offset: f64,
+    arm: [Wander; 3],
+    patch: Wander,
 
     catch_env: f64,
     finger_env: f64,
@@ -328,11 +457,13 @@ pub struct BowedString {
 
     manual_pos_smooth: f64,
     manual_pos_prev: f64,
-
     porta_coeff: f64,
-    current_string: StringGauge,
-    spiccato_age: f64,
-    age: f64,
+
+    /// Per-note controls (MPE): pitch offset in semitones, extra bow force, bow position offset.
+    pub bend_st: f64,
+    pub pressure_add: f64,
+    pub position_add: f64,
+    pub wear: StringWear,
 
     // control-rate targets and their audio-rate smoothed values
     ctrl: u32,
@@ -345,25 +476,32 @@ pub struct BowedString {
     fb_t: f64,
     fb: f64,
     g_b: f64,
-    g_n: f64,
     out_gain_t: f64,
     out_gain: f64,
     noise_amt: f64,
+    hiss_gain: f64,
     v0: f64,
     tors_rho: f64,
     tors_a: f64,
-    tors_x: f64,
-    tors_y: f64,
-    d_prev: f64,
+    wolf_amt: f64,
 
     energy: f64,
 }
 
 const MU_S: f64 = 0.8;
 const MU_D: f64 = 0.3;
-const CTRL: u32 = 8;
+const CTRL: u32 = 16;
 /// Bow speed (wave units) at full expression.
 const V_MAX: f64 = 0.25;
+/// Share of the Schelleng maximum bow force at `bow_pressure` = 0.5.
+const KAPPA: f64 = 0.5;
+/// Torsional / transverse admittance ratio and where the twist stops being a spring.
+const TORSION: f64 = 0.4;
+const TORSION_CORNER: f64 = 3.0;
+/// Width of the friction curve's falling part, relative to bow speed.
+const V0_REL: f64 = 0.3;
+/// The stick-slip corner is launched on the sample grid about a third of a sample late.
+const JUNCTION_LAG: f64 = 0.36;
 
 /// SWAM-style expression law: bow speed is linear in CC11 above a dead zone.
 #[inline]
@@ -375,54 +513,70 @@ pub(crate) fn expression_to_speed(e: f64) -> f64 {
 impl BowedString {
     pub fn new(kind: InstrumentKind, fs_out: f64, seed: u64) -> Self {
         let fs_os = fs_out * 2.0;
-        let max_delay = (fs_os / 24.0) as usize + 32;
+        let max_delay = (fs_os / 22.0) as usize + 32;
         let mut noise_lp = OnePole::new();
         noise_lp.set_cutoff(fs_os, 3000.0);
+        let mut tick_lp = OnePole::new();
+        tick_lp.set_cutoff(fs_os, 1800.0);
         Self {
             kind,
+            voicing: Voicing::of(kind),
             fs_os,
             delay_b: DelayLine::new(max_delay),
             delay_n: DelayLine::new(max_delay),
             lp_bridge: OnePole::new(),
             disp_nut: Allpass1::new(0.0),
+            wolf: Biquad::bypass(),
             noise: PinkNoise::new(seed),
             noise_lp,
+            tick_lp,
             decimator: Decimator2x::new(fs_os),
             sticking: true,
             slip_sign: 0.0,
+            d_prev: 0.0,
+            tors_x: 0.0,
+            tors_y: 0.0,
             active: false,
             releasing: false,
+            lifted: false,
+            plucked: false,
             note: 69.0,
             target_note: 69.0,
             velocity: 0.8,
+            release_velocity: 0.5,
             bow_dir: 1.0,
+            string: 2,
             bow_env: 0.0,
             pres_env: 0.0,
             atk_rate: 1.0,
             start_delay: 0,
+            age: 0.0,
+            strike: 0.0,
             rebow_timer: 0.0,
             rebow_dur: 0.055,
             rebow_from_dir: 1.0,
             vib_phase: 0.0,
             vib_wander_phase: (seed as f64 * 0.6180339887) % TWO_PI,
             vib_env: 0.0,
-            arm_phase: (seed as f64 * 0.3819660113) % TWO_PI,
             trem_phase: (seed as f64 * 0.7548776662) % TWO_PI,
             drift_phase: 0.0,
             drift_rate: 0.19,
-            drift_depth_cents: 1.4,
+            drift_depth_cents: 0.0,
             detune_cents: 0.0,
             pos_offset: 0.0,
             pressure_offset: 0.0,
+            arm: [Wander::new(seed ^ 0x51), Wander::new(seed ^ 0xA2), Wander::new(seed ^ 0xF3)],
+            patch: Wander::new(seed ^ 0x1234_5678),
             catch_env: 0.0,
             finger_env: 0.0,
             legato_dip: 0.0,
             manual_pos_smooth: 0.5,
             manual_pos_prev: 0.5,
             porta_coeff: 1.0,
-            current_string: StringGauge(2),
-            spiccato_age: 0.0,
-            age: 0.0,
+            bend_st: 0.0,
+            pressure_add: 0.0,
+            position_add: 0.0,
+            wear: StringWear::default(),
             ctrl: 0,
             d_t: fs_os / 440.0,
             d: fs_os / 440.0,
@@ -433,22 +587,25 @@ impl BowedString {
             fb_t: 0.0,
             fb: 0.0,
             g_b: 0.99,
-            g_n: 1.0,
             out_gain_t: 1.0,
             out_gain: 1.0,
             noise_amt: 0.0,
+            hiss_gain: 0.0,
             v0: 0.05,
-            tors_rho: 0.4,
+            tors_rho: TORSION,
             tors_a: 0.9,
-            tors_x: 0.0,
-            tors_y: 0.0,
-            d_prev: 0.0,
+            wolf_amt: 0.0,
             energy: 0.0,
         }
     }
 
     pub fn is_active(&self) -> bool {
         self.active
+    }
+
+    /// Still being bowed or held (not in its release).
+    pub fn is_held(&self) -> bool {
+        self.active && !self.releasing
     }
 
     pub fn set_humanize(
@@ -468,46 +625,81 @@ impl BowedString {
         self.drift_depth_cents = drift_depth_cents;
     }
 
+    pub(crate) fn humanize_state(&self) -> (f64, f64, f64, f64, f64) {
+        (self.pos_offset, self.pressure_offset, self.vib_phase, self.drift_rate, self.drift_depth_cents)
+    }
+
+    /// The bow, already moving, lands on this string (legato string crossing).
+    pub fn note_on_crossing(&mut self, note: f64, velocity: f64, p: &ViolinParams, start_delay_out: usize) {
+        let dir = self.bow_dir;
+        self.note_on(note, velocity, p, start_delay_out);
+        self.bow_dir = dir;
+        self.atk_rate = (self.atk_rate * 2.5).min(1.0);
+        self.catch_env *= 0.4;
+        self.age = 1.0; // no accent inside a slur
+    }
+
     fn porta(&self, ms: f64) -> f64 {
         1.0 - (-(CTRL as f64) / ((ms.max(1.0) * 0.001) * self.fs_os)).exp()
     }
 
+    fn clear(&mut self) {
+        self.delay_b.clear();
+        self.delay_n.clear();
+        self.lp_bridge.reset();
+        self.disp_nut.reset();
+        self.wolf.reset();
+        self.bow_env = 0.0;
+        self.pres_env = 0.0;
+        self.vb = 0.0;
+        self.fb = 0.0;
+        self.sticking = true;
+        self.slip_sign = 0.0;
+        self.tors_x = 0.0;
+        self.tors_y = 0.0;
+        self.d_prev = 0.0;
+        self.energy = 0.0;
+        self.vib_env = 0.0;
+    }
+
+    /// Silence at once (panic).
+    pub fn kill(&mut self) {
+        self.clear();
+        self.decimator.reset();
+        self.active = false;
+        self.releasing = false;
+    }
+
     pub fn note_on(&mut self, note: f64, velocity: f64, p: &ViolinParams, start_delay_out: usize) {
-        let fresh = !self.active || p.articulation == Articulation::Pizzicato;
+        let struck = matches!(p.articulation, Articulation::Pizzicato | Articulation::ColLegno);
+        let fresh = !self.active;
         if fresh {
-            self.delay_b.clear();
-            self.delay_n.clear();
-            self.lp_bridge.reset();
-            self.disp_nut.reset();
+            self.clear();
             self.decimator.reset();
-            self.bow_env = 0.0;
-            self.pres_env = 0.0;
-            self.vb = 0.0;
-            self.fb = 0.0;
-            self.sticking = true;
-            self.slip_sign = 0.0;
-            self.tors_x = 0.0;
-            self.tors_y = 0.0;
             self.note = note;
-            self.energy = 0.0;
-            self.vib_env = 0.0;
-            self.age = 0.0;
+        } else if struck || (note - self.note).abs() > 0.01 {
+            // A string that is still ringing is stopped by the finger or the new
+            // stroke: keep the waves (no click), move the pitch.
+            self.note = note;
         }
         self.active = true;
         self.releasing = false;
+        self.lifted = false;
+        self.plucked = struck;
         self.target_note = note;
-        self.velocity = velocity.clamp(0.05, 1.0);
+        self.velocity = velocity.clamp(0.02, 1.0);
         self.start_delay = start_delay_out;
-        self.spiccato_age = 0.0;
+        self.age = 0.0;
         self.porta_coeff = self.porta(p.portamento_ms);
+        self.string = string_for(self.kind, note, p.alt_fingering);
+        self.bow_dir = if p.articulation == Articulation::Arco { -self.bow_dir } else { self.bow_dir };
 
-        let (_, atk_scale, _) = self.kind.string_family_physics();
-        let attack_sec = match p.articulation {
-            Articulation::Arco => (0.150 - 0.085 * self.velocity) * atk_scale,
-            Articulation::Spiccato => 0.012 * atk_scale,
-            Articulation::Pizzicato => 0.002,
-        };
-        self.atk_rate = CTRL as f64 / (attack_sec.max(0.002) * self.fs_os);
+        // Attack: bow speed approaches its target exponentially; low strings and
+        // soft key strikes are slower (measured -3 dB times, 30-110 ms).
+        let f_rel = midi_to_hz(note) / midi_to_hz(self.kind.open_midi()[2]);
+        let character = 4f64.powf(0.5 - p.attack.clamp(0.0, 1.0));
+        let attack_sec = self.voicing.atk_tau * f_rel.powf(-0.2) * (1.0 + 0.6 * (0.79 - self.velocity).max(0.0)) * character;
+        self.atk_rate = (CTRL as f64 / (attack_sec.max(0.002) * self.fs_os)).min(1.0);
         self.ctrl = 0;
         self.control_tick(p);
         if fresh {
@@ -515,32 +707,32 @@ impl BowedString {
             self.beta = self.beta_t;
             self.out_gain = self.out_gain_t;
         }
-        if p.articulation == Articulation::Pizzicato {
-            self.excite_pizzicato(velocity);
-            self.catch_env = 0.0;
-        } else {
-            self.catch_env = 0.55 + 0.45 * self.velocity;
+        self.catch_env = 0.55 + 0.45 * self.velocity;
+        match p.articulation {
+            Articulation::Pizzicato => self.pluck(self.velocity),
+            Articulation::ColLegno => self.strike = 1.0,
+            _ => {}
         }
     }
 
-    /// Pluck: the string is released from a triangle held at the bow point. In
-    /// travelling velocity waves that is a constant on each segment, rounded by
-    /// the width of the finger.
-    fn excite_pizzicato(&mut self, velocity: f64) {
-        let nb = ((self.d * self.beta).round() as usize).clamp(3, 4096);
-        let nn = ((self.d * (1.0 - self.beta)).round() as usize).clamp(3, 8192);
-        let amp = 0.05 * (0.25 + 0.75 * velocity.powf(1.3));
-        let (ab, an) = (amp / self.beta, amp / (1.0 - self.beta));
-        let soft = |i: usize, n: usize| {
-            let e = (i.min(n - 1 - i) as f64 + 0.5) / (0.18 * n as f64 + 2.0);
-            e.min(1.0)
-        };
+    /// Pluck: the string is released from a triangle held at the plucking point.
+    /// In travelling velocity waves that is a constant on each segment, rounded
+    /// by the width of the finger. A hard pluck pulls the string far enough to
+    /// slap the fingerboard on its way back (Bartok pizzicato).
+    fn pluck(&mut self, velocity: f64) {
+        let nb = ((self.d * self.beta).round() as usize).clamp(3, 8192);
+        let nn = ((self.d * (1.0 - self.beta)).round() as usize).clamp(3, 16384);
+        let amp = 0.035 * (0.2 + 0.8 * velocity.powf(1.4));
+        let (ab, an) = (amp / self.beta.max(0.05), amp / (1.0 - self.beta));
+        let width = 0.22 - 0.14 * velocity;
+        let soft = |i: usize, n: usize| ((i.min(n - 1 - i) as f64 + 0.5) / (width * n as f64 + 1.5)).min(1.0);
         for i in 0..nb {
             self.delay_b.write(ab * soft(i, nb));
         }
         for i in 0..nn {
             self.delay_n.write(an * soft(i, nn));
         }
+        self.strike = if velocity > 0.9 { -(velocity - 0.9) * 10.0 } else { 0.0 };
         self.energy = amp;
     }
 
@@ -565,8 +757,15 @@ impl BowedString {
     }
 
     pub fn note_off(&mut self) {
+        self.note_off_velocity(0.5);
+    }
+
+    /// Release velocity: a fast key release stops the bow on the string, a slow
+    /// one lets it sail off.
+    pub fn note_off_velocity(&mut self, release_velocity: f64) {
         if self.active {
             self.releasing = true;
+            self.release_velocity = release_velocity.clamp(0.0, 1.0);
         }
     }
 
@@ -588,6 +787,8 @@ impl BowedString {
     /// Gestures, pitch and loop losses, every `CTRL` oversampled ticks.
     fn control_tick(&mut self, p: &ViolinParams) {
         let dt = CTRL as f64 / self.fs_os;
+        let vo = self.voicing;
+        let w = self.wear;
         self.age += dt;
         self.note += self.porta_coeff * (self.target_note - self.note);
 
@@ -599,112 +800,149 @@ impl BowedString {
         };
         adv(&mut self.vib_wander_phase, 0.53);
         let vib_rate = p.vibrato_rate.max(0.1) * (1.0 + 0.06 * self.vib_wander_phase.sin());
-        let vib_depth = p.vibrato_depth * (1.0 + 0.16 * (self.vib_wander_phase * 0.7).cos());
+        // The hand is never perfectly still: about a cent of tremor at the vibrato rate.
+        let vib_depth = p.vibrato_depth * (1.0 + 0.16 * (self.vib_wander_phase * 0.7).cos()) + 0.8;
         adv(&mut self.vib_phase, vib_rate);
-        adv(&mut self.arm_phase, 1.17);
         adv(&mut self.trem_phase, p.tremolo_rate.max(0.1));
         adv(&mut self.drift_phase, self.drift_rate);
-        self.vib_env += (1.0 - self.vib_env) * (dt / 0.12).min(1.0);
+        self.vib_env += (1.0 - self.vib_env) * (dt / p.vibrato_onset.max(0.005)).min(1.0);
 
-        let k = dt * self.fs_os; // decays below are per oversampled tick
+        let k = CTRL as f64;
         self.catch_env *= 0.99972f64.powf(k);
         self.finger_env *= 0.99925f64.powf(k);
         self.legato_dip *= 0.99962f64.powf(k);
 
+        let unsteady = p.bow_unsteady.clamp(0.0, 1.0);
+        let (arm_v, arm_f, arm_x) = (self.arm[0].next(dt, 2.3), self.arm[1].next(dt, 1.7), self.arm[2].next(dt, 0.9));
+
+        // Pitch.
         let vib_sin = self.vib_phase.sin();
         let pc = ((self.note.round() as i32).rem_euclid(12)) as usize;
         let cents = self.detune_cents
             + p.micro_tuning_cents[pc]
             + self.drift_depth_cents * self.drift_phase.sin()
-            + vib_depth * self.vib_env * vib_sin;
-        let harm_mult = match p.harmonics {
-            HarmonicsMode::Off => 1.0,
-            HarmonicsMode::Octave => 2.0,
-            HarmonicsMode::Twelfth => 3.0,
-            HarmonicsMode::DoubleOctave => 4.0,
-        };
+            + vib_depth * self.vib_env * vib_sin
+            + w.detune[self.string]
+            + w.falseness * 9.0 * (arm_x + 0.6 * (self.vib_wander_phase * 3.1).sin());
+        let harm_mult = p.harmonics.multiple();
         let tune_ratio = (p.tuning_hz / 440.0).clamp(0.8, 1.25);
-        let f0 = (midi_to_hz(self.note + p.pitch_bend + cents / 100.0) * tune_ratio * harm_mult)
-            .clamp(24.0, 0.09 * self.fs_os);
+        let f0 = (midi_to_hz(self.note + p.pitch_bend + self.bend_st + cents / 100.0) * tune_ratio * harm_mult)
+            .clamp(22.0, 0.09 * self.fs_os);
 
         // String: corner lowpass at a harmonic number, flat loss in dB per period.
-        let gauge = StringGauge::select(self.kind, self.target_note, p.alt_fingering);
-        self.current_string = gauge;
-        let (b_scale, _, _, disp_a, beta_scale) = gauge.physics();
+        let open = self.kind.open_midi()[self.string];
+        let stopped = ((self.target_note - open) / 12.0).clamp(0.0, 2.5);
         let bright = p.brightness.clamp(0.0, 1.0);
-        let sord = p.sordino.clamp(0.0, 1.0);
-        let m = dbg(1, 30.0) * b_scale.sqrt() * (0.6 + 0.73 * bright) * (1.0 - 0.3 * sord);
-        self.lp_bridge.set_cutoff(self.fs_os, (m * f0).min(dbg(11, 14000.0)));
-        self.disp_nut.set_coeff(disp_a * dbg(6, 1.0));
-        let loss_db = dbg(2, 3.4) * f0.sqrt() / f0;
-        let pizz = p.articulation == Articulation::Pizzicato;
-        let stop_db = if self.releasing && p.bow_lift == BowLift::OnString && !pizz { 60.0 / f0 * 8.0 } else { 0.0 };
-        self.g_b = 10f64.powf(-(loss_db + stop_db) / 20.0);
-        self.g_n = 1.0;
-        let d_filt = self.lp_bridge.phase_delay(self.fs_os, f0) + self.disp_nut.phase_delay(self.fs_os, f0);
-        self.d_t = (self.fs_os / f0 - d_filt - dbg(13, 0.36)).max(8.0);
+        let thick = 1.0 - 0.07 * (3 - self.string) as f64;
+        let m = vo.corner * thick * 4f64.powf(bright - 0.5) * (1.0 - 0.12 * stopped) * (1.0 - 0.7 * w.dead);
+        self.lp_bridge.set_cutoff(self.fs_os, (m * f0).min(14_000.0));
+        self.disp_nut.set_coeff(0.04 + 0.3 * w.falseness);
+        let pizz = self.plucked;
+        let finger = if stopped > 0.02 || harm_mult > 1.0 {
+            vo.finger_db * 4f64.powf(0.5 - p.finger_damping.clamp(0.0, 1.0)) * if pizz { 6.0 } else { 1.0 }
+        } else {
+            0.0
+        };
+        let mut loss_db = vo.loss_r0 * f0.sqrt() / f0 * (1.0 + 2.0 * w.dead) + finger;
+        // After the stroke the string is stopped: by the resting hair, or by the
+        // finger that lets go of it.
+        if self.releasing {
+            let on_string = p.bow_lift == BowLift::OnString || self.release_velocity > 0.8;
+            if pizz {
+                loss_db += 250.0 / f0;
+            } else if on_string && self.lifted {
+                loss_db += 400.0 / f0;
+            }
+        }
+        self.g_b = 10f64.powf(-loss_db / 20.0);
+        let mut d_filt = self.lp_bridge.phase_delay(self.fs_os, f0) + self.disp_nut.phase_delay(self.fs_os, f0);
+        self.wolf_amt = w.wolf;
+        if w.wolf > 0.0 {
+            // The bridge is not rigid at the main body resonance.
+            let fw = self.kind.wolf_hz();
+            self.wolf = Biquad::bandpass_peak(self.fs_os, fw, 22.0);
+            d_filt += 0.0 * fw;
+        }
+        self.d_t = (self.fs_os / f0 - d_filt - JUNCTION_LAG).max(8.0);
 
-        let harm_beta = if p.harmonics == HarmonicsMode::Off { 1.0 } else { 0.85 };
-        self.beta_t = ((p.bow_position + self.pos_offset) * beta_scale * harm_beta)
-            .clamp(3.2 / self.d_t, 0.40)
-            .max(0.03);
+        let harm_beta = if p.harmonics == HarmonicsMode::Off { 1.0 } else { 0.8 };
+        // The bow keeps its distance from the bridge while the finger shortens the
+        // string, so the relative bow position grows up the fingerboard (players
+        // stop following at about a sixth of the sounding length).
+        let rel = (2f64.powf(stopped * dbg(28, 1.0))).min(dbg(29, 1.5));
+        let beta_raw = (p.bow_position * rel + self.pos_offset + self.position_add + 0.012 * unsteady * arm_x) * harm_beta;
+        self.beta_t = beta_raw.clamp(3.2 / self.d_t, 0.40).max(0.025);
 
         // Bow gesture.
+        let arco = !pizz;
         if self.releasing {
-            let r = dt / dbg(7, 0.030);
-            self.pres_env = (self.pres_env - r).max(0.0);
-            self.bow_env = (self.bow_env - 0.5 * r).max(0.0);
-        } else {
-            self.bow_env = (self.bow_env + self.atk_rate).min(1.0);
-            self.pres_env = (self.pres_env + 3.0 * self.atk_rate).min(1.0);
-        }
-        let spiccato = if p.articulation == Articulation::Spiccato {
-            self.spiccato_age += dt;
-            if self.spiccato_age < 0.065 {
-                (std::f64::consts::PI * self.spiccato_age / 0.065).sin()
-            } else {
-                0.0
+            // The arm decelerates with the hair still on the string, then lifts.
+            let tau = vo.rel_tau * (1.5 - self.release_velocity);
+            self.bow_env -= self.bow_env * (dt / tau).min(1.0);
+            if self.bow_env < vo.lift_at {
+                self.lifted = true;
             }
+            if self.lifted {
+                self.pres_env = (self.pres_env - dt / 0.012).max(0.0);
+            }
+        } else {
+            self.bow_env += (1.0 - self.bow_env) * self.atk_rate;
+            self.pres_env += (1.0 - self.pres_env) * (3.0 * self.atk_rate).min(1.0);
+        }
+        let bounce = p.bounce.clamp(0.0, 1.0).max(if p.articulation == Articulation::Spiccato { 1.0 } else { 0.0 });
+        let thrown = if bounce > 0.0 {
+            // The stick rebounds: contact lasts a fraction of a second at most.
+            let contact = 0.060 + 0.6 * (1.0 - bounce).powi(2);
+            let x = (self.age / contact).min(1.0);
+            1.0 - bounce * (1.0 - (std::f64::consts::PI * x).sin().max(0.0)) * if x < 0.5 { 0.0 } else { 1.0 }
         } else {
             1.0
         };
         let dir = if self.rebow_timer > 0.0 {
             self.rebow_timer = (self.rebow_timer - dt).max(0.0);
             self.rebow_from_dir * (std::f64::consts::PI * (1.0 - self.rebow_timer / self.rebow_dur)).cos()
-        } else if p.tremolo_depth > 0.05 {
+        } else if p.tremolo_depth > 0.02 {
             let td = p.tremolo_depth.clamp(0.0, 1.0);
-            self.bow_dir * (1.0 - td) + (self.trem_phase.sin() * 2.4).tanh() * td
+            self.bow_dir * ((1.0 - td) + (self.trem_phase.sin() * 2.4).tanh() * td)
         } else {
             self.bow_dir
         };
 
-        let expr = expression_to_speed(p.expression);
-        let pres = (p.bow_pressure + self.pressure_offset).clamp(0.0, 1.0);
-        let v_full = V_MAX * expr;
-        self.manual_pos_smooth += 0.03 * (p.manual_bow_pos.clamp(0.0, 1.0) - self.manual_pos_smooth);
+        // Key velocity above the expression level is an accent: the bow starts at
+        // the speed the strike asked for and settles onto CC11 within 0.3 s.
+        let aw = 0.5 + 0.5 * (std::f64::consts::PI * ((self.age - 0.12) / 0.18).clamp(0.0, 1.0)).cos();
+        let e_eff = p.expression + 0.76 * p.accent.clamp(0.0, 1.0) * (self.velocity - p.expression).max(0.0) * aw;
+        let v_full = V_MAX * expression_to_speed(e_eff);
+        let pres = (p.bow_pressure + self.pressure_offset + self.pressure_add + 0.15 * unsteady * arm_f).clamp(0.0, 1.0);
+        self.manual_pos_smooth += 0.06 * (p.manual_bow_pos.clamp(0.0, 1.0) - self.manual_pos_smooth);
         let manual_vel = (self.manual_pos_smooth - self.manual_pos_prev) / dt * 0.05;
         self.manual_pos_prev = self.manual_pos_smooth;
-        let arm = 1.0 + 0.02 * self.arm_phase.sin() + 0.01 * (self.arm_phase * 2.3).cos();
-        self.vb_t = if pizz {
+        self.vb_t = if !arco {
             0.0
         } else if p.manual_bowing {
             (manual_vel * self.bow_env).clamp(-V_MAX, V_MAX)
         } else {
-            dir * v_full * self.bow_env * spiccato * arm * (1.0 - self.legato_dip)
+            dir * v_full * self.bow_env * thrown * (1.0 + 0.05 * unsteady * arm_v) * (1.0 - self.legato_dip)
         };
-        // Bow force rides the middle of the Schelleng wedge: F ~ v / beta.
-        let kappa = dbg(0, 0.5) * (0.3 + 1.4 * pres) * if p.harmonics == HarmonicsMode::Off { 1.0 } else { 0.6 };
-        let lead = dbg(8, 0.0);
-        self.fb_t = if pizz {
-            0.0
+        // Bald patches pass under the string as the bow travels.
+        let grip = if w.bald > 0.0 {
+            let patch = self.patch.next(dt, 5.0 + 60.0 * self.vb_t.abs() / V_MAX);
+            (1.0 - w.bald * (0.25 + 0.75 * (patch - 0.2).max(0.0) / 0.8)).max(0.05)
         } else {
-            kappa / (self.beta_t * (MU_S - MU_D)) * (self.vb_t.abs() + lead * v_full * self.pres_env * (1.0 - self.bow_env)) * self.pres_env
+            1.0
         };
-        self.noise_amt = dbg(5, 0.0) * p.bow_noise;
-        self.tors_rho = dbg(9, 0.4);
-        self.tors_a = (-TWO_PI * (dbg(10, 3.0) * f0).min(0.2 * self.fs_os) / self.fs_os).exp();
-        self.v0 = dbg(3, 0.3) * v_full * (0.2 + 0.8 * self.bow_env) + 1e-5;
-        self.out_gain_t = self.beta_t / 0.1;
+        // Bow force rides the Schelleng wedge, F ~ v / beta; the pressure control
+        // moves it from the lower edge (surface sound) to the upper edge (crushed).
+        let kappa = KAPPA * 3f64.powf(2.0 * pres - 1.0) * if p.harmonics == HarmonicsMode::Off { 1.0 } else { 0.55 } * grip;
+        let lead = vo.bite * 4f64.powf(p.attack.clamp(0.0, 1.0) - 0.5) * self.velocity * v_full * (1.0 - self.bow_env).powi(4);
+        self.fb_t = if arco { kappa / (self.beta_t * (MU_S - MU_D)) * (self.vb_t.abs() + lead) * self.pres_env * thrown.sqrt() } else { 0.0 };
+        self.noise_amt = vo.noise * (2.0 * p.bow_noise).powi(2) * (1.0 + 1.5 * p.bow_catch * self.catch_env) + 2.0 * w.hiss;
+        self.hiss_gain = 0.0015 * w.hiss + 0.004 * p.bow_catch * self.finger_env;
+        self.v0 = V0_REL * v_full * (0.2 + 0.8 * self.bow_env) + 1e-5;
+        self.tors_a = (-TWO_PI * (TORSION_CORNER * f0).min(0.2 * self.fs_os) / self.fs_os).exp();
+        // Bridge force ~ Z v / beta: heavier strings push the bridge harder, and the
+        // bow-position control is level-compensated (the stopped length is not).
+        self.out_gain_t = self.beta_t / rel / 0.1 * self.kind.string_impedance()[self.string];
     }
 
     #[inline]
@@ -725,18 +963,22 @@ impl BowedString {
         let dn = (self.d - db).max(2.5);
         let raw_b = self.delay_b.read_cubic(db);
         let raw_n = self.delay_n.read_cubic(dn);
-        let vb_in = -self.g_b * self.lp_bridge.process(raw_b);
-        let vn_in = -self.g_n * self.disp_nut.process(raw_n);
+        let mut refl = self.lp_bridge.process(raw_b);
+        if self.wolf_amt > 0.0 {
+            refl -= 0.5 * self.wolf_amt * self.wolf.process(raw_b);
+        }
+        let vb_in = -self.g_b * refl;
+        let vn_in = -self.disp_nut.process(raw_n);
         let v_h = vb_in + vn_in;
 
         // Torsion: part of the surface motion is the string rolling under the
         // hair. Below the first torsional resonance the twist is a spring, above
         // it the torsional wave is absorbed: a one-pole highpass admittance.
+        let n = self.noise_lp.process(self.noise.next());
         let (rho, a) = (self.tors_rho, self.tors_a);
         let m = a * (self.tors_y - self.tors_x);
         let g = 1.0 + rho * a;
-        let f = if self.fb > 1e-7 {
-            let n = self.noise_lp.process(self.noise.next());
+        let mut f = if self.fb > 1e-7 {
             self.solve_bow_junction(v_h + rho * m, self.vb, g * self.fb * (1.0 + self.noise_amt * n).max(0.0)) / g
         } else {
             self.sticking = false;
@@ -744,12 +986,26 @@ impl BowedString {
         };
         self.tors_y = a * f + m;
         self.tors_x = f;
+        if self.strike != 0.0 {
+            // Col legno: the stick hits the string and rebounds within a millisecond.
+            // (negative: the string slaps the fingerboard after a hard pluck).
+            let s = self.strike;
+            let burst = self.tick_lp.process(n * 6.0);
+            if s > 0.0 {
+                let ph = 1.0 - s;
+                f += 0.5 * self.velocity * (std::f64::consts::PI * ph).sin() * (1.0 + burst);
+                self.strike = (s - 1.0 / (0.0011 * self.fs_os)).max(0.0);
+            } else {
+                f += 0.25 * s.abs().min(1.0) * burst;
+                self.strike = (s + 1.0 / (0.004 * self.fs_os)).min(0.0);
+            }
+        }
         self.delay_b.write((vn_in + f).clamp(-8.0, 8.0));
         self.delay_n.write((vb_in + f).clamp(-8.0, 8.0));
 
-        let out = raw_b * self.out_gain;
+        let out = (raw_b + self.hiss_gain * n * (1.0 + 8.0 * self.vb.abs())) * self.out_gain;
         self.energy = self.energy * 0.9994 + out.abs() * 0.0006;
-        if (self.releasing || p.articulation == Articulation::Pizzicato) && self.age > 0.1 && self.pres_env <= 0.0 && self.energy < 1e-6 {
+        if (self.releasing || self.plucked) && self.age > 0.1 && self.pres_env <= 0.0 && self.energy < 1e-6 {
             self.active = false;
         }
         out
@@ -781,9 +1037,10 @@ impl BowedString {
             }
             self.sticking = false;
             self.slip_sign = if d >= 0.0 { -1.0 } else { 1.0 };
-            // The release happened between two samples: launch a fractional step.
+            // The release happened between two samples: launch a fractional step,
+            // or the period locks to the sample grid.
             let fs = slip(d).unwrap_or(d.signum() * f_static);
-            let al = if dbg(12, 1.0) > 0.5 { ((f_static - d_prev.abs()) / (d.abs() - d_prev.abs()).max(1e-12)).clamp(0.0, 1.0) } else { 0.0 };
+            let al = ((f_static - d_prev.abs()) / (d.abs() - d_prev.abs()).max(1e-12)).clamp(0.0, 1.0);
             return al * d.signum() * f_static + (1.0 - al) * fs;
         }
         let d_mag = -self.slip_sign * d;
