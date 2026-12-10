@@ -5,6 +5,9 @@ edition = "2021"
 description = "Clean-room physical modeling synthesis of 61 strings, winds, brass, plucked, piano, bass and drum instruments in Rust"
 license = "MIT OR Apache-2.0"
 
+[lib]
+crate-type = ["rlib", "cdylib"]
+
 [[bin]]
 name = "pms-edu"
 path = "src/main.rs"

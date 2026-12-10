@@ -420,14 +420,27 @@ HTML = r"""<!DOCTYPE html>
   .diegetic-stage {
     position: relative;
     background:
-      radial-gradient(ellipse at 50% 45%, rgba(var(--accent-rgb), 0.12) 0%, rgba(7,10,16,0.96) 72%);
+      radial-gradient(ellipse 68% 55% at 50% 8%, rgba(var(--accent-rgb), 0.19) 0%, transparent 62%),
+      radial-gradient(ellipse 85% 40% at 50% 96%, rgba(var(--accent2-rgb), 0.08) 0%, transparent 70%),
+      linear-gradient(180deg, #0b0f18 0%, #070a10 58%, #05070c 100%);
     border: 1px solid var(--border-hi);
     border-radius: 12px;
-    min-height: 270px;
+    min-height: 278px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    box-shadow: inset 0 0 36px rgba(0,0,0,0.75);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.09),
+      inset 0 0 48px rgba(0,0,0,0.88),
+      0 10px 28px rgba(0,0,0,0.45);
+  }
+  .diegetic-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 52% 28% at 50% 0%, rgba(255,255,255,0.06) 0%, transparent 75%);
+    pointer-events: none;
+    z-index: 1;
   }
   .stage-hud-top {
     display: flex; justify-content: space-between; align-items: center;
@@ -437,11 +450,13 @@ HTML = r"""<!DOCTYPE html>
   .stage-inst-title {
     font-size: 13px; font-weight: 800; letter-spacing: 0.04em;
     display: flex; align-items: center; gap: 8px;
+    text-shadow: 0 1px 6px rgba(0,0,0,0.75);
   }
   .stage-tag {
     font-size: 10px; font-family: var(--font-mono); padding: 2px 7px; border-radius: 5px;
     background: rgba(var(--accent-rgb), 0.18); border: 1px solid rgba(var(--accent-rgb), 0.45);
     color: var(--accent);
+    backdrop-filter: blur(4px);
   }
   .stage-controls-bar {
     display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
@@ -460,17 +475,18 @@ HTML = r"""<!DOCTYPE html>
   .stage-svg-wrap {
     flex: 1;
     position: relative;
+    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 4px 12px 8px;
+    padding: 2px 12px 6px;
   }
   .stage-svg-wrap svg {
     width: 100%;
     max-width: 760px;
-    height: 220px;
+    height: 224px;
     overflow: visible;
-    filter: drop-shadow(0 12px 24px rgba(0,0,0,0.65));
+    filter: drop-shadow(0 14px 26px rgba(0,0,0,0.75));
   }
   .stage-hint {
     position: absolute; bottom: 26px; right: 10px;
@@ -830,6 +846,12 @@ HTML = r"""<!DOCTYPE html>
 
   <div class="top-actions">
     <span class="chip live" id="audioStatus">● Web Audio Ready</span>
+    <label class="chip" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;" title="Note Release Tail (seconds)">
+      <span>Rel</span>
+      <input type="range" id="releaseSlider" min="0.05" max="2.5" step="0.05" value="0.55" style="width:68px;accent-color:var(--accent);" />
+      <span id="releaseVal" style="min-width:34px;text-align:right;">0.55s</span>
+    </label>
+    <span class="chip" id="shiftSustainBadge" title="Hold Shift while playing to sustain notes (damper pedal)">SHIFT: Sustain</span>
     <button class="chip chip-btn" id="auditionChordBtn" title="Audition current sound">▶ Audition</button>
     <button class="chip chip-btn" id="panicBtn" title="All Notes Off">■ Panic</button>
   </div>
@@ -1235,8 +1257,73 @@ let eqLowNode = null, eqMidNode = null, eqHighNode = null;
 let sordinoFilter = null;
 let delayNode = null, delayFeedback = null, delayWet = null;
 const activeVoices = new Map();
+const activeRustVoices = new Map();
 let rustBridgeOnline = false;
-const activeRustSources = new Set();
+let wasmWorkletNode = null;
+let wasmWorkletReady = false;
+let wasmInitStarted = false;
+let shiftSustainDown = false;
+let releaseSec = 0.55;
+const sustainedRustNotes = new Set();
+
+function sendWasmMsg(msg) {
+  if (wasmWorkletNode && wasmWorkletReady) {
+    wasmWorkletNode.port.postMessage(msg);
+    return true;
+  }
+  return false;
+}
+
+function sendWasmControl(id, normVal) {
+  if (!wasmWorkletNode || !wasmWorkletReady) return;
+  const v = clamp(normVal, 0, 1);
+  const spec = (state.inst.pro || []).find(c => c.id === id);
+  if (!spec) return;
+  if (spec.cc !== null && spec.cc !== undefined) {
+    wasmWorkletNode.port.postMessage({ type: "cc", cc: spec.cc, value: Math.round(v * 127) });
+  } else if (spec.nrpn !== undefined) {
+    const v14 = Math.round(v * 16383);
+    wasmWorkletNode.port.postMessage({ type: "cc", cc: 99, value: 0 });
+    wasmWorkletNode.port.postMessage({ type: "cc", cc: 98, value: spec.nrpn & 127 });
+    wasmWorkletNode.port.postMessage({ type: "cc", cc: 6, value: (v14 >> 7) & 127 });
+    wasmWorkletNode.port.postMessage({ type: "cc", cc: 38, value: v14 & 127 });
+  }
+}
+
+async function initWasmWorklet() {
+  if (wasmInitStarted || !audioCtx || !audioCtx.audioWorklet) return;
+  wasmInitStarted = true;
+  try {
+    await audioCtx.audioWorklet.addModule("pms-worklet.js");
+    const wasmResp = await fetch("pms_rt.wasm", { cache: "no-store" });
+    if (!wasmResp.ok) return;
+    const wasmBytes = await wasmResp.arrayBuffer();
+    const progIdx = Math.max(0, SCHEMA.findIndex(x => x.id === state.inst.id));
+    const node = new AudioWorkletNode(audioCtx, "pms-rt-processor", {
+      numberOfInputs: 0,
+      numberOfOutputs: 1,
+      outputChannelCount: [2],
+      processorOptions: { wasmBytes, program: progIdx },
+    });
+    const outGain = audioCtx.createGain();
+    outGain.gain.value = clamp(state.masterGain * 1.15, 0.1, 1.8);
+    node.connect(outGain);
+    outGain.connect(audioCtx.destination);
+    node._outGain = outGain;
+    node.port.onmessage = ev => {
+      if (ev.data && ev.data.type === "ready") {
+        wasmWorkletNode = node;
+        wasmWorkletReady = true;
+        const badge = document.getElementById("scopeNoteTag");
+        if (badge) badge.textContent = "RUST WASM REAL-TIME";
+        const st = document.getElementById("audioStatus");
+        if (st) st.textContent = "● Rust WASM Real-Time (" + ev.data.sampleRate + " Hz)";
+      }
+    };
+  } catch (err) {
+    console.warn("WASM AudioWorklet unavailable, using HTTP/WebAudio fallback:", err);
+  }
+}
 
 (async function checkRustBridge() {
   try {
@@ -1247,6 +1334,8 @@ const activeRustSources = new Set();
         rustBridgeOnline = true;
         const badge = document.getElementById("scopeNoteTag");
         if (badge) badge.textContent = "RUST 48kHz LIVE";
+        const st = document.getElementById("audioStatus");
+        if (st) st.textContent = "● Rust PMS 48 kHz LIVE";
       }
     }
   } catch (_) {
@@ -1254,16 +1343,21 @@ const activeRustSources = new Set();
   }
 })();
 
-async function playRustNotes(notes, velNorm = 0.82, dur = 2.1, hold = 1.15) {
+async function playRustNotes(notes, velNorm = 0.82, dur = 3.2, hold = 2.4) {
   ensureAudio();
   if (audioCtx && audioCtx.state === "suspended") {
     try { await audioCtx.resume(); } catch (_) {}
   }
+  const primaryMidi = notes[0];
   try {
     const controls = {};
     for (const k of (state.touchedParams || [])) {
       const v = state.params[k];
       if (typeof v === "number" && Number.isFinite(v)) controls[k] = v;
+    }
+    // Always forward live Expression fader to sustained wind/brass/string engines
+    if (["strings", "brass", "reeds", "flutes"].includes(state.inst.family)) {
+      controls.expression = clamp(state.meters.expression, 0.08, 1.0);
     }
     const resp = await fetch("/api/render", {
       method: "POST",
@@ -1284,17 +1378,48 @@ async function playRustNotes(notes, velNorm = 0.82, dur = 2.1, hold = 1.15) {
     const src = audioCtx.createBufferSource();
     src.buffer = buf;
     const g = audioCtx.createGain();
-    g.gain.value = clamp(state.masterGain * 1.15, 0.1, 1.5);
+    const t = audioCtx.currentTime;
+    const exprGain = clamp(state.masterGain * (0.35 + 0.85 * state.meters.expression), 0.05, 1.5);
+    g.gain.setValueAtTime(exprGain, t);
     src.connect(g);
     g.connect(audioCtx.destination);
-    activeRustSources.add(src);
-    src.onended = () => activeRustSources.delete(src);
+    // Stop any previous instance of the same note
+    if (activeRustVoices.has(primaryMidi)) {
+      const prev = activeRustVoices.get(primaryMidi);
+      try { prev.src.stop(); } catch (_) {}
+    }
+    const entry = { src, gain: g, released: false };
+    activeRustVoices.set(primaryMidi, entry);
+    src.onended = () => {
+      if (activeRustVoices.get(primaryMidi) === entry) activeRustVoices.delete(primaryMidi);
+    };
     src.start(0);
+    // If key was already released while the ~20ms render was in flight, release cleanly now!
+    if (state.inst.family !== "drums" && !state.activeNotes.has(primaryMidi)) {
+      releaseRustVoice(primaryMidi);
+    }
     return true;
   } catch (err) {
     console.warn("Rust bridge audio error:", err);
     return false;
   }
+}
+
+function releaseRustVoice(midi) {
+  const v = activeRustVoices.get(midi);
+  if (!v || v.released || !audioCtx) return;
+  if (shiftSustainDown || (state.params.sustain_pedal || 0) > 0.5) {
+    sustainedRustNotes.add(midi);
+    return;
+  }
+  v.released = true;
+  sustainedRustNotes.delete(midi);
+  const t = audioCtx.currentTime;
+  const rel = clamp(releaseSec, 0.04, 2.8);
+  v.gain.gain.cancelScheduledValues(t);
+  v.gain.gain.setValueAtTime(Math.max(0.0005, v.gain.gain.value), t);
+  v.gain.gain.exponentialRampToValueAtTime(0.0001, t + rel);
+  try { v.src.stop(t + rel + 0.04); } catch (_) {}
 }
 
 function ensureAudio() {
@@ -1326,6 +1451,7 @@ function ensureAudio() {
     masterGainNode.connect(audioCtx.destination);
   }
   if (audioCtx.state === "suspended") audioCtx.resume();
+  if (!wasmInitStarted && location.protocol !== "file:") initWasmWorklet();
   updateAudioGlobals();
 }
 
@@ -1370,6 +1496,12 @@ function triggerDrumPiece(piece) {
   const t = audioCtx.currentTime;
   state.vuLevel = 0.92;
   state.stringExcite = 1.0;
+  if (wasmWorkletReady) {
+    const gmMap = { kick: 36, snare: 38, hihat: 42, tom1: 48, tom2: 45, floortom: 43, crash: 49, ride: 51 };
+    const n = gmMap[piece] || 38;
+    sendWasmMsg({ type: "noteOn", note: n, velocity: Math.round(clamp((state.meters.velocity || 0.86) * 127, 20, 127)) });
+    return;
+  }
   if (rustBridgeOnline) {
     const gmMap = { kick: 36, snare: 38, hihat: 42, tom1: 48, tom2: 45, floortom: 43, crash: 49, ride: 51 };
     playRustNotes([gmMap[piece] || 38], state.meters.velocity || 0.86, 1.6, 0.25);
@@ -1452,6 +1584,11 @@ function noteOn(midi, vel = state.meters.velocity) {
     return;
   }
 
+  if (wasmWorkletReady) {
+    sendWasmMsg({ type: "noteOn", note: midi, velocity: Math.round(clamp(vel * 127, 16, 127)) });
+    return;
+  }
+
   if (rustBridgeOnline) {
     playRustNotes([midi], vel, 2.2, 1.2);
     return;
@@ -1498,6 +1635,13 @@ function noteOn(midi, vel = state.meters.velocity) {
 function noteOff(midi) {
   state.activeNotes.delete(midi);
   highlightKey(midi, false);
+  if (wasmWorkletReady) {
+    sendWasmMsg({ type: "noteOff", note: midi, releaseVelocity: 64 });
+    return;
+  }
+  if (rustBridgeOnline) {
+    releaseRustVoice(midi);
+  }
   const v = activeVoices.get(midi);
   if (!v || !audioCtx) return;
   const t = audioCtx.currentTime;
@@ -1511,9 +1655,10 @@ function noteOff(midi) {
 }
 
 function panicAll() {
+  if (wasmWorkletReady) sendWasmMsg({ type: "panic" });
   [...activeVoices.keys()].forEach(m => noteOff(m));
-  activeRustSources.forEach(s => { try { s.stop(); } catch (_) {} });
-  activeRustSources.clear();
+  activeRustVoices.forEach(v => { try { v.src.stop(); } catch (_) {} });
+  activeRustVoices.clear();
   state.activeNotes.clear();
   document.querySelectorAll(".key-w.active, .key-b.active").forEach(k => k.classList.remove("active"));
 }
@@ -1522,6 +1667,10 @@ function panicAll() {
 function selectInstrument(inst) {
   state.inst = inst;
   state.touchedParams = new Set();
+  if (wasmWorkletReady) {
+    const idx = SCHEMA.findIndex(x => x.id === inst.id);
+    if (idx >= 0) sendWasmMsg({ type: "program", index: idx });
+  }
   document.body.setAttribute("data-family", inst.family);
   initParamsForInstrument(inst);
 
@@ -1582,8 +1731,16 @@ function setParam(id, val, skipStage = false) {
   state.params[id] = v;
   if (!state.touchedParams) state.touchedParams = new Set();
   state.touchedParams.add(id);
+  if (wasmWorkletReady) sendWasmControl(id, v);
   if (id === "vibrato_depth") state.meters.vibrato = v;
-  if (id === "expression" || id === "dynamics") state.meters.expression = v;
+  if (id === "expression" || id === "dynamics") {
+    state.meters.expression = v;
+    if (audioCtx) {
+      const t = audioCtx.currentTime;
+      const gVal = clamp(state.masterGain * (0.35 + 0.85 * v), 0.05, 1.5);
+      activeRustVoices.forEach(rv => { if (!rv.released) rv.gain.gain.setTargetAtTime(gVal, t, 0.025); });
+    }
+  }
   if (id === "angle") state.mic.x = v;
   if (id === "room" || id === "room_size") state.mic.y = 1 - v * 0.78;
   state.stringExcite = Math.min(1, state.stringExcite + 0.35);
@@ -1678,6 +1835,181 @@ const INST_SPECS = {
   extreme_kit: { model: "OBSIDIAN BLAST DOUBLE-KICK", arch: "MATTE OBSIDIAN SHELLS · TWIN TRIGGER KICKS · TRASH STACKS", shell: "#111318", rim: "#f97316", dblKick: true, china: true, stacks: true, jazz: false }
 };
 
+// === SHARED PHOTOREALISTIC STUDIO <defs> SHADER LIBRARY ===
+function studioDefs(accent, accent2, extra = "") {
+  return `<defs>
+    <!-- Studio Lighting & Depth Filters -->
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.2" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="stringGlow" x="-20%" y="-80%" width="140%" height="260%">
+      <feGaussianBlur stdDeviation="2.6" result="sb"/>
+      <feMerge><feMergeNode in="sb"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="softStudioShadow" x="-15%" y="-15%" width="135%" height="145%">
+      <feDropShadow dx="0" dy="9" stdDeviation="6.5" flood-color="#000000" flood-opacity="0.72"/>
+    </filter>
+    <filter id="woodMicroGrain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025 0.28" numOctaves="2" seed="7" result="noise"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.14 0" in="noise" result="grain"/>
+      <feComposite in="grain" in2="SourceGraphic" operator="atop"/>
+    </filter>
+
+    <!-- Overhead Studio Spotlight & Recessed Stage Bezel -->
+    <radialGradient id="glassBezel" cx="50%" cy="6%" r="72%">
+      <stop offset="0%" stop-color="${accent}" stop-opacity="0.18"/>
+      <stop offset="48%" stop-color="${accent2}" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.78"/>
+      <stop offset="65%" stop-color="#000000" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Wood & Varnish Shaders -->
+    <linearGradient id="woodSpruce" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#f2d19b"/>
+      <stop offset="28%" stop-color="#d8a35d"/>
+      <stop offset="65%" stop-color="#a86d31"/>
+      <stop offset="100%" stop-color="#5c3312"/>
+    </linearGradient>
+    <linearGradient id="woodViolin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d97a2b"/>
+      <stop offset="25%" stop-color="#a84915"/>
+      <stop offset="58%" stop-color="#782c0a"/>
+      <stop offset="85%" stop-color="#4a1805"/>
+      <stop offset="100%" stop-color="#270b02"/>
+    </linearGradient>
+    <linearGradient id="woodCello" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#b8541e"/>
+      <stop offset="35%" stop-color="#7c2d12"/>
+      <stop offset="72%" stop-color="#4a1808"/>
+      <stop offset="100%" stop-color="#1f0802"/>
+    </linearGradient>
+    <linearGradient id="woodMahogany" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a64424"/>
+      <stop offset="32%" stop-color="#782813"/>
+      <stop offset="70%" stop-color="#4a1509"/>
+      <stop offset="100%" stop-color="#240903"/>
+    </linearGradient>
+    <linearGradient id="woodEbony" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4b525e"/>
+      <stop offset="18%" stop-color="#23262e"/>
+      <stop offset="52%" stop-color="#111318"/>
+      <stop offset="82%" stop-color="#1a1d24"/>
+      <stop offset="100%" stop-color="#06070a"/>
+    </linearGradient>
+    <radialGradient id="woodSunburst" cx="46%" cy="50%" r="58%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="34%" stop-color="#d97706"/>
+      <stop offset="64%" stop-color="#9a2b12"/>
+      <stop offset="88%" stop-color="#3b0f06"/>
+      <stop offset="100%" stop-color="#120503"/>
+    </radialGradient>
+    <linearGradient id="woodWalnut" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#925128"/>
+      <stop offset="45%" stop-color="#5e2e14"/>
+      <stop offset="100%" stop-color="#271106"/>
+    </linearGradient>
+    <linearGradient id="woodMaple" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f6d58e"/>
+      <stop offset="35%" stop-color="#cfa052"/>
+      <stop offset="72%" stop-color="#986927"/>
+      <stop offset="100%" stop-color="#57380f"/>
+    </linearGradient>
+    <pattern id="woodGrainPattern" width="24" height="6" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="1.2" x2="24" y2="1.2" stroke="rgba(255,220,175,0.08)" stroke-width="0.7"/>
+      <line x1="0" y1="3.4" x2="24" y2="3.4" stroke="rgba(0,0,0,0.16)" stroke-width="0.9"/>
+      <line x1="0" y1="5.2" x2="24" y2="5.2" stroke="rgba(0,0,0,0.09)" stroke-width="0.6"/>
+    </pattern>
+    <linearGradient id="varnishSheen" x1="0.15" y1="0" x2="0.75" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.30"/>
+      <stop offset="28%" stop-color="#fff7ed" stop-opacity="0.09"/>
+      <stop offset="52%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="85%" stop-color="#000000" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.42"/>
+    </linearGradient>
+
+    <!-- Photorealistic Metallic & Hardware Shaders -->
+    <linearGradient id="brassPolished" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8a5a10"/>
+      <stop offset="18%" stop-color="#f5c842"/>
+      <stop offset="34%" stop-color="#fff8d6"/>
+      <stop offset="54%" stop-color="#d4961a"/>
+      <stop offset="82%" stop-color="#7c4a08"/>
+      <stop offset="100%" stop-color="#3b2003"/>
+    </linearGradient>
+    <linearGradient id="brassRose" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7c2d12"/>
+      <stop offset="20%" stop-color="#fb923c"/>
+      <stop offset="36%" stop-color="#ffedd5"/>
+      <stop offset="56%" stop-color="#c2410c"/>
+      <stop offset="84%" stop-color="#6b210a"/>
+      <stop offset="100%" stop-color="#360f04"/>
+    </linearGradient>
+    <linearGradient id="brassDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#451a03"/>
+      <stop offset="24%" stop-color="#b45309"/>
+      <stop offset="38%" stop-color="#fde68a"/>
+      <stop offset="62%" stop-color="#78350f"/>
+      <stop offset="100%" stop-color="#1c0a02"/>
+    </linearGradient>
+    <linearGradient id="silverChrome" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="18%" stop-color="#e2e8f0"/>
+      <stop offset="34%" stop-color="#ffffff"/>
+      <stop offset="52%" stop-color="#94a3b8"/>
+      <stop offset="78%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="gunmetal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="30%" stop-color="#1e2430"/>
+      <stop offset="75%" stop-color="#0f131a"/>
+      <stop offset="100%" stop-color="#05070b"/>
+    </linearGradient>
+    <radialGradient id="bronzeCymbal" cx="44%" cy="40%" r="58%">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="16%" stop-color="#eab308"/>
+      <stop offset="38%" stop-color="#ca8a04"/>
+      <stop offset="62%" stop-color="#a16207"/>
+      <stop offset="84%" stop-color="#713f12"/>
+      <stop offset="100%" stop-color="#422006"/>
+    </radialGradient>
+    <radialGradient id="bellThroat" cx="38%" cy="48%" r="60%">
+      <stop offset="0%" stop-color="#050301"/>
+      <stop offset="58%" stop-color="#1c1104"/>
+      <stop offset="88%" stop-color="#5c3a0b"/>
+      <stop offset="100%" stop-color="#b47b18"/>
+    </radialGradient>
+    <radialGradient id="pearlInlay" cx="35%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#e2f2f8"/>
+      <stop offset="80%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </radialGradient>
+    <radialGradient id="drumHead" cx="46%" cy="44%" r="58%">
+      <stop offset="0%" stop-color="#f8f6f0"/>
+      <stop offset="36%" stop-color="#ebe5d8"/>
+      <stop offset="74%" stop-color="#d5ccb8"/>
+      <stop offset="93%" stop-color="#a89f8c"/>
+      <stop offset="100%" stop-color="#6e675a"/>
+    </radialGradient>
+    ${extra}
+  </defs>`;
+}
+
+function studioBackdrop() {
+  return `
+    <!-- Overhead Studio Spotlight Cone & Grounded Stage Floor -->
+    <polygon points="210,-10 550,-10 735,220 25,220" fill="url(#glassBezel)" pointer-events="none"/>
+    <ellipse cx="380" cy="198" rx="310" ry="18" fill="url(#floorShadow)" pointer-events="none"/>
+    <line x1="65" y1="204" x2="695" y2="204" stroke="rgba(255,255,255,0.05)" stroke-width="1" pointer-events="none"/>
+  `;
+}
+
 // === DIEGETIC SVG INSTRUMENT STAGE (ALL 61 UNIQUE INSTRUMENT MODELS) ===
 function renderDiegeticStage() {
   const wrap = document.getElementById("stageSvgWrap");
@@ -1702,7 +2034,7 @@ function renderDiegeticStage() {
     const isSec = spec.players > 1;
     const isSloped = !!spec.sloped;
     const hasEndpin = !!spec.endpin;
-    const [c1, c2, c3] = spec.tone || ["#8b4513","#5c280b","#2e1205"];
+    const [c1, c2, c3] = spec.tone || ["#a1521a","#692d0c","#361405"];
     const bodyPath = isSloped
       ? "M290,110 C305,64 360,46 418,52 C455,58 465,78 492,78 C525,78 552,26 626,28 C684,30 706,68 706,110 C706,152 684,190 626,192 C552,194 525,142 492,142 C465,142 455,162 418,168 C360,174 305,156 290,110 Z"
       : "M295,110 C295,46 360,24 420,44 C455,56 462,74 490,74 C525,74 548,28 618,32 C682,36 710,72 710,110 C710,148 682,184 618,188 C548,192 525,146 490,146 C462,146 455,164 420,176 C360,196 295,174 295,110 Z";
@@ -1715,51 +2047,102 @@ function renderDiegeticStage() {
     document.getElementById("qSordino").onclick = () => setParam("sordino", sordino ? 0 : 1);
 
     const ghostLayers = isSec ? `
-      <g opacity="0.24" transform="translate(-18,-15) scale(0.95)">
-        <path d="${bodyPath}" fill="${c2}" stroke="${spec.stroke}" stroke-width="1.5"/>
+      <g opacity="0.22" transform="translate(-22,-16) scale(0.94)">
+        <path d="${bodyPath}" fill="${c2}" stroke="${spec.stroke}" stroke-width="1.4"/>
         <rect x="75" y="99" width="230" height="20" rx="4" fill="#2a160c"/>
       </g>
-      <g opacity="0.40" transform="translate(-9,-7) scale(0.98)">
+      <g opacity="0.38" transform="translate(-11,-8) scale(0.97)">
         <path d="${bodyPath}" fill="${c2}" stroke="${spec.stroke}" stroke-width="1.5"/>
         <rect x="75" y="99" width="230" height="20" rx="4" fill="#321b0f"/>
       </g>` : "";
 
     wrap.innerHTML = `
       <svg viewBox="0 0 760 220" id="diegeticSvg">
-        <defs>
-          <linearGradient id="vWood" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="${c1}"/><stop offset="50%" stop-color="${c2}"/><stop offset="100%" stop-color="${c3}"/>
+        ${studioDefs(accent, accent2, `
+          <radialGradient id="vWood" cx="44%" cy="38%" r="68%">
+            <stop offset="0%" stop-color="${c1}"/><stop offset="48%" stop-color="${c2}"/><stop offset="88%" stop-color="${c3}"/><stop offset="100%" stop-color="#140602"/>
+          </radialGradient>
+          <linearGradient id="mapleNeck" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#d49b63"/><stop offset="45%" stop-color="#8f5426"/><stop offset="100%" stop-color="#3d1e0a"/>
           </linearGradient>
-          <filter id="glow"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        </defs>
+        `)}
+        ${studioBackdrop()}
         ${ghostLayers}
-        ${hasEndpin ? `<line x1="704" y1="110" x2="752" y2="110" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/><circle cx="752" cy="110" r="4" fill="#334155"/>` : ""}
-        <path d="${bodyPath}" fill="url(#vWood)" stroke="${spec.stroke}" stroke-width="2.5"/>
-        <path d="${bodyPath}" transform="translate(8,2) scale(0.975)" fill="none" stroke="rgba(255,215,160,0.2)" stroke-width="1.1"/>
-        <path d="M476,66 C492,58 518,62 532,74 C522,78 498,72 482,78 Z" fill="#120803"/>
-        <path d="M476,154 C492,162 518,158 532,146 C522,142 498,148 482,142 Z" fill="#120803"/>
-        <rect x="75" y="99" width="235" height="22" rx="4" fill="#3a2315" stroke="#5a3822"/>
-        <circle cx="60" cy="110" r="${isSloped ? 18 : 15}" fill="#4a2b18" stroke="${spec.stroke}" stroke-width="2"/>
-        ${isSloped ? [86,98,122,134].map((gy,i) => `<circle cx="${74 + (i%2)*14}" cy="${gy}" r="4.5" fill="#d4af37" stroke="#451a03"/>`).join("") : ""}
-        <polygon points="105,101 410,94 410,126 105,119" fill="#111318" stroke="#2c3340"/>
-        <polygon points="565,98 672,104 672,116 565,122" fill="#14161b" stroke="#333a47"/>
-        ${!hasEndpin ? `<ellipse cx="648" cy="154" rx="28" ry="13" fill="#141418" stroke="#3f3f46" opacity="0.9"/>` : ""}
-        <line x1="95" y1="103" x2="665" y2="103" stroke="#d1d5db" stroke-width="${isSloped ? 2.4 : 1.2}" opacity="0.78"/>
-        <line x1="95" y1="108" x2="665" y2="108" stroke="${accent}" stroke-width="${isSloped ? 3.0 : 2.2}" filter="url(#glow)"/>
-        <line x1="95" y1="113" x2="665" y2="113" stroke="${accent2}" stroke-width="${isSloped ? 2.6 : 1.8}" opacity="0.9"/>
-        <line x1="95" y1="118" x2="665" y2="118" stroke="#9ca3af" stroke-width="${isSloped ? 2.2 : 1.4}" opacity="0.7"/>
-        <g id="svgBridge" style="cursor:pointer;">
-          <rect x="526" y="84" width="12" height="52" rx="3" fill="${sordino ? accent : '#d6b483'}" stroke="${sordino ? '#fff' : '#6e4f28'}" stroke-width="1.5" ${sordino ? 'filter="url(#glow)"' : ''}/>
-          <text x="532" y="152" text-anchor="middle" fill="${sordino ? accent : '#94a3b8'}" font-size="9" font-family="monospace" font-weight="bold">${sordino ? 'SORDINO ON' : 'BRIDGE'}</text>
+        <g filter="url(#softStudioShadow)">
+          <!-- Endpin (Cello / Double Bass) -->
+          ${hasEndpin ? `
+            <rect x="702" y="104" width="12" height="12" rx="2" fill="url(#woodEbony)" stroke="#475569" stroke-width="1"/>
+            <line x1="712" y1="110" x2="752" y2="110" stroke="url(#silverChrome)" stroke-width="4.2" stroke-linecap="round"/>
+            <circle cx="752" cy="110" r="4.2" fill="#1e293b" stroke="#64748b" stroke-width="1"/>
+          ` : ""}
+          <!-- Sculpted Violin/Viola/Cello/Bass Body + Grain + Varnish Sheen + Double Purfling -->
+          <path d="${bodyPath}" fill="url(#vWood)" stroke="${spec.stroke}" stroke-width="2.4"/>
+          <path d="${bodyPath}" fill="url(#woodGrainPattern)" opacity="0.85"/>
+          <path d="${bodyPath}" fill="url(#varnishSheen)"/>
+          <!-- Inlaid Double Purfling Contour -->
+          <path d="${bodyPath}" transform="translate(12,3.2) scale(0.972)" fill="none" stroke="rgba(18,6,2,0.72)" stroke-width="1.8"/>
+          <path d="${bodyPath}" transform="translate(14.5,4.2) scale(0.966)" fill="none" stroke="rgba(255,224,178,0.28)" stroke-width="0.9"/>
+          <!-- Carved Archtop Specular Contour Highlight -->
+          <path d="M350,74 C405,54 452,72 490,82 C540,68 618,46 668,72" fill="none" stroke="rgba(255,244,224,0.22)" stroke-width="4" stroke-linecap="round"/>
+          <!-- Authentic Carved f-Holes with Recessed Dark Interior & Circular Eyes -->
+          <g>
+            <path d="M472,66 C488,56 516,58 536,74 C525,79 500,72 478,79 Z" fill="#0c0401" stroke="rgba(255,196,128,0.22)" stroke-width="0.8"/>
+            <circle cx="473" cy="72" r="4.2" fill="#090301"/>
+            <circle cx="534" cy="73" r="3.4" fill="#090301"/>
+            <path d="M472,154 C488,164 516,162 536,146 C525,141 500,148 478,141 Z" fill="#0c0401" stroke="rgba(255,196,128,0.22)" stroke-width="0.8"/>
+            <circle cx="473" cy="148" r="4.2" fill="#090301"/>
+            <circle cx="534" cy="147" r="3.4" fill="#090301"/>
+          </g>
+          <!-- Flamed Maple Neck, Pegbox & Carved Scroll -->
+          <rect x="75" y="99" width="232" height="22" rx="4" fill="url(#mapleNeck)" stroke="#5a3822" stroke-width="1"/>
+          <rect x="74" y="102" width="38" height="16" rx="3" fill="#180b04" stroke="#7c4620" stroke-width="1"/>
+          <circle cx="58" cy="110" r="${isSloped ? 18 : 15}" fill="url(#vWood)" stroke="${spec.stroke}" stroke-width="2"/>
+          <path d="M58,101 A9,9 0 1,1 51,113 A5,5 0 1,1 58,107" fill="none" stroke="rgba(255,215,165,0.45)" stroke-width="1.6"/>
+          <!-- Tuning Pegs or Brass Gear Machine Tuners (Double Bass) -->
+          ${isSloped
+            ? [86,98,122,134].map((gy,i) => `<line x1="${74+(i%2)*14}" y1="${gy}" x2="${74+(i%2)*14}" y2="110" stroke="url(#brassPolished)" stroke-width="2"/><circle cx="${74 + (i%2)*14}" cy="${gy}" r="4.8" fill="url(#brassPolished)" stroke="#451a03" stroke-width="1"/>`).join("")
+            : [88,97,123,132].map((py,i) => `<line x1="${80+(i%2)*15}" y1="${py}" x2="${80+(i%2)*15}" y2="110" stroke="#1c1917" stroke-width="2.4"/><ellipse cx="${80+(i%2)*15}" cy="${py}" rx="5" ry="3.2" fill="url(#woodEbony)" stroke="#52525b" stroke-width="0.8"/>`).join("")}
+          <!-- Tapered Ebony Fingerboard + Nut -->
+          <polygon points="108,101 414,93 414,127 108,119" fill="url(#woodEbony)" stroke="#2c3340" stroke-width="1"/>
+          <line x1="112" y1="103" x2="410" y2="96" stroke="rgba(255,255,255,0.12)" stroke-width="1.2"/>
+          <rect x="106" y="100" width="4" height="20" rx="1" fill="#09090b" stroke="#64748b" stroke-width="0.6"/>
+          <!-- Ebony Tailpiece with 4 Metallic Fine-Tuners + Saddle -->
+          <polygon points="566,97 678,104 678,116 566,123" fill="url(#woodEbony)" stroke="#333a47" stroke-width="1"/>
+          ${[102,107,113,118].map(ty => `<circle cx="576" cy="${ty}" r="2.2" fill="url(#brassPolished)" stroke="#1c1917" stroke-width="0.6"/>`).join("")}
+          <rect x="678" y="106" width="8" height="8" rx="2" fill="#09090b" stroke="#64748b" stroke-width="0.8"/>
+          <!-- Sculpted Ebony Chinrest (Violin / Viola) -->
+          ${!hasEndpin ? `<ellipse cx="648" cy="154" rx="29" ry="13.5" fill="url(#woodEbony)" stroke="#475569" stroke-width="1.2"/><ellipse cx="645" cy="152" rx="21" ry="8" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>` : ""}
+          <!-- Converging Wound Strings -->
+          <line x1="108" y1="104" x2="574" y2="102" stroke="#e2e8f0" stroke-width="${isSloped ? 2.4 : 1.1}" opacity="0.82"/>
+          <line x1="108" y1="108" x2="574" y2="107" stroke="${accent}" stroke-width="${isSloped ? 3.0 : 2.1}" filter="url(#stringGlow)"/>
+          <line x1="108" y1="112" x2="574" y2="113" stroke="${accent2}" stroke-width="${isSloped ? 2.6 : 1.7}" opacity="0.92"/>
+          <line x1="108" y1="116" x2="574" y2="118" stroke="#94a3b8" stroke-width="${isSloped ? 2.2 : 1.3}" opacity="0.78"/>
+          <!-- Detailed Carved Maple Bridge (Click to toggle Sordino) -->
+          <g id="svgBridge" style="cursor:pointer;">
+            <rect x="525" y="84" width="13" height="52" rx="3" fill="${sordino ? accent : 'url(#woodMaple)'}" stroke="${sordino ? '#fff' : '#6e4f28'}" stroke-width="1.4" ${sordino ? 'filter="url(#glow)"' : ''}/>
+            <circle cx="531.5" cy="99" r="2.2" fill="#291205" opacity="0.65"/>
+            <circle cx="531.5" cy="121" r="2.2" fill="#291205" opacity="0.65"/>
+            ${sordino ? `<rect x="522" y="92" width="19" height="36" rx="4" fill="#18181b" stroke="${accent}" stroke-width="1.6" opacity="0.92"/>` : ""}
+            <text x="532" y="153" text-anchor="middle" fill="${sordino ? accent : '#94a3b8'}" font-size="8.8" font-family="monospace" font-weight="bold">${sordino ? 'SORDINO ON' : 'BRIDGE'}</text>
+          </g>
         </g>
-        <line x1="370" y1="22" x2="515" y2="22" stroke="rgba(255,255,255,0.18)" stroke-width="3" stroke-linecap="round"/>
-        <text x="366" y="14" text-anchor="middle" fill="#8b9bb6" font-size="9" font-family="monospace">SUL TASTO</text>
-        <text x="518" y="14" text-anchor="middle" fill="#8b9bb6" font-size="9" font-family="monospace">SUL PONTICELLO</text>
+        <!-- Bow Track Guide -->
+        <line x1="370" y1="22" x2="515" y2="22" stroke="rgba(255,255,255,0.16)" stroke-width="3" stroke-linecap="round"/>
+        <text x="366" y="14" text-anchor="middle" fill="#8b9bb6" font-size="8.5" font-family="monospace">SUL TASTO</text>
+        <text x="518" y="14" text-anchor="middle" fill="#8b9bb6" font-size="8.5" font-family="monospace">SUL PONTICELLO</text>
+        <!-- Pernambuco Bow with White Horsehair Ribbon, Silver Winding & Frog w/ Pearl Eye -->
         <g id="svgBow" style="cursor:ew-resize;">
-          <line x1="${bowX}" y1="22" x2="${bowX}" y2="198" stroke="${accent}" stroke-width="4" filter="url(#glow)" opacity="0.9"/>
-          <line x1="${bowX+3}" y1="26" x2="${bowX+3}" y2="194" stroke="#f8fafc" stroke-width="1.6" opacity="0.85"/>
-          <circle cx="${bowX}" cy="22" r="7" fill="${accent}" stroke="#080a0f" stroke-width="2"/>
-          <rect x="${bowX-6}" y="186" width="12" height="16" rx="3" fill="#1e2430" stroke="${accent}" stroke-width="1.5"/>
+          <line x1="${bowX}" y1="22" x2="${bowX}" y2="196" stroke="#7c2d12" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="${bowX}" y1="22" x2="${bowX}" y2="196" stroke="${accent}" stroke-width="2.2" filter="url(#glow)" opacity="0.9"/>
+          <line x1="${bowX+4.5}" y1="27" x2="${bowX+4.5}" y2="188" stroke="#f8fafc" stroke-width="2.0" opacity="0.9"/>
+          <!-- Bow Tip -->
+          <polygon points="${bowX-2},20 ${bowX+7},26 ${bowX-1},28" fill="#fef3c7" stroke="#451a03" stroke-width="0.8"/>
+          <!-- Silver Winding & Ebony Frog w/ Mother-of-Pearl Eye -->
+          <rect x="${bowX-2.5}" y="166" width="5" height="14" rx="1" fill="url(#silverChrome)"/>
+          <rect x="${bowX-4}" y="182" width="12" height="18" rx="2.5" fill="url(#woodEbony)" stroke="${accent}" stroke-width="1.3"/>
+          <circle cx="${bowX+2}" cy="191" r="2.8" fill="url(#pearlInlay)"/>
+          <rect x="${bowX-2.5}" y="200" width="5" height="6" rx="1.5" fill="url(#silverChrome)"/>
+          <circle cx="${bowX}" cy="22" r="6.5" fill="${accent}" stroke="#080a0f" stroke-width="1.8"/>
         </g>
       </svg>`;
     document.getElementById("svgBridge").onclick = () => setParam("sordino", sordino ? 0 : 1);
@@ -1781,14 +2164,8 @@ function renderDiegeticStage() {
     const ringR = 16 + expr * 22;
     const muteColors = ["rgba(255,255,255,0.12)", "#38bdf8", "#a855f7", "#f59e0b"];
     const fin = spec.finish || "gold";
-    const gradStops = fin === "silver"
-      ? `<stop offset="0%" stop-color="#f8fafc"/><stop offset="50%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#475569"/>`
-      : fin === "rose"
-      ? `<stop offset="0%" stop-color="#fdba74"/><stop offset="50%" stop-color="#c2410c"/><stop offset="100%" stop-color="#7c2d12"/>`
-      : fin === "dark"
-      ? `<stop offset="0%" stop-color="#d97706"/><stop offset="50%" stop-color="#78350f"/><stop offset="100%" stop-color="#291406"/>`
-      : `<stop offset="0%" stop-color="#fde047"/><stop offset="50%" stop-color="#ca8a04"/><stop offset="100%" stop-color="#713f12"/>`;
-    const strokeCol = fin === "silver" ? "#e2e8f0" : (fin === "rose" ? "#fb923c" : "#fde047");
+    const metUrl = fin === "silver" ? "url(#silverChrome)" : (fin === "rose" ? "url(#brassRose)" : (fin === "dark" ? "url(#brassDark)" : "url(#brassPolished)"));
+    const strokeCol = fin === "silver" ? "#f1f5f9" : (fin === "rose" ? "#fdba74" : "#fef08a");
 
     let bodySvg = "";
     let bellX = 662, bellY = 108, airX = 96, airY = 108;
@@ -1797,55 +2174,71 @@ function renderDiegeticStage() {
       const sLen = spec.compact ? 470 : (spec.double ? 655 : 595);
       bellX = 515; bellY = 74; airX = 96; airY = 128;
       bodySvg = `
-        <!-- Upper Bell Branch -->
-        <path d="M180,128 L180,78 C180,68 195,68 215,68 L455,68" fill="none" stroke="url(#bMet)" stroke-width="11" stroke-linecap="round"/>
-        <!-- Telescopic Slide -->
-        <path d="M112,128 L${sLen},128 C${sLen+22},128 ${sLen+22},156 ${sLen},156 L210,156 C188,156 180,145 180,128" fill="none" stroke="url(#bMet)" stroke-width="10" stroke-linecap="round"/>
-        <line x1="255" y1="128" x2="255" y2="156" stroke="#e2e8f0" stroke-width="5"/>
-        <line x1="365" y1="128" x2="365" y2="156" stroke="#cbd5e1" stroke-width="4"/>
-        ${spec.rotors >= 1 ? `<circle cx="240" cy="88" r="15" fill="#1e1b24" stroke="${accent}" stroke-width="2.5" filter="url(#glow)"/><path d="M240,73 C285,35 355,35 370,68" fill="none" stroke="url(#bMet)" stroke-width="8"/><text x="240" y="91" text-anchor="middle" fill="#fff" font-size="8" font-family="monospace">F</text>` : ""}
-        ${spec.rotors >= 2 ? `<circle cx="282" cy="96" r="14" fill="#1e1b24" stroke="${accent2}" stroke-width="2.5" filter="url(#glow)"/><path d="M282,82 C315,24 405,24 418,68" fill="none" stroke="url(#bMet)" stroke-width="7"/><text x="282" y="99" text-anchor="middle" fill="#fff" font-size="7.5" font-family="monospace">Gb</text>` : ""}
-        <!-- Bell Flare -->
-        <path d="M430,63 C468,63 492,46 515,26 L515,120 C492,100 468,75 430,75 Z" fill="url(#bMet)" stroke="${strokeCol}" stroke-width="1.5"/>
-        <ellipse cx="515" cy="73" rx="11" ry="47" fill="#181006" stroke="${strokeCol}" stroke-width="2"/>
-        <polygon points="82,120 114,124 114,132 82,136" fill="#d1d5db" stroke="#475569"/>
+        <!-- Upper Bell Branch + Specular Highlight -->
+        <path d="M180,128 L180,78 C180,68 195,68 215,68 L455,68" fill="none" stroke="${metUrl}" stroke-width="12" stroke-linecap="round"/>
+        <path d="M182,74 C188,66 205,65 218,65 L452,65" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.6" stroke-linecap="round"/>
+        <!-- Telescopic Slide (Outer Brass + Gleaming Chrome Inner Stockings + Water Key) -->
+        <path d="M112,128 L${sLen},128 C${sLen+22},128 ${sLen+22},156 ${sLen},156 L210,156 C188,156 180,145 180,128" fill="none" stroke="${metUrl}" stroke-width="10.5" stroke-linecap="round"/>
+        <line x1="120" y1="126" x2="${sLen-10}" y2="126" stroke="url(#silverChrome)" stroke-width="2.4" opacity="0.8"/>
+        <line x1="255" y1="124" x2="255" y2="160" stroke="url(#silverChrome)" stroke-width="5.5" stroke-linecap="round"/>
+        <line x1="365" y1="125" x2="365" y2="159" stroke="url(#silverChrome)" stroke-width="4.5" stroke-linecap="round"/>
+        <!-- Rubber Slide Bumper & Spit Valve -->
+        <circle cx="${sLen+19}" cy="142" r="4.5" fill="#18181b" stroke="#64748b"/>
+        <line x1="${sLen+8}" y1="160" x2="${sLen+20}" y2="164" stroke="url(#silverChrome)" stroke-width="2"/>
+        ${spec.rotors >= 1 ? `<path d="M240,73 C285,32 355,32 370,68" fill="none" stroke="${metUrl}" stroke-width="8.5"/><circle cx="240" cy="88" r="15" fill="url(#gunmetal)" stroke="${accent}" stroke-width="2.4" filter="url(#glow)"/><circle cx="240" cy="88" r="9" fill="url(#brassPolished)" opacity="0.35"/><text x="240" y="91" text-anchor="middle" fill="#fff" font-size="8" font-family="monospace" font-weight="bold">F</text>` : ""}
+        ${spec.rotors >= 2 ? `<path d="M282,82 C315,22 405,22 418,68" fill="none" stroke="${metUrl}" stroke-width="7.5"/><circle cx="282" cy="96" r="14" fill="url(#gunmetal)" stroke="${accent2}" stroke-width="2.4" filter="url(#glow)"/><text x="282" y="99" text-anchor="middle" fill="#fff" font-size="7.5" font-family="monospace" font-weight="bold">Gb</text>` : ""}
+        <!-- Sculpted 3D Bell Flare + Dark Interior Throat -->
+        <path d="M430,62 C468,62 492,44 515,24 L515,122 C492,102 468,76 430,76 Z" fill="${metUrl}" stroke="${strokeCol}" stroke-width="1.3"/>
+        <path d="M442,66 C474,64 494,48 511,34" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="2.2" stroke-linecap="round"/>
+        <ellipse cx="515" cy="73" rx="12" ry="49" fill="url(#bellThroat)" stroke="${strokeCol}" stroke-width="2.2"/>
+        <!-- Silver Mouthpiece -->
+        <polygon points="80,119 114,124 114,132 80,137" fill="url(#silverChrome)" stroke="#475569" stroke-width="1"/>
       `;
     } else if (spec.shape === "horn") {
       bellX = 568; bellY = 144; airX = 165; airY = 74;
       bodySvg = `
-        <!-- Circular French Horn Coil -->
-        <path d="M180,74 C225,74 260,82 292,110" fill="none" stroke="url(#bMet)" stroke-width="8" stroke-linecap="round"/>
-        <circle cx="385" cy="112" r="76" fill="none" stroke="url(#bMet)" stroke-width="14"/>
-        ${spec.dbl ? `<circle cx="385" cy="112" r="56" fill="none" stroke="url(#bMet)" stroke-width="9" opacity="0.9"/>` : `<circle cx="385" cy="112" r="58" fill="none" stroke="url(#bMet)" stroke-width="6" opacity="0.7"/>`}
+        <!-- Leadpipe & Circular French Horn Double/Single Coil -->
+        <path d="M180,74 C225,74 260,82 292,110" fill="none" stroke="${metUrl}" stroke-width="8.5" stroke-linecap="round"/>
+        <circle cx="385" cy="112" r="76" fill="none" stroke="${metUrl}" stroke-width="15"/>
+        <circle cx="385" cy="112" r="76" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2" stroke-dasharray="60 120"/>
+        ${spec.dbl
+          ? `<circle cx="385" cy="112" r="56" fill="none" stroke="${metUrl}" stroke-width="10"/><circle cx="385" cy="112" r="41" fill="none" stroke="url(#silverChrome)" stroke-width="4" opacity="0.75"/>`
+          : `<circle cx="385" cy="112" r="58" fill="none" stroke="${metUrl}" stroke-width="6.5" opacity="0.85"/>`}
+        <!-- Cross Braces -->
+        <line x1="312" y1="90" x2="458" y2="134" stroke="url(#silverChrome)" stroke-width="2.5" opacity="0.55"/>
         <!-- Rotary Valves -->
         ${[0,1,2].map(i => `<g class="brass-valve" data-v="${i}" style="cursor:pointer;">
-          <circle cx="${348 + i*36}" cy="112" r="13" fill="${state.brassValves[i] ? accent : '#1f1b28'}" stroke="${strokeCol}" stroke-width="2" ${state.brassValves[i] ? 'filter="url(#glow)"' : ''}/>
-          <text x="${348 + i*36}" y="115" text-anchor="middle" fill="#fff" font-size="8" font-family="monospace">R${i+1}</text>
+          <circle cx="${348 + i*36}" cy="112" r="13.5" fill="${state.brassValves[i] ? accent : 'url(#gunmetal)'}" stroke="${strokeCol}" stroke-width="2" ${state.brassValves[i] ? 'filter="url(#glow)"' : ''}/>
+          <circle cx="${348 + i*36}" cy="112" r="8" fill="url(#silverChrome)" opacity="${state.brassValves[i] ? 0.5 : 0.25}"/>
+          <text x="${348 + i*36}" y="115" text-anchor="middle" fill="#fff" font-size="8" font-family="monospace" font-weight="bold">R${i+1}</text>
         </g>`).join("")}
-        <!-- Flared Horn Bell + Hand-in-Bell -->
-        <path d="M448,140 C495,144 532,126 568,94 L568,194 C532,162 495,152 448,152 Z" fill="url(#bMet)" stroke="${strokeCol}" stroke-width="1.5"/>
-        <ellipse cx="568" cy="144" rx="14" ry="50" fill="#181006" stroke="${strokeCol}" stroke-width="2"/>
-        <text x="385" y="206" text-anchor="middle" fill="${accent2}" font-size="9" font-family="monospace">${spec.dbl ? "DOUBLE Bb/F COIL · 4 ROTORS" : "SINGLE F COIL · HAND-STOP READY"}</text>
-        <polygon points="154,68 182,71 182,77 154,80" fill="#e2e8f0" stroke="#475569"/>
+        <!-- Flared Horn Bell + Dark Throat -->
+        <path d="M448,138 C495,143 532,124 568,92 L568,196 C532,164 495,153 448,153 Z" fill="${metUrl}" stroke="${strokeCol}" stroke-width="1.4"/>
+        <path d="M460,143 C502,141 536,124 562,102" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2.2" stroke-linecap="round"/>
+        <ellipse cx="568" cy="144" rx="15" ry="52" fill="url(#bellThroat)" stroke="${strokeCol}" stroke-width="2.2"/>
+        <text x="385" y="208" text-anchor="middle" fill="${accent2}" font-size="8.8" font-family="monospace">${spec.dbl ? "DOUBLE Bb/F COIL · 4 ROTORS" : "SINGLE F COIL · HAND-STOP READY"}</text>
+        <polygon points="152,67 182,71 182,77 152,81" fill="url(#silverChrome)" stroke="#475569" stroke-width="1"/>
       `;
     } else if (spec.shape === "euph" || spec.shape === "tuba") {
       const mega = !!spec.mega;
       const wScale = spec.shape === "euph" ? 0.85 : (mega ? 1.18 : 1.0);
       bellX = 435; bellY = 34; airX = 225; airY = 112;
       bodySvg = `
-        <!-- Upright Conical Tuba / Euphonium Body -->
-        <ellipse cx="385" cy="128" rx="${Math.round(78*wScale)}" ry="68" fill="none" stroke="url(#bMet)" stroke-width="${mega ? 26 : 20}"/>
-        <ellipse cx="385" cy="128" rx="${Math.round(46*wScale)}" ry="44" fill="none" stroke="url(#bMet)" stroke-width="${mega ? 16 : 12}"/>
-        <!-- Massive Upward Bell -->
-        <path d="M412,92 C412,62 396,42 368,26 L502,26 C474,42 458,62 458,92 Z" fill="url(#bMet)" stroke="${strokeCol}" stroke-width="2"/>
-        <ellipse cx="435" cy="26" rx="${mega ? 72 : 62}" ry="11" fill="#1a1204" stroke="${strokeCol}" stroke-width="2"/>
-        <!-- Leadpipe + Front Valves -->
-        <path d="M238,112 C272,112 290,118 320,122" fill="none" stroke="url(#bMet)" stroke-width="8"/>
+        <!-- Upright Conical Tuba / Euphonium Outer & Inner Wrap -->
+        <ellipse cx="385" cy="128" rx="${Math.round(78*wScale)}" ry="68" fill="none" stroke="${metUrl}" stroke-width="${mega ? 27 : 21}"/>
+        <ellipse cx="385" cy="128" rx="${Math.round(46*wScale)}" ry="44" fill="none" stroke="${metUrl}" stroke-width="${mega ? 16 : 12}"/>
+        <!-- Massive Upward Bell + Specular Flare + Deep Dark Interior -->
+        <path d="M410,92 C410,60 394,40 364,25 L506,25 C476,40 460,60 460,92 Z" fill="${metUrl}" stroke="${strokeCol}" stroke-width="1.8"/>
+        <path d="M418,86 C418,60 404,42 382,30" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2.5" stroke-linecap="round"/>
+        <ellipse cx="435" cy="25" rx="${mega ? 74 : 64}" ry="11.5" fill="url(#bellThroat)" stroke="${strokeCol}" stroke-width="2.2"/>
+        <!-- Leadpipe + Front Valves with Pearl Buttons -->
+        <path d="M238,112 C272,112 290,118 320,122" fill="none" stroke="${metUrl}" stroke-width="8.5"/>
         ${[0,1,2].map(i => `<g class="brass-valve" data-v="${i}" style="cursor:pointer;">
-          <rect x="${338 + i*26}" y="102" width="18" height="46" rx="4" fill="#1c1824" stroke="${strokeCol}" stroke-width="1.5"/>
-          <circle cx="${347 + i*26}" cy="${state.brassValves[i] ? 106 : 98}" r="7" fill="${state.brassValves[i] ? accent : '#f8fafc'}" ${state.brassValves[i] ? 'filter="url(#glow)"' : ''}/>
+          <rect x="${338 + i*26}" y="100" width="19" height="48" rx="4" fill="url(#gunmetal)" stroke="${strokeCol}" stroke-width="1.4"/>
+          <rect x="${341 + i*26}" y="102" width="13" height="5" rx="1" fill="url(#silverChrome)"/>
+          <circle cx="${347.5 + i*26}" cy="${state.brassValves[i] ? 105 : 96}" r="7.2" fill="${state.brassValves[i] ? accent : 'url(#pearlInlay)'}" stroke="#475569" stroke-width="1" ${state.brassValves[i] ? 'filter="url(#glow)"' : ''}/>
         </g>`).join("")}
-        <polygon points="212,105 240,109 240,115 212,119" fill="#e2e8f0" stroke="#475569"/>
+        <polygon points="210,104 240,109 240,115 210,120" fill="url(#silverChrome)" stroke="#475569" stroke-width="1"/>
       `;
     } else {
       // Trumpet / Piccolo Trumpet / Flugelhorn
@@ -1858,41 +2251,51 @@ function renderDiegeticStage() {
       airX = startX - 18;
       const bellHalf = isFlug ? 82 : (isPicc ? 52 : 66);
       bodySvg = `
-        <polygon points="${startX-30},100 ${startX},104 ${startX},112 ${startX-30},116" fill="#d1d5db" stroke="#475569"/>
-        <rect x="${startX}" y="103" width="${bellStart - startX + 12}" height="${isFlug ? 13 : 10}" rx="5" fill="url(#bMet)" stroke="#4a3508"/>
+        <!-- Silver Cup Mouthpiece -->
+        <polygon points="${startX-32},99 ${startX},104 ${startX},112 ${startX-32},117" fill="url(#silverChrome)" stroke="#475569" stroke-width="1"/>
+        <rect x="${startX-6}" y="103" width="8" height="10" rx="1.5" fill="url(#silverChrome)"/>
+        <!-- Leadpipe & Main Tuning Slide Bow -->
+        <rect x="${startX}" y="102.5" width="${bellStart - startX + 14}" height="${isFlug ? 13.5 : 10.5}" rx="5" fill="${metUrl}" stroke="#4a3508" stroke-width="0.9"/>
+        <line x1="${startX+8}" y1="105" x2="${bellStart}" y2="105" stroke="rgba(255,255,255,0.48)" stroke-width="1.6"/>
         <path d="M${startX+90},113 L${startX+90},152 C${startX+90},166 ${startX+110},166 ${startX+125},166 L${bellStart-65},166 C${bellStart-45},166 ${bellStart-35},154 ${bellStart-35},142 L${bellStart-35},113"
-          fill="none" stroke="url(#bMet)" stroke-width="${isFlug ? 13 : 11}" stroke-linecap="round"/>
+          fill="none" stroke="${metUrl}" stroke-width="${isFlug ? 13.5 : 11.5}" stroke-linecap="round"/>
+        <!-- Finger Ring & Spit Valve -->
+        <circle cx="${bellStart-55}" cy="176" r="8" fill="none" stroke="${metUrl}" stroke-width="3"/>
+        <line x1="${bellStart-40}" y1="164" x2="${bellStart-26}" y2="171" stroke="url(#silverChrome)" stroke-width="2"/>
+        <!-- Piston Valve Casings with Silver Caps & Mother-of-Pearl Buttons -->
         ${Array.from({length: vCount}, (_, i) => {
           const x = (isPicc ? 285 : 315) + i * 34;
           const down = state.brassValves[i % 3];
           const yOff = down ? 11 : 0;
           return `<g class="brass-valve" data-v="${i % 3}" style="cursor:pointer;">
-            <rect x="${x}" y="82" width="21" height="72" rx="4" fill="#2a2433" stroke="${strokeCol}" stroke-width="1.5"/>
-            <rect x="${x+5}" y="${58 + yOff}" width="11" height="24" rx="2" fill="#e2e8f0"/>
-            <ellipse cx="${x+10.5}" cy="${56 + yOff}" rx="9.5" ry="4" fill="${down ? accent : '#f8fafc'}" ${down ? 'filter="url(#glow)"' : ''}/>
-            <text x="${x+10.5}" y="170" text-anchor="middle" fill="${down ? accent : '#8b9bb6'}" font-size="8.5" font-family="monospace">V${i+1}</text>
+            <rect x="${x}" y="82" width="22" height="72" rx="4" fill="url(#gunmetal)" stroke="${strokeCol}" stroke-width="1.4"/>
+            <rect x="${x-1}" y="80" width="24" height="6" rx="2" fill="url(#silverChrome)"/>
+            <rect x="${x-1}" y="150" width="24" height="6" rx="2" fill="url(#silverChrome)"/>
+            <rect x="${x+6}" y="${58 + yOff}" width="10" height="22" rx="2" fill="url(#silverChrome)"/>
+            <ellipse cx="${x+11}" cy="${56 + yOff}" rx="10" ry="4.2" fill="${down ? accent : 'url(#pearlInlay)'}" stroke="#64748b" stroke-width="0.9" ${down ? 'filter="url(#glow)"' : ''}/>
+            <text x="${x+11}" y="172" text-anchor="middle" fill="${down ? accent : '#8b9bb6'}" font-size="8.5" font-family="monospace">V${i+1}</text>
           </g>`;
         }).join("")}
-        <path d="M${bellStart},103 C${bellStart+55},103 ${bellX-32},${108-bellHalf*0.45} ${bellX},${108-bellHalf} L${bellX},${108+bellHalf} C${bellX-32},${108+bellHalf*0.45} ${bellStart+55},113 ${bellStart},113 Z" fill="url(#bMet)" stroke="${strokeCol}" stroke-width="1.5"/>
-        <ellipse cx="${bellX}" cy="108" rx="14" ry="${bellHalf}" fill="#1a1204" stroke="${strokeCol}" stroke-width="2"/>
+        <!-- Sculpted 3D Bell Flare + Specular Reflection + Dark Interior Throat -->
+        <path d="M${bellStart},102.5 C${bellStart+55},102.5 ${bellX-32},${108-bellHalf*0.46} ${bellX},${108-bellHalf} L${bellX},${108+bellHalf} C${bellX-32},${108+bellHalf*0.46} ${bellStart+55},113.5 ${bellStart},113.5 Z" fill="${metUrl}" stroke="${strokeCol}" stroke-width="1.4"/>
+        <path d="M${bellStart+16},105 C${bellStart+62},103 ${bellX-34},${108-bellHalf*0.38} ${bellX-8},${108-bellHalf*0.78}" fill="none" stroke="rgba(255,255,255,0.52)" stroke-width="2.4" stroke-linecap="round"/>
+        <ellipse cx="${bellX}" cy="108" rx="14.5" ry="${bellHalf}" fill="url(#bellThroat)" stroke="${strokeCol}" stroke-width="2.2"/>
       `;
     }
 
     wrap.innerHTML = `
       <svg viewBox="0 0 760 220" id="diegeticSvg">
-        <defs>
-          <linearGradient id="bMet" x1="0" y1="0" x2="0" y2="1">${gradStops}</linearGradient>
-          <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        </defs>
+        ${studioDefs(accent, accent2)}
+        ${studioBackdrop()}
         <g id="svgAirflow" style="cursor:ns-resize;">
-          <circle cx="${airX}" cy="${airY}" r="${ringR}" fill="rgba(56,189,248,0.12)" stroke="${accent2}" stroke-width="2.5" stroke-dasharray="6 4" filter="url(#glow)"/>
-          <text x="${airX}" y="${airY + 56}" text-anchor="middle" fill="${accent2}" font-size="9" font-family="monospace">AIRFLOW ${Math.round(expr*100)}%</text>
+          <circle cx="${airX}" cy="${airY}" r="${ringR}" fill="rgba(56,189,248,0.12)" stroke="${accent2}" stroke-width="2.4" stroke-dasharray="6 4" filter="url(#glow)"/>
+          <text x="${airX}" y="${airY + 56}" text-anchor="middle" fill="${accent2}" font-size="8.8" font-family="monospace">AIRFLOW ${Math.round(expr*100)}%</text>
         </g>
-        ${bodySvg}
+        <g filter="url(#softStudioShadow)">${bodySvg}</g>
         <g id="svgBellMute" style="cursor:pointer;">
-          <circle cx="${bellX+12}" cy="${bellY}" r="36" fill="none" stroke="${muteColors[state.brassMute]}" stroke-width="2.8" stroke-dasharray="9 5" filter="url(#glow)"/>
-          ${state.brassMute > 0 ? `<polygon points="${bellX-10},${bellY} ${bellX+26},${bellY-18} ${bellX+26},${bellY+18}" fill="${muteColors[state.brassMute]}" opacity="0.72" stroke="#fff" stroke-width="1.2"/>` : ''}
-          <text x="${Math.min(680, bellX+12)}" y="${Math.min(206, bellY + 58)}" text-anchor="middle" fill="${accent}" font-size="9.5" font-family="monospace" font-weight="bold">MUTE: ${mutes[state.brassMute].toUpperCase()}</text>
+          <circle cx="${bellX+12}" cy="${bellY}" r="36" fill="none" stroke="${muteColors[state.brassMute]}" stroke-width="2.6" stroke-dasharray="9 5" filter="url(#glow)"/>
+          ${state.brassMute > 0 ? `<polygon points="${bellX-12},${bellY} ${bellX+26},${bellY-18} ${bellX+26},${bellY+18}" fill="${muteColors[state.brassMute]}" opacity="0.78" stroke="#fff" stroke-width="1.2"/>` : ''}
+          <text x="${Math.min(680, bellX+12)}" y="${Math.min(208, bellY + 58)}" text-anchor="middle" fill="${accent}" font-size="9" font-family="monospace" font-weight="bold">MUTE: ${mutes[state.brassMute].toUpperCase()}</text>
         </g>
       </svg>`;
 
@@ -1933,47 +2336,58 @@ function renderDiegeticStage() {
     const isBassF = fShape === "bass_flute";
     const isPanpipe = fShape === "variflute" && state.fluteBore === 1;
     const isTraverso = fShape === "variflute" && state.fluteBore === 2;
-    const tubeFill = isPicc ? "url(#fEbony)" : (isTraverso ? "url(#fBoxwood)" : "url(#fSilver)");
+    const tubeFill = isPicc ? "url(#woodEbony)" : (isTraverso ? "url(#woodMaple)" : "url(#silverChrome)");
     const tubeX = isPicc ? 205 : (fShape === "alto_flute" ? 65 : 95);
     const tubeW = isPicc ? 355 : (fShape === "alto_flute" ? 630 : 580);
     const tubeH = fShape === "alto_flute" || isBassF ? 28 : (isPicc ? 16 : 22);
 
     wrap.innerHTML = `
       <svg viewBox="0 0 760 220" id="diegeticSvg">
-        <defs>
-          <linearGradient id="fSilver" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f1f5f9"/><stop offset="50%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#475569"/></linearGradient>
-          <linearGradient id="fEbony" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3f3f46"/><stop offset="50%" stop-color="#18181b"/><stop offset="100%" stop-color="#09090b"/></linearGradient>
-          <linearGradient id="fBoxwood" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e9c46a"/><stop offset="50%" stop-color="#b58338"/><stop offset="100%" stop-color="#6b4715"/></linearGradient>
-          <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        </defs>
+        ${studioDefs(accent, accent2)}
+        ${studioBackdrop()}
+        <g filter="url(#softStudioShadow)">
         ${isPanpipe ? `
-          <!-- Closed Panpipe Multi-Tube Bamboo Raft -->
+          <!-- Closed Panpipe Multi-Tube Bamboo Raft with Specular Sheen & Lashings -->
           ${Array.from({length: 10}, (_, i) => {
             const px = 215 + i * 36;
-            const ph = 135 - i * 8;
-            return `<rect x="${px}" y="${175-ph}" width="24" height="${ph}" rx="5" fill="url(#fBoxwood)" stroke="#fde68a" stroke-width="1.2"/>`;
+            const ph = 138 - i * 8;
+            return `<rect x="${px}" y="${178-ph}" width="25" height="${ph}" rx="5" fill="url(#woodMaple)" stroke="#fde68a" stroke-width="1.1"/>
+              <rect x="${px+4}" y="${180-ph}" width="4" height="${ph-4}" rx="2" fill="rgba(255,255,255,0.28)"/>
+              <ellipse cx="${px+12.5}" cy="${178-ph+3}" rx="10" ry="3.2" fill="#1c0f04"/>`;
           }).join("")}
-          <rect x="205" y="102" width="375" height="18" rx="4" fill="#78350f" stroke="#d97706" stroke-width="1.5"/>
+          <rect x="204" y="100" width="378" height="20" rx="4" fill="url(#woodMahogany)" stroke="#d97706" stroke-width="1.4"/>
+          ${Array.from({length: 10}, (_, i) => `<line x1="${227 + i*36}" y1="100" x2="${227 + i*36}" y2="120" stroke="#fbbf24" stroke-width="1.5" opacity="0.65"/>`).join("")}
         ` : `
-          ${isBassF ? `<path d="M165,68 L225,68 C250,68 250,108 225,108 L185,108" fill="none" stroke="url(#fSilver)" stroke-width="22" stroke-linecap="round"/>` : ""}
-          <rect x="${tubeX}" y="${108 - tubeH/2}" width="${tubeW}" height="${tubeH}" rx="${tubeH/2}" fill="${tubeFill}" stroke="${isPicc ? '#71717a' : '#cbd5e1'}" stroke-width="1.2"/>
-          <rect x="${tubeX+130}" y="${108 - tubeH/2 - 3}" width="10" height="${tubeH+6}" rx="2" fill="#e2e8f0" stroke="#64748b"/>
-          <rect x="${tubeX+tubeW-120}" y="${108 - tubeH/2 - 3}" width="10" height="${tubeH+6}" rx="2" fill="#e2e8f0" stroke="#64748b"/>
-          <path d="M${tubeX+90},108 Q${tubeX+160},${86 - breath*14} ${tubeX+230},108 T${tubeX+370},108 T${tubeX+tubeW-20},108" fill="none" stroke="${accent}" stroke-width="1.6" opacity="0.65" filter="url(#glow)"/>
+          ${isBassF ? `<path d="M165,68 L225,68 C252,68 252,108 225,108 L185,108" fill="none" stroke="url(#silverChrome)" stroke-width="23" stroke-linecap="round"/>
+            <path d="M168,62 L224,62 C243,62 243,102 224,102" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2.2" stroke-linecap="round"/>` : ""}
+          <!-- Main Cylindrical / Conical Flute Body + Specular Highlight + Keywork Rod Rail -->
+          <rect x="${tubeX}" y="${108 - tubeH/2}" width="${tubeW}" height="${tubeH}" rx="${tubeH/2}" fill="${tubeFill}" stroke="${isPicc ? '#52525b' : '#e2e8f0'}" stroke-width="1.2"/>
+          <line x1="${tubeX+16}" y1="${108 - tubeH/2 + 4.5}" x2="${tubeX+tubeW-16}" y2="${108 - tubeH/2 + 4.5}" stroke="rgba(255,255,255,0.55)" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- Crown Cap + Tenon Ferrule Rings -->
+          <rect x="${tubeX-7}" y="${108 - tubeH/2 + 2}" width="9" height="${tubeH-4}" rx="3" fill="url(#silverChrome)" stroke="#64748b"/>
+          <rect x="${tubeX+130}" y="${108 - tubeH/2 - 3}" width="11" height="${tubeH+6}" rx="2" fill="url(#silverChrome)" stroke="#475569"/>
+          <rect x="${tubeX+tubeW-120}" y="${108 - tubeH/2 - 3}" width="11" height="${tubeH+6}" rx="2" fill="url(#silverChrome)" stroke="#475569"/>
+          <!-- Boehm Keywork Rod Rail -->
+          <line x1="${tubeX+155}" y1="${108 - tubeH/2 - 6}" x2="${tubeX+tubeW-32}" y2="${108 - tubeH/2 - 6}" stroke="url(#silverChrome)" stroke-width="3" stroke-linecap="round"/>
+          <!-- Live Standing-Wave Air Column -->
+          <path d="M${tubeX+90},108 Q${tubeX+160},${86 - breath*14} ${tubeX+230},108 T${tubeX+370},108 T${tubeX+tubeW-20},108" fill="none" stroke="${accent}" stroke-width="1.7" opacity="0.68" filter="url(#glow)"/>
         `}
-        <!-- Embouchure Jet Angle Ring -->
+        </g>
+        <!-- Embouchure Lip Plate & Jet Angle Ring -->
         <g id="svgEmbouchure" style="cursor:ns-resize;">
           <circle cx="${isBassF ? 165 : tubeX+68}" cy="${isBassF ? 68 : 108}" r="32" fill="rgba(34,211,238,0.10)" stroke="${accent}" stroke-width="2" stroke-dasharray="5 4" filter="url(#glow)"/>
-          <ellipse cx="${isBassF ? 165 : tubeX+68}" cy="${isBassF ? 68 : 108}" rx="14" ry="8" fill="#0f172a" stroke="#e2e8f0" stroke-width="2"/>
+          <ellipse cx="${isBassF ? 165 : tubeX+68}" cy="${isBassF ? 68 : 108}" rx="17" ry="10" fill="url(#silverChrome)" stroke="#475569" stroke-width="1.2"/>
+          <ellipse cx="${isBassF ? 165 : tubeX+68}" cy="${isBassF ? 68 : 108}" rx="9" ry="5.5" fill="#05080f" stroke="#e2e8f0" stroke-width="1"/>
           <line x1="${isBassF ? 165 : tubeX+68}" y1="${isBassF ? 68 : 108}" x2="${(isBassF ? 165 : tubeX+68) + Math.cos(jetAngle*Math.PI/180)*42}" y2="${(isBassF ? 68 : 108) + Math.sin(jetAngle*Math.PI/180)*42}" stroke="${accent}" stroke-width="3" filter="url(#glow)"/>
-          <text x="${isBassF ? 165 : tubeX+68}" y="${isBassF ? 118 : 162}" text-anchor="middle" fill="${accent}" font-size="9" font-family="monospace">JET ${Math.round(jetAngle)}°</text>
+          <text x="${isBassF ? 165 : tubeX+68}" y="${isBassF ? 118 : 162}" text-anchor="middle" fill="${accent}" font-size="8.8" font-family="monospace">JET ${Math.round(jetAngle)}°</text>
         </g>
-        <!-- 6 Interactive Tone Holes -->
+        <!-- 6 Interactive Tone Holes with Silver Key Cups -->
         ${!isPanpipe ? state.fluteHoles.map((lit, i) => {
           const cx = (isPicc ? 315 : 295) + i * (isPicc ? 34 : 44);
           return `<g class="flute-hole" data-h="${i}" style="cursor:pointer;">
-            <circle cx="${cx}" cy="108" r="${isPicc ? 9 : 12}" fill="${lit ? accent : '#0f172a'}" fill-opacity="${lit ? 0.35 : 0.85}" stroke="${lit ? accent : '#cbd5e1'}" stroke-width="2" ${lit ? 'filter="url(#glow)"' : ''}/>
-            <circle cx="${cx}" cy="108" r="${isPicc ? 4 : 5.5}" fill="${lit ? '#fff' : '#1e293b'}"/>
+            <line x1="${cx}" y1="${108 - tubeH/2 - 6}" x2="${cx}" y2="${108 - (isPicc ? 9 : 12)}" stroke="#cbd5e1" stroke-width="2"/>
+            <circle cx="${cx}" cy="108" r="${isPicc ? 9.5 : 12.5}" fill="${lit ? accent : 'url(#silverChrome)'}" fill-opacity="${lit ? 0.35 : 0.92}" stroke="${lit ? accent : '#f8fafc'}" stroke-width="1.8" ${lit ? 'filter="url(#glow)"' : ''}/>
+            <circle cx="${cx}" cy="108" r="${isPicc ? 4.5 : 6}" fill="${lit ? '#ffffff' : '#090d14'}" stroke="#475569" stroke-width="0.8"/>
             <text x="${cx}" y="146" text-anchor="middle" fill="${lit ? accent : '#64748b'}" font-size="8.5" font-family="monospace">H${i+1}</text>
           </g>`;
         }).join("") : ""}
@@ -2007,46 +2421,65 @@ function renderDiegeticStage() {
       const cLen = spec.compact ? 380 : 510;
       mX = spec.compact ? 185 : 120; bX = mX + cLen + 25;
       reedBody = `
-        <rect x="${mX+18}" y="98" width="${cLen}" height="20" rx="4" fill="url(#rEbony)" stroke="#52525b" stroke-width="1.2"/>
-        <path d="M${mX+cLen+12},98 L${bX+18},84 L${bX+18},132 L${mX+cLen+12},118 Z" fill="url(#rEbony)" stroke="#e2e8f0" stroke-width="1.5"/>
-        ${[0,1,2,3,4,5,6].map(i => `<circle cx="${mX+85 + i*(spec.compact?38:52)}" cy="108" r="7" fill="#09090b" stroke="#e2e8f0" stroke-width="2"/>`).join("")}
+        <rect x="${mX+18}" y="97" width="${cLen}" height="22" rx="4" fill="url(#woodEbony)" stroke="#52525b" stroke-width="1.2"/>
+        <line x1="${mX+24}" y1="101" x2="${mX+cLen+10}" y2="101" stroke="rgba(255,255,255,0.22)" stroke-width="1.8"/>
+        <!-- Silver Barrel & Joint Rings -->
+        <rect x="${mX+54}" y="95" width="7" height="26" rx="1.5" fill="url(#silverChrome)"/>
+        <rect x="${mX+cLen*0.52}" y="95" width="7" height="26" rx="1.5" fill="url(#silverChrome)"/>
+        <!-- Silver Keywork Rod Rail -->
+        <line x1="${mX+72}" y1="92" x2="${mX+cLen-18}" y2="92" stroke="url(#silverChrome)" stroke-width="2.4"/>
+        <!-- Flared Grenadilla Bell with Silver Trim Ring -->
+        <path d="M${mX+cLen+10},97 L${bX+18},82 L${bX+18},134 L${mX+cLen+10},119 Z" fill="url(#woodEbony)" stroke="#e2e8f0" stroke-width="1.5"/>
+        <ellipse cx="${bX+18}" cy="108" rx="6" ry="26" fill="url(#bellThroat)" stroke="url(#silverChrome)" stroke-width="2.4"/>
+        ${[0,1,2,3,4,5,6].map(i => `<circle cx="${mX+85 + i*(spec.compact?38:52)}" cy="108" r="7.2" fill="#09090b" stroke="url(#silverChrome)" stroke-width="2.2"/>`).join("")}
       `;
     } else if (rShape === "bass_clar") {
       mX = 110; mY = 66; bX = 640; bY = 58;
       reedBody = `
-        <path d="M128,66 C165,66 185,96 225,112 L530,148 C580,152 605,130 638,62" fill="none" stroke="url(#rEbony)" stroke-width="22" stroke-linecap="round"/>
-        <path d="M128,66 C162,66 182,88 210,104" fill="none" stroke="#cbd5e1" stroke-width="9" stroke-linecap="round"/>
-        <path d="M595,126 C618,108 630,86 642,56" fill="none" stroke="#e2e8f0" stroke-width="26" stroke-linecap="round"/>
-        <ellipse cx="642" cy="56" rx="22" ry="11" transform="rotate(-62 642 56)" fill="#0f172a" stroke="#f8fafc" stroke-width="2.5"/>
-        ${[0,1,2,3,4,5].map(i => `<circle cx="${255 + i*46}" cy="${116 + i*5.5}" r="7.5" fill="#111" stroke="#e2e8f0" stroke-width="1.8"/>`).join("")}
+        <path d="M128,66 C165,66 185,96 225,112 L530,148 C580,152 605,130 638,62" fill="none" stroke="url(#woodEbony)" stroke-width="23" stroke-linecap="round"/>
+        <path d="M128,66 C162,66 182,88 210,104" fill="none" stroke="url(#silverChrome)" stroke-width="10" stroke-linecap="round"/>
+        <path d="M595,126 C618,108 630,86 642,56" fill="none" stroke="url(#silverChrome)" stroke-width="28" stroke-linecap="round"/>
+        <ellipse cx="642" cy="56" rx="23" ry="11.5" transform="rotate(-62 642 56)" fill="url(#bellThroat)" stroke="#f8fafc" stroke-width="2.5"/>
+        ${[0,1,2,3,4,5].map(i => `<circle cx="${255 + i*46}" cy="${116 + i*5.5}" r="7.5" fill="#111" stroke="url(#silverChrome)" stroke-width="2"/>`).join("")}
       `;
     } else if (rShape === "sop_sax") {
       mX = 110; mY = 108; bX = 640; bY = 108;
       reedBody = `
-        <polygon points="135,102 612,92 645,74 645,142 612,124 135,114" fill="url(#saxBrass)" stroke="#fde047" stroke-width="1.5"/>
-        ${[0,1,2,3,4,5,6].map(i => `<circle cx="${220 + i*52}" cy="108" r="7.5" fill="#fef3c7" stroke="#b45309" stroke-width="1.8"/>`).join("")}
+        <polygon points="135,101 612,90 648,72 648,144 612,126 135,115" fill="url(#brassPolished)" stroke="#fef08a" stroke-width="1.3"/>
+        <line x1="145" y1="104" x2="625" y2="92" stroke="rgba(255,255,255,0.48)" stroke-width="2"/>
+        <ellipse cx="648" cy="108" rx="9" ry="36" fill="url(#bellThroat)" stroke="#fef08a" stroke-width="2"/>
+        ${[0,1,2,3,4,5,6].map(i => `<circle cx="${220 + i*52}" cy="108" r="7.5" fill="url(#pearlInlay)" stroke="#92400e" stroke-width="1.8"/>`).join("")}
       `;
     } else if (rShape === "alto_sax" || rShape === "tenor_sax" || rShape === "bari_sax") {
       mX = 118; mY = 74; bX = 648; bY = 54;
       const isTenor = rShape === "tenor_sax";
       const isBari = rShape === "bari_sax";
+      const saxMet = isTenor ? "url(#brassRose)" : "url(#brassPolished)";
       reedBody = `
-        ${isBari ? `<path d="M138,74 C172,38 228,38 228,74 C228,102 185,96 225,118" fill="none" stroke="url(#saxBrass)" stroke-width="16" stroke-linecap="round"/>` : ""}
-        ${isTenor ? `<path d="M136,74 C162,56 184,96 225,112" fill="none" stroke="url(#saxBrass)" stroke-width="15" stroke-linecap="round"/>` : ""}
+        <!-- Cork Neck Joint & Curved Brass Neck -->
+        ${isBari ? `<path d="M138,74 C172,36 228,36 228,74 C228,104 185,96 225,118" fill="none" stroke="${saxMet}" stroke-width="17" stroke-linecap="round"/>` : ""}
+        ${isTenor ? `<path d="M136,74 C162,56 184,96 225,112" fill="none" stroke="${saxMet}" stroke-width="15.5" stroke-linecap="round"/>` : ""}
+        <!-- Main J-Curve Saxophone Body + Specular Highlight + Bow Ring -->
         <path d="M${isBari || isTenor ? 215 : 135},${isBari || isTenor ? 112 : 74} C220,112 240,118 265,124 L495,156 C548,164 588,148 612,108 L645,56"
-          fill="none" stroke="url(#saxBrass)" stroke-width="${isBari ? 30 : (isTenor ? 26 : 22)}" stroke-linecap="round" stroke-linejoin="round"/>
-        <ellipse cx="648" cy="54" rx="${isBari ? 34 : 26}" ry="14" transform="rotate(-55 648 54)" fill="#1c1208" stroke="#fbbf24" stroke-width="3"/>
-        ${[0,1,2,3,4,5].map(i => `<circle cx="${270 + i*40}" cy="${122 + i*6}" r="7.5" fill="#fef3c7" stroke="#92400e" stroke-width="1.8"/>`).join("")}
+          fill="none" stroke="${saxMet}" stroke-width="${isBari ? 31 : (isTenor ? 27 : 23)}" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M265,118 L492,149 C542,155 578,140 604,104 L636,56" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="2.4" stroke-linecap="round"/>
+        <!-- Bell Brace & Deep Bell Throat -->
+        <line x1="538" y1="148" x2="588" y2="108" stroke="url(#brassPolished)" stroke-width="3.5"/>
+        <ellipse cx="648" cy="54" rx="${isBari ? 35 : 27}" ry="14.5" transform="rotate(-55 648 54)" fill="url(#bellThroat)" stroke="#fef08a" stroke-width="3"/>
+        <!-- Mother-of-Pearl Key Touches -->
+        ${[0,1,2,3,4,5].map(i => `<circle cx="${270 + i*40}" cy="${122 + i*6}" r="7.5" fill="url(#pearlInlay)" stroke="#92400e" stroke-width="1.8"/>`).join("")}
       `;
     } else if (rShape === "oboe" || rShape === "eng_horn") {
       const isEH = rShape === "eng_horn";
       mX = 105; mY = 108; bX = 648; bY = 108;
       reedBody = `
-        <!-- Exposed Double Reed Staple / Curved Bocal -->
-        ${isEH ? `<path d="M108,96 C135,88 158,108 182,108" fill="none" stroke="#e2e8f0" stroke-width="4.5" stroke-linecap="round"/>` : `<polygon points="100,104 148,105 148,111 100,112" fill="#f59e0b" stroke="#78350f"/>`}
-        <rect x="${isEH ? 180 : 148}" y="100" width="${isEH ? 430 : 475}" height="16" rx="3" fill="url(#rEbony)" stroke="#52525b"/>
-        ${isEH ? `<ellipse cx="634" cy="108" rx="26" ry="18" fill="url(#rEbony)" stroke="#d4af37" stroke-width="1.8"/>` : `<path d="M620,100 L652,92 L652,124 L620,116 Z" fill="url(#rEbony)" stroke="#cbd5e1"/>`}
-        ${[0,1,2,3,4,5,6,7].map(i => `<circle cx="${210 + i*46}" cy="108" r="5.5" fill="#09090b" stroke="#e2e8f0" stroke-width="1.6"/>`).join("")}
+        <!-- Exposed Cane Double Reed Staple / Curved Silver Bocal -->
+        ${isEH ? `<path d="M108,96 C135,88 158,108 182,108" fill="none" stroke="url(#silverChrome)" stroke-width="4.8" stroke-linecap="round"/>` : `<polygon points="98,104 148,105 148,111 98,112" fill="url(#woodMaple)" stroke="#78350f"/>`}
+        <rect x="${isEH ? 180 : 148}" y="99" width="${isEH ? 430 : 475}" height="18" rx="3" fill="url(#woodEbony)" stroke="#52525b"/>
+        <line x1="${isEH ? 190 : 158}" y1="103" x2="${isEH ? 600 : 612}" y2="103" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
+        <line x1="196" y1="95" x2="592" y2="95" stroke="url(#silverChrome)" stroke-width="2"/>
+        ${isEH ? `<ellipse cx="634" cy="108" rx="27" ry="19" fill="url(#woodEbony)" stroke="url(#brassPolished)" stroke-width="2"/>` : `<path d="M620,99 L654,90 L654,126 L620,117 Z" fill="url(#woodEbony)" stroke="url(#silverChrome)" stroke-width="1.4"/>`}
+        ${[0,1,2,3,4,5,6,7].map(i => `<circle cx="${210 + i*46}" cy="108" r="5.5" fill="#09090b" stroke="url(#silverChrome)" stroke-width="1.8"/>`).join("")}
       `;
     } else {
       // Bassoon & Contrabassoon
@@ -2054,32 +2487,32 @@ function renderDiegeticStage() {
       mX = 135; mY = 64; bX = isContra ? 645 : 655; bY = isContra ? 148 : 88;
       reedBody = `
         <!-- Silver S-Bocal -->
-        <path d="M138,64 C178,52 195,96 240,102" fill="none" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round"/>
+        <path d="M138,64 C178,52 195,96 240,102" fill="none" stroke="url(#silverChrome)" stroke-width="5.2" stroke-linecap="round"/>
         <!-- Flamed Maple Double-Bore / Folded Contrabassoon -->
-        <rect x="230" y="88" width="420" height="22" rx="8" fill="url(#rMaple)" stroke="#b45309" stroke-width="1.5"/>
-        <rect x="255" y="112" width="350" height="20" rx="8" fill="url(#rMaple)" stroke="#92400e" stroke-width="1.5"/>
-        ${isContra ? `<rect x="245" y="134" width="380" height="22" rx="9" fill="#451a03" stroke="#d97706" stroke-width="1.5"/><path d="M620,145 L662,130 L662,166 L620,152 Z" fill="#cbd5e1" stroke="#475569"/>` : `<rect x="646" y="86" width="12" height="26" rx="2" fill="#f8fafc" stroke="#94a3b8"/>`}
-        ${[0,1,2,3,4,5].map(i => `<circle cx="${290 + i*50}" cy="100" r="6" fill="#09090b" stroke="#e2e8f0" stroke-width="1.5"/>`).join("")}
+        <rect x="230" y="88" width="420" height="22" rx="8" fill="url(#woodMahogany)" stroke="#b45309" stroke-width="1.4"/>
+        <rect x="230" y="88" width="420" height="22" rx="8" fill="url(#woodGrainPattern)" opacity="0.7"/>
+        <rect x="255" y="112" width="350" height="20" rx="8" fill="url(#woodMahogany)" stroke="#92400e" stroke-width="1.4"/>
+        <!-- Silver Boot U-Cap -->
+        <path d="M236,88 C216,88 216,132 256,132" fill="none" stroke="url(#silverChrome)" stroke-width="7" stroke-linecap="round"/>
+        ${isContra ? `<rect x="245" y="134" width="380" height="22" rx="9" fill="url(#woodCello)" stroke="#d97706" stroke-width="1.4"/><path d="M620,145 L664,128 L664,168 L620,152 Z" fill="url(#silverChrome)" stroke="#475569"/>` : `<rect x="646" y="86" width="12" height="26" rx="2" fill="#f8fafc" stroke="#94a3b8"/>`}
+        ${[0,1,2,3,4,5].map(i => `<circle cx="${290 + i*50}" cy="100" r="6" fill="#09090b" stroke="url(#silverChrome)" stroke-width="1.8"/>`).join("")}
       `;
     }
 
     wrap.innerHTML = `
       <svg viewBox="0 0 760 220" id="diegeticSvg">
-        <defs>
-          <linearGradient id="saxBrass" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="55%" stop-color="#b45309"/><stop offset="100%" stop-color="#451a03"/></linearGradient>
-          <linearGradient id="rEbony" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3f3f46"/><stop offset="50%" stop-color="#18181b"/><stop offset="100%" stop-color="#09090b"/></linearGradient>
-          <linearGradient id="rMaple" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#9a3412"/><stop offset="50%" stop-color="#7c2d12"/><stop offset="100%" stop-color="#431407"/></linearGradient>
-          <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        </defs>
-        ${reedBody}
+        ${studioDefs(accent, accent2)}
+        ${studioBackdrop()}
+        <g filter="url(#softStudioShadow)">${reedBody}</g>
         <g id="svgReedMouth" style="cursor:ns-resize;">
-          <rect x="${mX-18}" y="${mY-7}" width="36" height="14" rx="4" fill="#141418" stroke="#94a3b8"/>
-          <circle cx="${mX}" cy="${mY}" r="${18 + subtone*20}" fill="rgba(245,158,11,0.14)" stroke="${accent}" stroke-width="2.5" stroke-dasharray="6 4" filter="url(#glow)"/>
-          <text x="${mX}" y="${mY + 52}" text-anchor="middle" fill="${accent}" font-size="9" font-family="monospace">REED BITE ${Math.round(subtone*100)}%</text>
+          <rect x="${mX-18}" y="${mY-7}" width="36" height="14" rx="4" fill="url(#woodEbony)" stroke="#94a3b8" stroke-width="1.2"/>
+          <rect x="${mX-4}" y="${mY-7}" width="9" height="14" rx="1" fill="url(#brassPolished)" opacity="0.85"/>
+          <circle cx="${mX}" cy="${mY}" r="${18 + subtone*20}" fill="rgba(245,158,11,0.14)" stroke="${accent}" stroke-width="2.4" stroke-dasharray="6 4" filter="url(#glow)"/>
+          <text x="${mX}" y="${mY + 52}" text-anchor="middle" fill="${accent}" font-size="8.8" font-family="monospace">REED BITE ${Math.round(subtone*100)}%</text>
         </g>
         <g id="svgBellFormant" style="cursor:ns-resize;">
-          <circle cx="${bX}" cy="${bY}" r="${haloR}" fill="rgba(16,185,129,0.12)" stroke="${accent2}" stroke-width="2.5" filter="url(#glow)"/>
-          <text x="${bX}" y="${Math.min(202, bY + 58)}" text-anchor="middle" fill="${accent2}" font-size="9" font-family="monospace">FORMANT ${Math.round(formant*100)}%</text>
+          <circle cx="${bX}" cy="${bY}" r="${haloR}" fill="rgba(16,185,129,0.12)" stroke="${accent2}" stroke-width="2.4" filter="url(#glow)"/>
+          <text x="${bX}" y="${Math.min(204, bY + 58)}" text-anchor="middle" fill="${accent2}" font-size="8.8" font-family="monospace">FORMANT ${Math.round(formant*100)}%</text>
         </g>
       </svg>`;
     bindSvgVerticalDrag("diegeticSvg", "svgReedMouth", 25, 160, v => setParam("growl", v));
@@ -2113,78 +2546,94 @@ function renderDiegeticStage() {
     if (pShape === "felt" || pShape === "honky") {
       const isHonky = pShape === "honky";
       pianoBody = `
-        <!-- Vertical Upright Piano Cabinet -->
-        <rect x="190" y="24" width="380" height="150" rx="6" fill="${isHonky ? '#452310' : '#3a1816'}" stroke="${isHonky ? '#92400e' : '#7f1d1d'}" stroke-width="2.5"/>
-        <rect x="210" y="38" width="340" height="102" rx="3" fill="#120c08" stroke="#78350f"/>
-        <!-- Vertical Cross-Strung Harp -->
-        ${Array.from({length: 14}, (_, i) => `<line x1="${226 + i*24}" y1="42" x2="${242 + i*22}" y2="136" stroke="#fbbf24" stroke-width="1.2" opacity="0.72"/>`).join("")}
+        <!-- Vertical Upright Piano Cabinet with Grain & Gloss -->
+        <rect x="188" y="22" width="384" height="154" rx="7" fill="${isHonky ? 'url(#woodWalnut)' : 'url(#woodMahogany)'}" stroke="${isHonky ? '#b45309' : '#991b1b'}" stroke-width="2.2"/>
+        <rect x="188" y="22" width="384" height="154" rx="7" fill="url(#woodGrainPattern)" opacity="0.65"/>
+        <rect x="188" y="22" width="384" height="154" rx="7" fill="url(#varnishSheen)"/>
+        <!-- Cutaway Cast-Iron Harp & Cross-Strung Copper/Steel Strings -->
+        <rect x="208" y="36" width="344" height="104" rx="4" fill="#0d0804" stroke="#92400e" stroke-width="1.4"/>
+        <rect x="212" y="40" width="336" height="22" rx="2" fill="url(#brassPolished)" opacity="0.32"/>
+        ${Array.from({length: 14}, (_, i) => `<line x1="${224 + i*24}" y1="42" x2="${240 + i*22}" y2="136" stroke="${i<5 ? '#f59e0b' : '#e2e8f0'}" stroke-width="${i<5 ? 1.5 : 1.0}" opacity="0.78"/>`).join("")}
         <!-- Visible Felt Muffler Rail (Felt Upright) OR Exposed Tack Hammers (Honky-Tonk) -->
         ${isHonky
-          ? Array.from({length: 14}, (_, i) => `<rect x="${222 + i*23}" y="${82 + (i%2)*4}" width="12" height="18" rx="2" fill="#e5e7eb" stroke="#92400e"/><circle cx="${228 + i*23}" cy="${88 + (i%2)*4}" r="2.5" fill="#fbbf24"/>`).join("")
-          : `<rect x="214" y="${46 + (1-state.pianoLid)*42}" width="332" height="22" rx="3" fill="#f5f5f4" opacity="0.88" stroke="${accent}" stroke-width="2" filter="url(#glow)"/><text x="380" y="${61 + (1-state.pianoLid)*42}" text-anchor="middle" fill="#1c1917" font-size="9" font-family="monospace" font-weight="bold">STUDIO MUFFLER FELT RAIL</text>`}
-        <!-- Keybed -->
-        <rect x="200" y="144" width="360" height="24" rx="2" fill="#f8fafc" stroke="#18181b"/>
+          ? Array.from({length: 14}, (_, i) => `<rect x="${222 + i*23}" y="${82 + (i%2)*4}" width="12" height="18" rx="2" fill="#f5f5f4" stroke="#92400e"/><circle cx="${228 + i*23}" cy="${88 + (i%2)*4}" r="2.6" fill="url(#brassPolished)"/>`).join("")
+          : `<rect x="214" y="${46 + (1-state.pianoLid)*42}" width="332" height="22" rx="3" fill="#f5f5f4" opacity="0.92" stroke="${accent}" stroke-width="1.8" filter="url(#glow)"/><text x="380" y="${61 + (1-state.pianoLid)*42}" text-anchor="middle" fill="#1c1917" font-size="8.8" font-family="monospace" font-weight="bold">STUDIO MUFFLER FELT RAIL</text>`}
+        <!-- Ivory/Ebony Keybed -->
+        <rect x="198" y="144" width="364" height="24" rx="2" fill="#f8fafc" stroke="#18181b" stroke-width="1.2"/>
+        ${Array.from({length: 16}, (_, i) => i%7!==2 && i%7!==6 ? `<rect x="${210 + i*21.5}" y="144" width="10" height="14" rx="1" fill="#09090b"/>` : "").join("")}
         <g id="svgPianoLid" style="cursor:ns-resize;">
-          <circle cx="576" cy="${lidY}" r="8" fill="${accent}" stroke="#09090b" stroke-width="2" filter="url(#glow)"/>
-          <text x="615" y="${lidY+4}" fill="${accent}" font-size="9.5" font-family="monospace">${isHonky ? "TACK" : "FELT"} ${lidDeg}°</text>
+          <circle cx="580" cy="${lidY}" r="8" fill="${accent}" stroke="#09090b" stroke-width="2" filter="url(#glow)"/>
+          <text x="618" y="${lidY+4}" fill="${accent}" font-size="9.2" font-family="monospace">${isHonky ? "TACK" : "FELT"} ${lidDeg}°</text>
         </g>`;
     } else if (pShape === "rhodes" || pShape === "wurli") {
       const isWurli = pShape === "wurli";
       pianoBody = `
         <!-- Electric Piano Chassis (Rhodes Tolex/Silver vs Wurlitzer 200A Speakers) -->
-        <rect x="135" y="42" width="490" height="126" rx="12" fill="${isWurli ? '#27272a' : '#18181b'}" stroke="${isWurli ? '#a1a1aa' : '#52525b'}" stroke-width="2.5"/>
-        <rect x="152" y="54" width="456" height="62" rx="6" fill="${isWurli ? '#1c1917' : 'url(#rSilver)'}" stroke="#71717a"/>
+        <rect x="135" y="40" width="490" height="128" rx="12" fill="url(#gunmetal)" stroke="${isWurli ? '#a1a1aa' : '#64748b'}" stroke-width="2.2"/>
+        <rect x="138" y="42" width="484" height="12" rx="6" fill="rgba(255,255,255,0.08)"/>
+        <rect x="152" y="54" width="456" height="62" rx="6" fill="${isWurli ? '#111318' : 'url(#silverChrome)'}" stroke="#71717a" stroke-width="1.2"/>
         ${isWurli ? `
-          <!-- Wurlitzer Twin Speaker Grilles + Glowing Steel Reeds -->
+          <!-- Wurlitzer Twin Perforated Speaker Grilles + Glowing Steel Reeds -->
           <rect x="166" y="64" width="110" height="42" rx="4" fill="#09090b" stroke="#52525b" stroke-dasharray="3 2"/>
           <rect x="484" y="64" width="110" height="42" rx="4" fill="#09090b" stroke="#52525b" stroke-dasharray="3 2"/>
-          ${Array.from({length: 10}, (_, i) => `<line x1="${296 + i*18}" y1="68" x2="${296 + i*18}" y2="100" stroke="${accent}" stroke-width="2.5" filter="url(#glow)"/>`).join("")}
-          <text x="380" y="112" text-anchor="middle" fill="#fde68a" font-size="8.5" font-family="monospace">VIBRATING STEEL REEDS · 200A</text>
+          ${Array.from({length: 10}, (_, i) => `<line x1="${296 + i*18}" y1="68" x2="${296 + i*18}" y2="100" stroke="${accent}" stroke-width="2.5" filter="url(#stringGlow)"/>`).join("")}
+          <text x="380" y="112" text-anchor="middle" fill="#fde68a" font-size="8.4" font-family="monospace">VIBRATING STEEL REEDS · 200A</text>
         ` : `
-          <!-- Rhodes Tuned Metal Tines & Pickups -->
-          ${Array.from({length: 16}, (_, i) => `<line x1="${172 + i*27}" y1="64" x2="${172 + i*27}" y2="${104 - i*1.1}" stroke="${accent}" stroke-width="2.2" filter="url(#glow)"/><circle cx="${172 + i*27}" cy="106" r="3" fill="#e2e8f0"/>`).join("")}
-          <text x="380" y="62" text-anchor="middle" fill="#0f172a" font-size="8.5" font-family="monospace" font-weight="bold">RHODES TUNED TINE HARP · MAGNETIC PICKUPS</text>
+          <!-- Rhodes Tuned Metal Tines & Magnetic Pickups -->
+          ${Array.from({length: 16}, (_, i) => `<line x1="${172 + i*27}" y1="64" x2="${172 + i*27}" y2="${104 - i*1.1}" stroke="${accent}" stroke-width="2.2" filter="url(#stringGlow)"/><circle cx="${172 + i*27}" cy="106" r="3.2" fill="url(#gunmetal)" stroke="#f8fafc" stroke-width="0.9"/>`).join("")}
+          <text x="380" y="62" text-anchor="middle" fill="#0f172a" font-size="8.4" font-family="monospace" font-weight="bold">RHODES TUNED TINE HARP · MAGNETIC PICKUPS</text>
         `}
-        <rect x="160" y="124" width="440" height="34" rx="3" fill="#f8fafc" stroke="#18181b"/>
-        ${Array.from({length: 18}, (_, i) => i%7!==2 && i%7!==6 ? `<rect x="${174 + i*23}" y="124" width="11" height="20" fill="#09090b"/>` : "").join("")}
+        <rect x="160" y="124" width="440" height="34" rx="3" fill="#f8fafc" stroke="#18181b" stroke-width="1.2"/>
+        ${Array.from({length: 18}, (_, i) => i%7!==2 && i%7!==6 ? `<rect x="${174 + i*23}" y="124" width="11" height="20" rx="1" fill="#09090b"/>` : "").join("")}
         <g id="svgPianoLid" style="cursor:ns-resize;">
-          <circle cx="634" cy="${lidY}" r="8" fill="${accent}" stroke="#09090b" stroke-width="2" filter="url(#glow)"/>
-          <text x="668" y="${lidY+4}" fill="${accent}" font-size="9.5" font-family="monospace">BARK ${lidDeg}°</text>
+          <circle cx="636" cy="${lidY}" r="8" fill="${accent}" stroke="#09090b" stroke-width="2" filter="url(#glow)"/>
+          <text x="670" y="${lidY+4}" fill="${accent}" font-size="9.2" font-family="monospace">BARK ${lidDeg}°</text>
         </g>`;
     } else {
       // Concert Grand OR Viennese Walnut Fortepiano (inverted ebony/ivory keys!)
       const isForte = pShape === "forte";
       pianoBody = `
-        <path d="M135,126 L560,126 C625,126 655,152 630,176 L135,176 Z" fill="${isForte ? 'url(#pWalnut)' : 'url(#pEbony)'}" stroke="${isForte ? '#b45309' : '#52525b'}" stroke-width="2"/>
-        <path d="M155,134 L545,134 C590,134 610,152 595,168 L155,168 Z" fill="rgba(251,191,36,0.16)" stroke="#fbbf24" stroke-width="1.2"/>
-        ${[0,1,2,3,4,5,6].map(i => `<line x1="170" y1="${139+i*4.5}" x2="${560-i*26}" y2="${139+i*4.5}" stroke="#fbbf24" stroke-width="0.9" opacity="0.65"/>`).join("")}
-        ${isForte ? `<rect x="136" y="156" width="145" height="18" fill="#09090b" stroke="#b45309"/>${Array.from({length:12},(_,i)=>`<rect x="${142+i*11}" y="156" width="5" height="10" fill="#f8fafc"/>`).join("")}` : ""}
-        <line x1="470" y1="126" x2="470" y2="${lidY + 12}" stroke="#d97706" stroke-width="3.5"/>
+        <!-- Deep Piano-Black Lacquer (or Figured Walnut) Rim + Specular Reflection -->
+        <path d="M135,126 L560,126 C625,126 655,152 630,176 L135,176 Z" fill="${isForte ? 'url(#woodWalnut)' : 'url(#woodEbony)'}" stroke="${isForte ? '#b45309' : '#64748b'}" stroke-width="2"/>
+        <path d="M135,126 L560,126 C625,126 655,152 630,176 L135,176 Z" fill="url(#varnishSheen)"/>
+        <!-- Gilded Cast-Iron Harp Plate + Soundboard Portholes + Cross-Strung Copper/Steel Strings -->
+        <path d="M155,133 L548,133 C594,133 614,151 598,169 L155,169 Z" fill="url(#brassPolished)" opacity="0.24" stroke="#fbbf24" stroke-width="1.3"/>
+        <circle cx="556" cy="151" r="9" fill="#18120a" stroke="#d97706" stroke-width="1.2"/>
+        <circle cx="520" cy="151" r="7" fill="#18120a" stroke="#d97706" stroke-width="1.1"/>
+        ${[0,1,2,3,4,5,6].map(i => `<line x1="168" y1="${137+i*4.8}" x2="${558-i*26}" y2="${137+i*4.8}" stroke="${i<3 ? '#f59e0b' : '#fef3c7'}" stroke-width="${i<3 ? 1.2 : 0.9}" opacity="0.78"/>`).join("")}
+        <!-- Inverted Ebony/Ivory Keybed on Fortepiano OR Gloss Keybed Lip -->
+        ${isForte
+          ? `<rect x="136" y="156" width="146" height="18" fill="#09090b" stroke="#b45309"/>${Array.from({length:12},(_,i)=>`<rect x="${142+i*11}" y="156" width="5" height="10" fill="#f8fafc"/>`).join("")}`
+          : `<rect x="136" y="160" width="132" height="14" rx="1" fill="#f8fafc" stroke="#18181b"/>${Array.from({length:11},(_,i)=>i%7!==2&&i%7!==6?`<rect x="${142+i*11}" y="160" width="5.5" height="8.5" fill="#09090b"/>`:"").join("")}`}
+        <!-- Brass Lid Prop Stick + Cast Shadow -->
+        <line x1="472" y1="126" x2="472" y2="${lidY + 14}" stroke="#000000" stroke-width="6" opacity="0.4"/>
+        <line x1="470" y1="126" x2="470" y2="${lidY + 12}" stroke="url(#brassPolished)" stroke-width="3.8" stroke-linecap="round"/>
+        <!-- Beveled Concert Lid with Underside Reflection -->
         <g id="svgPianoLid" style="cursor:ns-resize;">
-          <line x1="135" y1="126" x2="555" y2="${lidY}" stroke="${isForte ? '#78350f' : '#3f3f46'}" stroke-width="9" stroke-linecap="round"/>
-          <line x1="135" y1="126" x2="555" y2="${lidY}" stroke="${accent}" stroke-width="2" filter="url(#glow)"/>
-          <path d="M555,126 A420,420 0 0,0 555,${lidY}" fill="none" stroke="${accent}" stroke-dasharray="4 4" opacity="0.6"/>
+          <line x1="135" y1="126" x2="555" y2="${lidY}" stroke="${isForte ? '#5e2e14' : '#27272a'}" stroke-width="10.5" stroke-linecap="round"/>
+          <line x1="135" y1="124" x2="555" y2="${lidY - 2}" stroke="rgba(255,255,255,0.28)" stroke-width="2" stroke-linecap="round"/>
+          <line x1="135" y1="126" x2="555" y2="${lidY}" stroke="${accent}" stroke-width="1.8" filter="url(#glow)"/>
+          <path d="M555,126 A420,420 0 0,0 555,${lidY}" fill="none" stroke="${accent}" stroke-dasharray="4 4" opacity="0.55"/>
           <circle cx="555" cy="${lidY}" r="9" fill="${accent}" stroke="#09090b" stroke-width="2" filter="url(#glow)"/>
-          <text x="588" y="${lidY+4}" fill="${accent}" font-size="11" font-family="monospace" font-weight="bold">${lidDeg}° LID</text>
+          <text x="590" y="${lidY+4}" fill="${accent}" font-size="10.5" font-family="monospace" font-weight="bold">${lidDeg}° LID</text>
         </g>`;
     }
 
     wrap.innerHTML = `
       <svg viewBox="0 0 760 220" id="diegeticSvg">
-        <defs>
-          <linearGradient id="pEbony" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#27272a"/><stop offset="100%" stop-color="#09090b"/></linearGradient>
-          <linearGradient id="pWalnut" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#78350f"/><stop offset="100%" stop-color="#3b1808"/></linearGradient>
-          <linearGradient id="rSilver" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#64748b"/></linearGradient>
-          <filter id="glow"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        </defs>
-        ${pianoBody}
+        ${studioDefs(accent, accent2)}
+        ${studioBackdrop()}
+        <g filter="url(#softStudioShadow)">${pianoBody}</g>
+        <!-- Sculpted Brass Pedals with Floor Reflection -->
         ${[
           { id: "una_corda", lbl: "UNA CORDA", x: 295, on: una },
           { id: "sostenuto_pedal", lbl: "SOSTENUTO", x: 380, on: sos },
           { id: "sustain_pedal", lbl: "SUSTAIN", x: 465, on: sus }
         ].map(pd => `<g class="piano-pedal" data-p="${pd.id}" style="cursor:pointer;">
-          <rect x="${pd.x-28}" y="${pd.on ? 190 : 184}" width="56" height="16" rx="6" fill="${pd.on ? accent : '#713f12'}" stroke="#fde68a" stroke-width="1.5" ${pd.on ? 'filter="url(#glow)"' : ''}/>
-          <text x="${pd.x}" y="216" text-anchor="middle" fill="${pd.on ? accent : '#94a3b8'}" font-size="8.5" font-family="monospace" font-weight="bold">${pd.lbl}</text>
+          <ellipse cx="${pd.x}" cy="206" rx="22" ry="3.5" fill="${pd.on ? accent : '#ca8a04'}" opacity="${pd.on ? 0.35 : 0.14}"/>
+          <rect x="${pd.x-28}" y="${pd.on ? 190 : 184}" width="56" height="16" rx="6" fill="${pd.on ? accent : 'url(#brassPolished)'}" stroke="#fef08a" stroke-width="1.3" ${pd.on ? 'filter="url(#glow)"' : ''}/>
+          <line x1="${pd.x-20}" y1="${pd.on ? 194 : 188}" x2="${pd.x+20}" y2="${pd.on ? 194 : 188}" stroke="rgba(255,255,255,0.45)" stroke-width="1.4" stroke-linecap="round"/>
+          <text x="${pd.x}" y="216" text-anchor="middle" fill="${pd.on ? accent : '#94a3b8'}" font-size="8.4" font-family="monospace" font-weight="bold">${pd.lbl}</text>
         </g>`).join("")}
       </svg>`;
 
@@ -2226,23 +2675,49 @@ function renderDiegeticStage() {
 
     wrap.innerHTML = `
       <svg viewBox="0 0 760 220" id="diegeticSvg">
-        <defs>
-          <radialGradient id="cymBronze"><stop offset="0%" stop-color="#fde047"/><stop offset="45%" stop-color="#ca8a04"/><stop offset="100%" stop-color="#713f12"/></radialGradient>
-          <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        </defs>
+        ${studioDefs(accent, accent2)}
+        ${studioBackdrop()}
+        <!-- Chrome Hardware Stands & Cymbal Boom Arms -->
+        <g stroke="url(#silverChrome)" stroke-width="3.2" stroke-linecap="round" opacity="0.55">
+          <line x1="168" y1="138" x2="128" y2="196"/>
+          <line x1="222" y1="56" x2="178" y2="122"/>
+          <line x1="588" y1="88" x2="646" y2="188"/>
+          <line x1="328" y1="70" x2="380" y2="82"/>
+          ${!spec.jazz ? `<line x1="436" y1="70" x2="380" y2="82"/>` : ""}
+        </g>
+        <g filter="url(#softStudioShadow)">
         ${pieces.map(pc => {
           const isCym = ["hihat","crash","ride"].includes(pc.id);
           const active = sel === pc.id;
+          const lugs = !isCym ? Array.from({length: 8}, (_, li) => {
+            const a = (li * Math.PI * 2) / 8;
+            return `<circle cx="${(pc.cx + Math.cos(a)*(pc.r+1.5)).toFixed(1)}" cy="${(pc.cy + Math.sin(a)*(pc.r+1.5)).toFixed(1)}" r="2.2" fill="url(#silverChrome)" stroke="#0f172a" stroke-width="0.6"/>`;
+          }).join("") : "";
           return `<g class="drum-piece" data-d="${pc.id}" style="cursor:pointer;">
             ${pc.id === "ride" ? `<circle cx="${pc.cx}" cy="${pc.cy}" r="${pc.r + 10}" fill="none" stroke="${accent}" stroke-width="2" stroke-dasharray="6 5" opacity="0.65" filter="url(#glow)"/>` : ''}
-            <circle cx="${pc.cx}" cy="${pc.cy}" r="${pc.r}" fill="${isCym ? 'url(#cymBronze)' : pc.fill}" stroke="${active ? accent : rim}" stroke-width="${active ? 3.5 : 2.2}" ${pc.china ? 'stroke-dasharray="7 3"' : ''} ${active ? 'filter="url(#glow)"' : ''}/>
-            ${isCym ? `<circle cx="${pc.cx}" cy="${pc.cy}" r="9" fill="#fef08a" opacity="0.8"/>` : `<circle cx="${pc.cx}" cy="${pc.cy}" r="${pc.r - 6}" fill="none" stroke="rgba(255,255,255,0.16)"/>`}
-            ${spec.jazz && pc.id === "ride" ? [0,1,2,3].map(rv => `<circle cx="${pc.cx + Math.cos(rv*1.4)*34}" cy="${pc.cy + Math.sin(rv*1.4)*34}" r="2.5" fill="#fff"/>`).join("") : ""}
-            <text x="${pc.cx}" y="${pc.cy + pc.r + 12}" text-anchor="middle" fill="${active ? accent : '#94a3b8'}" font-size="8.5" font-family="monospace" font-weight="bold">${pc.lbl}</text>
+            ${isCym ? `
+              <!-- Lathed B20 Bronze Cymbal with Concentric Grooves, Specular Wedges & Bell Dome -->
+              <circle cx="${pc.cx}" cy="${pc.cy}" r="${pc.r}" fill="url(#bronzeCymbal)" stroke="${active ? accent : '#fef08a'}" stroke-width="${active ? 3.2 : 1.6}" ${pc.china ? 'stroke-dasharray="7 3"' : ''} ${active ? 'filter="url(#glow)"' : ''}/>
+              <path d="M${pc.cx},${pc.cy} L${pc.cx - pc.r*0.72},${pc.cy - pc.r*0.65} A${pc.r},${pc.r} 0 0,1 ${pc.cx - pc.r*0.22},${pc.cy - pc.r*0.95} Z" fill="rgba(255,255,255,0.24)"/>
+              <path d="M${pc.cx},${pc.cy} L${pc.cx + pc.r*0.72},${pc.cy + pc.r*0.65} A${pc.r},${pc.r} 0 0,1 ${pc.cx + pc.r*0.22},${pc.cy + pc.r*0.95} Z" fill="rgba(255,255,255,0.18)"/>
+              <circle cx="${pc.cx}" cy="${pc.cy}" r="${(pc.r*0.74).toFixed(1)}" fill="none" stroke="rgba(66,32,6,0.28)" stroke-width="0.8"/>
+              <circle cx="${pc.cx}" cy="${pc.cy}" r="${(pc.r*0.50).toFixed(1)}" fill="none" stroke="rgba(255,250,210,0.24)" stroke-width="0.8"/>
+              <circle cx="${pc.cx}" cy="${pc.cy}" r="${Math.max(8, pc.r*0.24).toFixed(1)}" fill="url(#brassPolished)" stroke="rgba(255,255,255,0.45)" stroke-width="0.9"/>
+              <circle cx="${pc.cx}" cy="${pc.cy}" r="2.8" fill="url(#silverChrome)" stroke="#1e293b" stroke-width="0.8"/>
+            ` : `
+              <!-- 3D Shell Outer Rim + Remo Coated Head + Chrome Tension Lugs -->
+              <circle cx="${pc.cx}" cy="${pc.cy}" r="${pc.r+3}" fill="${pc.fill}" stroke="${active ? accent : rim}" stroke-width="${active ? 3.2 : 2}" ${active ? 'filter="url(#glow)"' : ''}/>
+              <circle cx="${pc.cx}" cy="${pc.cy}" r="${pc.r - 2.5}" fill="url(#drumHead)" stroke="url(#silverChrome)" stroke-width="2.2"/>
+              <circle cx="${pc.cx}" cy="${pc.cy}" r="${(pc.r*0.36).toFixed(1)}" fill="rgba(120,113,108,0.14)"/>
+              ${lugs}
+            `}
+            ${spec.jazz && pc.id === "ride" ? [0,1,2,3].map(rv => `<circle cx="${pc.cx + Math.cos(rv*1.4)*34}" cy="${pc.cy + Math.sin(rv*1.4)*34}" r="2.6" fill="url(#silverChrome)" stroke="#451a03" stroke-width="0.6"/>`).join("") : ""}
+            <text x="${pc.cx}" y="${pc.cy + pc.r + 14}" text-anchor="middle" fill="${active ? accent : '#94a3b8'}" font-size="8.4" font-family="monospace" font-weight="bold">${pc.lbl}</text>
           </g>`;
         }).join("")}
+        </g>
         <g id="svgSnareTarget" style="cursor:ew-resize;">
-          <line x1="278" y1="154" x2="320" y2="154" stroke="rgba(249,115,22,0.5)" stroke-width="1.5" stroke-dasharray="3 2"/>
+          <line x1="278" y1="154" x2="320" y2="154" stroke="rgba(249,115,22,0.65)" stroke-width="1.6" stroke-dasharray="3 2"/>
           <circle cx="${snareDotX}" cy="154" r="8" fill="${accent}" stroke="#fff" stroke-width="2" filter="url(#glow)"/>
         </g>
       </svg>`;
@@ -2280,53 +2755,69 @@ function renderDiegeticStage() {
       ? "M355,60 C395,24 475,24 525,44 C595,28 686,44 692,116 C696,184 585,202 510,174 C448,188 388,164 374,136 C410,126 412,78 355,60 Z"
       : "M365,68 C400,26 475,26 520,42 C580,22 675,38 688,108 C698,176 595,198 518,178 C460,192 395,172 375,142 C412,132 415,82 365,68 Z";
 
-    const fillGrad = bShape === "j_bass" ? "url(#jCream)" : bShape === "musicman" ? "url(#mmBlue)" : bShape === "fretless" ? "url(#flWalnut)" : is6 ? "url(#impBurl)" : isUpright ? "url(#upSpruce)" : "url(#sunburst)";
+    const fillGrad = bShape === "j_bass" ? "url(#jCream)" : bShape === "musicman" ? "url(#mmBlue)" : bShape === "fretless" ? "url(#woodWalnut)" : is6 ? "url(#impBurl)" : isUpright ? "url(#woodSpruce)" : "url(#woodSunburst)";
     const strCount = is6 ? 6 : 4;
 
     wrap.innerHTML = `
       <svg viewBox="0 0 760 220" id="diegeticSvg">
-        <defs>
-          <radialGradient id="sunburst" cx="45%" cy="50%" r="55%"><stop offset="0%" stop-color="#f59e0b"/><stop offset="55%" stop-color="#9a3412"/><stop offset="100%" stop-color="#1c0a04"/></radialGradient>
-          <linearGradient id="jCream" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef3c7"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
-          <linearGradient id="mmBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0284c7"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
-          <linearGradient id="flWalnut" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#78350f"/><stop offset="100%" stop-color="#291406"/></linearGradient>
-          <linearGradient id="impBurl" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#d97706"/><stop offset="45%" stop-color="#92400e"/><stop offset="100%" stop-color="#1e1b18"/></linearGradient>
-          <linearGradient id="upSpruce" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a16207"/><stop offset="100%" stop-color="#451a03"/></linearGradient>
-          <filter id="glow"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        </defs>
-        ${isUpright ? `<line x1="704" y1="110" x2="752" y2="110" stroke="#cbd5e1" stroke-width="4"/>` : ""}
-        <path d="${bodyPath}" fill="${fillGrad}" stroke="#ea580c" stroke-width="2"/>
-        ${bShape === "musicman" ? `<ellipse cx="478" cy="116" rx="54" ry="44" fill="#09090b" stroke="#64748b" stroke-width="1.5"/>` : ""}
-        ${bShape === "j_bass" ? `<path d="M510,145 L625,145 C638,145 638,166 625,166 L510,166 Z" fill="#cbd5e1" stroke="#475569"/>` : ""}
-        ${isUpright ? `<path d="M485,68 C502,60 526,64 540,76 C530,80 508,74 492,80 Z" fill="#120803"/><path d="M485,152 C502,160 526,156 540,144 C530,140 508,146 492,140 Z" fill="#120803"/>` : ""}
-        <!-- Neck & Fingerboard -->
-        <rect x="85" y="${is6 ? 91 : 95}" width="330" height="${is6 ? 36 : 28}" rx="3" fill="${bShape === 'fretless' || isUpright ? '#0f1117' : '#451a03'}" stroke="#92400e"/>
-        ${bShape !== "fretless" && !isUpright ? Array.from({length:12},(_,i)=>`<line x1="${115+i*24}" y1="${is6?92:96}" x2="${115+i*24}" y2="${is6?126:122}" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>`).join("") : ""}
-        <path d="M28,88 C55,76 85,84 88,95 L88,123 C75,134 40,136 28,118 Z" fill="#b45309" stroke="#78350f"/>
-        <!-- Model-Specific Pickups -->
-        ${bShape === "p_bass" ? `
-          <g class="bass-pu" data-pu="0" style="cursor:pointer;">
-            <rect x="462" y="84" width="18" height="24" rx="3" fill="#111318" stroke="${accent2}" stroke-width="2" filter="url(#glow)"/>
-            <rect x="484" y="108" width="18" height="24" rx="3" fill="#111318" stroke="${accent}" stroke-width="2" filter="url(#glow)"/>
-          </g>` : bShape === "musicman" ? `
-          <g class="bass-pu" data-pu="1" style="cursor:pointer;">
-            <rect x="536" y="78" width="38" height="62" rx="5" fill="#111318" stroke="${accent}" stroke-width="2.5" filter="url(#glow)"/>
-          </g>` : !isUpright ? `
-          <g class="bass-pu" data-pu="0" style="cursor:pointer;">
-            <rect x="458" y="80" width="${is6 ? 26 : 20}" height="58" rx="4" fill="#111318" stroke="${state.bassPickup !== 1 ? accent2 : '#475569'}" stroke-width="2.2" ${state.bassPickup !== 1 ? 'filter="url(#glow)"' : ''}/>
-          </g>
-          <g class="bass-pu" data-pu="1" style="cursor:pointer;">
-            <rect x="546" y="80" width="${is6 ? 26 : 20}" height="58" rx="4" fill="#111318" stroke="${state.bassPickup !== 0 ? accent : '#475569'}" stroke-width="2.2" ${state.bassPickup !== 0 ? 'filter="url(#glow)"' : ''}/>
-          </g>` : `<rect x="548" y="84" width="12" height="52" rx="3" fill="#d6b483" stroke="#6e4f28"/>`}
-        <rect x="608" y="86" width="26" height="46" rx="3" fill="${isUpright ? '#1c1917' : '#94a3b8'}" stroke="#334155"/>
-        ${Array.from({length: strCount}, (_, i) => {
-          const sy = (is6 ? 95 : 99) + i * (is6 ? 5.6 : 6.5);
-          return `<line x1="72" y1="${sy}" x2="620" y2="${sy}" stroke="${i===1?accent:'#cbd5e1'}" stroke-width="${1.5+i*0.38}"/>`;
-        }).join("")}
+        ${studioDefs(accent, accent2, `
+          <linearGradient id="jCream" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef9e7"/><stop offset="55%" stop-color="#f5deb3"/><stop offset="100%" stop-color="#a67c52"/></linearGradient>
+          <linearGradient id="mmBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="42%" stop-color="#0369a1"/><stop offset="100%" stop-color="#082f49"/></linearGradient>
+          <linearGradient id="impBurl" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="45%" stop-color="#92400e"/><stop offset="100%" stop-color="#1e1b18"/></linearGradient>
+          <linearGradient id="tortoiseGuard" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7c2d12"/><stop offset="48%" stop-color="#450a0a"/><stop offset="100%" stop-color="#1c0604"/></linearGradient>
+        `)}
+        ${studioBackdrop()}
+        <g filter="url(#softStudioShadow)">
+          ${isUpright ? `<line x1="704" y1="110" x2="752" y2="110" stroke="url(#silverChrome)" stroke-width="4.2" stroke-linecap="round"/>` : ""}
+          <!-- Sculpted Bass Body + Grain + Glossy Varnish Sheen -->
+          <path d="${bodyPath}" fill="${fillGrad}" stroke="${bShape === 'musicman' ? '#7dd3fc' : '#ea580c'}" stroke-width="2"/>
+          <path d="${bodyPath}" fill="url(#woodGrainPattern)" opacity="${bShape === 'musicman' ? 0.2 : 0.7}"/>
+          <path d="${bodyPath}" fill="url(#varnishSheen)"/>
+          <!-- Pickguards & Chrome Control Plates -->
+          ${bShape === "p_bass" ? `<path d="M402,76 C446,64 510,72 528,112 C540,148 590,148 618,158 C580,174 472,174 415,146 Z" fill="url(#tortoiseGuard)" stroke="#f5f5f4" stroke-width="1.2" opacity="0.92"/>` : ""}
+          ${bShape === "musicman" ? `<ellipse cx="478" cy="116" rx="54" ry="44" fill="url(#woodEbony)" stroke="#94a3b8" stroke-width="1.4"/>` : ""}
+          ${bShape === "j_bass" ? `<path d="M510,145 L625,145 C638,145 638,166 625,166 L510,166 Z" fill="url(#silverChrome)" stroke="#475569"/>
+            ${[535,568,602].map(kx => `<circle cx="${kx}" cy="155.5" r="6.5" fill="url(#gunmetal)" stroke="#e2e8f0" stroke-width="1.2"/>`).join("")}` : ""}
+          ${bShape === "p_bass" ? [542,578].map(kx => `<circle cx="${kx}" cy="154" r="6.5" fill="url(#silverChrome)" stroke="#334155" stroke-width="1.1"/>`).join("") : ""}
+          ${isUpright ? `<path d="M485,68 C502,60 526,64 540,76 C530,80 508,74 492,80 Z" fill="#0d0501"/><path d="M485,152 C502,160 526,156 540,144 C530,140 508,146 492,140 Z" fill="#0d0501"/>` : ""}
+          <!-- Neck, Fingerboard, Frets & Mother-of-Pearl Dot Inlays -->
+          <rect x="85" y="${is6 ? 91 : 95}" width="330" height="${is6 ? 36 : 28}" rx="3" fill="${bShape === 'fretless' || isUpright ? 'url(#woodEbony)' : 'url(#woodMahogany)'}" stroke="#78350f"/>
+          ${bShape !== "fretless" && !isUpright ? Array.from({length:12},(_,i)=>`<line x1="${115+i*24}" y1="${is6?92:96}" x2="${115+i*24}" y2="${is6?126:122}" stroke="url(#silverChrome)" stroke-width="1.1" opacity="0.65"/>${[1,3,5,7,10].includes(i)?`<circle cx="${127+i*24}" cy="109" r="2.4" fill="url(#pearlInlay)" opacity="0.85"/>`:""}`).join("") : ""}
+          <!-- Headstock & Chrome Cloverleaf Tuning Keys -->
+          <path d="M26,88 C55,75 85,84 88,95 L88,123 C75,134 38,137 26,118 Z" fill="url(#woodMaple)" stroke="#78350f" stroke-width="1.3"/>
+          ${Array.from({length: Math.min(4, strCount)}, (_, ti) => `<circle cx="${40 + ti*12}" cy="84" r="5" fill="url(#silverChrome)" stroke="#334155" stroke-width="0.9"/>`).join("")}
+          <!-- Model-Specific Metallic Pole-Piece Pickups -->
+          ${bShape === "p_bass" ? `
+            <g class="bass-pu" data-pu="0" style="cursor:pointer;">
+              <rect x="462" y="84" width="19" height="24" rx="3" fill="url(#gunmetal)" stroke="${accent2}" stroke-width="2" filter="url(#glow)"/>
+              <circle cx="471.5" cy="91" r="2.2" fill="url(#silverChrome)"/><circle cx="471.5" cy="101" r="2.2" fill="url(#silverChrome)"/>
+              <rect x="484" y="108" width="19" height="24" rx="3" fill="url(#gunmetal)" stroke="${accent}" stroke-width="2" filter="url(#glow)"/>
+              <circle cx="493.5" cy="115" r="2.2" fill="url(#silverChrome)"/><circle cx="493.5" cy="125" r="2.2" fill="url(#silverChrome)"/>
+            </g>` : bShape === "musicman" ? `
+            <g class="bass-pu" data-pu="1" style="cursor:pointer;">
+              <rect x="536" y="78" width="38" height="62" rx="5" fill="url(#gunmetal)" stroke="${accent}" stroke-width="2.4" filter="url(#glow)"/>
+              ${[88,101,115,128].map(py => `<circle cx="548" cy="${py}" r="3.2" fill="url(#silverChrome)"/><circle cx="562" cy="${py}" r="3.2" fill="url(#silverChrome)"/>`).join("")}
+            </g>` : !isUpright ? `
+            <g class="bass-pu" data-pu="0" style="cursor:pointer;">
+              <rect x="458" y="80" width="${is6 ? 26 : 20}" height="58" rx="4" fill="url(#gunmetal)" stroke="${state.bassPickup !== 1 ? accent2 : '#475569'}" stroke-width="2.1" ${state.bassPickup !== 1 ? 'filter="url(#glow)"' : ''}/>
+              ${[90,102,115,127].map(py => `<circle cx="${458 + (is6?13:10)}" cy="${py}" r="2.1" fill="url(#silverChrome)"/>`).join("")}
+            </g>
+            <g class="bass-pu" data-pu="1" style="cursor:pointer;">
+              <rect x="546" y="80" width="${is6 ? 26 : 20}" height="58" rx="4" fill="url(#gunmetal)" stroke="${state.bassPickup !== 0 ? accent : '#475569'}" stroke-width="2.1" ${state.bassPickup !== 0 ? 'filter="url(#glow)"' : ''}/>
+              ${[90,102,115,127].map(py => `<circle cx="${546 + (is6?13:10)}" cy="${py}" r="2.1" fill="url(#silverChrome)"/>`).join("")}
+            </g>` : `<rect x="548" y="84" width="13" height="52" rx="3" fill="url(#woodMaple)" stroke="#6e4f28"/>`}
+          <!-- High-Mass Chrome Bridge & Saddles -->
+          <rect x="606" y="85" width="28" height="48" rx="3.5" fill="${isUpright ? 'url(#woodEbony)' : 'url(#silverChrome)'}" stroke="#334155" stroke-width="1.2"/>
+          <!-- Roundwound Bass Strings -->
+          ${Array.from({length: strCount}, (_, i) => {
+            const sy = (is6 ? 95 : 99) + i * (is6 ? 5.6 : 6.5);
+            return `<line x1="72" y1="${sy}" x2="620" y2="${sy}" stroke="${i===1?accent:'#e2e8f0'}" stroke-width="${1.5+i*0.38}" ${i===1?'filter="url(#stringGlow)"':''}/>`;
+          }).join("")}
+        </g>
         <g id="svgPluckWedge" style="cursor:ew-resize;">
           <polygon points="${pluckX},72 ${pluckX-10},52 ${pluckX+10},52" fill="${accent}" stroke="#fff" stroke-width="1.5" filter="url(#glow)"/>
           <line x1="${pluckX}" y1="72" x2="${pluckX}" y2="136" stroke="${accent}" stroke-width="2" stroke-dasharray="4 3"/>
-          <text x="${pluckX}" y="44" text-anchor="middle" fill="${accent}" font-size="9" font-family="monospace" font-weight="bold">PLUCK ${Math.round(pluck*100)}%</text>
+          <text x="${pluckX}" y="44" text-anchor="middle" fill="${accent}" font-size="8.8" font-family="monospace" font-weight="bold">PLUCK ${Math.round(pluck*100)}%</text>
         </g>
       </svg>`;
 
@@ -2348,58 +2839,88 @@ function renderDiegeticStage() {
 
     wrap.innerHTML = isHarp ? `
       <svg viewBox="0 0 760 220" id="diegeticSvg">
-        <defs><filter id="glow"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+        ${studioDefs(accent, accent2)}
+        ${studioBackdrop()}
+        <g filter="url(#softStudioShadow)">
         ${isCeltic ? `
           <!-- Celtic Mahogany Lever Harp -->
-          <path d="M210,44 C295,22 415,58 545,48" fill="none" stroke="#9a3412" stroke-width="13" stroke-linecap="round"/>
-          <path d="M215,44 C192,102 192,148 215,192" fill="none" stroke="#7c2d12" stroke-width="13" stroke-linecap="round"/>
-          <line x1="215" y1="192" x2="545" y2="48" stroke="#581c0c" stroke-width="16" stroke-linecap="round"/>
+          <path d="M210,44 C295,22 415,58 545,48" fill="none" stroke="url(#woodMahogany)" stroke-width="14" stroke-linecap="round"/>
+          <path d="M215,44 C192,102 192,148 215,192" fill="none" stroke="url(#woodMahogany)" stroke-width="14" stroke-linecap="round"/>
+          <line x1="215" y1="192" x2="545" y2="48" stroke="url(#woodSpruce)" stroke-width="17" stroke-linecap="round"/>
+          <line x1="215" y1="192" x2="545" y2="48" stroke="#451a03" stroke-width="3" stroke-dasharray="10 8" opacity="0.55"/>
         ` : `
-          <!-- Gilded 47-String Concert Pedal Harp -->
-          <path d="M178,34 C280,14 435,54 584,42" fill="none" stroke="#eab308" stroke-width="15" stroke-linecap="round"/>
-          <line x1="184" y1="34" x2="184" y2="196" stroke="#ca8a04" stroke-width="16" stroke-linecap="round"/>
-          <line x1="184" y1="196" x2="584" y2="42" stroke="#854d0e" stroke-width="19" stroke-linecap="round"/>
-          <rect x="166" y="190" width="44" height="14" rx="4" fill="#fbbf24" stroke="#713f12"/>
+          <!-- Gilded 47-String Concert Pedal Harp with Fluted Column & Pedal Base -->
+          <path d="M178,34 C280,14 435,54 584,42" fill="none" stroke="url(#brassPolished)" stroke-width="16" stroke-linecap="round"/>
+          <line x1="184" y1="34" x2="184" y2="196" stroke="url(#brassPolished)" stroke-width="18" stroke-linecap="round"/>
+          <line x1="181" y1="42" x2="181" y2="188" stroke="rgba(255,255,255,0.45)" stroke-width="2"/>
+          <line x1="187" y1="42" x2="187" y2="188" stroke="rgba(90,45,5,0.45)" stroke-width="2"/>
+          <!-- Crown Capital & Soundboard with Ribs -->
+          <ellipse cx="184" cy="30" rx="14" ry="8" fill="url(#brassPolished)" stroke="#fef08a" stroke-width="1.2"/>
+          <line x1="184" y1="196" x2="584" y2="42" stroke="url(#woodSpruce)" stroke-width="20" stroke-linecap="round"/>
+          <line x1="188" y1="194" x2="580" y2="44" stroke="#78350f" stroke-width="3" stroke-dasharray="12 8" opacity="0.55"/>
+          <rect x="164" y="189" width="48" height="15" rx="4" fill="url(#brassPolished)" stroke="#713f12" stroke-width="1.3"/>
         `}
         ${Array.from({length: isCeltic ? 12 : 16}, (_, i) => {
           const x = (isCeltic ? 242 : 214) + i * (isCeltic ? 25 : 23);
           const yTop = 40 + Math.sin(i * 0.25) * 9;
           const yBot = 180 - i * (isCeltic ? 10.5 : 8.5);
-          return `<line x1="${x}" y1="${yTop}" x2="${x}" y2="${yBot}" stroke="${i%4===0?accent:(i%4===2?accent2:'#cbd5e1')}" stroke-width="1.4" opacity="0.85"/>
-            ${isCeltic ? `<circle cx="${x}" cy="${yTop+12}" r="2.6" fill="#e2e8f0"/>` : ""}`;
+          const sCol = i%7===0 ? "#ef4444" : (i%7===3 ? accent : "#e2e8f0");
+          return `<line x1="${x}" y1="${yTop}" x2="${x}" y2="${yBot}" stroke="${sCol}" stroke-width="1.4" opacity="0.88" ${i%7===3?'filter="url(#stringGlow)"':''}/>
+            ${isCeltic ? `<circle cx="${x}" cy="${yTop+12}" r="2.8" fill="url(#silverChrome)"/>` : ""}`;
         }).join("")}
+        </g>
         <ellipse cx="${pluckX}" cy="108" rx="18" ry="38" fill="none" stroke="${accent}" stroke-width="2" stroke-dasharray="5 4" filter="url(#glow)"/>
         <ellipse cx="${pluckX}" cy="108" rx="34" ry="54" fill="none" stroke="${accent2}" stroke-width="1.2" opacity="0.55"/>
         <g id="svgPlectrum" style="cursor:ew-resize;">
           <circle cx="${pluckX}" cy="108" r="9" fill="${accent}" stroke="#fff" stroke-width="2" filter="url(#glow)"/>
-          <text x="${pluckX}" y="198" text-anchor="middle" fill="${accent}" font-size="9" font-family="monospace">PLUCK ${Math.round(pluck*100)}%</text>
+          <text x="${pluckX}" y="198" text-anchor="middle" fill="${accent}" font-size="8.8" font-family="monospace">PLUCK ${Math.round(pluck*100)}%</text>
         </g>
       </svg>` : `
       <svg viewBox="0 0 760 220" id="diegeticSvg">
-        <defs>
+        ${studioDefs(accent, accent2, `
           <linearGradient id="gTop" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="${isCutaway ? '#c2783a' : '#e0b78a'}"/><stop offset="60%" stop-color="${isCutaway ? '#8c4a1c' : '#9c6644'}"/><stop offset="100%" stop-color="#4a250a"/>
+            <stop offset="0%" stop-color="${isCutaway ? '#d68945' : '#f2d3a2'}"/><stop offset="52%" stop-color="${isCutaway ? '#9a5220' : '#c28b52'}"/><stop offset="100%" stop-color="#4a250a"/>
           </linearGradient>
-          <filter id="glow"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        </defs>
-        <!-- Classical Spruce vs Venetian Cutaway Cedar Body -->
-        <path d="${isCutaway
-          ? 'M315,110 C315,48 380,26 445,48 C475,58 492,70 520,56 C585,22 695,38 695,110 C695,182 585,198 520,164 C492,150 472,158 446,162 C416,166 410,136 378,136 C348,136 330,124 315,110 Z'
-          : 'M310,110 C310,48 380,26 445,48 C475,58 492,70 520,56 C585,22 695,38 695,110 C695,182 585,198 520,164 C492,150 475,162 445,172 C380,194 310,172 310,110 Z'}"
-          fill="url(#gTop)" stroke="#e6ccb2" stroke-width="2"/>
-        <circle cx="475" cy="110" r="34" fill="#120b07" stroke="${isCutaway ? '#38bdf8' : '#f59e0b'}" stroke-width="2.5" stroke-dasharray="4 2"/>
-        ${isCutaway ? `<path d="M475,146 C508,148 532,162 522,174 C495,178 468,166 475,146 Z" fill="#291206" opacity="0.85"/>` : ""}
-        <rect x="82" y="95" width="320" height="30" rx="2" fill="#2b1d14" stroke="#5c3d28"/>
-        <!-- Slotted Classical Headstock vs Steel-String Headstock -->
-        <rect x="28" y="92" width="54" height="36" rx="4" fill="#3a2315" stroke="#854d27"/>
-        ${!isCutaway ? `<rect x="38" y="98" width="34" height="8" rx="3" fill="#09090b"/><rect x="38" y="114" width="34" height="8" rx="3" fill="#09090b"/>` : ""}
-        <rect x="582" y="84" width="18" height="52" rx="3" fill="#1c1410" stroke="#a88b70"/>
-        ${[0,1,2,3,4,5].map(i => `<line x1="82" y1="${98+i*4.8}" x2="590" y2="${98+i*4.8}" stroke="${i===2?accent:'#e2e8f0'}" stroke-width="1.3"/>`).join("")}
+        `)}
+        ${studioBackdrop()}
+        <g filter="url(#softStudioShadow)">
+          <!-- Classical Spruce vs Venetian Cutaway Cedar Body + Grain + Varnish Sheen -->
+          <path d="${isCutaway
+            ? 'M315,110 C315,48 380,26 445,48 C475,58 492,70 520,56 C585,22 695,38 695,110 C695,182 585,198 520,164 C492,150 472,158 446,162 C416,166 410,136 378,136 C348,136 330,124 315,110 Z'
+            : 'M310,110 C310,48 380,26 445,48 C475,58 492,70 520,56 C585,22 695,38 695,110 C695,182 585,198 520,164 C492,150 475,162 445,172 C380,194 310,172 310,110 Z'}"
+            fill="url(#gTop)" stroke="#f5e1c8" stroke-width="2.2"/>
+          <path d="${isCutaway
+            ? 'M315,110 C315,48 380,26 445,48 C475,58 492,70 520,56 C585,22 695,38 695,110 C695,182 585,198 520,164 C492,150 472,158 446,162 C416,166 410,136 378,136 C348,136 330,124 315,110 Z'
+            : 'M310,110 C310,48 380,26 445,48 C475,58 492,70 520,56 C585,22 695,38 695,110 C695,182 585,198 520,164 C492,150 475,162 445,172 C380,194 310,172 310,110 Z'}"
+            fill="url(#woodGrainPattern)" opacity="0.72"/>
+          <path d="${isCutaway
+            ? 'M315,110 C315,48 380,26 445,48 C475,58 492,70 520,56 C585,22 695,38 695,110 C695,182 585,198 520,164 C492,150 472,158 446,162 C416,166 410,136 378,136 C348,136 330,124 315,110 Z'
+            : 'M310,110 C310,48 380,26 445,48 C475,58 492,70 520,56 C585,22 695,38 695,110 C695,182 585,198 520,164 C492,150 475,162 445,172 C380,194 310,172 310,110 Z'}"
+            fill="url(#varnishSheen)"/>
+          <!-- Multi-Ring Mosaic Rosette + Dark Recessed Soundhole -->
+          <circle cx="475" cy="110" r="41" fill="none" stroke="${isCutaway ? '#38bdf8' : '#f59e0b'}" stroke-width="2" stroke-dasharray="3 2" opacity="0.8"/>
+          <circle cx="475" cy="110" r="37" fill="none" stroke="#fef3c7" stroke-width="1.2" opacity="0.6"/>
+          <circle cx="475" cy="110" r="33" fill="url(#bellThroat)" stroke="#291206" stroke-width="2"/>
+          ${isCutaway ? `<path d="M475,146 C508,148 532,162 522,174 C495,178 468,166 475,146 Z" fill="#3b1206" stroke="#7c2d12" stroke-width="1" opacity="0.9"/>` : ""}
+          <!-- Rosewood Fingerboard + Frets + Nut -->
+          <rect x="82" y="95" width="320" height="30" rx="2" fill="url(#woodEbony)" stroke="#5c3d28"/>
+          ${Array.from({length:12},(_,i)=>`<line x1="${108+i*24}" y1="96" x2="${108+i*24}" y2="124" stroke="url(#silverChrome)" stroke-width="1" opacity="0.6"/>`).join("")}
+          <rect x="80" y="95" width="4" height="30" rx="1" fill="#fef3c7"/>
+          <!-- Slotted Classical Headstock vs Steel-String Headstock -->
+          <rect x="26" y="91" width="54" height="38" rx="4" fill="url(#woodMahogany)" stroke="#854d27" stroke-width="1.4"/>
+          ${!isCutaway
+            ? `<rect x="36" y="98" width="34" height="8" rx="3" fill="#09090b"/><rect x="36" y="114" width="34" height="8" rx="3" fill="#09090b"/>${[42,53,64].map(rx=>`<circle cx="${rx}" cy="90" r="3.2" fill="url(#pearlInlay)"/><circle cx="${rx}" cy="130" r="3.2" fill="url(#pearlInlay)"/>`).join("")}`
+            : [38,52,66].map(rx=>`<circle cx="${rx}" cy="87" r="3.8" fill="url(#silverChrome)" stroke="#334155"/><circle cx="${rx}" cy="133" r="3.8" fill="url(#silverChrome)" stroke="#334155"/>`).join("")}
+          <!-- Carved Rosewood Bridge + Ivory Saddle + Bridge Pins -->
+          <rect x="580" y="83" width="21" height="54" rx="3" fill="url(#woodEbony)" stroke="#a88b70" stroke-width="1.2"/>
+          <rect x="585" y="88" width="3.5" height="44" rx="1" fill="#fef9c3"/>
+          ${[0,1,2,3,4,5].map(i => `<circle cx="595" cy="${97+i*5.2}" r="1.8" fill="#fef3c7"/><line x1="82" y1="${98+i*4.8}" x2="590" y2="${98+i*4.8}" stroke="${i===2?accent:(isCutaway?'#fbbf24':'#f1f5f9')}" stroke-width="${1.0+i*0.18}" ${i===2?'filter="url(#stringGlow)"':''}/>`).join("")}
+        </g>
         <circle cx="${pluckX}" cy="110" r="22" fill="none" stroke="${accent}" stroke-width="2" filter="url(#glow)" opacity="0.8"/>
         <circle cx="${pluckX}" cy="110" r="38" fill="none" stroke="${accent2}" stroke-width="1.3" stroke-dasharray="5 4" opacity="0.55"/>
         <g id="svgPlectrum" style="cursor:ew-resize;">
           <polygon points="${pluckX},94 ${pluckX-10},74 ${pluckX+10},74" fill="${accent}" stroke="#fff" stroke-width="1.5" filter="url(#glow)"/>
-          <text x="${pluckX}" y="66" text-anchor="middle" fill="${accent}" font-size="9" font-family="monospace" font-weight="bold">PLUCK ${Math.round(pluck*100)}%</text>
+          <text x="${pluckX}" y="66" text-anchor="middle" fill="${accent}" font-size="8.8" font-family="monospace" font-weight="bold">PLUCK ${Math.round(pluck*100)}%</text>
         </g>
       </svg>`;
 
@@ -3201,6 +3722,13 @@ function highlightKey(midi, on) {
 const KEY_MAP = { a:0, w:1, s:2, e:3, d:4, f:5, t:6, g:7, y:8, h:9, u:10, j:11, k:12 };
 const heldKeys = new Set();
 window.addEventListener("keydown", e => {
+  if (e.key === "Shift") {
+    shiftSustainDown = true;
+    if (wasmWorkletReady) sendWasmMsg({ type: "cc", cc: 64, value: 127 });
+    const b = document.getElementById("shiftSustainBadge");
+    if (b) { b.style.borderColor = "var(--accent)"; b.style.color = "var(--accent)"; b.textContent = "SHIFT: SUSTAIN ON"; }
+    return;
+  }
   if (e.target.tagName === "INPUT" || e.repeat) return;
   const k = e.key.toLowerCase();
   if (k === "z") { state.octave = clamp(state.octave - 1, 1, 7); document.getElementById("octReadout").textContent = "C" + state.octave; return; }
@@ -3211,12 +3739,29 @@ window.addEventListener("keydown", e => {
   }
 });
 window.addEventListener("keyup", e => {
+  if (e.key === "Shift") {
+    shiftSustainDown = false;
+    if (wasmWorkletReady) sendWasmMsg({ type: "cc", cc: 64, value: 0 });
+    const b = document.getElementById("shiftSustainBadge");
+    if (b) { b.style.borderColor = ""; b.style.color = ""; b.textContent = "SHIFT: Sustain"; }
+    [...sustainedRustNotes].forEach(m => { if (!state.activeNotes.has(m)) releaseRustVoice(m); });
+    sustainedRustNotes.clear();
+    return;
+  }
   const k = e.key.toLowerCase();
   if (KEY_MAP[k] !== undefined) {
     heldKeys.delete(k);
     noteOff((state.octave + 1) * 12 + KEY_MAP[k]);
   }
 });
+const relSlider = document.getElementById("releaseSlider");
+if (relSlider) {
+  relSlider.oninput = e => {
+    releaseSec = parseFloat(e.target.value) || 0.55;
+    state.env.r = clamp(releaseSec / 2.5, 0.02, 1.0);
+    document.getElementById("releaseVal").textContent = releaseSec.toFixed(2) + "s";
+  };
+}
 
 // === UI EVENT WIRING ===
 document.getElementById("browserToggle").onclick = () => {

@@ -25,6 +25,8 @@ pub mod suite;
 pub mod trumpet;
 pub mod violin;
 pub mod wav;
+#[cfg(target_arch = "wasm32")]
+pub mod wasm_rt;
 pub mod voicing;
 pub mod wear;
 
