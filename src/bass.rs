@@ -272,7 +272,23 @@ struct Model {
     rel: [f64; 2],
     fretless: bool,
     upright: bool,
+    /// Pitch rise at full amplitude, cents (the stretched string is tighter on average).
+    tension: f64,
+    /// Upright body modes: (Hz, Q, gain to the left mic, right / left).
+    body: [[f64; 4]; 8],
 }
+
+/// Starting point for the upright body: A0 air mode, T1 top mode, then plate modes.
+const UPRIGHT_MODES: [[f64; 4]; 8] = [
+    [77.9, 7.85, 3.95, 0.95],
+    [109.8, 12.0, 1.10, 1.11],
+    [216.0, 7.85, 1.40, 0.89],
+    [290.0, 2.0, 0.65, 1.14],
+    [430.0, 6.0, 0.24, 0.83],
+    [580.0, 5.5, 0.14, 1.21],
+    [760.0, 5.0, 0.08, 0.81],
+    [1080.0, 4.5, 0.04, 1.25],
+];
 
 const E4: [u8; 6] = [28, 33, 38, 43, 48, 53];
 const B6: [u8; 6] = [23, 28, 33, 38, 43, 48];
@@ -307,6 +323,12 @@ impl Model {
                 [[0.2, 2.8, 9.0], [0.4, 2.0, 7.0], [0.3, 3.0, 5.0], [0.5, 2.5, 4.0], [1.5, 1.0, 4.0], [2.0, 1.0, 3.0]],
                 [[0.5, 9.2, 39.3], [1.1, 2.0, 23.7], [0.4, 5.9, 14.8], [1.0, 3.9, 11.7], [3.8, 0.5, 10.9], [3.3, 1.3, 5.5]],
             ),
+            BassKind::Upright => (
+                [[0.1097, 1.0], [0.20, 0.0]], 0.0021, 0.0058, 0.0030, [62.0, -30.0, 4.0],
+                [1.5e-5, 1.5e-5, 1.2e-5, 1.0e-5, 0.0, 0.0],
+                [[4.0, 2.4, 104.0], [4.0, 2.0, 60.0], [5.0, 2.0, 50.0], [6.0, 2.0, 40.0], [0.0; 3], [0.0; 3]],
+                [[2.4, 0.0, 40.0], [5.6, 0.0, 23.0], [8.0, 0.0, 40.0], [10.0, 0.0, 15.0], [0.0; 3], [0.0; 3]],
+            ),
             _ => (
                 [[0.1097, 1.0], [0.20, 0.0]], 0.0021, 0.0058, 0.0030, [72.2, -14.5, 8.0],
                 [1.40e-4, 1.37e-4, 1.05e-4, 1.9e-4, 0.0, 0.0],
@@ -340,6 +362,8 @@ impl Model {
             rel: [500.0, 600.0],
             fretless: up || kind == BassKind::Fretless,
             upright: up,
+            tension: if up { 6.4 } else { 0.0 },
+            body: UPRIGHT_MODES,
         };
         for (k, v) in fitted(kind) {
             m.tune(k, *v);
@@ -383,6 +407,11 @@ impl Model {
             "trim" => self.trim[i] = v,
             "mute" => self.mute[i] = v,
             "rel" => self.rel[i] = v,
+            "tension" => self.tension = v,
+            "bf" => self.body[i][0] = v,
+            "bq" => self.body[i][1] = v,
+            "bl" => self.body[i][2] = v,
+            "br" => self.body[i][3] = v,
             _ => match k.split_once('_') {
                 Some(("fing", f)) => exc(&mut self.fing, f),
                 Some(("pick", f)) => exc(&mut self.pick, f),
@@ -403,6 +432,7 @@ fn fitted(kind: BassKind) -> &'static [(&'static str, f64)] {
         BassKind::ViolinBass => &[("shelf.1", -4.9894), ("shelf.0", 63.787), ("fing_pull", 0.0062741), ("fing_rel", 0.00030222), ("fing_w", 0.027174), ("pux.0", 0.25585), ("pux.1", 0.17011), ("pug.1", 0.29512), ("pluck.0", 0.13344), ("trim.1", -2.2414), ("trim.2", 1.4654), ("trim.3", -7.9879), ("pick_pull", 0.0051253), ("pick_rel", 0.00033843), ("pick_w", 0.00069168), ("pick_gain", 0.79851), ("pick_beta", 0.24392), ("pop_pull", 0.0073661), ("pop_rel", 0.0002), ("pop_w", 0.0052084), ("pop_gain", 0.9961), ("pop_beta", 0.35124), ("pop_throw", 2.8975), ("pop_hold", 2.311), ("slap_rel", 0.0012501), ("slap_w", 0.00045577), ("slap_gain", -0.76071), ("slap_beta", 0.38132), ("slap_throw", 3.8961), ("slap_hold", 0.24271)],
         BassKind::Imperial6 => &[("shelf.1", -3.9763), ("shelf.0", 80.351), ("fing_pull", 0.0067022), ("fing_rel", 0.0032815), ("fing_w", 0.0054109), ("pux.0", 0.13756), ("pux.1", 0.14478), ("pug.1", -0.52122), ("pluck.0", 0.13414), ("trim.1", -0.43584), ("trim.2", 0.20581), ("trim.3", 0.33458), ("trim.4", 0.032126), ("trim.5", 1.7829), ("pick_pull", 0.0049823), ("pick_rel", 0.0018329), ("pick_w", 0.0020915), ("pick_gain", 0.21483), ("pick_beta", 0.23088), ("mute.0", 16.451), ("mute.1", 197.33), ("mute.2", 302.65), ("pop_pull", 0.0085666), ("pop_rel", 0.0006718), ("pop_w", 0.0002), ("pop_gain", 1.4232), ("pop_beta", 0.32358), ("pop_throw", 3.7516), ("pop_hold", 2.3251), ("slap_rel", 0.0031728), ("slap_w", 0.0035625), ("slap_gain", -1.6904), ("slap_beta", 0.21131), ("slap_throw", 2.8383), ("slap_hold", 0.59656)],
         BassKind::Fretless => &[("shelf.1", -14.153), ("shelf.0", 71.764), ("fing_pull", 0.0052614), ("fing_rel", 0.0021673), ("fing_w", 0.0050687), ("pux.0", 0.11295), ("pluck.0", 0.13098), ("trim.1", 0.53015), ("trim.2", 0.39099), ("trim.3", -0.39857), ("pick_pull", 0.0045834), ("pick_rel", 0.00049605), ("pick_w", 0.0004363), ("pick_gain", 0.7192), ("pick_beta", 0.23295), ("mute.0", 2.7675), ("mute.1", 360.73), ("mute.2", 57.217), ("pop_pull", 0.009673), ("pop_rel", 0.0002), ("pop_w", 0.0002), ("pop_gain", 1.5761), ("pop_beta", 0.33324), ("pop_throw", 4.6955), ("pop_hold", 1.876), ("slap_rel", 0.0034698), ("slap_w", 0.00127), ("slap_gain", -1.5456), ("slap_beta", 0.36932), ("slap_throw", 3.9193), ("slap_hold", 0.25255)],
+        BassKind::Upright => &[("fing_pull", 0.0073537), ("bl.4", 0.17094), ("bl.5", 0.32856), ("bl.6", 0.14186), ("bl.7", 0.22402), ("bf.0", 79.118), ("bf.1", 107.84), ("bf.2", 215.4), ("bf.3", 296.45), ("bq.0", 11.821), ("bq.1", 8.6179), ("bq.2", 6.6467), ("bq.3", 1.5495), ("bl.0", 3.8824), ("bl.1", 0.99832), ("bl.2", 1.1853), ("bl.3", 1.3095), ("shelf.0", 67.852), ("shelf.1", -27.221), ("shelf.2", 3.243), ("pluck.0", 0.13534), ("pluck.1", 0.15108), ("pluck.2", 0.082901), ("fing_w", 0.00094977), ("fing_rel", 0.0019157)],
         _ => &[],
     }
 }
@@ -515,6 +545,7 @@ pub struct BassVoice {
     peak: f32,
     quiet: u32,
     bridge: bool,
+    tens: f64,
     bend: f64,
     age: u64,
 }
@@ -574,6 +605,7 @@ impl BassVoice {
             peak: 0.0,
             quiet: 0,
             bridge: false,
+            tens: 0.0,
             bend: 0.0,
             age: 0,
         }
@@ -653,6 +685,7 @@ impl BassVoice {
             self.gin[i] = ((n * std::f64::consts::PI * self.beta_e).sin() * w) as f32;
         }
         let amp = m.gain * vel.powf(m.vel_exp) * e.gain * 10f64.powf(m.trim[self.idx] / 20.0);
+        self.tens = m.tension * vel.powf(2.0 * m.vel_exp);
         // a strike delivers its momentum in one short pulse; a pluck holds the force until the slip
         self.exc_f = (amp * self.w1 * if e.strike { 0.5 / (self.w1 * self.exc_rel as f64) } else { 1.0 }) as f32;
         self.dirty = true;
@@ -724,6 +757,12 @@ impl BassVoice {
                 self.con_h = (self.con_h0 / self.throw) as f32;
             }
         }
+        if self.tens > 0.0 {
+            self.tens *= (-dt / 1.5).exp();
+            if self.tens < 0.02 {
+                self.tens = 0.0;
+            }
+        }
         self.vib_phase += TWO_PI * cx.vib_rate * dt;
         if self.vib_phase > TWO_PI {
             self.vib_phase -= TWO_PI;
@@ -754,7 +793,7 @@ impl BassVoice {
         let vib = cx.vib_depth * self.vib_phase.sin();
         let key = self.open_midi as f64 + fret;
         let pc = (key.round() as i64).rem_euclid(12) as usize;
-        key + cx.bend_st + self.bend + vib + (cx.micro[pc] + cx.w_detune[self.idx] + cx.w_inton * fret + if fret > 0.01 { m.stop_sharp } else { 0.0 }) / 100.0
+        key + cx.bend_st + self.bend + vib + self.tens / 100.0 + (cx.micro[pc] + cx.w_detune[self.idx] + cx.w_inton * fret + if fret > 0.01 { m.stop_sharp } else { 0.0 }) / 100.0
     }
 
     fn update(&mut self, m: &Model, cx: &Ctx) {
@@ -826,12 +865,9 @@ impl BassVoice {
             let w = TWO_PI * f / cx.fs;
             self.cr[i] = (r * w.cos()) as f32;
             self.ci[i] = (r * w.sin()) as f32;
-            let sh = if self.bridge {
-                1.0
-            } else {
-                let x = (f / m.shelf[0]).powf(2.0 * m.shelf[2]);
-                ((lvl * lvl + x) / (1.0 + x)).sqrt()
-            };
+            // electric: DI low cut; upright: the body stops radiating below its air resonance
+            let x = (f / m.shelf[0]).powf(2.0 * m.shelf[2]);
+            let sh = ((lvl * lvl + x) / (1.0 + x)).sqrt();
             let pu = if self.bridge {
                 1.0 / (1.0 + b * n * n).sqrt()
             } else {
@@ -938,18 +974,6 @@ impl BassVoice {
         out
     }
 }
-
-/// Upright body modes (Hz, Q, gain to the left mic, gain to the right mic).
-const UPRIGHT_MODES: [(f64, f64, f64, f64); 8] = [
-    (77.9, 7.85, 3.95, 3.75),
-    (109.8, 12.0, 1.10, 1.22),
-    (216.0, 7.85, 1.40, 1.25),
-    (290.0, 2.0, 0.65, 0.74),
-    (430.0, 6.0, 0.24, 0.20),
-    (580.0, 5.5, 0.14, 0.17),
-    (760.0, 5.0, 0.08, 0.065),
-    (1080.0, 4.5, 0.04, 0.05),
-];
 
 /// Everything wear changes, precomputed so that a mint instrument takes no extra path.
 #[derive(Clone, Copy, Default)]
@@ -1076,8 +1100,8 @@ impl BassSynth {
             cab_s: 0.0,
             elec: [-1.0; 8],
             amb_on: false,
-            body: std::array::from_fn(|i| Biquad::bandpass_peak(fs, UPRIGHT_MODES[i].0, UPRIGHT_MODES[i].1)),
-            body_hp: Biquad::highpass(fs, 52.0, 0.8),
+            body: std::array::from_fn(|i| Biquad::bandpass_peak(fs, model.body[i][0], model.body[i][1])),
+            body_hp: Biquad::highpass(fs, 30.0, 0.7),
             ambience: StageAmbience::new(fs),
             rng: Rng::new(seed ^ 0xF1A6),
             wear: Wear::default(),
@@ -1200,7 +1224,7 @@ impl BassSynth {
         self.tone_lp.set_cutoff(self.fs, 300.0 * (20_000.0f64 / 300.0).powf(tone));
         if m.upright {
             for (i, f) in self.body.iter_mut().enumerate() {
-                let (hz, q, ..) = UPRIGHT_MODES[i];
+                let [hz, q, ..] = m.body[i];
                 f.set_coeffs_from(Biquad::bandpass_peak(self.fs, hz * 1.6f64.powf(0.5 - size), q * 4f64.powf(0.5 - damp)));
             }
         }
@@ -1386,8 +1410,8 @@ impl BassSynth {
                 r = 0.0;
                 for (k, f) in self.body.iter_mut().enumerate() {
                     let y = f.process(xb);
-                    l += y * UPRIGHT_MODES[k].2;
-                    r += y * UPRIGHT_MODES[k].3;
+                    l += y * self.model.body[k][2];
+                    r += y * self.model.body[k][2] * self.model.body[k][3];
                 }
                 if wfx.on {
                     let (dl, dr) = self.worn_upright(l + r);
