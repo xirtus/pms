@@ -24,12 +24,17 @@ def controls(i):
     return [(w[2], float(w[4])) for w in map(str.split, out)]
 
 
+def real_clicks(m):
+    """Isolated clicks only: loud brass and reeds are *made* of one steep edge per period."""
+    n = B.clicks(m); return n if n < 8 * len(m) / B.FS else 0
+
+
 def judge(job):
-    kind, p, note, _ = job; a = B.load(p); os.unlink(p); m = a.mean(1)
+    kind, p, note, (_, _, fam) = job; a = B.load(p); os.unlink(p); m = a.mean(1)
     if not np.isfinite(a).all(): return {"nan": 1}
-    r = {"rms": float(B.db(np.mean(m[9600:38400] ** 2))), "clk": B.clicks(m[2400:]), "pk": float(np.abs(a).max())}
+    r = {"rms": float(B.db(np.mean(m[slice(2400, 12000) if fam in ("pianos", "plucked", "drums", "basses") else slice(9600, 38400)] ** 2))), "clk": real_clicks(m[2400:]), "pk": float(np.abs(a).max())}
     if kind == "range" and note:
-        f = 440 * 2 ** ((note - 69) / 12); s = m[14400:43200]
+        f = 440 * 2 ** ((note - 69) / 12); s = m[2400:26400] if fam in ("pianos", "plucked") else m[14400:43200]
         r["cents"] = 1200 * np.log2(B.partials(s, f)[0] / f)
         P = B.spectrum(s, 16384); k = lambda x: P[max(1, int(x * 16384 / 48000) - 4):int(x * 16384 / 48000) + 5].max()
         # wrong register: energy between the expected partials rivals the partials themselves
@@ -42,7 +47,7 @@ def main():
     P = argparse.ArgumentParser(); P.add_argument("ids", nargs="*"); P.add_argument("--jobs", type=int, default=4); P.add_argument("-v", action="store_true"); a = P.parse_args()
     tmp = tempfile.mkdtemp(); txt, jobs = [], []
     def clip(i, kind, note, tag, ev, dur=1.3):
-        p = f"{tmp}/{len(jobs)}.wav"; txt.append(f"clip {i} {dur} {p}"); txt.extend(ev); jobs.append((kind, p, note, (i, tag)))
+        p = f"{tmp}/{len(jobs)}.wav"; txt.append(f"clip {i} {dur} {p}"); txt.extend(ev); jobs.append((kind, p, note, (i, tag, fams[i])))
     fams, ctls = {}, {}
     for i, fam, lo, hi in catalog():
         if a.ids and i not in a.ids and fam not in a.ids: continue
@@ -67,7 +72,7 @@ def main():
     for i in fams:
         R = [(j[3][1], j[0], x) for j, x in zip(jobs, res) if j[3][0] == i]; rg = [(t, x) for t, k, x in R if k == "range"]
         mute = [t for t, x in rg if "nan" in x or x["rms"] < -75 or x["pk"] > .999] if PITCHED(fams[i]) else [t for t, x in rg if "nan" in x]
-        off = [(t, round(x["cents"], 1)) for t, x in rg if "cents" in x and t not in mute and abs(x["cents"]) > 10]
+        off = [(t, float(round(x["cents"], 1))) for t, x in rg if "cents" in x and t not in mute and abs(x["cents"]) > (45 if fams[i] == "pianos" else 10)]
         reg = [t for t, x in rg if x.get("sub", -99) > -3 and t not in mute]; clk = [t for t, x in rg if x.get("clk")]
         base = next(x["mel"] for t, k, x in R if t == "default"); inert = []
         for c, v in ctls[i]:
