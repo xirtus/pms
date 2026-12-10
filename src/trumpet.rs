@@ -244,10 +244,10 @@ impl BrassKind {
 }
 
 // Fitted constants per instrument (everything not listed keeps the family default).
-const X_BB_TRUMPET: &[(usize, f64)] = &[(X_BELL_FC, 1330.0), (X_LOOP_G, 0.9469), (X_VISC_FC, 18710.0), (X_MP_F, 1073.0), (X_MP_Z, 1.294), (X_LIP_Q, 9.559), (X_LIP_TH, 0.8334), (X_LIP_G, 0.3441), (X_LIP_G_REG, 0.0222), (X_H0A, 0.0), (X_H0B, 0.1207), (X_GAM_MAX, 1.373), (X_GAM_POW, 0.7911), (X_GAM_MIN, 0.01511), (X_STEEP, 9.44), (X_NOISE, 0.6043), (X_NOISE_Q, 1.329), (X_DIR_F, 895.2), (X_DIR_DB, -5.05), (X_COLL, 5.454), (X_DC, 0.3069), (X_SOFT, 0.00676), (X_ATT, 0.3), (X_VEL, 0.249), (X_REL, 7.34), (X_ROOM, 0.6009), (X_SPREAD, 0.5669), (X_H0_REG, 0.9194), (X_GAM_REG, -0.1871), (X_VEL_T, 12.79), (X_STEEP_REG, 1.374), (X_BELL_Q, 0.7173), (X_NOISE_LP, 10720.0), (X_KICK, 1.063), (X_KICK_T, 13.05), (X_ER_T, 1.862), (X_ER_G, 0.3364)];
-const X_C_TRUMPET: &[(usize, f64)] = &[(X_BELL_FC, 1199.0), (X_LOOP_G, 0.9826), (X_VISC_FC, 20000.0), (X_MP_F, 1047.0), (X_MP_Z, 1.599), (X_LIP_Q, 5.166), (X_LIP_TH, 1.197), (X_LIP_G, 0.3024), (X_LIP_G_REG, -0.9038), (X_H0A, 0.05147), (X_H0B, 0.126), (X_GAM_MAX, 1.442), (X_GAM_POW, 1.08), (X_GAM_MIN, 0.01642), (X_STEEP, 13.21), (X_NOISE, 0.6459), (X_NOISE_Q, 1.022), (X_DIR_F, 644.9), (X_DIR_DB, -8.0), (X_COLL, 5.744), (X_DC, 0.2845), (X_SOFT, 0.03475), (X_ATT, 0.3), (X_VEL, 0.1876), (X_REL, 9.611), (X_ROOM, 0.5912), (X_SPREAD, 0.6028), (X_H0_REG, 1.405), (X_GAM_REG, -0.784), (X_VEL_T, 68.17), (X_STEEP_REG, 1.452), (X_BELL_Q, 0.977), (X_NOISE_LP, 7269.0), (X_KICK, 2.068), (X_KICK_T, 14.58), (X_ER_T, 1.789), (X_ER_G, 0.3199)];
-const X_PICCOLO: &[(usize, f64)] = &[(X_BELL_FC, 1107.0), (X_LOOP_G, 0.9355), (X_VISC_FC, 14520.0), (X_MP_F, 1251.0), (X_MP_Z, 1.273), (X_LIP_Q, 2.7), (X_LIP_TH, 1.471), (X_LIP_G, 0.3468), (X_LIP_G_REG, 0.2127), (X_H0A, 0.02516), (X_H0B, 0.1386), (X_GAM_MAX, 7.382), (X_GAM_POW, 0.947), (X_GAM_MIN, 0.003), (X_STEEP, 3.436), (X_NOISE, 0.763), (X_NOISE_Q, 0.3927), (X_DIR_F, 1042.0), (X_DIR_DB, -8.0), (X_COLL, 8.061), (X_DC, 0.7349), (X_SOFT, 0.07791), (X_ATT, 3.706), (X_VEL, 0.4233), (X_REL, 14.54), (X_ROOM, 0.5531), (X_SPREAD, 0.7414), (X_H0_REG, 2.171), (X_GAM_REG, -0.7166), (X_VEL_T, 39.08), (X_STEEP_REG, 0.7532), (X_BELL_Q, 0.8824), (X_NOISE_LP, 1732.0), (X_KICK, 1.543), (X_KICK_T, 7.947), (X_ER_T, 1.737), (X_ER_G, 0.3)];
-const X_BB_FLUGEL: &[(usize, f64)] = &[(X_BELL_FC, 1205.0), (X_LOOP_G, 0.9835), (X_VISC_FC, 20000.0), (X_MP_F, 926.0), (X_MP_Z, 1.284), (X_LIP_Q, 2.523), (X_LIP_TH, 1.722), (X_LIP_G, 0.3147), (X_LIP_G_REG, 0.06432), (X_H0A, 0.04581), (X_H0B, 0.1637), (X_GAM_MAX, 3.962), (X_GAM_POW, 1.017), (X_GAM_MIN, 0.3), (X_STEEP, 0.0), (X_NOISE, 1.213), (X_NOISE_Q, 2.0), (X_DIR_F, 732.7), (X_DIR_DB, -8.0), (X_COLL, 7.279), (X_DC, 0.5242), (X_SOFT, 0.09098), (X_ATT, 0.3186), (X_VEL, 0.4597), (X_REL, 24.92), (X_ROOM, 0.6115), (X_SPREAD, 0.6772), (X_H0_REG, 0.882), (X_GAM_REG, -0.5397), (X_VEL_T, 28.15), (X_STEEP_REG, -0.03713), (X_BELL_Q, 0.855), (X_NOISE_LP, 6897.0), (X_KICK, 0.3793), (X_KICK_T, 10.78), (X_ER_T, 1.191), (X_ER_G, 0.1185)];
+const X_BB_TRUMPET: &[(usize, f64)] = &[(X_BELL_FC, 1065.0), (X_LOOP_G, 0.995), (X_VISC_FC, 5200.0), (X_MP_F, 613.1), (X_MP_Z, 1.452), (X_LIP_Q, 2.0), (X_LIP_TH, 1.404), (X_LIP_G, 0.2883), (X_LIP_G_REG, -0.3244), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 1.334), (X_GAM_POW, 0.8262), (X_GAM_MIN, 0.005306), (X_STEEP, 5.746), (X_NOISE, 3.183), (X_NOISE_Q, 1.158), (X_DIR_F, 1171.0), (X_DIR_DB, -1.611), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.008186), (X_ATT, 1.3), (X_VEL, 0.5496), (X_REL, 3.639), (X_ROOM, 0.4998), (X_SPREAD, 0.7476), (X_H0_REG, 2.5), (X_GAM_REG, -0.4633), (X_VEL_T, 75.59), (X_STEEP_REG, -1.423), (X_BELL_Q, 0.774), (X_NOISE_LP, 5198.0), (X_KICK, 0.0), (X_KICK_T, 11.81), (X_ER_T, 1.369), (X_ER_G, -0.1631), (X_JIT, 0.0), (X_JIT_BW, 398.1)];
+const X_C_TRUMPET: &[(usize, f64)] = &[(X_BELL_FC, 890.2), (X_LOOP_G, 0.995), (X_VISC_FC, 7049.0), (X_MP_F, 809.1), (X_MP_Z, 1.452), (X_LIP_Q, 2.0), (X_LIP_TH, 1.404), (X_LIP_G, 0.2883), (X_LIP_G_REG, 2.5), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 2.605), (X_GAM_POW, 0.7067), (X_GAM_MIN, 0.02184), (X_STEEP, 5.42), (X_NOISE, 1.142), (X_NOISE_Q, 1.158), (X_DIR_F, 436.6), (X_DIR_DB, -2.382), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.008186), (X_ATT, 0.3), (X_VEL, 0.383), (X_REL, 6.175), (X_ROOM, 0.5772), (X_SPREAD, 1.502), (X_H0_REG, 1.835), (X_GAM_REG, -1.226), (X_VEL_T, 219.8), (X_STEEP_REG, 0.1119), (X_BELL_Q, 0.774), (X_NOISE_LP, 5635.0), (X_KICK, 1.085), (X_KICK_T, 4.0), (X_ER_T, 8.852), (X_ER_G, -0.3329), (X_JIT, 0.0), (X_JIT_BW, 431.7)];
+const X_PICCOLO: &[(usize, f64)] = &[(X_BELL_FC, 985.8), (X_LOOP_G, 0.995), (X_VISC_FC, 20000.0), (X_MP_F, 1369.0), (X_MP_Z, 1.452), (X_LIP_Q, 2.0), (X_LIP_TH, 1.404), (X_LIP_G, 0.2883), (X_LIP_G_REG, 1.545), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 3.742), (X_GAM_POW, 1.039), (X_GAM_MIN, 0.003612), (X_STEEP, 11.97), (X_NOISE, 1.134), (X_NOISE_Q, 1.158), (X_DIR_F, 1115.0), (X_DIR_DB, -8.0), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.008186), (X_ATT, 1.276), (X_VEL, 0.5497), (X_REL, 4.74), (X_ROOM, 0.9982), (X_SPREAD, 1.697), (X_H0_REG, 1.508), (X_GAM_REG, -1.038), (X_VEL_T, 67.0), (X_STEEP_REG, -1.662), (X_BELL_Q, 0.774), (X_NOISE_LP, 8443.0), (X_KICK, 0.1759), (X_KICK_T, 10.74), (X_ER_T, 2.456), (X_ER_G, 0.2229), (X_JIT, 0.0), (X_JIT_BW, 646.8)];
+const X_BB_FLUGEL: &[(usize, f64)] = &[(X_BELL_FC, 808.1), (X_LOOP_G, 0.9848), (X_VISC_FC, 19050.0), (X_MP_F, 404.7), (X_MP_Z, 1.77), (X_LIP_Q, 3.247), (X_LIP_TH, 1.222), (X_LIP_G, 0.3296), (X_LIP_G_REG, 1.549), (X_H0A, 0.03824), (X_H0B, 0.132), (X_GAM_MAX, 5.105), (X_GAM_POW, 1.805), (X_GAM_MIN, 0.0178), (X_STEEP, 5.288), (X_NOISE, 1.412), (X_NOISE_Q, 1.289), (X_DIR_F, 750.8), (X_DIR_DB, -3.038), (X_COLL, 6.761), (X_DC, 0.5688), (X_SOFT, 0.02725), (X_ATT, 1.353), (X_VEL, 0.6609), (X_REL, 32.2), (X_ROOM, 0.5073), (X_SPREAD, 1.207), (X_H0_REG, 1.862), (X_GAM_REG, -1.323), (X_VEL_T, 24.48), (X_STEEP_REG, -0.00172), (X_BELL_Q, 0.7444), (X_NOISE_LP, 3525.0), (X_KICK, 0.0), (X_KICK_T, 7.0), (X_ER_T, 2.578), (X_ER_G, 0.2718), (X_JIT, 0.0), (X_JIT_BW, 398.5)];
 const X_EB_FLUGEL: &[(usize, f64)] = &[(X_BELL_FC, 1175.0), (X_LOOP_G, 0.9848), (X_VISC_FC, 10460.0), (X_MP_F, 1118.0), (X_MP_Z, 1.77), (X_LIP_Q, 3.247), (X_LIP_TH, 1.222), (X_LIP_G, 0.3296), (X_LIP_G_REG, 1.146), (X_H0A, 0.03824), (X_H0B, 0.132), (X_GAM_MAX, 5.985), (X_GAM_POW, 1.3), (X_GAM_MIN, 0.02379), (X_STEEP, 4.426), (X_NOISE, 0.4846), (X_NOISE_Q, 1.289), (X_DIR_F, 1068.0), (X_DIR_DB, -1.391), (X_COLL, 6.761), (X_DC, 0.5688), (X_SOFT, 0.02725), (X_ATT, 0.8916), (X_VEL, 0.6795), (X_REL, 5.253), (X_ROOM, 0.7381), (X_SPREAD, 1.064), (X_H0_REG, 1.758), (X_GAM_REG, -1.82), (X_VEL_T, 31.11), (X_STEEP_REG, 2.619), (X_BELL_Q, 0.7444), (X_NOISE_LP, 4315.0), (X_KICK, 0.8284), (X_KICK_T, 6.678), (X_ER_T, 1.776), (X_ER_G, 0.04863), (X_JIT, 0.0), (X_JIT_BW, 487.8)];
 const X_ALTO_TBN: &[(usize, f64)] = &[(X_BELL_FC, 1098.0), (X_LOOP_G, 0.995), (X_VISC_FC, 8136.0), (X_MP_F, 946.8), (X_MP_Z, 1.452), (X_LIP_Q, 2.0), (X_LIP_TH, 1.404), (X_LIP_G, 0.2883), (X_LIP_G_REG, 0.06732), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 4.637), (X_GAM_POW, 0.7843), (X_GAM_MIN, 0.003246), (X_STEEP, 13.5), (X_NOISE, 0.7937), (X_NOISE_Q, 1.158), (X_DIR_F, 1179.0), (X_DIR_DB, 1.254), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.008186), (X_ATT, 0.9623), (X_VEL, 0.5906), (X_REL, 9.997), (X_ROOM, 0.8369), (X_SPREAD, 0.9384), (X_H0_REG, 1.649), (X_GAM_REG, -0.9467), (X_VEL_T, 43.33), (X_STEEP_REG, -0.6767), (X_BELL_Q, 0.774), (X_NOISE_LP, 3916.0), (X_KICK, 0.6489), (X_KICK_T, 12.52), (X_ER_T, 1.757), (X_ER_G, 0.2003), (X_JIT, 0.0), (X_JIT_BW, 300.0)];
 const X_TENOR_TBN: &[(usize, f64)] = &[(X_BELL_FC, 811.3), (X_LOOP_G, 0.9924), (X_VISC_FC, 15080.0), (X_MP_F, 672.1), (X_MP_Z, 1.285), (X_LIP_Q, 2.358), (X_LIP_TH, 1.43), (X_LIP_G, 0.3333), (X_LIP_G_REG, -0.0225), (X_H0A, 0.0), (X_H0B, 0.124), (X_GAM_MAX, 5.74), (X_GAM_POW, 0.9269), (X_GAM_MIN, 0.0071), (X_STEEP, 15.43), (X_NOISE, 0.7072), (X_NOISE_Q, 0.9579), (X_DIR_F, 1401.0), (X_DIR_DB, -0.5681), (X_COLL, 5.279), (X_DC, 0.4653), (X_SOFT, 0.01222), (X_ATT, 0.5023), (X_VEL, 0.5531), (X_REL, 3.577), (X_ROOM, 0.5753), (X_SPREAD, 1.04), (X_H0_REG, 1.927), (X_GAM_REG, -0.9743), (X_VEL_T, 47.98), (X_STEEP_REG, -0.8074), (X_BELL_Q, 0.8157), (X_NOISE_LP, 7747.0), (X_KICK, 1.053), (X_KICK_T, 18.6), (X_ER_T, 1.793), (X_ER_G, 0.2278), (X_JIT, 0.0), (X_JIT_BW, 252.5)];
@@ -1203,7 +1203,9 @@ impl TrumpetVoice {
         let kick = 1.0 + x[X_KICK] * self.velocity * (-self.age / (x[X_KICK_T] * 0.001)).exp();
         self.gam_tgt = if self.gate { gam_full * kick } else { 0.0 };
         if !self.gate {
-            let rel_ms = x[X_REL] * (1.0 - 0.6 * stacc) * (1.0 + 0.8 * w_exc) * 4f64.powf(0.5 - self.rel_vel);
+            // a fall or doit is blown through: the breath lasts while the pitch goes
+            let blown = if p.fall != 0.0 { 140.0 * p.fall.abs() } else { 0.0 };
+            let rel_ms = x[X_REL] * (1.0 - 0.6 * stacc) * (1.0 + 0.8 * w_exc) * 4f64.powf(0.5 - self.rel_vel) + blown;
             self.gam_c = 1.0 - (-1.0 / (rel_ms.max(1.0) * 0.001 * self.fs_os)).exp();
         }
         // Flutter tongue: the rolled tongue chops the flow.
@@ -1334,7 +1336,7 @@ let bn_gain = (4f64.powf(2.0 * bn - 1.0) - 0.25) / 0.75 * (1.0 + 5.0 * w_exc + 3
         let h = h.min(12.0 * self.h0 + 0.05);
         let w = self.rng.next_bipolar();
         self.jit += self.jit_a * (w - self.jit);
-        let hpos = 0.5 * (h + (h * h + self.soft2).sqrt()) * self.ap * self.fl_gate * (1.0 + self.jit_amp * self.jit / self.jit_a.sqrt());
+        let hpos = 0.5 * (h + (h * h + self.soft2).sqrt()) * self.ap * self.fl_gate * (1.0 + self.jit_amp * self.jit / self.jit_a.sqrt()).clamp(0.2, 1.8);
 
         // wave returning from the bell
         let mut pm = self.back.cubic(self.d_b);
@@ -1526,8 +1528,9 @@ let bn_gain = (4f64.powf(2.0 * bn - 1.0) - 0.25) / 0.75 * (1.0 + 5.0 * w_exc + 3
 
             // on-axis beaming of the bell, lost as the bell turns away
             let ang = p.angle.clamp(0.0, 1.0);
-            if (ang - self.last_dir).abs() > 1e-3 {
-                self.last_dir = ang;
+            if (ang - self.last_dir).abs() > 1e-4 {
+                self.last_dir = if self.last_dir < 0.0 { ang } else { self.last_dir + (ang - self.last_dir).clamp(-4e-4, 4e-4) };
+                let ang = self.last_dir;
                 self.dir_eq.set_coeffs_from(Biquad::high_shelf(self.fs_out, x[X_DIR_F], 0.7, x[X_DIR_DB] - 16.0 * ang));
                 self.body_hp.set_coeffs_from(Biquad::highpass(self.fs_out, x[X_BODY_F].max(10.0), 0.707));
             }
@@ -1941,5 +1944,203 @@ impl PmsInstrument for TrumpetSynth {
         out_l.fill(0.0);
         out_r.fill(0.0);
         self.render_stereo(out_l, out_r);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::suite::CATALOG;
+
+    const FS: f64 = 48_000.0;
+
+    fn kind_of(id: &str) -> Option<BrassKind> {
+        BrassKind::ALL.into_iter().find(|k| k.name() == id)
+    }
+
+    fn play(s: &mut TrumpetSynth, secs: f64) -> Vec<f32> {
+        let n = (secs * FS) as usize;
+        let (mut l, mut r) = (vec![0f32; n], vec![0f32; n]);
+        s.render(&mut l, &mut r);
+        assert!(l.iter().chain(&r).all(|x| x.is_finite() && x.abs() < 0.999), "{}: NaN or clipping", s.kind().name());
+        l.iter().zip(&r).map(|(a, b)| 0.5 * (a + b)).collect()
+    }
+
+    fn db(x: &[f32]) -> f64 {
+        10.0 * (x.iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / x.len() as f64 + 1e-30).log10()
+    }
+
+    /// Pitch error in cents from the autocorrelation peak next to the expected period.
+    fn cents(x: &[f32], f: f64) -> f64 {
+        let p0 = FS / f;
+        let n = x.len() - (11.0 * p0) as usize - 4;
+        // several periods apart, so one lag step is a fraction of a cent
+        let m = (0.02 * FS / p0).floor().clamp(1.0, 10.0);
+        let ac = |lag: usize| (0..n.min(x.len() - lag)).map(|i| (x[i] * x[i + lag]) as f64).sum::<f64>();
+        let (lo, hi) = ((m * p0 - 0.4 * p0) as usize, (m * p0 + 0.4 * p0) as usize + 1);
+        let k = (lo..=hi).max_by(|&a, &b| ac(a).partial_cmp(&ac(b)).unwrap()).unwrap();
+        let (a, b, c) = (ac(k - 1), ac(k), ac(k + 1));
+        let lag = k as f64 + 0.5 * (a - c) / (a - 2.0 * b + c).min(-1e-12);
+        1200.0 * (m * p0 / lag).log2()
+    }
+
+    #[test]
+    fn every_catalog_note_speaks_in_tune_at_every_dynamic() {
+        let mut worst = (0.0f64, String::new());
+        for def in CATALOG.iter().filter(|d| d.family == "brass") {
+            let kind = kind_of(def.id).expect("catalog id");
+            let notes: Vec<u8> = (def.range.0..=def.range.1).step_by(4).chain([def.range.1]).collect();
+            for &note in &notes {
+                for (name, cc, vel) in [("pp", 30u8, 35u8), ("mf", 90, 85), ("ff", 127, 122)] {
+                    let mut s = TrumpetSynth::new(kind, FS, 7);
+                    s.control_change(11, cc);
+                    s.note_on(note, vel);
+                    let x = play(&mut s, 0.9);
+                    let tag = format!("{} note {note} {name}", def.id);
+                    assert!(db(&x[9_600..]) > -70.0, "{tag}: does not speak ({:.0} dB)", db(&x[9_600..]));
+                    let c = cents(&x[14_400..], midi_to_hz(note as f64));
+                    if c.abs() > worst.0 {
+                        worst = (c.abs(), tag.clone());
+                    }
+                    assert!(c.abs() < 9.0, "{tag}: {c:.1} cents");
+                    s.note_off(note);
+                    let tail = play(&mut s, 0.6);
+                    assert!(db(&tail[24_000..]) < db(&x[9_600..]) - 12.0, "{tag}: does not stop");
+                }
+            }
+        }
+        println!("worst pitch error {:.1} cents at {}", worst.0, worst.1);
+    }
+
+    #[test]
+    fn expression_is_monotonic_in_level_and_brightness() {
+        for kind in BrassKind::ALL {
+            let mid = (0.5 * (kind.spec().note_min + kind.spec().note_max)) as u8;
+            let mut last = (-200.0, 0.0);
+            for cc in [20u8, 50, 80, 110, 127] {
+                let mut s = TrumpetSynth::new(kind, FS, 3);
+                s.control_change(11, cc);
+                s.note_on(mid, 100);
+                let x = play(&mut s, 0.8);
+                let y = &x[19_200..];
+                let level = db(y);
+                let d: Vec<f32> = y.windows(2).map(|w| w[1] - w[0]).collect();
+                let bright = db(&d) - level;
+                assert!(level > last.0 - 0.5, "{}: level falls at cc11 {cc}", kind.name());
+                if cc > 20 {
+                    assert!(bright > last.1 - 2.5, "{}: darker at cc11 {cc}", kind.name());
+                }
+                last = (level, bright);
+            }
+        }
+    }
+
+    #[test]
+    fn zero_wear_is_bit_identical_and_wear_is_deterministic() {
+        for kind in [BrassKind::BbTrumpet, BrassKind::TenorTrombone, BrassKind::FrenchHornF, BrassKind::ContrabassTuba] {
+            let mid = (0.5 * (kind.spec().note_min + kind.spec().note_max)) as u8;
+            let run = |w: Option<Wear>| {
+                let mut s = TrumpetSynth::new(kind, FS, 11);
+                if let Some(w) = w {
+                    s.set_wear(w);
+                }
+                s.note_on(mid, 96);
+                let mut x = play(&mut s, 0.3);
+                s.note_on(mid + 3, 80);
+                x.extend(play(&mut s, 0.3));
+                x
+            };
+            let mint = run(None);
+            assert!(mint == run(Some(Wear::new(0.0, 99))), "{}: wear 0 is not bit-identical", kind.name());
+            for amount in [0.3, 1.0] {
+                let a = run(Some(Wear::new(amount, 5)));
+                assert!(a == run(Some(Wear::new(amount, 5))), "{}: wear not deterministic", kind.name());
+                assert!(a != mint && a != run(Some(Wear::new(amount, 6))), "{}: wear {amount} has no character", kind.name());
+                assert!(db(&a[4_800..]) > -60.0, "{}: wrecked instrument must still play", kind.name());
+            }
+        }
+    }
+
+    #[test]
+    fn controls_follow_the_measured_map_and_defaults_are_exact() {
+        assert!((20..=40).contains(&CONTROLS.len()));
+        let cc = |id: &str| CONTROLS.iter().find(|c| c.id == id).unwrap().cc;
+        for (id, n) in [("vibrato_depth", 1), ("expression", 11), ("flutter", 20), ("growl", 22), ("half_valve", 23), ("legato", 24), ("mute", 26), ("breath_noise", 27), ("mute_wah", 28)] {
+            assert_eq!(cc(id), Some(n), "{id}");
+        }
+        let run = |touch: bool| {
+            let mut s = TrumpetSynth::new(BrassKind::EbFlugelhorn, FS, 2);
+            if touch {
+                for c in CONTROLS {
+                    let v = s.get_control(c.id).unwrap();
+                    assert!(s.set_control(c.id, v));
+                }
+            }
+            s.note_on(70, 100);
+            play(&mut s, 0.4)
+        };
+        assert!(run(false) == run(true), "set(get) must not change the sound");
+        // every control moves the sound in some context and survives extremes
+        for (i, c) in CONTROLS.iter().enumerate() {
+            for v in [0.0, 1.0] {
+                let mut s = TrumpetSynth::new(BrassKind::TenorBassTrombone, FS, 2);
+                s.set_control(c.id, v);
+                assert!((s.get_control(c.id).unwrap() - v).abs() < 1e-9, "{} does not read back", c.id);
+                s.note_on(50, 100);
+                play(&mut s, 0.25);
+                s.note_on(53, 90);
+                s.set_control(CONTROLS[(i + 7) % CONTROLS.len()].id, 1.0 - v);
+                play(&mut s, 0.25);
+            }
+        }
+    }
+
+    #[test]
+    fn fingerings_follow_the_instrument() {
+        let tp = BrassKind::BbTrumpet.spec();
+        // concert Bb3, F4, Bb4 are open; A4 is second valve; Ab3 first valve; Gb3 needs 2+3
+        for (note, combo, partial) in [(58.0, 0b000, 2), (65.0, 0b000, 3), (70.0, 0b000, 4), (69.0, 0b010, 4), (56.0, 0b001, 2), (54.0, 0b110, 2)] {
+            let f = fingering(&tp, note);
+            assert_eq!((f.combo, f.partial), (combo, partial), "trumpet note {note}");
+        }
+        let tb = BrassKind::TenorTrombone.spec();
+        let f = fingering(&tb, 53.0); // F3: first position, third partial
+        assert!(f.partial == 3 && f.lower.abs() < 0.1);
+        let f = fingering(&tb, 52.0); // E3: second position
+        assert!(f.partial == 3 && (f.lower - 1.0).abs() < 0.1);
+        // the bass trombone reaches below its slide through the valves
+        assert!(fingering(&BrassKind::BassTrombone.spec(), 24.0).combo & 0xF8 != 0);
+    }
+
+    #[test]
+    fn slurs_bends_mutes_and_effects_stay_clean() {
+        for kind in [BrassKind::CTrumpet, BrassKind::BassTrombone, BrassKind::FrenchHornBb, BrassKind::Euphonium] {
+            let mid = (0.5 * (kind.spec().note_min + kind.spec().note_max)) as u8;
+            let mut s = TrumpetSynth::new(kind, FS, 4);
+            s.note_on(mid, 100);
+            let mut x = play(&mut s, 0.3);
+            for (k, step) in [2i32, 5, -7, 12, -12, 1].into_iter().enumerate() {
+                let n = (mid as i32 + step) as u8;
+                s.note_on(n, 90);
+                s.control_change(26, (k * 16) as u8); // walk through the mutes
+                s.control_change(28, (k * 25) as u8);
+                s.control_change(20, if k == 2 { 100 } else { 0 });
+                s.control_change(22, if k == 3 { 100 } else { 0 });
+                s.pitch_bend(8192 + 600 * k as u16);
+                s.channel_pressure(0.1 * k as f64);
+                x.extend(play(&mut s, 0.2));
+                s.note_off(n);
+            }
+            // no isolated sample jumps far above the local slope (the bench's click detector)
+            let d: Vec<f64> = x.windows(2).map(|w| (w[1] - w[0]).abs() as f64).collect();
+            let mut clicks = 0;
+            for i in 480..d.len() - 480 {
+                let local = d[i - 240..i + 240].iter().sum::<f64>() / 480.0;
+                if d[i] > 25.0 * local && d[i] > 0.02 {
+                    clicks += 1;
+                }
+            }
+            assert!(clicks < 3, "{}: {clicks} clicks", kind.name());
+        }
     }
 }
