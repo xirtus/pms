@@ -8,6 +8,8 @@ and corrects it, stage by stage, keeping a change only if the sound gets closer.
   clone.py stop   ID|FAMILY ...           how fast a note ends
   clone.py player ID|FAMILY ...           evolution search (CMA-ES) over air, sway, room, attack, slur
   clone.py prune  ID|FAMILY ...           drop every setting that does not earn its place
+  clone.py strings ID ...                 plucked: overtones, stereo paths, room, strings hidden in phrases
+  clone.py phrase ID|FAMILY ...           whole phrases: distance, octave balance, waver, width (judge only)
   clone.py auto   ID|FAMILY ...           everything in order, with before/after scores and rollback
 
 The engine itself is the thing being optimised: no differentiable copy of it exists, so nothing can
@@ -210,6 +212,10 @@ def main():
     cmd, a = sys.argv[1], [x for x in sys.argv[2:] if not x.startswith("--")]; ids = [i for i in V.man if i in a or FAM(i) in a]
     if not ids: sys.exit(__doc__)
     if cmd == "report": sys.argv = ["anatomy"] + ids; A.main(); print(); sys.argv = ["voice", "study"] + ids; return V.main()
+    run = lambda *q: subprocess.run([sys.executable, *(os.path.join(ROOT, "tools", q[0]), *q[1:])], check=True)
+    if cmd == "phrase": return run("phrase.py", *a)
+    if cmd == "strings":
+        run("plucked/follow.py", *ids); run("plucked/follow.py", *ids, "--width"); run("room.py", *ids, "--write"); build(); run("plucked/follow.py", *ids, "--levels", "--rounds", "3"); run("plucked/glean.py", *ids, "--rounds", "8"); return run("phrase.py", *ids)
     if cmd == "harm": harm(ids, "--hold" in sys.argv); return build()
     if cmd == "onset": onset(ids); return build()
     if cmd == "stop": stop(ids); return build()
