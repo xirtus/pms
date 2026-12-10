@@ -337,14 +337,14 @@ pub struct StringWear {
 /// reference clips; see `Voicing` for the meaning and units of each column).
 // VOICING-TABLE-BEGIN
 const VOICINGS: [[f64; 14]; 8] = [
-    [0.025, 0.06, 0.85, 3.4, 0.0, 30.0, 0.07, 3.0, 0.7, 2.6, 0.7, 0.25, 0.004, 0.0], // solo_violin
-    [0.04, 0.03, 0.5, 2.5, 0.03, 30.0, 0.15, 1.0, 0.7, 2.2, 0.7, 0.35, 0.004, 1.0], // solo_viola
-    [0.04, 0.04, 0.8, 3.0, 0.03, 30.0, 0.03, 0.3, 0.7, 1.25, 0.7, 0.35, 0.004, 0.0], // solo_cello
-    [0.025, 0.07, 0.5, 4.0, 0.03, 30.0, 0.03, 0.3, 0.3, 1.25, 0.7, 0.35, 0.004, 8.0], // solo_bass
-    [0.04, 0.07, 0.8, 2.5, 0.03, 30.0, 0.15, 0.0, 1.5, 2.2, 0.7, 0.2, 0.004, 0.0], // sec_violin
-    [0.04, 0.07, 0.8, 3.4, 0.03, 30.0, 0.15, 0.0, 1.5, 2.2, 0.7, 0.35, 0.004, 0.0], // sec_viola
-    [0.04, 0.07, 0.8, 3.0, 0.03, 30.0, 0.03, 0.3, 1.5, 1.25, 0.7, 0.7, 0.004, 0.0], // sec_cello
-    [0.06, 0.07, 0.8, 4.0, 0.03, 30.0, 0.02, 0.3, 1.5, 2.2, 0.7, 0.6, 0.004, 0.0], // sec_bass
+    [0.025, 0.06, 0.85, 3.4, 0.0, 14.0, 0.07, 3.0, 0.7, 2.6, 0.7, 0.25, 0.004, 0.0], // solo_violin
+    [0.04, 0.03, 0.5, 2.5, 0.03, 14.0, 0.15, 1.0, 0.7, 2.2, 0.7, 0.35, 0.004, 1.0], // solo_viola
+    [0.04, 0.04, 0.8, 3.0, 0.03, 14.0, 0.03, 0.3, 0.7, 1.25, 0.7, 0.35, 0.004, 0.0], // solo_cello
+    [0.025, 0.07, 0.5, 4.0, 0.03, 14.0, 0.03, 0.3, 0.3, 1.25, 0.7, 0.35, 0.004, 8.0], // solo_bass
+    [0.04, 0.07, 0.8, 2.5, 0.03, 14.0, 0.15, 0.0, 1.5, 2.2, 0.7, 0.2, 0.004, 0.0], // sec_violin
+    [0.04, 0.07, 0.8, 3.4, 0.03, 14.0, 0.15, 0.0, 1.5, 2.2, 0.7, 0.35, 0.004, 0.0], // sec_viola
+    [0.04, 0.07, 0.8, 3.0, 0.03, 14.0, 0.03, 0.3, 1.5, 1.25, 0.7, 0.7, 0.004, 0.0], // sec_cello
+    [0.06, 0.07, 0.8, 4.0, 0.03, 14.0, 0.02, 0.3, 1.5, 2.2, 0.7, 0.6, 0.004, 0.0], // sec_bass
 ];
 // VOICING-TABLE-END
 
@@ -524,6 +524,8 @@ pub struct BowedString {
     tors_rho: f64,
     tors_a: f64,
     wolf_amt: f64,
+    f_soft: f64,
+    soft_a: f64,
     slips: u32,
     clock: f64,
     first_rel: f64,
@@ -649,6 +651,8 @@ impl BowedString {
             tors_rho: TORSION,
             tors_a: 0.9,
             wolf_amt: 0.0,
+            f_soft: 0.0,
+            soft_a: 1.0,
             slips: 0,
             clock: 0.0,
             first_rel: 0.0,
@@ -735,6 +739,7 @@ impl BowedString {
         self.slip_sign = 0.0;
         self.tors_x = 0.0;
         self.tors_y = 0.0;
+        self.f_soft = 0.0;
         self.d_prev = 0.0;
         self.energy = 0.0;
         self.vib_env = 0.0;
@@ -926,8 +931,7 @@ impl BowedString {
         let stopped = ((self.target_note - open) / 12.0).clamp(0.0, 2.5);
         let bright = p.brightness.clamp(0.0, 1.0);
         let thick = 1.0 - 0.07 * (3 - self.string) as f64;
-        let m = vo.corner * thick * 4f64.powf(bright - 0.5) * (1.0 - 0.12 * stopped) * (1.0 - 0.7 * w.dead);
-        self.lp_bridge.set_cutoff(self.fs_os, (m * f0).min(14_000.0));
+        self.lp_bridge.set_cutoff(self.fs_os, (30.0 * f0).min(14_000.0));
         self.disp_nut.set_coeff(0.04 + 0.3 * w.falseness);
         let pizz = self.plucked;
         let finger = if stopped > 0.02 || harm_mult > 1.0 {
@@ -1067,6 +1071,9 @@ impl BowedString {
         let kappa = dbg(0, KAPPA) * self.force_trim * 3f64.powf(2.0 * pres - 1.0) * if p.harmonics == HarmonicsMode::Off { 1.0 } else { 0.55 } * grip;
         let lead = vo.bite * 4f64.powf(p.attack.clamp(0.0, 1.0) - 0.5) * self.velocity * v_full * (1.0 - self.bow_env).powi(4);
         self.fb_t = if arco { kappa / (self.beta_t * (MU_S - MU_D)) * (self.vb_t.abs() + lead) * self.pres_env * thrown.sqrt() } else { 0.0 };
+        let kc = vo.corner * thick * 4f64.powf(bright - 0.5) * (1.0 - 0.12 * stopped) * (1.0 - 0.7 * w.dead)
+            * 3f64.powf(pres - 0.5) * (0.11 / (self.beta_t / rel)).powf(1.2) * (0.6 + 0.4 * self.bow_env);
+        self.soft_a = 1.0 - (-TWO_PI * (kc * f0).min(0.3 * self.fs_os) / self.fs_os).exp();
         self.noise_amt = 0.3 * (2.0 * p.bow_noise).powi(2) * (1.0 + 1.5 * p.bow_catch * self.catch_env) + 2.0 * w.hiss;
         let slide = (self.vb.abs() / (0.7 * V_MAX)).powf(0.75);
         self.hiss_gain = vo.noise * (2.0 * p.bow_noise).powi(2) * slide * (1.0 + 1.5 * p.bow_catch * self.catch_env + 6.0 * w.hiss)
@@ -1121,6 +1128,12 @@ impl BowedString {
             self.sticking = false;
             0.0
         };
+        // The rosin layer does not switch between sticking and sliding at once: it
+        // shears and warms first, the quicker the harder it is pressed. This is
+        // what rounds the Helmholtz corner, and why pressure and bow position
+        // change the brightness.
+        self.f_soft += self.soft_a * (f - self.f_soft);
+        f = self.f_soft;
         self.tors_y = a * f + m;
         self.tors_x = f;
         if self.strike != 0.0 {

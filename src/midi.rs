@@ -536,3 +536,225 @@ impl PmsInstrument for StringsSynth {
         self.render_stereo(out_l, out_r);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::bowed_string::MicroTuningPreset;
+
+    const FS: f64 = 48_000.0;
+
+    fn render(s: &mut StringsSynth, seconds: f64) -> Vec<f32> {
+        let n = (seconds * FS) as usize;
+        let (mut l, mut r) = (vec![0f32; n], vec![0f32; n]);
+        for (a, b) in l.chunks_mut(256).zip(r.chunks_mut(256)) {
+            s.render_stereo(a, b);
+        }
+        assert!(l.iter().chain(&r).all(|x| x.is_finite() && x.abs() <= 1.0), "non-finite or clipped output");
+        l.iter().zip(&r).map(|(a, b)| 0.5 * (a + b)).collect()
+    }
+
+    fn rms(x: &[f32]) -> f64 {
+        (x.iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / x.len().max(1) as f64).sqrt()
+    }
+
+    /// Cents away from `hz`, from the autocorrelation peak nearest the expected period.
+    fn cents(x: &[f32], hz: f64) -> f64 {
+        let p0 = FS / hz;
+        let reps = (4.0 * 1024.0 / p0).ceil().clamp(4.0, 60.0);
+        let ac = |lag: usize| -> f64 { (0..x.len() - lag).map(|i| (x[i] * x[i + lag]) as f64).sum::<f64>() / (x.len() - lag) as f64 };
+        let (lo, hi) = (((p0 * reps) * 0.985) as usize, ((p0 * reps) * 1.015) as usize + 2);
+        let k = (lo..=hi).max_by(|a, b| ac(*a).partial_cmp(&ac(*b)).unwrap()).unwrap();
+        let (a, b, c) = (ac(k - 1), ac(k), ac(k + 1));
+        let lag = k as f64 + 0.5 * (a - c) / (a - 2.0 * b + c);
+        1200.0 * (p0 * reps / lag).log2()
+    }
+
+    fn kinds() -> [(InstrumentKind, u8, u8); 4] {
+        [(InstrumentKind::Violin, 55, 103), (InstrumentKind::Viola, 48, 91), (InstrumentKind::Cello, 36, 84), (InstrumentKind::Bass, 28, 67)]
+    }
+
+    #[test]
+    fn every_note_speaks_in_tune_at_pp_mf_ff() {
+        for (kind, lo, hi) in kinds() {
+            for players in [1, kind.default_section_players()] {
+                let step = if players == 1 { 1 } else { 4 };
+                for note in (lo..=hi).step_by(step) {
+                    for (cc11, vel) in [(30u8, 35u8), (90, 85), (127, 122)] {
+                        let mut s = StringsSynth::new(kind, FS, players, 3);
+                        s.control_change(11, cc11);
+                        s.note_on(note, vel);
+                        let x = render(&mut s, 0.9);
+                        let tail = &x[(0.45 * FS) as usize..];
+                        let hz = 440.0 * 2f64.powf((note as f64 - 69.0) / 12.0);
+                        // the habitual intonation curve is part of the instrument
+                        let want = kind.intonation_cents(note as f64);
+                        let c = cents(tail, hz) - want;
+                        let limit = if players == 1 { 5.0 } else { 9.0 };
+                        assert!(rms(tail) > 1e-4, "{kind:?} x{players} note {note} cc11 {cc11} is silent");
+                        assert!(c.abs() < limit, "{kind:?} x{players} note {note} cc11 {cc11}: {c:.1} cents");
+                        s.note_off(note);
+                        let ring = render(&mut s, 0.5);
+                        assert!(rms(&ring[(0.4 * FS) as usize..]) < rms(tail), "{kind:?} note {note} does not release");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn controls_default_to_a_no_op_and_cover_the_table() {
+        for players in [1, 6] {
+            let play = |touch: bool| {
+                let mut s = StringsSynth::new(InstrumentKind::Viola, FS, players, 11);
+                if touch {
+                    for c in PmsInstrument::controls(&s) {
+                        let v = s.get_control(c.id).unwrap();
+                        assert!(s.set_control(c.id, v), "{}", c.id);
+                    }
+                }
+                s.note_on(60, 100);
+                render(&mut s, 0.3)
+            };
+            assert!(play(false) == play(true), "set(get()) changes the sound");
+            let s = StringsSynth::new(InstrumentKind::Viola, FS, players, 11);
+            assert_eq!(PmsInstrument::controls(&s).len(), if players == 1 { SOLO_CONTROLS } else { N_CTL });
+        }
+        assert_eq!(CONTROLS.len(), N_CTL);
+        for (i, c) in CONTROLS.iter().enumerate() {
+            assert_eq!(ALL[i] as usize, i, "{}", c.id);
+        }
+    }
+
+    #[test]
+    fn every_control_is_audible() {
+        for (i, c) in CONTROLS.iter().enumerate() {
+            let players = if i >= SOLO_CONTROLS { 5 } else { 1 };
+            let play = |v: Option<f64>| {
+                let mut s = StringsSynth::new(InstrumentKind::Cello, FS, players, 5);
+                if let Some(v) = v {
+                    s.set_control(c.id, v);
+                }
+                s.note_on(50, 100);
+                let mut x = render(&mut s, 0.35);
+                s.note_on(52, 80);
+                s.note_off(50);
+                x.extend(render(&mut s, 0.3));
+                s.note_off(52);
+                x.extend(render(&mut s, 0.3));
+                x
+            };
+            let base = play(None);
+            let differs = [0.0, 1.0].iter().any(|v| {
+                let x = play(Some(*v));
+                x.iter().zip(&base).map(|(a, b)| ((a - b) as f64).powi(2)).sum::<f64>().sqrt() > 1e-3 * rms(&base) * (base.len() as f64).sqrt()
+            });
+            assert!(differs, "control {} does nothing", c.id);
+        }
+    }
+
+    #[test]
+    fn swam_cc_map() {
+        let hz = 440.0 * 2f64.powf((62.0 - 69.0) / 12.0);
+        let tone = |cc: u8, v: u8| {
+            let mut s = StringsSynth::new(InstrumentKind::Violin, FS, 1, 2);
+            s.control_change(cc, v);
+            s.note_on(62, 100);
+            render(&mut s, 0.9)
+        };
+        // CC21: natural harmonics at the twelfth (64) and the double octave (115)
+        assert!(cents(&tone(21, 64)[20_000..], 3.0 * hz).abs() < 8.0);
+        assert!(cents(&tone(21, 115)[20_000..], 4.0 * hz).abs() < 8.0);
+        // CC27: 64 plucks (the sound dies away), 115 strikes with the stick
+        let (arco, pizz, legno) = (tone(27, 0), tone(27, 64), tone(27, 115));
+        assert!(rms(&pizz[36_000..]) < 0.1 * rms(&arco[36_000..]) && rms(&pizz[..6_000]) > 1e-4);
+        assert!(rms(&legno[36_000..]) < 0.1 * rms(&arco[36_000..]) && rms(&legno[..6_000]) > 1e-5);
+        // CC24: bow position, bipolar: 127 is sul ponticello (brighter), 0 sul tasto
+        let bright = |x: &[f32]| x.windows(2).map(|w| ((w[1] - w[0]) as f64).powi(2)).sum::<f64>() / x.iter().map(|v| (*v as f64).powi(2)).sum::<f64>();
+        assert!(bright(&tone(24, 127)[20_000..]) > 1.3 * bright(&tone(24, 0)[20_000..]));
+        // CC25: tremolo is amplitude that comes and goes; CC28: the mute darkens
+        let wobble = |x: &[f32]| {
+            let e: Vec<f64> = x[14_400..].chunks(480).map(rms).collect();
+            e.iter().cloned().fold(0.0, f64::max) / e.iter().cloned().fold(f64::MAX, f64::min)
+        };
+        assert!(wobble(&tone(25, 100)) > 1.5 * wobble(&tone(25, 0)));
+        assert!(bright(&tone(28, 127)[20_000..]) < 0.8 * bright(&tone(28, 0)[20_000..]));
+        // CC22 and CC24 rest at 64
+        let s = StringsSynth::new(InstrumentKind::Violin, FS, 1, 2);
+        for id in ["bow_pressure", "bow_position"] {
+            assert_eq!(s.get_control(id), Some(0.5));
+        }
+    }
+
+    #[test]
+    fn bend_pressure_timbre_and_release_velocity() {
+        let hz = 440.0 * 2f64.powf((57.0 - 69.0) / 12.0);
+        let mut s = StringsSynth::new(InstrumentKind::Cello, FS, 1, 4);
+        PmsInstrument::note_bend(&mut s, 57, 1.0);
+        s.note_on(57, 100);
+        let x = render(&mut s, 0.8);
+        assert!((cents(&x[19_200..], hz) - 100.0).abs() < 8.0, "note bend");
+        let plain = {
+            let mut s = StringsSynth::new(InstrumentKind::Cello, FS, 1, 4);
+            s.note_on(57, 100);
+            render(&mut s, 0.8)
+        };
+        for which in 0..2 {
+            let mut s = StringsSynth::new(InstrumentKind::Cello, FS, 1, 4);
+            s.note_on(57, 100);
+            if which == 0 {
+                PmsInstrument::poly_pressure(&mut s, 57, 1.0);
+            } else {
+                PmsInstrument::note_timbre(&mut s, 57, 1.0);
+            }
+            assert!(render(&mut s, 0.8) != plain, "per-note control {which} does nothing");
+        }
+        let ring = |vel: u8| {
+            let mut s = StringsSynth::new(InstrumentKind::Cello, FS, 1, 4);
+            s.note_on(48, 100);
+            render(&mut s, 0.5);
+            PmsInstrument::note_off_velocity(&mut s, 48, vel);
+            rms(&render(&mut s, 0.4)[9_600..])
+        };
+        assert!(ring(127) < 0.5 * ring(10), "a fast release should stop the string");
+    }
+
+    #[test]
+    fn wear_is_identical_at_zero_deterministic_and_playable() {
+        let play = |players: usize, w: Option<Wear>| {
+            let mut s = StringsSynth::new(InstrumentKind::Violin, FS, players, 9);
+            if let Some(w) = w {
+                PmsInstrument::set_wear(&mut s, w);
+            }
+            s.note_on(67, 96);
+            let mut x = render(&mut s, 0.6);
+            s.note_off(67);
+            x.extend(render(&mut s, 0.2));
+            x
+        };
+        for players in [1, 4] {
+            let mint = play(players, None);
+            assert!(mint == play(players, Some(Wear::new(0.0, 5))), "wear 0 is not bit-identical");
+            let worn = play(players, Some(Wear::new(0.3, 5)));
+            assert!(worn != mint && worn == play(players, Some(Wear::new(0.3, 5))), "wear is not deterministic");
+            assert!(worn != play(players, Some(Wear::new(0.3, 6))), "seed is ignored");
+            let wreck = play(players, Some(Wear::new(1.0, 5)));
+            assert!(rms(&wreck[9_600..24_000]) > 0.1 * rms(&mint[9_600..24_000]), "a wreck must still play");
+            for d in 0..crate::wear::WEAR_DOMAINS {
+                let mut w = Wear::new(0.8, 5);
+                w.trim = [0.0; crate::wear::WEAR_DOMAINS];
+                w.trim[d] = 1.5;
+                assert!(play(players, Some(w)) != mint, "wear domain {d} does nothing");
+            }
+        }
+    }
+
+    #[test]
+    fn bayati_lowers_only_the_second_degree() {
+        let (rast, bayati) = (MicroTuningPreset::MaqamRast.cents(), MicroTuningPreset::MaqamBayati.cents());
+        assert_ne!(rast, bayati);
+        for (pc, c) in bayati.iter().enumerate() {
+            assert_eq!(*c, if pc == 4 { -50.0 } else { 0.0 });
+        }
+    }
+}
