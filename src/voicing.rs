@@ -269,6 +269,7 @@ struct Air {
     pole: f64,
     norm: f64,
     rng: u64,
+    left: usize,
 }
 
 impl Air {
@@ -295,6 +296,7 @@ impl Air {
             dd: [[0.0; 4]; 2],
             pole: 0.0,
             norm: 1.0,
+            left: 0,
             rng: seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1,
         };
         air.rate(v.sway[2] as f64, fs);
@@ -336,6 +338,11 @@ impl Air {
                 }
             }
             if self.level > 0.0 {
+                if self.left == 0 {
+                    self.drift();
+                    self.left = STEP;
+                }
+                self.left -= 1;
                 for c in 0..2 {
                     self.line[c][self.at] = v[c];
                     let mut e = 0.0;
@@ -376,6 +383,7 @@ struct Room {
     phase: [f64; 8],
     d: [f64; 8],
     dd: [f64; 8],
+    left: usize,
 }
 
 impl Room {
@@ -393,6 +401,7 @@ impl Room {
             phase: std::array::from_fn(|i| i as f64 * 2.399),
             d: PATHS.map(|ms| ms * 1e-3 * fs),
             dd: [0.0; 8],
+            left: 0,
         };
         s.set(p);
         s
@@ -420,6 +429,11 @@ impl Room {
     fn run(&mut self, l: &mut [f32], r: &mut [f32]) {
         let bright = 10f32.powf(self.p[4] / 20.0) - 1.0;
         for (x, y) in l.iter_mut().zip(r.iter_mut()) {
+            if self.left == 0 {
+                self.step();
+                self.left = STEP;
+            }
+            self.left -= 1;
             let mut v = [0f32; 8];
             for i in 0..8 {
                 self.d[i] += self.dd[i];
@@ -582,12 +596,6 @@ impl Voiced {
         }
         if self.let_go >= 0.0 {
             self.let_go += STEP as f64 / self.fs;
-        }
-        if self.room.p[0] > 0.0 {
-            self.room.step();
-        }
-        if self.air.level > 0.0 {
-            self.air.drift();
         }
     }
 }
