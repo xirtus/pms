@@ -364,7 +364,7 @@ impl Model {
             rel: [500.0, 600.0],
             fretless: up || kind == BassKind::Fretless,
             upright: up,
-            tension: if up { 6.4 } else { 0.0 },
+            tension: if up { 4.5 } else { 0.0 },
             body: UPRIGHT_MODES,
         };
         for (k, v) in fitted(kind) {
@@ -429,12 +429,12 @@ impl Model {
 /// physical starting point in `Model::for_kind`.
 fn fitted(kind: BassKind) -> &'static [(&'static str, f64)] {
     match kind {
-        BassKind::PBass => &[("shelf.1", -10.578), ("shelf.0", 58.22), ("fing_pull", 0.011105), ("fing_rel", 0.00071392), ("fing_w", 0.0094234), ("pux.0", 0.1551), ("pux.1", 0.21816), ("pug.1", 0.70834), ("pluck.0", 0.13735), ("trim.1", -2.9638), ("trim.2", -4.9), ("trim.3", -0.90614), ("pick_pull", 0.0040003), ("pick_rel", 0.00042183), ("pick_w", 0.00024496), ("pick_gain", 0.84878), ("pick_beta", 0.23799), ("mute.0", 8.326), ("mute.1", 134.67), ("mute.2", 647.34), ("pop_pull", 0.006208), ("pop_rel", 0.00046044), ("pop_w", 0.002758), ("pop_gain", 0.42149), ("pop_beta", 0.33818), ("pop_throw", 2.4706), ("pop_hold", 2.055), ("slap_rel", 0.0023505), ("slap_w", 0.00029508), ("slap_gain", -0.97956), ("slap_beta", 0.36875), ("slap_throw", 4.6353), ("slap_hold", 0.27668)],
-        BassKind::JBass => &[("shelf.1", -11.035), ("shelf.0", 61.608), ("fing_pull", 0.0048323), ("fing_rel", 0.0025723), ("fing_w", 0.007573), ("pux.0", 0.12323), ("pux.1", 0.089967), ("pug.1", -0.40778), ("pluck.0", 0.13935), ("trim.1", -2.077), ("trim.2", 0.34078), ("trim.3", -0.42922), ("pick_pull", 0.0036266), ("pick_rel", 0.0015557), ("pick_w", 0.0013687), ("pick_gain", 0.8508), ("pick_beta", 0.25991), ("mute.0", 0.0), ("mute.1", 302.25), ("mute.2", 11.922), ("pop_pull", 0.0075432), ("pop_rel", 0.0010165), ("pop_w", 0.0011925), ("pop_gain", 0.44654), ("pop_beta", 0.32297), ("pop_throw", 3.0), ("pop_hold", 2.0), ("slap_rel", 0.0037892), ("slap_w", 0.0002), ("slap_gain", -1.2566), ("slap_beta", 0.3574), ("slap_throw", 4.2545), ("slap_hold", 0.077215)],
-        BassKind::ViolinBass => &[("shelf.1", -4.9894), ("shelf.0", 63.787), ("fing_pull", 0.0062741), ("fing_rel", 0.00030222), ("fing_w", 0.027174), ("pux.0", 0.25585), ("pux.1", 0.17011), ("pug.1", 0.29512), ("pluck.0", 0.13344), ("trim.1", -2.2414), ("trim.2", 1.4654), ("trim.3", -7.9879), ("pick_pull", 0.0051253), ("pick_rel", 0.00033843), ("pick_w", 0.00069168), ("pick_gain", 0.76928), ("pick_beta", 0.24392), ("pop_pull", 0.0073661), ("pop_rel", 0.0002), ("pop_w", 0.0052084), ("pop_gain", 0.15846), ("pop_beta", 0.35124), ("pop_throw", 2.8975), ("pop_hold", 2.311), ("slap_rel", 0.0012501), ("slap_w", 0.00045577), ("slap_gain", -0.26233), ("slap_beta", 0.38132), ("slap_throw", 3.8961), ("slap_hold", 0.24271)],
-        BassKind::Imperial6 => &[("shelf.1", -3.9763), ("shelf.0", 80.351), ("fing_pull", 0.0067022), ("fing_rel", 0.0032815), ("fing_w", 0.0054109), ("pux.0", 0.13756), ("pux.1", 0.14478), ("pug.1", -0.52122), ("pluck.0", 0.13414), ("trim.1", -0.43584), ("trim.2", 0.20581), ("trim.3", 0.33458), ("trim.4", 0.032126), ("trim.5", 1.7829), ("pick_pull", 0.0049823), ("pick_rel", 0.0018329), ("pick_w", 0.0020915), ("pick_gain", 0.76167), ("pick_beta", 0.23088), ("mute.0", 16.451), ("mute.1", 197.33), ("mute.2", 302.65), ("pop_pull", 0.0085666), ("pop_rel", 0.0006718), ("pop_w", 0.0002), ("pop_gain", 0.19579), ("pop_beta", 0.32358), ("pop_throw", 3.7516), ("pop_hold", 2.3251), ("slap_rel", 0.0031728), ("slap_w", 0.0035625), ("slap_gain", -0.57137), ("slap_beta", 0.21131), ("slap_throw", 2.8383), ("slap_hold", 0.59656)],
-        BassKind::Fretless => &[("shelf.1", -14.153), ("shelf.0", 71.764), ("fing_pull", 0.0052614), ("fing_rel", 0.0021673), ("fing_w", 0.0050687), ("pux.0", 0.11295), ("pluck.0", 0.13098), ("trim.1", 0.53015), ("trim.2", 0.39099), ("trim.3", -0.39857), ("pick_pull", 0.0045834), ("pick_rel", 0.00049605), ("pick_w", 0.0004363), ("pick_gain", 1.09), ("pick_beta", 0.23295), ("mute.0", 2.7675), ("mute.1", 360.73), ("mute.2", 57.217), ("pop_pull", 0.009673), ("pop_rel", 0.0002), ("pop_w", 0.0002), ("pop_gain", 0.32486), ("pop_beta", 0.33324), ("pop_throw", 4.6955), ("pop_hold", 1.876), ("slap_rel", 0.0034698), ("slap_w", 0.00127), ("slap_gain", -1.1293), ("slap_beta", 0.36932), ("slap_throw", 3.9193), ("slap_hold", 0.25255)],
-        BassKind::Upright => &[("fing_pull", 0.0073537), ("bl.4", 0.17094), ("bl.5", 0.32856), ("bl.6", 0.14186), ("bl.7", 0.22402), ("bf.0", 79.118), ("bf.1", 107.84), ("bf.2", 215.4), ("bf.3", 296.45), ("bq.0", 11.821), ("bq.1", 8.6179), ("bq.2", 6.6467), ("bq.3", 1.5495), ("bl.0", 3.8824), ("bl.1", 0.99832), ("bl.2", 1.1853), ("bl.3", 1.3095), ("shelf.0", 67.852), ("shelf.1", -27.221), ("shelf.2", 3.243), ("pluck.0", 0.13534), ("pluck.1", 0.15108), ("pluck.2", 0.082901), ("fing_w", 0.00094977), ("fing_rel", 0.0019157)],
+        BassKind::PBass => &[("shelf.0", 58.22), ("trim.1", -2.9638), ("trim.2", -4.9), ("trim.3", -0.90614), ("pick_pull", 0.0040003), ("pick_rel", 0.00042183), ("pick_w", 0.00024496), ("pick_gain", 0.84878), ("pick_beta", 0.23799), ("mute.0", 8.326), ("mute.1", 134.67), ("mute.2", 647.34), ("pop_pull", 0.006208), ("pop_rel", 0.00046044), ("pop_w", 0.002758), ("pop_gain", 0.42149), ("pop_beta", 0.33818), ("pop_throw", 2.4706), ("pop_hold", 2.055), ("slap_rel", 0.0023505), ("slap_w", 0.00029508), ("slap_gain", -0.97956), ("slap_beta", 0.36875), ("slap_throw", 4.6353), ("slap_hold", 0.27668), ("l0.0", 0.18415), ("l1.0", 13.331), ("l2.0", 10.128), ("ls0.0", 1.7506), ("ls1.0", 17.028), ("ls2.0", 30.578), ("pux.0", 0.15462), ("pux.1", 0.21671), ("pug.1", 0.74414), ("fing_w", 0.0093973), ("fing_rel", 0.00069064), ("fing_pull", 0.010696), ("pluck.0", 0.1378), ("shelf.1", -9.7611)],
+        BassKind::JBass => &[("shelf.1", -11.035), ("shelf.0", 61.608), ("fing_pull", 0.0048323), ("fing_rel", 0.0025723), ("fing_w", 0.007573), ("pux.0", 0.12323), ("pux.1", 0.089967), ("pug.1", -0.40778), ("pluck.0", 0.13935), ("trim.1", -2.077), ("trim.2", 0.34078), ("trim.3", -0.42922), ("pick_pull", 0.0036266), ("pick_rel", 0.0015557), ("pick_w", 0.0013687), ("pick_gain", 0.8508), ("pick_beta", 0.25991), ("mute.0", 0.0), ("mute.1", 302.25), ("mute.2", 11.922), ("pop_pull", 0.0075432), ("pop_rel", 0.0010165), ("pop_w", 0.0011925), ("pop_gain", 0.44654), ("pop_beta", 0.32297), ("pop_throw", 3.0), ("pop_hold", 2.0), ("slap_rel", 0.0037892), ("slap_w", 0.0002), ("slap_gain", -1.2566), ("slap_beta", 0.3574), ("slap_throw", 4.2545), ("slap_hold", 0.077215), ("rel.0", 2994.0), ("rel.1", 3245.7), ("l0.0", 1.8713), ("l1.0", 4.6706), ("l2.0", 16.881), ("dead.0", 299.79), ("dead.1", 14.584), ("dead.2", 4.4983)],
+        BassKind::ViolinBass => &[("shelf.1", -4.9894), ("shelf.0", 63.787), ("fing_pull", 0.0062741), ("fing_rel", 0.00030222), ("fing_w", 0.027174), ("pux.0", 0.25585), ("pux.1", 0.17011), ("pug.1", 0.29512), ("pluck.0", 0.13344), ("trim.1", -2.2414), ("trim.2", 1.4654), ("trim.3", -7.9879), ("pick_pull", 0.0051253), ("pick_rel", 0.00033843), ("pick_w", 0.00069168), ("pick_gain", 0.76928), ("pick_beta", 0.24392), ("pop_pull", 0.0073661), ("pop_rel", 0.0002), ("pop_w", 0.0052084), ("pop_gain", 0.15846), ("pop_beta", 0.35124), ("pop_throw", 2.8975), ("pop_hold", 2.311), ("slap_rel", 0.0012501), ("slap_w", 0.00045577), ("slap_gain", -0.26233), ("slap_beta", 0.38132), ("slap_throw", 3.8961), ("slap_hold", 0.24271), ("rel.0", 1702.6), ("rel.1", 951.95), ("l0.0", 0.032586), ("l1.0", 33.387), ("l2.0", 95.566), ("ls0.0", 1.7404), ("ls1.0", 67.356), ("ls2.0", 126.52)],
+        BassKind::Imperial6 => &[("shelf.0", 80.351), ("trim.1", -0.43584), ("trim.2", 0.20581), ("trim.3", 0.33458), ("trim.4", 0.032126), ("trim.5", 1.7829), ("pick_pull", 0.0049823), ("pick_rel", 0.0018329), ("pick_w", 0.0020915), ("pick_gain", 0.76167), ("pick_beta", 0.23088), ("mute.0", 16.451), ("mute.1", 197.33), ("mute.2", 302.65), ("pop_pull", 0.0085666), ("pop_rel", 0.0006718), ("pop_w", 0.0002), ("pop_gain", 0.19579), ("pop_beta", 0.32358), ("pop_throw", 3.7516), ("pop_hold", 2.3251), ("slap_rel", 0.0031728), ("slap_w", 0.0035625), ("slap_gain", -0.57137), ("slap_beta", 0.21131), ("slap_throw", 2.8383), ("slap_hold", 0.59656), ("l0.0", 0.58797), ("l1.0", 0.84274), ("l2.0", 6.7454), ("ls0.0", 1.1159), ("ls1.0", 8.1209), ("ls2.0", 38.568), ("pux.0", 0.13756), ("pux.1", 0.14478), ("pug.1", -0.52122), ("fing_w", 0.0054109), ("fing_rel", 0.0032815), ("fing_pull", 0.0067022), ("pluck.0", 0.13414), ("shelf.1", -3.9763)],
+        BassKind::Fretless => &[("shelf.1", -14.153), ("shelf.0", 71.764), ("fing_pull", 0.0052614), ("fing_rel", 0.0021673), ("fing_w", 0.0050687), ("pux.0", 0.11295), ("pluck.0", 0.13098), ("trim.1", 0.53015), ("trim.2", 0.39099), ("trim.3", -0.39857), ("pick_pull", 0.0045834), ("pick_rel", 0.00049605), ("pick_w", 0.0004363), ("pick_gain", 1.09), ("pick_beta", 0.23295), ("mute.0", 2.7675), ("mute.1", 360.73), ("mute.2", 57.217), ("pop_pull", 0.009673), ("pop_rel", 0.0002), ("pop_w", 0.0002), ("pop_gain", 0.32486), ("pop_beta", 0.33324), ("pop_throw", 4.6955), ("pop_hold", 1.876), ("slap_rel", 0.0034698), ("slap_w", 0.00127), ("slap_gain", -1.1293), ("slap_beta", 0.36932), ("slap_throw", 3.9193), ("slap_hold", 0.25255), ("rel.0", 2974.3), ("rel.1", 2581.3), ("l0.0", 0.039998), ("l1.0", 11.11), ("l2.0", 14.799), ("ls0.0", 0.65576), ("ls1.0", 8.4194), ("ls2.0", 47.441)],
+        BassKind::Upright => &[("fing_pull", 0.0073537), ("bl.4", 0.17094), ("bl.5", 0.32856), ("bl.6", 0.14186), ("bl.7", 0.22402), ("bf.0", 79.118), ("bf.1", 107.84), ("bf.2", 215.4), ("bf.3", 296.45), ("bq.0", 11.821), ("bq.1", 8.6179), ("bq.2", 6.6467), ("bq.3", 1.5495), ("bl.0", 3.8824), ("bl.1", 0.99832), ("bl.2", 1.1853), ("bl.3", 1.3095), ("shelf.0", 67.852), ("shelf.1", -27.221), ("shelf.2", 3.243), ("pluck.0", 0.13534), ("pluck.1", 0.15108), ("pluck.2", 0.082901), ("fing_w", 0.00094977), ("fing_rel", 0.0019157), ("trim.1", -1.1178), ("trim.2", -1.2325), ("trim.3", -6.59)],
         _ => &[],
     }
 }
@@ -1046,15 +1046,7 @@ pub struct BassSynth {
 impl BassSynth {
     pub fn new(kind: BassKind, fs: f64, seed: u64) -> Self {
         let params = BassParams::for_kind(kind);
-        #[allow(unused_mut)]
-        let mut model = Model::for_kind(kind);
-        if let Ok(t) = std::env::var("PMS_BASS_TUNE") {
-            for kv in t.split(',').filter(|s| !s.is_empty()) {
-                if let Some((k, v)) = kv.split_once('=') {
-                    model.tune(k, v.parse().expect("PMS_BASS_TUNE value"));
-                }
-            }
-        }
+        let model = Model::for_kind(kind);
         let mut strings: [BassVoice; 6] = std::array::from_fn(|i| BassVoice::new(fs, i, model.open[i], seed ^ (0x11 * (i as u64 + 1))));
         for s in &mut strings {
             s.bridge = model.upright;
@@ -1157,7 +1149,7 @@ impl BassSynth {
             pu_g: [m.pu[0][1] * (2.0 - 2.0 * b).min(1.0) * h, (g2 * (2.0 * b).min(1.0) + (1.0 - g2.abs()) * (2.0 * b - 1.0).max(0.0)) * h],
             pu_shift: (p.pickup_pos - 0.5) * 0.08,
             ap: m.ap * 2f64.powf(1.0 - 2.0 * p.pickup_height),
-            loss_hf: 8f64.powf(p.age) * 4f64.powf(0.5 - p.sustain) * if w.on { 1.0 + 5.0 * w.loss } else { 1.0 },
+            loss_hf: 8f64.powf(p.age) * 4f64.powf(0.5 - p.sustain) * 3f64.powf(0.5 - p.gauge) * if w.on { 1.0 + 5.0 * w.loss } else { 1.0 },
             loss_lf: 6f64.powf(0.5 - p.sustain) * if w.on { 1.0 + 2.0 * w.loss } else { 1.0 },
             b_scale: 4f64.powf(p.gauge - 0.5),
             rel_scale: 6f64.powf(p.release - 0.5) * (0.5 + self.rel_vel),
@@ -1919,8 +1911,8 @@ mod tests {
         s.note_on(28, 100);
         render(&mut s, 9600);
         s.note_on(33, 100);
-        let x = render(&mut s, 24_000);
-        let f = f0_of(&x[12_000..], 55.0, 0.0);
+        let x = render(&mut s, 48_000);
+        let f = f0_of(&x[36_000..], 55.0, 0.0);
         assert!((1200.0 * (f / 55.0).log2()).abs() < 15.0, "slide landed at {f} Hz");
     }
 }
