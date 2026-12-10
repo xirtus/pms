@@ -19,8 +19,11 @@ use crate::dsp::Rng;
 use crate::instrument::{ControlGroup, ControlSpec, PmsInstrument};
 use crate::wear::{Wear, WearDomain};
 
+#[path = "drums_bank.rs"]
+mod bank;
 #[path = "drums_kits.rs"]
 mod kits;
+use bank::{Bank, Colour, Shape, HAT_CHICK, HAT_CLOSED, HAT_HALF, HAT_OPEN};
 
 pub const CTRL_STRIDE: usize = 32;
 pub const DRUM_MODES: usize = 24;
@@ -318,6 +321,16 @@ fn bp2(b0: f64, a1: f64, a2: f64, z: &mut [f64; 4], x: f64) -> f64 {
     w
 }
 
+/// Loudness against strike strength, dB re full velocity.
+fn vel_curve(sp: &Piece, u: f64) -> f64 {
+    let (ls, lm) = (sp.vel[0] as f64, sp.vel[1] as f64);
+    if u >= 0.667 {
+        lm * (1.0 - u) / 0.333
+    } else {
+        lm + (ls - lm) * (0.667 - u) / 0.397
+    }
+}
+
 #[derive(Clone, Copy, Default)]
 struct Hit {
     wait: i32,
@@ -332,6 +345,8 @@ struct Hit {
     pos: f32,
     /// Extra delay ms (the clap of a foot chick follows the first touch of the cymbals).
     lag: f32,
+    /// 0 = strike the modal bank at this level, 1 = leave it alone, 2 = strike it at full level.
+    bank: u8,
 }
 
 /// Per-voice settings derived from controls and wear.
@@ -361,6 +376,10 @@ struct Trim {
 }
 
 struct Voice {
+    /// Measured modes (one set, or closed/chick/half/open for the hat). They carry the sound; the
+    /// short list below then only moves the snare wires, and the field only fills what they leave.
+    banks: Vec<Bank>,
+    bsh: f64,
     sp: &'static Piece,
     id: usize,
     fs: f64,
@@ -418,6 +437,8 @@ impl Voice {
         let n = sp.modes.len().min(MAXM - 6);
         let mut v = Self {
             sp,
+            banks: Vec::new(),
+            bsh: -1.0,
             id,
             fs,
             n,
@@ -555,11 +576,83 @@ impl Voice {
             self.fdec[b] = (-(6.907755 / t.max(2e-3) + extra) / fs).exp();
             self.tb[b] = self.casc_tau(band_hz(b));
         }
+        if !self.banks.is_empty() {
+            self.shape_banks(s, extra);
+        }
         let pan = sp.pan_db as f64 * tr.pan;
         self.gl = db(0.5 * pan);
         self.gr = db(-0.5 * pan);
         self.send = db(sp.room_db as f64);
         self.dirty = false;
+    }
+
+    /// Pedal opening on the scale of the hat captures: 0 closed, 1 half open, 2 wide open.
+    fn hat_step(&self, open: f64) -> f64 {
+        let lo = self.sp.aux[3] as f64;
+        let half = (lo + (1.0 - lo) * 64.0 / 127.0).clamp(0.05, 0.95);
+        if open <= half { open.max(0.0) / half } else { 1.0 + (open.min(1.0) - half) / (1.0 - half) }
+    }
+
+    fn shape_banks(&mut self, s: f64, choke: f64) {
+        let (sp, tr) = (self.sp, self.tr);
+        let drum = self.is_drum();
+        let bend = if sp.glide[0] != 0.0 { 2f64.powf(sp.glide[0] as f64 * (tr.glide - 1.0) * self.e_gl / 12.0) } else { 1.0 };
+        let (tune, t60) = (tr.tune * self.bend * bend, tr.t60 * if self.id == SNARE { self.tmul } else { 1.0 });
+        // tension glide moves every block: only follow it when it is audible or something else changed
+        let key = tune * 1e3 + t60 * 7.0 + tr.t60_tilt * 3.0 + s * 11.0 + choke * 13.0 + (tr.detune + tr.dent) * 17.0 + (tr.seed % 1009) as f64 + tr.stretch * 19.0;
+        if (key - self.bsh).abs() < 1e-4 {
+            return;
+        }
+        self.bsh = key;
+        let hat = self.is_hat();
+        let step = self.hat_step(self.open.max(tr.floor_open));
+        for (i, b) in self.banks.iter_mut().enumerate() {
+            // pressing the pedal clamps whatever was ringing more openly
+            let pedal = if hat { [0.0, 0.0, 14.0, 22.0][i.min(3)] * (if i == 2 { 1.0 - step } else { 1.0 - 0.5 * step }).clamp(0.0, 1.0).powi(2) } else { 0.0 };
+            b.shape(
+                Shape { tune, t60, t60_tilt: tr.t60_tilt * if drum { tr.stretch } else { 1.0 }, detune: tr.detune * 0.35 + tr.dent * 0.5, seed: tr.seed },
+                choke * 0.35 + pedal,
+            );
+        }
+    }
+
+    /// Strike the measured modes; returns the share of each band left to the field, dB.
+    fn strike_banks(&mut self, h: Hit, l: f64, rng: &mut Rng) -> [f64; NB] {
+        let (sp, tr) = (self.sp, self.tr);
+        let mut mix = [1.0, 0.0, 0.0, 0.0];
+        if self.is_hat() {
+            mix = if h.tbl == 2 {
+                [0.0, 1.0, 0.0, 0.0]
+            } else {
+                let o = self.hat_step(self.open_tgt.max(tr.floor_open));
+                let (x, y) = (o.min(1.0), (o - 1.0).max(0.0));
+                [(1.0 - x).sqrt(), 0.0, (x * (1.0 - y)).sqrt(), y.sqrt()]
+            };
+        } else if self.banks.len() > 1 {
+            // the same body analysed at several strengths: a soft stroke is not a scaled hard one
+            mix = [0.0; 4];
+            let u = h.vel as f64;
+            let j = self.banks.iter().take_while(|b| b.u < u).count().clamp(1, self.banks.len() - 1);
+            let x = ((u - self.banks[j - 1].u) / (self.banks[j].u - self.banks[j - 1].u)).clamp(0.0, 1.0);
+            (mix[j - 1], mix[j]) = ((1.0 - x).sqrt(), x.sqrt());
+        }
+        let mut rest = [0.0; NB];
+        let dice = std::array::from_fn(|i| if i < 3 { TAU * rng.next_unipolar() } else { rng.next_bipolar() });
+        for (b, m) in self.banks.iter_mut().zip(mix) {
+            for (r, x) in rest.iter_mut().zip(b.rest) {
+                *r += m * m * 10f64.powf(x as f64 / 10.0);
+            }
+            if h.bank == 1 {
+                continue;
+            }
+            let own = vel_curve(sp, b.u);
+            let level = l - own - if h.bank == 2 { h.gain_db as f64 } else { 0.0 };
+            b.strike(
+                Colour { level, beta: sp.vel[2] as f64, tilt: tr.field_tilt + h.tilt as f64, high: tr.field_db + h.mode_db as f64, scatter: 1.5 * tr.scatter, dice },
+                m,
+            );
+        }
+        rest.map(|r| 10.0 * r.max(1e-9).log10())
     }
 
     fn queue(&mut self, mut h: Hit) {
@@ -578,9 +671,7 @@ impl Voice {
         let (sp, tr) = (self.sp, self.tr);
         let u = (h.vel as f64).clamp(0.0, 1.0);
         let scat = tr.scatter;
-        let (ls, lm) = (sp.vel[0] as f64, sp.vel[1] as f64);
-        let curve = if u >= 0.667 { lm * (1.0 - u) / 0.333 } else { lm + (ls - lm) * (0.667 - u) / 0.397 };
-        let mut l = curve * tr.dyn_scale
+        let mut l = vel_curve(sp, u) * tr.dyn_scale
             + tr.ghost * (1.0 - u)
             + h.gain_db as f64
             + scat * 1.2 * rng.next_bipolar();
@@ -597,6 +688,8 @@ impl Voice {
         let r = if h.pos >= 0.0 { h.pos as f64 } else { 0.25 };
         let res = !self.is_drum();
         let fr = (sp.casc[0] as f64).clamp(0.0, 0.995);
+        let banked = !self.banks.is_empty();
+        let rest = if banked { self.strike_banks(h, l, rng) } else { [0.0; NB] };
         for k in 0..self.n + self.nsplit {
             let (hz0, shape) = if k < self.n { (sp.modes[k].0 as f64, sp.modes[k].3) } else { (self.hz[k], 255) };
             let tilt = (1.0 + beta * (hz0 / 500.0).max(1e-3).log2()).clamp(0.3, 2.5);
@@ -612,6 +705,9 @@ impl Voice {
                 wk *= self.posw[k] * (1.0 + 0.25 * scat * rng.next_bipolar());
             } else {
                 wk *= self.posw[k];
+            }
+            if res && banked {
+                continue;
             }
             if res {
                 // plate modes are fed over time by the cascade, each with its own phase
@@ -640,7 +736,7 @@ impl Voice {
             if self.is_hat() && h.tbl == 0 {
                 g = (1.0 - s) * table_at(&sp.alt_db, b, shift) + s * g;
             }
-            let lb = g + l * (1.0 + beta * oct).clamp(0.3, 2.5) + tr.field_db + (tr.field_tilt + h.tilt as f64) * (fb / 1000.0).log2();
+            let lb = rest[b] + g + l * (1.0 + beta * oct).clamp(0.3, 2.5) + tr.field_db + (tr.field_tilt + h.tilt as f64) * (fb / 1000.0).log2();
             let e = 10f64.powf(lb / 10.0);
             self.pf[b] += e * (1.0 - fr);
             self.ps[b] += e * fr;
@@ -648,7 +744,8 @@ impl Voice {
         self.tf = (0.5 * tau).max(1.5 / self.fs);
         if self.id == SNARE {
             // a soft stroke leaves the wires lying on the head, where they soak up its ring
-            self.tmul = (-(sp.aux[4] as f64) * (1.0 - u)).exp();
+            // (the measured banks already hold the decay at each strength)
+            self.tmul = if banked { 1.0 } else { (-(sp.aux[4] as f64) * (1.0 - u)).exp() };
             self.dirty = true;
         }
         if self.is_hat() {
@@ -667,7 +764,7 @@ impl Voice {
     }
 
     /// Render n <= CH samples: `xh` = modes only (head motion), `mid`/`side` = full piece.
-    fn run(&mut self, n: usize, bands: &Bands, rng: &mut Rng, mid: &mut [f64; CH], side: &mut [f64; CH], xh: &mut [f64; CH]) {
+    fn run(&mut self, n: usize, bands: &Bands, rng: &mut Rng, mid: &mut [f64; CH], side: &mut [f64; CH], xh: &mut [f64; CH], lr: &mut [[f64; CH]; 2]) {
         for i in 0..4 {
             if self.q[i].wait > 0 {
                 self.q[i].wait -= n as i32;
@@ -761,7 +858,16 @@ impl Voice {
             self.pm = [0.0; MAXM];
         }
         e += pend_e;
-        mid[..n].copy_from_slice(&xh[..n]);
+        if self.banks.is_empty() {
+            mid[..n].copy_from_slice(&xh[..n]);
+        } else {
+            side[..n].fill(0.0);
+            let [l, r] = lr;
+            for b in self.banks.iter_mut().filter(|b| b.live) {
+                b.run(n, l, r);
+                e += 1e-9;
+            }
+        }
         let kf = (n as f64 / (self.tf * fs)).min(1.0);
         let width = self.sp.width as f64 * self.tr.width;
         for b in 0..NB {
@@ -805,9 +911,13 @@ impl Voice {
         // a cracked cymbal rattles along its crack: amplitude-dependent intermodulation
         if self.tr.crack > 0.0 {
             let c = self.tr.crack;
-            for x in mid.iter_mut().take(n) {
-                self.crack_env += (x.abs() - self.crack_env) * 0.003;
-                *x += c * 0.7 * *x * (x.abs() / (self.crack_env + 1e-7) - 1.0).clamp(-1.0, 2.0);
+            for i in 0..n {
+                let a = (mid[i] + 0.5 * (lr[0][i] + lr[1][i])).abs();
+                self.crack_env += (a - self.crack_env) * 0.003;
+                let g = 1.0 + c * 0.7 * (a / (self.crack_env + 1e-7) - 1.0).clamp(-1.0, 2.0);
+                mid[i] *= g;
+                lr[0][i] *= g;
+                lr[1][i] *= g;
             }
         }
         if e < 1e-17 && !forced && self.q.iter().all(|h| h.wait <= 0) {
@@ -833,6 +943,9 @@ impl Voice {
     }
 
     fn reset(&mut self) {
+        for b in &mut self.banks {
+            b.reset();
+        }
         self.q = [Hit::default(); 4];
         self.choke = 0.0;
         self.choke_cur = 0.0;
@@ -1198,6 +1311,39 @@ pub struct DrumKitSynth {
     sq_level: f64,
 }
 
+/// Measured modes for one voice. Pieces that a kit has no capture of, and the two derived kits, are
+/// the same body scaled in size: (kit, sound, frequency ratio, decay ratio, level dB).
+fn banks_for(preset: DrumKitPreset, i: usize, fs: f64) -> Vec<Bank> {
+    let (kit, f, t, d) = match preset {
+        DrumKitPreset::StudioMaple => (0, 1.0, 1.0, 0.0),
+        DrumKitPreset::MetalPunch => (1, 1.0, 1.0, 0.0),
+        DrumKitPreset::ExtremeBlast => (2, 1.0, 1.0, 0.0),
+        DrumKitPreset::RockBirch if i <= KICK2 => (0, 0.9, 1.1, 2.0),
+        DrumKitPreset::RockBirch if i < HAT => (0, 0.92, 1.15, 1.0),
+        DrumKitPreset::RockBirch => (0, 0.95, 1.1, 0.5),
+        DrumKitPreset::JazzBop if i <= KICK2 => (0, 1.4, 1.6, -3.0),
+        DrumKitPreset::JazzBop if i < HAT => (0, 1.2, 1.4, -1.0),
+        DrumKitPreset::JazzBop => (0, 0.9, 0.9, -2.0),
+    };
+    let d = d - 20.0 * OUT_GAIN.log10();
+    let get = |s: usize, r: f64| Bank::load(kit, s, f * r, t, d, fs);
+    let one = |s: usize| get(s, 1.0).into_iter().next();
+    if i == HAT {
+        return [HAT_CLOSED, HAT_CHICK, HAT_HALF, HAT_OPEN].iter().filter_map(|&s| one(s)).collect();
+    }
+    let snd = if i < HAT { i } else { i + 3 };
+    let own = get(snd, 1.0);
+    if !own.is_empty() {
+        return own;
+    }
+    match i {
+        KICK2 => get(KICK, 0.94),
+        7 => get(8, 0.922), // tom 45 from tom 47
+        9 => get(8, 1.041), // tom 48 from tom 47
+        _ => Vec::new(),
+    }
+}
+
 impl DrumKitSynth {
     pub fn new(preset: DrumKitPreset, fs: f64, seed: u64) -> Self {
         let kit = preset.kit();
@@ -1252,6 +1398,10 @@ impl DrumKitSynth {
         };
         s.v[HAT].open = 0.0;
         s.v[HAT].open_tgt = 0.0;
+        for i in 0..NV {
+            s.v[i].banks = banks_for(preset, i, fs);
+            s.v[i].dirty = true;
+        }
         s.apply();
         s.g = s.gt;
         s
@@ -1323,11 +1473,15 @@ impl DrumKitSynth {
         }
         let sn = &self.kit.p[SNARE];
         let tens = bi(c[C_TENSION]);
+        let mut wire_db = sn.alt_db;
+        if let Some(b) = self.v[SNARE].banks.last() {
+            wire_db.iter_mut().zip(b.rest).for_each(|(w, r)| *w += r);
+        }
         self.wires.set(
             sn.aux[0] as f64 * (1.0 + 2.0 * lo) * 2f64.powf(-tens),
             0.5 * tens - 0.6 * lo,
             sn.aux[1] as f64 * 2f64.powf(0.5 * tens - 0.4 * lo),
-            &sn.alt_db,
+            &wire_db,
             0.0,
             1.5 * tens - 2.0 * lo,
         );
@@ -1386,13 +1540,13 @@ impl DrumKitSynth {
             }
             37 => {
                 self.hit(STICK, vel, h);
-                self.hit(SNARE, vel, Hit { gain_db: self.kit.p[STICK].aux[0], ..h });
+                self.hit(SNARE, vel, Hit { gain_db: self.kit.p[STICK].aux[0], bank: 1, ..h });
             }
             38 => self.hit(SNARE, vel, pos),
             39 => self.hit(SNARE, vel, Hit { pos: 0.85, gain_db: -2.0, ..h }),
             40 => {
                 self.hit(RIM, vel, h);
-                self.hit(SNARE, vel, Hit { gain_db: self.kit.p[RIM].aux[0], pos: 0.6, ..h });
+                self.hit(SNARE, vel, Hit { gain_db: self.kit.p[RIM].aux[0], pos: 0.6, bank: 1, ..h });
             }
             41 | 43 | 45 | 47 | 48 | 50 => {
                 let i = TOM0 + [0, 0, 1, 1, 2, 2, 3, 4, 4, 5][(note - 41) as usize];
@@ -1408,8 +1562,8 @@ impl DrumKitSynth {
                 // the cymbals bounce off each other before the foot settles
                 self.v[HAT].open_tgt = self.kit.p[HAT].aux[4] as f64;
                 // first touch of the edges, then the clap
-                self.hit(HAT, vel, Hit { tbl: 2, gain_db: -16.0, ..h });
-                self.hit(HAT, vel, Hit { tbl: 2, lag: self.kit.p[HAT].aux[6].max(0.0), ..h });
+                self.hit(HAT, vel, Hit { tbl: 2, gain_db: -16.0, bank: 2, ..h });
+                self.hit(HAT, vel, Hit { tbl: 2, lag: self.kit.p[HAT].aux[6].max(0.0), bank: 1, ..h });
             }
             46 => {
                 self.hat_follow = true;
@@ -1513,6 +1667,7 @@ impl DrumKitSynth {
         let len = out_l.len().min(out_r.len());
         let mut pos = 0;
         let smooth = 1.0 - (-1.0 / (0.006 * self.fs)).exp();
+        let bank_room = (self.ctl[C_ROOM] / DEFAULTS[C_ROOM] - 1.0).max(0.0) * 4.0;
         let bleed_d = ((0.0021 * self.fs) as usize).min(127);
         while pos < len {
             let mut n = (len - pos).min(CH);
@@ -1530,7 +1685,26 @@ impl DrumKitSynth {
                 }
                 let (mut mid, mut side, mut xh) = ([0.0; CH], [0.0; CH], [0.0; CH]);
                 let v = &mut self.v[i];
-                v.run(n, &self.bands, &mut self.rng, &mut mid, &mut side, &mut xh);
+                let mut lr = [[0.0; CH]; 2];
+                v.run(n, &self.bands, &mut self.rng, &mut mid, &mut side, &mut xh, &mut lr);
+                if !v.banks.is_empty() {
+                    let (w, p) = (v.tr.width, 0.5 * v.sp.pan_db as f64 * (v.tr.pan - 1.0));
+                    let (pl, pr) = (db(p), db(-p));
+                    for k in 0..n {
+                        // the captures already hold their own room; the send only adds what is dialled in on top
+                        let (m, s) = (0.5 * (lr[0][k] + lr[1][k]), 0.5 * w * (lr[0][k] - lr[1][k]));
+                        let (a, b) = ((m + s) * pl, (m - s) * pr);
+                        if i < HAT {
+                            cl[k] += a;
+                            cr[k] += b;
+                        } else {
+                            ol[k] += a;
+                            or[k] += b;
+                        }
+                        rm[k] += m * v.send * bank_room;
+                        rs[k] += s * v.send * bank_room;
+                    }
+                }
                 let (gl, gr, send, xr) = (v.gl, v.gr, v.send, 1.0 / v.xref);
                 let drum = i < HAT;
                 for k in 0..n {
