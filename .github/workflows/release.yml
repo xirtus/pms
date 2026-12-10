@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build (${{ matrix.os }})
+    name: Build & Package (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -35,6 +35,16 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Resolve version string
+        id: ver
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "version=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=2.2.0" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Install Rust toolchain (macOS universal)
         if: matrix.os == 'macos-latest'
@@ -59,58 +69,102 @@ jobs:
           RUSTFLAGS: "-D warnings"
         run: cargo test --manifest-path crates/pms-clap/Cargo.toml --release
 
-      - name: Build & bundle macOS universal (PMS.clap + pms-edu)
+      - name: Build & bundle macOS universal (PMS Studio.app + PMS.clap + pms-edu + Installer)
         if: matrix.os == 'macos-latest'
         env:
           RUSTFLAGS: "-D warnings"
+          VER: ${{ steps.ver.outputs.version }}
         run: |
           cargo build --manifest-path crates/pms-clap/Cargo.toml --release --target aarch64-apple-darwin
           cargo build --manifest-path crates/pms-clap/Cargo.toml --release --target x86_64-apple-darwin
           cargo build --release --bin pms-edu --target aarch64-apple-darwin
           cargo build --release --bin pms-edu --target x86_64-apple-darwin
 
-          mkdir -p dist/PMS.clap/Contents/MacOS
+          mkdir -p out dist/PMS.clap/Contents/MacOS "dist/PMS Studio.app/Contents/MacOS" "dist/PMS Studio.app/Contents/Resources/studio"
+
+          # 1. Universal PMS.clap DAW plugin bundle
           lipo -create \
             crates/pms-clap/target/aarch64-apple-darwin/release/libpms_clap.dylib \
             crates/pms-clap/target/x86_64-apple-darwin/release/libpms_clap.dylib \
             -output dist/PMS.clap/Contents/MacOS/PMS
 
-          cat << 'EOF' > dist/PMS.clap/Contents/Info.plist
+          cat << EOF > dist/PMS.clap/Contents/Info.plist
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
           <dict>
-            <key>CFBundleDevelopmentRegion</key>
-            <string>English</string>
-            <key>CFBundleExecutable</key>
-            <string>PMS</string>
-            <key>CFBundleIdentifier</key>
-            <string>org.xirtus.pms.suite</string>
-            <key>CFBundleName</key>
-            <string>PMS Physical Modeling Suite</string>
-            <key>CFBundlePackageType</key>
-            <string>BNDL</string>
-            <key>CFBundleShortVersionString</key>
-            <string>0.1.0</string>
-            <key>CFBundleSignature</key>
-            <string>????</string>
-            <key>CFBundleVersion</key>
-            <string>0.1.0</string>
+            <key>CFBundleDevelopmentRegion</key><string>English</string>
+            <key>CFBundleExecutable</key><string>PMS</string>
+            <key>CFBundleIdentifier</key><string>org.xirtus.pms.clap</string>
+            <key>CFBundleName</key><string>PMS Physical Modeling Suite</string>
+            <key>CFBundlePackageType</key><string>BNDL</string>
+            <key>CFBundleShortVersionString</key><string>${VER}</string>
+            <key>CFBundleSignature</key><string>????</string>
+            <key>CFBundleVersion</key><string>${VER}</string>
           </dict>
           </plist>
           EOF
           printf 'BNDL????' > dist/PMS.clap/Contents/PkgInfo
           codesign --force --deep --sign - dist/PMS.clap
 
+          # 2. Universal CLI binary
           lipo -create \
             target/aarch64-apple-darwin/release/pms-edu \
             target/x86_64-apple-darwin/release/pms-edu \
             -output dist/pms-edu
           chmod +x dist/pms-edu
 
-          (cd dist && zip -r "../${{ matrix.artifact_name }}.zip" PMS.clap pms-edu)
+          # 3. Ready-to-run macOS PMS Studio.app bundle
+          cp -r docs/pms-studio/* "dist/PMS Studio.app/Contents/Resources/studio/"
+          cp dist/pms-edu "dist/PMS Studio.app/Contents/MacOS/pms-edu"
+          cat << 'EOF' > "dist/PMS Studio.app/Contents/MacOS/PMS Studio"
+          #!/usr/bin/env bash
+          DIR="$(cd "$(dirname "$0")/../Resources/studio" && pwd)"
+          PORT=8765
+          if ! lsof -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+            /usr/bin/python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$DIR" >/dev/null 2>&1 &
+            sleep 0.4
+          fi
+          open "http://127.0.0.1:${PORT}/"
+          EOF
+          chmod +x "dist/PMS Studio.app/Contents/MacOS/PMS Studio"
 
-      - name: Build & bundle Windows x64 (PMS.clap + pms-edu.exe)
+          cat << EOF > "dist/PMS Studio.app/Contents/Info.plist"
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleExecutable</key><string>PMS Studio</string>
+            <key>CFBundleIdentifier</key><string>org.xirtus.pms.studio</string>
+            <key>CFBundleName</key><string>PMS Studio</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>${VER}</string>
+            <key>CFBundleVersion</key><string>${VER}</string>
+            <key>LSMinimumSystemVersion</key><string>12.0</string>
+          </dict>
+          </plist>
+          EOF
+          codesign --force --deep --sign - "dist/PMS Studio.app"
+
+          # 4. 1-Click macOS Installer script
+          cat << 'EOF' > "dist/Install PMS.command"
+          #!/usr/bin/env bash
+          set -e
+          HERE="$(cd "$(dirname "$0")" && pwd)"
+          mkdir -p "$HOME/Library/Audio/Plug-Ins/CLAP"
+          rm -rf "$HOME/Library/Audio/Plug-Ins/CLAP/PMS.clap"
+          cp -R "$HERE/PMS.clap" "$HOME/Library/Audio/Plug-Ins/CLAP/PMS.clap"
+          rm -rf "/Applications/PMS Studio.app"
+          cp -R "$HERE/PMS Studio.app" "/Applications/PMS Studio.app"
+          echo "Installed PMS.clap -> ~/Library/Audio/Plug-Ins/CLAP/"
+          echo "Installed PMS Studio.app -> /Applications/"
+          open "/Applications/PMS Studio.app"
+          EOF
+          chmod +x "dist/Install PMS.command"
+
+          (cd dist && zip -r "../out/${{ matrix.artifact_name }}.zip" "PMS Studio.app" PMS.clap pms-edu "Install PMS.command")
+
+      - name: Build & bundle Windows x64 (PMS.clap + pms-edu.exe + PMS Studio Launcher + Installer)
         if: matrix.os == 'windows-latest'
         shell: pwsh
         env:
@@ -118,31 +172,118 @@ jobs:
         run: |
           cargo build --manifest-path crates/pms-clap/Cargo.toml --release --target x86_64-pc-windows-msvc
           cargo build --release --bin pms-edu --target x86_64-pc-windows-msvc
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          New-Item -ItemType Directory -Force -Path out, dist, dist/pms-studio | Out-Null
           Copy-Item crates/pms-clap/target/x86_64-pc-windows-msvc/release/pms_clap.dll dist/PMS.clap
           Copy-Item target/x86_64-pc-windows-msvc/release/pms-edu.exe dist/pms-edu.exe
-          Compress-Archive -Path dist/PMS.clap, dist/pms-edu.exe -DestinationPath "${{ matrix.artifact_name }}.zip"
+          Copy-Item -Recurse docs/pms-studio/* dist/pms-studio/
 
-      - name: Build & bundle Linux x64 (PMS.clap + pms-edu)
+          @'
+          @echo off
+          set PORT=8765
+          start "" /B python -m http.server %PORT% --bind 127.0.0.1 --directory "%~dp0pms-studio"
+          timeout /t 1 /nobreak >nul
+          start "" "http://127.0.0.1:%PORT%/"
+          '@ | Set-Content -Encoding ASCII "dist/Launch PMS Studio.bat"
+
+          @'
+          $clapDir = "$env:CommonProgramFiles\CLAP"
+          New-Item -ItemType Directory -Force -Path $clapDir | Out-Null
+          Copy-Item -Force "$PSScriptRoot\PMS.clap" "$clapDir\PMS.clap"
+          Write-Host "Installed PMS.clap -> $clapDir\PMS.clap" -ForegroundColor Green
+          '@ | Set-Content -Encoding UTF8 "dist/Install-PMS.ps1"
+
+          Compress-Archive -Path dist/* -DestinationPath "out/${{ matrix.artifact_name }}.zip"
+
+      - name: Build & package Linux x64 (.tar.gz + Debian .deb + Arch .pkg.tar.zst)
         if: matrix.os == 'ubuntu-latest'
         env:
           RUSTFLAGS: "-D warnings"
+          VER: ${{ steps.ver.outputs.version }}
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq zstd dpkg
           cargo build --manifest-path crates/pms-clap/Cargo.toml --release --target x86_64-unknown-linux-gnu
           cargo build --release --bin pms-edu --target x86_64-unknown-linux-gnu
-          mkdir -p dist
+          mkdir -p out dist/pms-studio
+
           cp crates/pms-clap/target/x86_64-unknown-linux-gnu/release/libpms_clap.so dist/PMS.clap
           cp target/x86_64-unknown-linux-gnu/release/pms-edu dist/pms-edu
           chmod +x dist/pms-edu
-          tar -czf "${{ matrix.artifact_name }}.tar.gz" -C dist PMS.clap pms-edu
+          cp -r docs/pms-studio/* dist/pms-studio/
 
-      - name: Upload build artifact
+          cat << 'EOF' > dist/pms-studio-launch
+          #!/usr/bin/env bash
+          PORT=8765
+          python3 -m http.server "$PORT" --bind 127.0.0.1 --directory /usr/share/pms-studio >/dev/null 2>&1 &
+          PID=$!
+          sleep 0.4
+          xdg-open "http://127.0.0.1:${PORT}/" >/dev/null 2>&1 || true
+          wait "$PID"
+          EOF
+          chmod +x dist/pms-studio-launch
+
+          cat << 'EOF' > dist/pms-studio.desktop
+          [Desktop Entry]
+          Name=PMS Studio
+          Comment=73 Pure-Rust Physical Modeling Instruments
+          Exec=pms-studio
+          Terminal=false
+          Type=Application
+          Categories=AudioVideo;Audio;Music;Synthesizer;
+          EOF
+
+          # 1. Generic Portable Linux .tar.gz
+          tar -czf "out/${{ matrix.artifact_name }}.tar.gz" -C dist PMS.clap pms-edu pms-studio
+
+          # 2. Debian / Ubuntu .deb package
+          DEB_ROOT="pkg-deb/pms-synth_${VER}_amd64"
+          mkdir -p "$DEB_ROOT/DEBIAN" "$DEB_ROOT/usr/bin" "$DEB_ROOT/usr/lib/clap" "$DEB_ROOT/usr/share/pms-studio" "$DEB_ROOT/usr/share/applications"
+          cp dist/pms-edu "$DEB_ROOT/usr/bin/pms-edu"
+          cp dist/pms-studio-launch "$DEB_ROOT/usr/bin/pms-studio"
+          cp dist/PMS.clap "$DEB_ROOT/usr/lib/clap/PMS.clap"
+          cp -r dist/pms-studio/* "$DEB_ROOT/usr/share/pms-studio/"
+          cp dist/pms-studio.desktop "$DEB_ROOT/usr/share/applications/pms-studio.desktop"
+          cat << EOF > "$DEB_ROOT/DEBIAN/control"
+          Package: pms-synth
+          Version: ${VER}
+          Section: sound
+          Priority: optional
+          Architecture: amd64
+          Maintainer: xirtus <https://github.com/xirtus/pms>
+          Description: PMS — Pure-Rust Physical Modeling Synthesizer (73 instruments)
+           Includes the native CLAP 1.2 DAW plugin (/usr/lib/clap/PMS.clap),
+           CLI renderer (pms-edu), and real-time 73-instrument WASM PMS Studio.
+          EOF
+          dpkg-deb --build "$DEB_ROOT" "out/pms-synth_${VER}_amd64.deb"
+
+          # 3. Arch Linux .pkg.tar.zst package (+ PKGBUILD)
+          ARCH_ROOT="pkg-arch"
+          mkdir -p "$ARCH_ROOT/usr/bin" "$ARCH_ROOT/usr/lib/clap" "$ARCH_ROOT/usr/share/pms-studio" "$ARCH_ROOT/usr/share/applications"
+          cp dist/pms-edu "$ARCH_ROOT/usr/bin/pms-edu"
+          cp dist/pms-studio-launch "$ARCH_ROOT/usr/bin/pms-studio"
+          cp dist/PMS.clap "$ARCH_ROOT/usr/lib/clap/PMS.clap"
+          cp -r dist/pms-studio/* "$ARCH_ROOT/usr/share/pms-studio/"
+          cp dist/pms-studio.desktop "$ARCH_ROOT/usr/share/applications/pms-studio.desktop"
+          SIZE_BYTES=$(du -sb "$ARCH_ROOT/usr" | awk '{print $1}')
+          cat << EOF > "$ARCH_ROOT/.PKGINFO"
+          pkgname = pms-synth
+          pkgver = ${VER}-1
+          pkgdesc = PMS — Pure-Rust Physical Modeling Synthesizer (73 instruments, CLAP + CLI + WASM Studio)
+          url = https://github.com/xirtus/pms
+          builddate = $(date +%s)
+          packager = xirtus <https://github.com/xirtus/pms>
+          size = ${SIZE_BYTES}
+          arch = x86_64
+          license = MIT
+          license = Apache-2.0
+          EOF
+          (cd "$ARCH_ROOT" && tar --zstd -cf "../out/pms-synth-${VER}-1-x86_64.pkg.tar.zst" .PKGINFO usr)
+          cp packaging/arch/PKGBUILD out/PKGBUILD
+
+      - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact_name }}
-          path: |
-            ${{ matrix.artifact_name }}.zip
-            ${{ matrix.artifact_name }}.tar.gz
+          path: out/*
           if-no-files-found: error
 
   release:

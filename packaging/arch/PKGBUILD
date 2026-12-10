@@ -1,0 +1,48 @@
+# Maintainer: xirtus <https://github.com/xirtus/pms>
+pkgname=pms-synth
+pkgver=2.2.0
+pkgrel=1
+pkgdesc="PMS — Pure-Rust Physical Modeling Synthesizer (73 acoustic instruments, CLAP plugin, CLI & real-time WASM Studio)"
+arch=('x86_64' 'aarch64')
+url="https://github.com/xirtus/pms"
+license=('MIT' 'Apache-2.0')
+depends=('glibc' 'gcc-libs')
+optdepends=('python: launch local PMS Studio web app')
+makedepends=('cargo' 'rust')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "pms-$pkgver"
+  cargo build --release --bin pms-edu
+  cargo build --manifest-path crates/pms-clap/Cargo.toml --release
+}
+
+package() {
+  cd "pms-$pkgver"
+  install -Dm755 "target/release/pms-edu" "$pkgdir/usr/bin/pms-edu"
+  install -Dm755 "crates/pms-clap/target/release/libpms_clap.so" "$pkgdir/usr/lib/clap/PMS.clap"
+  install -dm755 "$pkgdir/usr/share/pms-studio"
+  cp -r docs/pms-studio/* "$pkgdir/usr/share/pms-studio/"
+
+  cat << 'EOF' > "$pkgdir/usr/bin/pms-studio"
+#!/usr/bin/env bash
+PORT=8765
+python3 -m http.server "$PORT" --bind 127.0.0.1 --directory /usr/share/pms-studio >/dev/null 2>&1 &
+PID=$!
+sleep 0.4
+xdg-open "http://127.0.0.1:${PORT}/" >/dev/null 2>&1 || true
+wait "$PID"
+EOF
+  chmod 755 "$pkgdir/usr/bin/pms-studio"
+
+  install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/pms-studio.desktop" << 'EOF'
+[Desktop Entry]
+Name=PMS Studio
+Comment=73 Pure-Rust Physical Modeling Instruments
+Exec=pms-studio
+Terminal=false
+Type=Application
+Categories=AudioVideo;Audio;Music;Synthesizer;
+EOF
+}
