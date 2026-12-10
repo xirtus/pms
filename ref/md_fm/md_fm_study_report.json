@@ -1,0 +1,912 @@
+{
+  "source": "Plogue chipsynth MD (black-box AU offline + standalone CoreMIDI/BlackHole 2ch)",
+  "sample_rate": 48000,
+  "files": {
+    "au_fm_c2_v127.wav": {
+      "peak_dbfs": -12.96,
+      "rms_dbfs": -19.27,
+      "f0_hz": null,
+      "clarity": 0.976,
+      "attack_ms": 171.62,
+      "stereo_corr": 1.0,
+      "studio_eq_db": {
+        "Sub": -20.36,
+        "Warmth": -0.05,
+        "Mud/LowMid": -27.4,
+        "Body/Mid": -33.82,
+        "Presence": -46.38,
+        "Brilliance": -60.99,
+        "Air": -63.99
+      },
+      "top_peaks": [
+        {
+          "freq_hz": 67.3,
+          "prominence_db": 25.54,
+          "level_db": 0.0,
+          "q": 13.55
+        },
+        {
+          "freq_hz": 98.5,
+          "prominence_db": 8.03,
+          "level_db": -14.6,
+          "q": 10.6
+        },
+        {
+          "freq_hz": 130.7,
+          "prominence_db": 11.92,
+          "level_db": -13.19,
+          "q": 13.74
+        },
+        {
+          "freq_hz": 196.2,
+          "prominence_db": 15.04,
+          "level_db": -14.68,
+          "q": 22.34
+        },
+        {
+          "freq_hz": 261.9,
+          "prominence_db": 11.39,
+          "level_db": -26.42,
+          "q": 25.54
+        },
+        {
+          "freq_hz": 327.5,
+          "prominence_db": 11.07,
+          "level_db": -30.11,
+          "q": 29.7
+        }
+      ],
+      "hnr_db": null
+    },
+    "au_fm_c3_v127.wav": {
+      "peak_dbfs": -13.39,
+      "rms_dbfs": -19.08,
+      "f0_hz": 65.45,
+      "clarity": 0.956,
+      "attack_ms": 146.35,
+      "stereo_corr": 1.0,
+      "studio_eq_db": {
+        "Sub": -33.19,
+        "Warmth": -0.17,
+        "Mud/LowMid": -14.35,
+        "Body/Mid": -28.87,
+        "Presence": -38.23,
+        "Brilliance": -54.88,
+        "Air": -64.73
+      },
+      "top_peaks": [
+        {
+          "freq_hz": 67.2,
+          "prominence_db": 18.44,
+          "level_db": -15.31,
+          "q": 12.54
+        },
+        {
+          "freq_hz": 130.6,
+          "prominence_db": 18.25,
+          "level_db": 0.0,
+          "q": 14.84
+        },
+        {
+          "freq_hz": 196.2,
+          "prominence_db": 16.97,
+          "level_db": -17.23,
+          "q": 22.34
+        },
+        {
+          "freq_hz": 261.8,
+          "prominence_db": 23.04,
+          "level_db": -16.39,
+          "q": 25.53
+        },
+        {
+          "freq_hz": 327.0,
+          "prominence_db": 15.58,
+          "level_db": -26.66,
+          "q": 25.49
+        },
+        {
+          "freq_hz": 392.7,
+          "prominence_db": 22.34,
+          "level_db": -19.02,
+          "q": 35.62
+        }
+      ],
+      "hnr_db": 239.06
+    },
+    "au_fm_c4_v008.wav": {
+      "peak_dbfs": -31.05,
+      "rms_dbfs": -38.6,
+      "f0_hz": 130.89,
+      "clarity": 0.979,
+      "attack_ms": 198.96,
+      "stereo_corr": 1.0,
+      "studio_eq_db": {
+        "Sub": -36.55,
+        "Warmth": -28.04,
+        "Mud/LowMid": -0.02,
+        "Body/Mid": -25.95,
+        "Presence": -32.99,
+        "Brilliance": -41.02,
+        "Air": -46.9
+      },
+      "top_peaks": [
+        {
+          "freq_hz": 130.6,
+          "prominence_db": 17.14,
+          "level_db": -15.41,
+          "q": 13.74
+        },
+        {
+          "freq_hz": 261.7,
+          "prominence_db": 25.76,
+          "level_db": 0.0,
+          "q": 25.52
+        },
+        {
+          "freq_hz": 392.5,
+          "prominence_db": 23.11,
+          "level_db": -19.61,
+          "q": 44.63
+        },
+        {
+          "freq_hz": 523.6,
+          "prominence_db": 25.11,
+          "level_db": -21.19,
+          "q": 35.69
+        },
+        {
+          "freq_hz": 654.0,
+          "prominence_db": 17.09,
+          "level_db": -34.48,
+          "q": 35.63
+        },
+        {
+          "freq_hz": 785.5,
+          "prominence_db": 20.31,
+          "level_db": -34.6,
+          "q": 44.59
+        }
+      ],
+      "hnr_db": 219.8
+    },
+    "au_fm_c4_v020.wav": {
+      "peak_dbfs": -24.2,
+      "rms_dbfs": -31.72,
+      "f0_hz": 130.89,
+      "clarity": 0.979,
+      "attack_ms": 206.62,
+      "stereo_corr": 1.0,
+      "studio_eq_db": {
+        "Sub": -39.45,
+        "Warmth": -28.06,
+        "Mud/LowMid": -0.01,
+        "Body/Mid": -30.48,
+        "Presence": -39.17,
+        "Brilliance": -46.79,
+        "Air": -53.48
+      },
+      "top_peaks": [
+        {
+          "freq_hz": 130.6,
+          "prominence_db": 17.22,
+          "level_db": -15.76,
+          "q": 13.74
+        },
+        {
+          "freq_hz": 261.7,
+          "prominence_db": 25.69,
+          "level_db": 0.0,
+          "q": 25.52
+        },
+        {
+          "freq_hz": 392.5,
+          "prominence_db": 22.42,
+          "level_db": -19.52,
+          "q": 44.62
+        },
+        {
+          "freq_hz": 523.5,
+          "prominence_db": 25.86,
+          "level_db": -21.4,
+          "q": 35.69
+        },
+        {
+          "freq_hz": 654.1,
+          "prominence_db": 18.06,
+          "level_db": -34.99,
+          "q": 35.63
+        },
+        {
+          "freq_hz": 785.8,
+          "prominence_db": 20.61,
+          "level_db": -36.56,
+          "q": 44.61
+        }
+      ],
+      "hnr_db": 226.72
+    },
+    "au_fm_c4_v064.wav": {
+      "peak_dbfs": -14.2,
+      "rms_dbfs": -21.3,
+      "f0_hz": 130.9,
+      "clarity": 0.979,
+      "attack_ms": 214.31,
+      "stereo_corr": 1.0,
+      "studio_eq_db": {
+        "Sub": -41.43,
+        "Warmth": -27.9,
+        "Mud/LowMid": -0.01,
+        "Body/Mid": -34.04,
+        "Presence": -47.25,
+        "Brilliance": -55.72,
+        "Air": -60.28
+      },
+      "top_peaks": [
+        {
+          "freq_hz": 130.6,
+          "prominence_db": 17.04,
+          "level_db": -15.98,
+          "q": 13.73
+        },
+        {
+          "freq_hz": 261.7,
+          "prominence_db": 25.52,
+          "level_db": 0.0,
+          "q": 25.52
+        },
+        {
+          "freq_hz": 392.4,
+          "prominence_db": 21.92,
+          "level_db": -19.58,
+          "q": 44.62
+        },
+        {
+          "freq_hz": 523.6,
+          "prominence_db": 25.75,
+          "level_db": -21.65,
+          "q": 35.69
+        },
+        {
+          "freq_hz": 654.0,
+          "prominence_db": 17.71,
+          "level_db": -35.03,
+          "q": 44.67
+        },
+        {
+          "freq_hz": 785.4,
+          "prominence_db": 19.87,
+          "level_db": -37.13,
+          "q": 44.58
+        }
+      ],
+      "hnr_db": 237.2
+    },
+    "au_fm_c4_v127.wav": {
+      "peak_dbfs": -13.79,
+      "rms_dbfs": -19.08,
+      "f0_hz": 130.88,
+      "clarity": 0.978,
+      "attack_ms": 5.17,
+      "stereo_corr": 1.0,
+      "studio_eq_db": {
+        "Sub": -41.75,
+        "Warmth": -27.57,
+        "Mud/LowMid": -0.17,
+        "Body/Mid": -14.35,
+        "Presence": -30.42,
+        "Brilliance": -47.58,
+        "Air": -59.32
+      },
+      "top_peaks": [
+        {
+          "freq_hz": 130.6,
+          "prominence_db": 17.79,
+          "level_db": -12.98,
+          "q": 13.73
+        },
+        {
+          "freq_hz": 261.7,
+          "prominence_db": 25.28,
+          "level_db": 0.0,
+          "q": 25.52
+        },
+        {
+          "freq_hz": 392.4,
+          "prominence_db": 21.83,
+          "level_db": -19.82,
+          "q": 44.61
+        },
+        {
+          "freq_hz": 523.6,
+          "prominence_db": 26.83,
+          "level_db": -20.8,
+          "q": 35.69
+        },
+        {
+          "freq_hz": 654.0,
+          "prominence_db": 18.29,
+          "level_db": -31.36,
+          "q": 44.67
+        },
+        {
+          "freq_hz": 785.5,
+          "prominence_db": 22.48,
+          "level_db": -25.59,
+          "q": 44.59
+        }
+      ],
+      "hnr_db": 239.06
+    },
+    "au_fm_c5_v127.wav": {
+      "peak_dbfs": -13.76,
+      "rms_dbfs": -19.15,
+      "f0_hz": 261.73,
+      "clarity": 0.989,
+      "attack_ms": 114.56,
+      "stereo_corr": 1.0,
+      "studio_eq_db": {
+        "Sub": -50.88,
+        "Warmth": -46.83,
+        "Mud/LowMid": -25.8,
+        "Body/Mid": -0.15,
+        "Presence": -15.16,
+        "Brilliance": -40.08,
+        "Air": -52.68
+      },
+      "top_peaks": [
+        {
+          "freq_hz": 261.7,
+          "prominence_db": 27.24,
+          "level_db": -9.62,
+          "q": 25.52
+        },
+        {
+          "freq_hz": 523.2,
+          "prominence_db": 27.67,
+          "level_db": 0.0,
+          "q": 35.67
+        },
+        {
+          "freq_hz": 785.1,
+          "prominence_db": 19.6,
+          "level_db": -25.14,
+          "q": 44.57
+        },
+        {
+          "freq_hz": 1046.9,
+          "prominence_db": 23.21,
+          "level_db": -27.37,
+          "q": 44.66
+        },
+        {
+          "freq_hz": 1308.3,
+          "prominence_db": 14.61,
+          "level_db": -36.34,
+          "q": 44.61
+        },
+        {
+          "freq_hz": 1570.0,
+          "prominence_db": 20.1,
+          "level_db": -30.34,
+          "q": 35.7
+        }
+      ],
+      "hnr_db": 238.98
+    },
+    "au_fm_c6_v127.wav": {
+      "peak_dbfs": -13.74,
+      "rms_dbfs": -19.35,
+      "f0_hz": 523.44,
+      "clarity": 0.994,
+      "attack_ms": 118.04,
+      "stereo_corr": 1.0,
+      "studio_eq_db": {
+        "Sub": -60.95,
+        "Warmth": -59.67,
+        "Mud/LowMid": -55.99,
+        "Body/Mid": -0.1,
+        "Presence": -16.41,
+        "Brilliance": -36.43,
+        "Air": -45.49
+      },
+      "top_peaks": [
+        {
+          "freq_hz": 523.6,
+          "prominence_db": 33.06,
+          "level_db": -6.38,
+          "q": 35.69
+        },
+        {
+          "freq_hz": 1046.8,
+          "prominence_db": 26.55,
+          "level_db": 0.0,
+          "q": 44.66
+        },
+        {
+          "freq_hz": 1570.7,
+          "prominence_db": 17.25,
+          "level_db": -30.06,
+          "q": 35.71
+        },
+        {
+          "freq_hz": 2094.1,
+          "prominence_db": 20.65,
+          "level_db": -32.23,
+          "q": 44.6
+        },
+        {
+          "freq_hz": 2615.2,
+          "prominence_db": 12.87,
+          "level_db": -38.48,
+          "q": 35.72
+        },
+        {
+          "freq_hz": 3139.0,
+          "prominence_db": 18.98,
+          "level_db": -30.95,
+          "q": 35.63
+        }
+      ],
+      "hnr_db": 238.79
+    },
+    "au_fm_c7_v127.wav": {
+      "peak_dbfs": -13.61,
+      "rms_dbfs": -19.9,
+      "f0_hz": 1046.85,
+      "clarity": 0.996,
+      "attack_ms": 98.5,
+      "stereo_corr": 1.0,
+      "studio_eq_db": {
+        "Sub": -58.87,
+        "Warmth": -60.31,
+        "Mud/LowMid": -62.15,
+        "Body/Mid": -31.43,
+        "Presence": -0.05,
+        "Brilliance": -19.7,
+        "Air": -42.32
+      },
+      "top_peaks": [
+        {
+          "freq_hz": 246.9,
+          "prominence_db": 6.21,
+          "level_db": -44.19,
+          "q": 17.87
+        },
+        {
+          "freq_hz": 491.4,
+          "prominence_db": 6.66,
+          "level_db": -46.16,
+          "q": 25.45
+        },
+        {
+          "freq_hz": 1047.2,
+          "prominence_db": 30.01,
+          "level_db": -7.93,
+          "q": 44.67
+        },
+        {
+          "freq_hz": 2093.4,
+          "prominence_db": 25.55,
+          "level_db": 0.0,
+          "q": 35.77
+        },
+        {
+          "freq_hz": 3138.8,
+          "prominence_db": 12.35,
+          "level_db": -34.31,
+          "q": 35.63
+        },
+        {
+          "freq_hz": 4185.6,
+          "prominence_db": 15.12,
+          "level_db": -35.74,
+          "q": 35.71
+        }
+      ],
+      "hnr_db": 238.09
+    },
+    "au_fm_chord_c4_maj.wav": {
+      "peak_dbfs": -4.66,
+      "rms_dbfs": -14.31,
+      "f0_hz": 65.54,
+      "clarity": 0.909,
+      "attack_ms": 242.9,
+      "stereo_corr": 1.0,
+      "studio_eq_db": {
+        "Sub": -49.91,
+        "Warmth": -31.75,
+        "Mud/LowMid": -0.11,
+        "Body/Mid": -16.28,
+        "Presence": -31.12,
+        "Brilliance": -44.22,
+        "Air": -58.18
+      },
+      "top_peaks": [
+        {
+          "freq_hz": 261.7,
+          "prominence_db": 22.62,
+          "level_db": 0.0,
+          "q": 25.52
+        },
+        {
+          "freq_hz": 329.5,
+          "prominence_db": 19.9,
+          "level_db": -1.38,
+          "q": 29.71
+        },
+        {
+          "freq_hz": 392.1,
+          "prominence_db": 22.46,
+          "level_db": -2.56,
+          "q": 35.77
+        },
+        {
+          "freq_hz": 523.2,
+          "prominence_db": 13.76,
+          "level_db": -21.69,
+          "q": 35.67
+        },
+        {
+          "freq_hz": 658.0,
+          "prominence_db": 17.1,
+          "level_db": -22.21,
+          "q": 35.65
+        },
+        {
+          "freq_hz": 785.4,
+          "prominence_db": 16.35,
+          "level_db": -23.47,
+          "q": 35.77
+        }
+      ],
+      "hnr_db": 243.71
+    },
+    "au_fm_staccato_arp.wav": {
+      "peak_dbfs": -13.69,
+      "rms_dbfs": -22.74,
+      "f0_hz": 65.46,
+      "clarity": 0.659,
+      "attack_ms": 4.52,
+      "stereo_corr": 1.0,
+      "studio_eq_db": {
+        "Sub": -34.27,
+        "Warmth": -25.45,
+        "Mud/LowMid": -8.24,
+        "Body/Mid": -2.3,
+        "Presence": -5.98,
+        "Brilliance": -23.45,
+        "Air": -36.31
+      },
+      "top_peaks": [
+        {
+          "freq_hz": 392.7,
+          "prominence_db": 9.7,
+          "level_db": 0.0,
+          "q": 17.86
+        },
+        {
+          "freq_hz": 523.9,
+          "prominence_db": 9.44,
+          "level_db": -1.59,
+          "q": 22.38
+        },
+        {
+          "freq_hz": 659.4,
+          "prominence_db": 9.75,
+          "level_db": -1.53,
+          "q": 25.52
+        },
+        {
+          "freq_hz": 784.8,
+          "prominence_db": 12.88,
+          "level_db": -0.14,
+          "q": 29.7
+        },
+        {
+          "freq_hz": 1315.7,
+          "prominence_db": 11.42,
+          "level_db": -8.57,
+          "q": 29.74
+        },
+        {
+          "freq_hz": 1570.0,
+          "prominence_db": 10.2,
+          "level_db": -12.35,
+          "q": 35.7
+        }
+      ],
+      "hnr_db": -4.16
+    },
+    "standalone_psg_c2_v120.wav": {
+      "peak_dbfs": -21.84,
+      "rms_dbfs": -28.85,
+      "f0_hz": 65.43,
+      "clarity": 0.956,
+      "attack_ms": 10.54,
+      "stereo_corr": 1.0,
+      "studio_eq_db": {
+        "Sub": -24.55,
+        "Warmth": -0.23,
+        "Mud/LowMid": -17.92,
+        "Body/Mid": -17.59,
+        "Presence": -19.46,
+        "Brilliance": -25.44,
+        "Air": -32.67
+      },
+      "top_peaks": [
+        {
+          "freq_hz": 67.2,
+          "prominence_db": 21.64,
+          "level_db": 0.0,
+          "q": 13.54
+        },
+        {
+          "freq_hz": 196.2,
+          "prominence_db": 20.65,
+          "level_db": -10.64,
+          "q": 22.34
+        },
+        {
+          "freq_hz": 327.3,
+          "prominence_db": 23.22,
+          "level_db": -22.01,
+          "q": 29.68
+        },
+        {
+          "freq_hz": 458.0,
+          "prominence_db": 20.76,
+          "level_db": -26.64,
+          "q": 35.71
+        },
+        {
+          "freq_hz": 589.1,
+          "prominence_db": 17.69,
+          "level_db": -30.47,
+          "q": 35.7
+        },
+        {
+          "freq_hz": 720.1,
+          "prominence_db": 15.71,
+          "level_db": -33.93,
+          "q": 35.67
+        }
+      ],
+      "hnr_db": 227.91
+    },
+    "standalone_psg_c4_v025.wav": {
+      "peak_dbfs": -35.38,
+      "rms_dbfs": -41.95,
+      "f0_hz": 261.75,
+      "clarity": 0.988,
+      "attack_ms": 4.19,
+      "stereo_corr": 1.0,
+      "studio_eq_db": {
+        "Sub": -55.65,
+        "Warmth": -37.12,
+        "Mud/LowMid": -0.69,
+        "Body/Mid": -9.81,
+        "Presence": -14.7,
+        "Brilliance": -22.23,
+        "Air": -25.67
+      },
+      "top_peaks": [
+        {
+          "freq_hz": 261.7,
+          "prominence_db": 23.57,
+          "level_db": 0.0,
+          "q": 25.52
+        },
+        {
+          "freq_hz": 522.6,
+          "prominence_db": 10.37,
+          "level_db": -40.07,
+          "q": 29.77
+        },
+        {
+          "freq_hz": 785.3,
+          "prominence_db": 24.41,
+          "level_db": -20.19,
+          "q": 35.76
+        },
+        {
+          "freq_hz": 1309.1,
+          "prominence_db": 20.87,
+          "level_db": -32.22,
+          "q": 44.64
+        },
+        {
+          "freq_hz": 1833.5,
+          "prominence_db": 17.31,
+          "level_db": -37.89,
+          "q": 35.64
+        },
+        {
+          "freq_hz": 2358.3,
+          "prominence_db": 13.84,
+          "level_db": -42.93,
+          "q": 35.62
+        }
+      ],
+      "hnr_db": 214.85
+    },
+    "standalone_psg_c4_v120.wav": {
+      "peak_dbfs": -22.05,
+      "rms_dbfs": -28.7,
+      "f0_hz": 261.74,
+      "clarity": 0.988,
+      "attack_ms": 4.15,
+      "stereo_corr": 1.0,
+      "studio_eq_db": {
+        "Sub": -47.92,
+        "Warmth": -36.12,
+        "Mud/LowMid": -0.73,
+        "Body/Mid": -9.4,
+        "Presence": -15.25,
+        "Brilliance": -21.74,
+        "Air": -25.69
+      },
+      "top_peaks": [
+        {
+          "freq_hz": 261.7,
+          "prominence_db": 23.91,
+          "level_db": 0.0,
+          "q": 25.52
+        },
+        {
+          "freq_hz": 785.1,
+          "prominence_db": 24.5,
+          "level_db": -19.77,
+          "q": 35.76
+        },
+        {
+          "freq_hz": 1309.3,
+          "prominence_db": 21.69,
+          "level_db": -33.19,
+          "q": 44.64
+        },
+        {
+          "freq_hz": 1833.1,
+          "prominence_db": 17.87,
+          "level_db": -39.04,
+          "q": 35.63
+        },
+        {
+          "freq_hz": 2358.3,
+          "prominence_db": 14.51,
+          "level_db": -44.39,
+          "q": 35.62
+        },
+        {
+          "freq_hz": 2883.8,
+          "prominence_db": 13.13,
+          "level_db": -47.49,
+          "q": 35.61
+        }
+      ],
+      "hnr_db": 228.07
+    },
+    "standalone_psg_c6_v120.wav": {
+      "peak_dbfs": -23.1,
+      "rms_dbfs": -30.0,
+      "f0_hz": 1046.48,
+      "clarity": 0.996,
+      "attack_ms": 4.17,
+      "stereo_corr": 1.0,
+      "studio_eq_db": {
+        "Sub": -66.23,
+        "Warmth": -36.76,
+        "Mud/LowMid": -54.03,
+        "Body/Mid": -0.87,
+        "Presence": -8.13,
+        "Brilliance": -17.03,
+        "Air": -21.77
+      },
+      "top_peaks": [
+        {
+          "freq_hz": 123.4,
+          "prominence_db": 12.19,
+          "level_db": -20.6,
+          "q": 13.73
+        },
+        {
+          "freq_hz": 1046.7,
+          "prominence_db": 24.58,
+          "level_db": 0.0,
+          "q": 44.65
+        },
+        {
+          "freq_hz": 1966.8,
+          "prominence_db": 6.75,
+          "level_db": -42.08,
+          "q": 29.7
+        },
+        {
+          "freq_hz": 2222.0,
+          "prominence_db": 3.9,
+          "level_db": -44.69,
+          "q": 25.5
+        },
+        {
+          "freq_hz": 3139.1,
+          "prominence_db": 21.57,
+          "level_db": -20.22,
+          "q": 35.64
+        },
+        {
+          "freq_hz": 4072.7,
+          "prominence_db": 2.77,
+          "level_db": -48.52,
+          "q": 22.27
+        }
+      ],
+      "hnr_db": 226.83
+    }
+  },
+  "dac_ladder_analysis": {
+    "vel_127": {
+      "rms_dbfs": -15.62,
+      "harmonics_rel_f1_db": {
+        "1": 0.0,
+        "2": -41.78,
+        "3": -14.63,
+        "5": -33.28,
+        "7": -33.85,
+        "9": -37.22,
+        "11": -55.41,
+        "13": -44.09,
+        "15": -49.67
+      },
+      "hf_4k_16k_rel_f1_db": -46.93
+    },
+    "vel_64": {
+      "rms_dbfs": -17.58,
+      "harmonics_rel_f1_db": {
+        "1": 0.0,
+        "2": -40.01,
+        "3": -48.95,
+        "5": -49.05,
+        "7": -52.8,
+        "9": -63.23,
+        "11": -58.05,
+        "13": -63.77,
+        "15": -64.54
+      },
+      "hf_4k_16k_rel_f1_db": -54.94
+    },
+    "vel_20": {
+      "rms_dbfs": -28.03,
+      "harmonics_rel_f1_db": {
+        "1": 0.0,
+        "2": -36.01,
+        "3": -36.04,
+        "5": -40.17,
+        "7": -45.63,
+        "9": -46.8,
+        "11": -48.72,
+        "13": -54.45,
+        "15": -57.83
+      },
+      "hf_4k_16k_rel_f1_db": -46.68
+    },
+    "vel_8": {
+      "rms_dbfs": -34.93,
+      "harmonics_rel_f1_db": {
+        "1": 0.0,
+        "2": -35.74,
+        "3": -28.44,
+        "5": -35.1,
+        "7": -39.33,
+        "9": -41.1,
+        "11": -42.23,
+        "13": -46.78,
+        "15": -47.13
+      },
+      "hf_4k_16k_rel_f1_db": -40.72
+    }
+  },
+  "board_filter_analysis": {
+    "ladder_1pole_fit_fc_hz": 1440.0,
+    "ladder_1pole_rmse_db": 2.32
+  }
+}
