@@ -192,77 +192,101 @@ struct ModalSpec {
     count: usize,
     ratios: [f64; MAX_MODES],
     amps: [f64; MAX_MODES],
-    /// Base decay rate in 1/s at A4 (440 Hz), scaled by frequency and instrument physics.
-    sigmas: [f64; MAX_MODES],
-    /// Mode stereo pan polarity (-1..+1) for subtle width.
+    /// Early decay rate in 1/s (0..180 ms) at reference pitch.
+    sigmas_early: [f64; MAX_MODES],
+    /// Late singing-tail decay rate in 1/s (> 200 ms) at reference pitch.
+    sigmas_late: [f64; MAX_MODES],
+    /// Two-stage decay transition time constant (seconds).
+    stage_tau_s: f64,
+    /// Mode stereo pan polarity (-1..+1) for authentic acoustic width.
     stereo: [f64; MAX_MODES],
 }
 
 fn modal_spec(kind: MalletKind) -> ModalSpec {
     match kind {
         MalletKind::Marimba => ModalSpec {
-            // Arch-cut Honduras rosewood bars (calibrated to Pianoteq reference):
-            // 1.0 : 4.0 : 8.37 : 12.55 : 17.1 + subtle neighboring/wood-rail modes
-            count: 7,
-            ratios: [1.0, 4.0, 8.37, 12.55, 1.092, 3.85, 17.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-            amps: [1.00, 1.30, 1.90, 0.95, 0.085, 0.022, 0.42, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-            sigmas: [16.0, 19.5, 22.0, 29.0, 14.0, 22.0, 36.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
-            stereo: [0.0, 0.22, -0.26, 0.28, -0.16, 0.20, -0.22, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            // Arch-cut Honduras rosewood bars (studio-miked fullness calibrated to G4/C5/C6):
+            // Rich 1.0x fundamental + strong arch-cut 4.01x woody octave-2 overtone + 8.38x/12.57x
+            // yarn-mallet articulation + wood bar sidebands (0.96, 1.03, 1.09)
+            // + warm rosewood frame/resonator-rail body modes (340 Hz, 680 Hz assigned in trigger).
+            count: 10,
+            ratios: [1.0, 4.01, 8.38, 12.57, 1.09, 0.96, 1.03, 17.1, 0.50, 0.80, 0.0, 0.0, 0.0, 0.0],
+            amps: [1.00, 1.48, 1.55, 0.58, 0.042, 0.052, 0.052, 0.20, 0.012, 0.009, 0.0, 0.0, 0.0, 0.0],
+            sigmas_early: [15.0, 18.5, 18.0, 19.5, 16.0, 14.5, 14.8, 22.0, 16.5, 17.5, 1.0, 1.0, 1.0, 1.0],
+            sigmas_late: [11.8, 14.5, 13.5, 14.5, 11.5, 11.2, 11.5, 16.5, 12.0, 13.0, 1.0, 1.0, 1.0, 1.0],
+            stage_tau_s: 0.14,
+            stereo: [0.46, -0.66, 0.68, -0.66, -0.52, 0.50, -0.50, 0.60, -0.54, 0.56, 0.0, 0.0, 0.0, 0.0],
         },
         MalletKind::Vibraphone => ModalSpec {
-            // Aluminum alloy bars (calibrated to Pianoteq reference):
-            // 1.0 : 4.0 : 9.67 : 13.97 : 16.02 + subtle 2x/3x aluminum overtones
+            // Aluminum alloy bars (calibrated to Pianoteq C4/G4/C5):
+            // 1.0 : 4.00 : 9.64(disp) : 13.92(disp) : 2.00 : 3.00 : 16.02
             count: 7,
-            ratios: [1.0, 4.0, 9.67, 13.97, 2.005, 3.005, 16.02, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-            amps: [1.00, 0.48, 1.10, 0.48, 0.045, 0.025, 0.24, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-            sigmas: [1.10, 3.4, 7.6, 9.5, 1.4, 2.2, 12.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
-            stereo: [0.0, 0.22, -0.25, 0.30, -0.15, 0.18, -0.25, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            ratios: [1.0, 4.00, 9.64, 13.92, 2.002, 3.002, 16.02, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            amps: [1.00, 0.42, 0.72, 0.32, 0.024, 0.022, 0.18, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            sigmas_early: [0.85, 4.6, 10.0, 11.0, 1.6, 2.2, 13.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+            sigmas_late: [0.95, 3.8, 8.2, 9.0, 1.5, 2.0, 11.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+            stage_tau_s: 0.20,
+            stereo: [0.22, -0.48, 0.54, -0.58, -0.32, 0.36, -0.50, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
         },
         MalletKind::Celesta => ModalSpec {
-            // Felt-hammer-struck steel plates over tuned wooden Helmholtz boxes:
-            // Pure singing fundamental + delicate high crystalline steel-plate partials
-            // + subtle fixed wooden-cabinet body modes (assigned in trigger)
+            // Felt-hammer-struck steel plates over wooden Helmholtz boxes (C4/C5/C6):
+            // Pure singing fundamental + delicate crystalline overtones
+            // + fixed wooden-cabinet body modes (220 Hz, 450 Hz assigned in trigger).
             count: 8,
-            ratios: [1.0, 2.004, 5.36, 7.10, 11.02, 14.45, 0.50, 0.85, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-            amps: [1.00, 0.040, 0.048, 0.145, 0.130, 0.165, 0.032, 0.032, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-            sigmas: [1.15, 3.2, 5.6, 4.9, 9.2, 10.8, 11.0, 8.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
-            stereo: [0.0, 0.18, -0.24, 0.28, -0.30, 0.32, -0.14, 0.16, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            ratios: [1.0, 2.02, 2.24, 5.15, 6.12, 11.0, 0.50, 0.85, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            amps: [1.00, 0.072, 0.028, 0.240, 0.075, 0.055, 0.015, 0.014, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            sigmas_early: [0.75, 4.2, 2.8, 6.2, 5.2, 9.5, 12.0, 10.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+            sigmas_late: [1.60, 4.5, 4.0, 5.8, 5.8, 9.0, 9.0, 8.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+            stage_tau_s: 0.35,
+            stereo: [0.16, -0.38, 0.42, -0.48, 0.50, -0.52, -0.24, 0.26, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
         },
         MalletKind::Steelpan => ModalSpec {
-            // Hammered concave steel membrane (calibrated to Pianoteq reference):
-            // Tuned harmonic coupling 1 : 2 : 3 : 4 : 5 : 6 : 8 + fixed oil-drum shell modes
-            count: 10,
-            ratios: [1.0, 2.000, 2.995, 3.980, 4.980, 5.970, 8.000, 1.132, 0.43, 0.88, 0.0, 0.0, 0.0, 0.0],
-            amps: [1.00, 0.44, 0.17, 0.68, 0.12, 0.14, 0.40, 0.085, 0.115, 0.26, 0.0, 0.0, 0.0, 0.0],
-            sigmas: [5.4, 4.2, 6.2, 5.6, 9.0, 12.5, 11.5, 7.8, 11.0, 13.0, 1.0, 1.0, 1.0, 1.0],
-            stereo: [0.0, 0.22, -0.18, 0.28, -0.24, 0.26, -0.32, 0.18, -0.20, 0.16, 0.0, 0.0, 0.0, 0.0],
+            // Hammered concave Trinidad steel membrane (calibrated to C4/G4/C5):
+            // Fat singing harmonic stack 1 : 2 : 3 : 4 : 5 : 6 : 8 with shimmering sustain bloom
+            // + warm sympathetic 55-gallon steel drum skirt & neighboring pan-bed modes (fixed Hz in trigger).
+            count: 14,
+            ratios: [1.0, 2.000, 2.995, 3.980, 4.980, 5.970, 8.000, 0.30, 0.40, 0.60, 0.92, 1.20, 2.40, 6.00],
+            amps: [1.00, 0.80, 0.30, 0.92, 0.32, 0.18, 1.25, 0.022, 0.020, 0.032, 0.034, 0.024, 0.020, 0.024],
+            sigmas_early: [6.8, 4.0, 5.6, 4.5, 5.6, 6.8, 4.4, 6.2, 6.8, 6.5, 6.5, 6.8, 7.0, 7.5],
+            sigmas_late: [4.2, 3.6, 5.2, 4.2, 4.8, 6.2, 3.6, 3.6, 4.0, 3.8, 3.8, 4.0, 4.2, 4.8],
+            stage_tau_s: 0.18,
+            stereo: [0.48, -0.72, 0.66, -0.74, 0.68, -0.70, 0.76, -0.64, 0.66, -0.68, 0.70, -0.66, 0.68, -0.64],
         },
         MalletKind::TubularBells => ModalSpec {
-            // Heavy brass/bronze orchestral chimes (calibrated to studio FLACs):
-            // Timoshenko bending modes n=2..11 (exact ratios computed in trigger() per pitch)
-            // with Strike Tone virtual pitch anchored at mode n=4 (2.005x),
-            // plus 4 coupled orthogonal-polarization doublets (modes 10..13) for decay warble.
+            // Heavy brass/bronze orchestral chimes (Rabenstein strike-tone psychoacoustics):
+            // Timoshenko bending modes n=2..11 + high shimmer modes n=12, 15
+            // + 2 coupled orthogonal-polarization doublets on Strike Tone anchor modes n=4, 5 (2.00x, 2.96x)
+            // so the 2 : 3 : 4 harmonic triplet locks the perceived virtual pitch to the written octave!
             count: 14,
-            ratios: [0.630, 1.228, 2.005, 2.950, 4.035, 5.26, 6.62, 8.08, 9.75, 11.55, 1.228, 2.005, 2.950, 4.035],
-            amps: [0.09, 0.28, 0.64, 1.00, 0.98, 0.72, 0.48, 0.36, 0.28, 0.24, 0.14, 0.26, 0.42, 0.38],
-            sigmas: [0.75, 0.38, 0.42, 0.72, 1.30, 2.05, 2.85, 3.80, 4.90, 6.20, 0.42, 0.46, 0.78, 1.40],
-            stereo: [-0.14, 0.18, -0.24, 0.28, -0.30, 0.32, -0.34, 0.36, -0.36, 0.38, -0.20, 0.26, -0.30, 0.32],
+            ratios: [0.625, 1.224, 2.005, 2.959, 4.079, 5.349, 6.753, 8.273, 9.893, 11.594, 13.41, 19.50, 2.005, 2.959],
+            amps: [0.050, 0.22, 1.00, 0.94, 0.92, 0.72, 0.48, 0.30, 0.24, 0.18, 0.13, 0.095, 0.34, 0.30],
+            sigmas_early: [1.30, 1.35, 0.72, 0.90, 1.02, 1.35, 2.40, 3.40, 3.90, 4.40, 3.80, 3.40, 0.82, 0.98],
+            sigmas_late: [0.48, 0.68, 0.56, 0.70, 0.94, 1.42, 1.55, 2.50, 3.20, 3.80, 2.90, 2.50, 0.62, 0.76],
+            stage_tau_s: 0.25,
+            stereo: [-0.08, 0.09, -0.10, 0.11, -0.12, 0.12, -0.13, 0.13, -0.14, 0.14, 0.10, -0.11, 0.10, -0.11],
         },
         MalletKind::Bongos => ModalSpec {
-            // Calibrated to VCSL CC0 Acoustic Bongos (Macho/Hembra open + slap)
-            count: 8,
-            ratios: [0.855, 0.994, 1.087, 1.186, 1.314, 1.448, 1.837, 2.122, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-            amps: [0.142, 1.00, 0.107, 0.033, 0.154, 0.066, 0.053, 0.040, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-            sigmas: [10.7, 11.5, 22.1, 14.5, 12.2, 16.4, 24.0, 32.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
-            stereo: [0.0, 0.14, -0.16, 0.20, -0.22, 0.24, -0.26, 0.28, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            // Calibrated to VCSL CC0 Acoustic Bongos (Macho ~300 Hz & Hembra ~264 Hz):
+            // Circular membrane Bessel modes 1.0 : 1.54 : 1.98 : 2.38 : 2.85 : 3.45 : 4.20
+            count: 10,
+            ratios: [0.92, 1.00, 1.06, 1.54, 1.60, 1.98, 2.38, 2.85, 3.45, 4.20, 0.0, 0.0, 0.0, 0.0],
+            amps: [0.22, 1.00, 0.30, 0.68, 0.24, 0.14, 0.06, 0.10, 0.08, 0.06, 0.0, 0.0, 0.0, 0.0],
+            sigmas_early: [11.0, 10.5, 11.5, 15.5, 14.5, 14.0, 18.0, 20.0, 20.0, 22.0, 1.0, 1.0, 1.0, 1.0],
+            sigmas_late: [8.8, 9.0, 9.2, 9.8, 10.0, 9.5, 12.0, 14.0, 14.0, 16.0, 1.0, 1.0, 1.0, 1.0],
+            stage_tau_s: 0.12,
+            stereo: [-0.30, 0.15, -0.35, 0.42, -0.45, 0.48, -0.50, 0.52, -0.50, 0.52, 0.0, 0.0, 0.0, 0.0],
         },
         MalletKind::Congas => ModalSpec {
-            // Calibrated to VCSL CC0 Acoustic Congas (Quinto/Conga/Tumba open + slap)
-            count: 8,
-            ratios: [0.902, 1.000, 1.098, 1.235, 1.373, 1.529, 2.255, 4.196, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-            amps: [0.083, 1.00, 0.146, 0.040, 0.032, 0.518, 0.079, 0.038, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-            sigmas: [8.1, 8.3, 14.8, 28.3, 24.4, 9.6, 18.2, 26.5, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
-            stereo: [0.0, 0.12, -0.14, 0.18, -0.20, 0.22, -0.24, 0.26, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            // Calibrated to VCSL CC0 Acoustic Congas (Tumba/Conga/Quinto open + finger-muted slap):
+            // Fundamental + clustered rim modes + 1.58x + upper skin modes + gentle 58 Hz sub-cavity (m=9);
+            // fixed ~78.5 Hz barrel Helmholtz air cavity handled by coupled cavity resonator.
+            count: 10,
+            ratios: [0.95, 1.00, 1.05, 1.58, 2.08, 2.42, 3.10, 3.95, 5.10, 0.36, 0.0, 0.0, 0.0, 0.0],
+            amps: [0.24, 1.00, 0.20, 0.065, 0.045, 0.055, 0.045, 0.038, 0.028, 0.012, 0.0, 0.0, 0.0, 0.0],
+            sigmas_early: [11.5, 10.8, 11.5, 12.0, 14.5, 15.5, 18.0, 22.0, 26.0, 12.0, 1.0, 1.0, 1.0, 1.0],
+            sigmas_late: [7.8, 7.6, 7.8, 10.5, 11.5, 12.0, 14.0, 17.0, 20.0, 9.0, 1.0, 1.0, 1.0, 1.0],
+            stage_tau_s: 0.12,
+            stereo: [-0.18, 0.10, -0.20, 0.24, -0.26, 0.28, -0.30, 0.32, -0.30, 0.12, 0.0, 0.0, 0.0, 0.0],
         },
     }
 }
@@ -279,10 +303,15 @@ struct MalletVoice {
     pan_l: f64,
     pan_r: f64,
 
-    // Modal bank: coupled-form complex phasors
+    // Modal bank: coupled-form complex phasors with two-stage decay
     n_modes: usize,
     ratios: [f64; MAX_MODES],
     base_sigmas: [f64; MAX_MODES],
+    early_sigmas: [f64; MAX_MODES],
+    late_sigmas: [f64; MAX_MODES],
+    stage_tau_s: f64,
+    voice_time_s: f64,
+    last_stage_blend: f64,
     mode_gain: [f64; MAX_MODES],
     mode_stereo: [f64; MAX_MODES],
     re: [f64; MAX_MODES],
@@ -314,15 +343,23 @@ struct MalletVoice {
     hammer_dt: f64,
     hammer_scale: f64,
 
-    // Transient knock / slap / palm thump
+    // Dual-band broadband contact knock / slap crack / high impact air / palm thump
     slap_env: f64,
     slap_decay: f64,
     slap_amp: f64,
     slap_bp: Biquad,
+    air_env: f64,
+    air_decay: f64,
+    air_amp: f64,
+    air_hp: Biquad,
+    tail_env: f64,
+    tail_decay: f64,
+    tail_amp: f64,
     thump_env: f64,
     thump_decay: f64,
     thump_amp: f64,
     thump_lp: OnePole,
+    stereo_spread: f64,
 
     // Membrane tension-stretch pitch drop (semitones)
     glide_st: f64,
@@ -365,6 +402,11 @@ impl MalletVoice {
             n_modes: 0,
             ratios: [0.0; MAX_MODES],
             base_sigmas: [1.0; MAX_MODES],
+            early_sigmas: [1.0; MAX_MODES],
+            late_sigmas: [1.0; MAX_MODES],
+            stage_tau_s: 0.15,
+            voice_time_s: 0.0,
+            last_stage_blend: -1.0,
             mode_gain: [0.0; MAX_MODES],
             mode_stereo: [0.0; MAX_MODES],
             re: [0.0; MAX_MODES],
@@ -391,11 +433,19 @@ impl MalletVoice {
             slap_env: 0.0,
             slap_decay: 0.99,
             slap_amp: 0.0,
-            slap_bp: Biquad::bandpass_peak(fs, 2600.0, 2.2),
+            slap_bp: Biquad::bandpass_peak(fs, 2600.0, 0.8),
+            air_env: 0.0,
+            air_decay: 0.99,
+            air_amp: 0.0,
+            air_hp: Biquad::highpass(fs, 3600.0, 0.707),
+            tail_env: 0.0,
+            tail_decay: 0.999,
+            tail_amp: 0.0,
             thump_env: 0.0,
             thump_decay: 0.99,
             thump_amp: 0.0,
             thump_lp: OnePole::new(),
+            stereo_spread: 0.24,
             glide_st: 0.0,
             glide_decay: 0.99,
             bloom_energy: 0.0,
@@ -428,11 +478,16 @@ impl MalletVoice {
         self.hammer_pos = 0.0;
         self.hammer_vel = 0.0;
         self.slap_env = 0.0;
+        self.air_env = 0.0;
+        self.tail_env = 0.0;
         self.thump_env = 0.0;
+        self.voice_time_s = 0.0;
+        self.last_stage_blend = -1.0;
         self.glide_st = 0.0;
         self.bloom_energy = 0.0;
         self.extra_damp = 0.0;
         self.slap_bp.reset();
+        self.air_hp.reset();
         self.thump_lp.reset();
         self.silent_blocks = 0;
     }
@@ -471,7 +526,20 @@ impl MalletVoice {
         self.cav_re = 0.0;
         self.cav_im = 0.0;
         self.slap_bp.reset();
+        self.air_hp.reset();
         self.thump_lp.reset();
+        self.stage_tau_s = spec.stage_tau_s;
+        self.voice_time_s = 0.0;
+        self.last_stage_blend = -1.0;
+        self.stereo_spread = match kind {
+            MalletKind::TubularBells => 0.06,
+            MalletKind::Congas => 0.14,
+            MalletKind::Celesta => 0.24,
+            MalletKind::Bongos => 0.34,
+            MalletKind::Vibraphone => 0.38,
+            MalletKind::Marimba => 0.68,
+            MalletKind::Steelpan => 0.74,
+        };
 
         // Stereo placement: keyboard spread for bars/plates, natural drum spread for hand percussion
         let pan = match kind {
@@ -540,11 +608,11 @@ impl MalletVoice {
             self.hammer_pos = 0.0;
             let v0 = 0.45 + 2.55 * vel.powf(1.20);
             self.hammer_vel = v0;
-            self.hammer_k = (1.4e12 * (0.35 + 1.30 * hardness).powf(2.4)).clamp(1.2e11, 8.0e12);
+            self.hammer_k = (6.5e12 * (0.35 + 1.30 * hardness).powf(2.4)).clamp(5.0e11, 2.8e13);
             self.hammer_dt = 1.0 / (fs * 12.0);
             // Total impulse integral is 2 * v0; dividing by fs keeps momentum transfer
             // strictly sample-rate invariant and cleanly below soft-clipping ceiling.
-            self.hammer_scale = 0.22 / fs;
+            self.hammer_scale = 0.24 / fs;
         } else {
             self.hammer_active = false;
             self.hammer_pos = 0.0;
@@ -573,7 +641,7 @@ impl MalletVoice {
 
         // Pitch-dependent decay scaling (calibrated per acoustic family)
         let pitch_scale = match kind {
-            MalletKind::Marimba => (base_f0 / 523.25).clamp(0.25, 6.0).powf(0.18),
+            MalletKind::Marimba => (base_f0 / 523.25).clamp(0.25, 6.0).powf(0.28),
             MalletKind::Vibraphone => (base_f0 / 261.63).clamp(0.4, 8.0).powf(0.26),
             MalletKind::Celesta => (base_f0 / 523.25).clamp(0.35, 6.0).powf(0.28),
             MalletKind::Steelpan => (base_f0 / 523.25).clamp(0.35, 6.0).powf(0.22),
@@ -602,34 +670,34 @@ impl MalletVoice {
         // Physical mallet-contact spectral cutoff (Hz) for calibrated idiophones
         let f_mallet = match kind {
             MalletKind::Marimba => {
-                let base_fc = 3400.0 + 4800.0 * hardness + 3800.0 * (pos - 0.45).max(0.0);
-                base_fc * (0.72 + 0.55 * vel)
+                let base_fc = 5200.0 + 5400.0 * hardness + 3800.0 * (pos - 0.45).max(0.0);
+                base_fc * (0.76 + 0.50 * vel)
             }
             MalletKind::Vibraphone => {
                 let base_fc = 2600.0 + 5200.0 * hardness + 2400.0 * (pos - 0.45).max(0.0);
                 base_fc * (0.42 + 1.05 * vel)
             }
             MalletKind::Celesta => {
-                let base_fc = 3400.0 + 4200.0 * hardness;
-                base_fc * (0.50 + 0.98 * vel)
+                let base_fc = 6500.0 + 5500.0 * hardness;
+                base_fc * (0.55 + 0.90 * vel)
             }
             MalletKind::Steelpan => {
-                let base_fc = 2400.0 + 3600.0 * hardness + 2600.0 * (pos - 0.42);
-                base_fc.max(1000.0) * (0.45 + 1.05 * vel)
+                let base_fc = 4800.0 + 5200.0 * hardness + 3200.0 * (pos - 0.42);
+                base_fc.max(1600.0) * (0.55 + 0.90 * vel)
             }
             MalletKind::TubularBells => {
                 // Contact spectrum is shaped physically by the lumped-mass Hertzian hammer;
-                // gentle high-frequency brass internal-friction rolloff above 8-14 kHz.
-                (7500.0 + 7000.0 * hardness) * (0.70 + 0.55 * vel)
+                // gentle high-frequency brass internal-friction rolloff above 12-20 kHz.
+                (13_500.0 + 9_500.0 * hardness) * (0.72 + 0.50 * vel)
             }
             _ => 20_000.0,
         };
 
         // Precompute Timoshenko beam anchor for TubularBells:
         // omega_n = k_n^2 / sqrt(1 + gamma * k_n^2), with k_n = (n + 0.5) * pi.
-        // Mode n=4 is pinned to 2.005 * f0_midi so modes 4, 5, 6 form a near 2:3:4
-        // harmonic triplet whose virtual Strike Tone is 1 octave below mode 4.
-        let timo_gamma = 0.00145 * (base_f0 / 261.63).clamp(0.4, 6.0).powf(0.55);
+        // Calibrated directly to studio C4/D4/C5 FLACs: gamma = 0.00018 * (f0/C4)^0.85
+        // gives 0.63 : 1.22 : 2.005 : 2.96 : 4.08 : 5.35 : 6.75 : 8.27 : 9.89 : 11.59!
+        let timo_gamma = 0.000185 * (base_f0 / 261.63).clamp(0.4, 6.0).powf(0.85);
         let timo_omega = |n: usize| -> f64 {
             let kn = (n as f64 + 0.5) * PI;
             let kn2 = kn * kn;
@@ -645,52 +713,67 @@ impl MalletVoice {
                 MalletKind::Marimba => {
                     let oct_above_c5 = (base_f0 / 523.25).log2();
                     if m == 1 {
-                        ratio = (4.00 - 0.62 * oct_above_c5.max(0.0)).clamp(2.85, 4.02);
+                        ratio = (4.01 - 0.64 * oct_above_c5.max(0.0)).clamp(2.85, 4.03);
                     } else if m == 2 {
-                        ratio = (8.37 - 2.10 * oct_above_c5).clamp(4.6, 9.6);
+                        ratio = (8.38 - 2.10 * oct_above_c5).clamp(4.6, 9.6);
                     } else if m == 3 {
-                        ratio = (12.55 - 3.20 * oct_above_c5.max(0.0)).clamp(6.8, 13.0);
-                    } else if m == 5 {
-                        // Subtle rosewood frame / rail knock around ~390 Hz
-                        ratio = (390.0 / base_f0).clamp(0.18, 1.5);
+                        ratio = (12.57 - 3.17 * oct_above_c5.max(0.0)).clamp(6.8, 13.5);
+                    } else if m == 8 {
+                        // Rosewood frame / resonator-rail low resonance (~340 Hz)
+                        ratio = (340.0 / base_f0).clamp(0.16, 1.5);
+                    } else if m == 9 {
+                        // Rosewood frame upper resonance (~680 Hz)
+                        ratio = (680.0 / base_f0).clamp(0.32, 2.2);
                     }
                 }
                 MalletKind::Vibraphone => {
                     let oct_from_c4 = (base_f0 / 261.63).log2();
                     if m == 1 {
-                        ratio = (4.00 - 0.18 * (oct_from_c4 - 1.5).max(0.0)).clamp(3.55, 4.03);
+                        ratio = (4.00 - 0.14 * (oct_from_c4 - 1.2).max(0.0)).clamp(3.55, 4.03);
                     } else if m == 2 {
-                        ratio = (9.67 - 1.45 * oct_from_c4).clamp(6.8, 10.2);
+                        // Exact quadratic fit to Pianoteq C4 (9.64x), G4 (9.15x), C5 (8.02x)
+                        let o = oct_from_c4.clamp(-0.8, 2.0);
+                        ratio = (9.64 + 0.265 * o - 1.885 * o * o).clamp(6.2, 10.2);
                     } else if m == 3 {
-                        ratio = (13.97 - 2.10 * oct_from_c4).clamp(9.0, 15.0);
+                        ratio = (13.92 - 2.10 * oct_from_c4).clamp(9.0, 15.0);
                     }
                 }
                 MalletKind::Celesta => {
                     // Fixed wooden celesta cabinet resonances (~220 Hz and ~450 Hz)
                     if m == 6 {
-                        ratio = (220.0 / base_f0).clamp(0.10, 0.85);
+                        ratio = (220.0 / base_f0).clamp(0.10, 0.90);
                     } else if m == 7 {
-                        ratio = (450.0 / base_f0).clamp(0.20, 1.65);
+                        ratio = (450.0 / base_f0).clamp(0.20, 1.80);
                     }
                 }
                 MalletKind::Steelpan => {
-                    // Shared 55-gallon steel drum skirt & shell modes (~195 Hz and ~455 Hz)
-                    if m == 8 {
-                        ratio = (195.0 / base_f0).clamp(0.14, 0.85);
-                    } else if m == 9 {
-                        ratio = (455.0 / base_f0).clamp(0.35, 1.85);
+                    // 7 sympathetic 55-gallon steel drum skirt & neighboring pan-bed modes
+                    const PAN_BED_HZ: [f64; 7] = [142.0, 215.0, 460.0, 640.0, 960.0, 1650.0, 2900.0];
+                    if m >= 7 {
+                        ratio = (PAN_BED_HZ[m - 7] / base_f0).clamp(0.10, 6.0);
+                    }
+                }
+                MalletKind::Congas => {
+                    // Fixed 58 Hz deep-barrel sub-cavity mode
+                    if m == 9 {
+                        ratio = (58.0 / base_f0).clamp(0.24, 0.55);
                     }
                 }
                 MalletKind::TubularBells => {
                     if m < 10 {
                         // Primary Timoshenko bending modes n = 2..=11
                         ratio = 2.005 * timo_omega(m + 2) / timo_w4;
+                    } else if m == 10 {
+                        // Upper bending mode n = 12 (~13.4x)
+                        ratio = 2.005 * timo_omega(12) / timo_w4;
+                    } else if m == 11 {
+                        // High metallic shimmer mode n = 15 (~19.5x)
+                        ratio = 2.005 * timo_omega(15) / timo_w4;
                     } else {
-                        // Coupled orthogonal-polarization doublets for dominant modes n = 3, 4, 5, 6
-                        // Split by measured cents: [-3.2c, +2.4c, +3.0c, -4.5c] for shimmering warble
-                        const DOUBLET_N: [usize; 4] = [3, 4, 5, 6];
-                        const DOUBLET_CENTS: [f64; 4] = [-3.2, 2.4, 3.0, -4.5];
-                        let d_idx = m - 10;
+                        // Coupled orthogonal-polarization doublets for Strike Tone anchor modes n = 4, 5
+                        const DOUBLET_N: [usize; 2] = [4, 5];
+                        const DOUBLET_CENTS: [f64; 2] = [2.6, -3.2];
+                        let d_idx = m - 12;
                         let base_r = 2.005 * timo_omega(DOUBLET_N[d_idx]) / timo_w4;
                         ratio = base_r * (DOUBLET_CENTS[d_idx] / 1200.0).exp2();
                     }
@@ -709,11 +792,19 @@ impl MalletVoice {
             let mut amp = if is_calibrated_idiophone {
                 if kind == MalletKind::TubularBells {
                     // Top-rim strike on a free-free brass tube excites all bending modes cleanly;
-                    // high-pitch tubes naturally shift energy toward lower n (modes 3..6)
+                    // shorter high-pitch tubes radiate lower n=2,3 modes more strongly and roll off higher n faster.
                     let roll = 1.0 / (1.0 + (f_mode / f_mallet).powf(2.0));
                     let h_tilt = ratio.max(0.5).powf((hardness - 0.65) * 0.45 + (vel - 0.80) * 0.35);
                     let pos_mod = 0.82 + 0.36 * (pos - 0.35);
-                    spec.amps[m] * roll * h_tilt * pos_mod.max(0.5)
+                    let oct_c4 = (base_f0 / 261.63).log2().clamp(0.0, 2.0);
+                    let pitch_bal = if m <= 1 {
+                        0.80 + 1.45 * oct_c4
+                    } else if m >= 5 && m < 12 {
+                        (1.0 - 0.34 * oct_c4).max(0.35)
+                    } else {
+                        1.0
+                    };
+                    spec.amps[m] * roll * h_tilt * pos_mod.max(0.5) * pitch_bal
                 } else if m == 0 {
                     // Fundamental (1.0x): slightly attenuated at extreme edge strikes
                     let extreme_edge = ((pos - 0.72).max(0.0) * (hardness - 0.65).max(0.0) * 6.0).min(0.65);
@@ -725,12 +816,25 @@ impl MalletVoice {
                         MalletKind::Marimba => {
                             let h_tilt = ratio.powf((hardness - 0.48) * 0.48 + (vel - 0.65) * 0.40);
                             let edge_boost = 1.0 + 3.4 * (pos - 0.50).max(0.0).powf(1.4) * (0.35 + 0.65 * hardness);
-                            h_tilt * edge_boost
+                            let oct_c5 = (base_f0 / 523.25).log2();
+                            let pitch_bal = if m == 1 {
+                                // Arch-cut 4x overtone is fullest on low/mid bars and sweeter on high C6 bars
+                                (1.0 - 0.28 * oct_c5).clamp(0.58, 1.18)
+                            } else if m >= 8 {
+                                // Rosewood frame resonances scale down naturally on high C6+ bars
+                                (523.25 / base_f0).clamp(0.22, 1.25)
+                            } else {
+                                1.0
+                            };
+                            h_tilt * edge_boost * pitch_bal
                         }
                         MalletKind::Vibraphone => {
                             let h_tilt = ratio.powf((hardness - 0.48) * 0.45 + (vel - 0.62) * 1.10);
                             let edge_boost = 1.0 + 1.2 * (pos - 0.45).max(0.0);
-                            h_tilt * edge_boost
+                            // 4.0x overtone grows naturally with pitch (C4: -24 dB, G4: -8 dB, C5: -12 dB)
+                            let oct = (base_f0 / 261.63).log2().max(0.0);
+                            let pitch_4x = if m == 1 { 0.85 + 1.15 * oct.min(1.0) } else { 1.0 };
+                            h_tilt * edge_boost * pitch_4x
                         }
                         MalletKind::Celesta => {
                             let h_tilt = ratio.powf((hardness - 0.46) * 0.30 + (vel - 0.65) * 0.52);
@@ -738,10 +842,34 @@ impl MalletVoice {
                             h_tilt * edge_boost.max(0.65)
                         }
                         MalletKind::Steelpan => {
-                            // Strong nonlinear velocity bloom & CC74 strike-point brightness on 4x/8x
-                            let h_tilt = ratio.max(0.6).powf((hardness - 0.50) * 0.32 + (vel - 0.60) * 0.95);
+                            // Strong nonlinear velocity bloom & CC74 strike-point brightness;
+                            // pitch-dependent harmonic contour: low pans (C4) have rich 3x/5x/6x/8x,
+                            // while mid/high pans (G4/C5+) focus on the octave stack 1x : 2x : 4x : 8x
+                            // with natural membrane rolloff above ~3.5 kHz.
+                            let oct_c4 = (base_f0 / 261.63).log2().clamp(0.0, 2.0);
+                            let h_tilt = ratio.max(0.6).powf((hardness - 0.50) * 0.32 + (vel - 0.60) * 0.85);
                             let edge_boost = (0.55 + 1.25 * pos).powf(if ratio >= 3.5 { 1.35 } else { 0.75 });
-                            h_tilt * edge_boost
+                            let odd_tame = if m == 1 {
+                                // 2x is full on C4/G4 and gently sweeter on C5+
+                                (1.0 - 0.45 * oct_c4).clamp(0.45, 1.05)
+                            } else if m == 2 || m == 4 || m == 5 {
+                                // 3x, 5x, 6x are prominent on C4 and recede smoothly on G4/C5+
+                                (1.0 / (1.0 + (oct_c4 / 0.32).powf(2.6))).max(0.08)
+                            } else if m == 3 {
+                                // 4x is moderate on C4, strong on G4, sweet on C5
+                                0.36 + 0.62 * (1.0 - (oct_c4 - 0.60).abs() * 1.4).clamp(0.0, 1.0)
+                            } else if m == 6 {
+                                // 8x shimmers strongly on C4/G4 and rolls off cleanly above 2.4 kHz
+                                1.0 / (1.0 + (f_mode / 2400.0).powf(3.6))
+                            } else {
+                                1.0
+                            };
+                            let hi_tame = if m >= 2 && m <= 5 {
+                                1.0 / (1.0 + (f_mode / 3800.0).powf(2.2))
+                            } else {
+                                1.0
+                            };
+                            h_tilt * edge_boost * odd_tame * hi_tame
                         }
                         _ => 1.0,
                     };
@@ -749,31 +877,45 @@ impl MalletVoice {
                 }
             } else {
                 let spatial = match kind {
-                    MalletKind::Bongos | MalletKind::Congas => {
-                        let is_radial = m == 0 || m == 3;
-                        if is_radial {
-                            (0.45 + 0.65 * pos) * (1.0 - 0.35 * slap_intensity)
+                    MalletKind::Bongos => {
+                        let is_fund = m <= 2;
+                        if is_fund {
+                            (0.55 + 0.55 * pos) * (1.0 - 0.35 * slap_intensity)
                         } else {
-                            (0.35 + 0.75 * (1.0 - pos)) * (1.0 + 0.85 * slap_intensity)
+                            (0.55 + 0.65 * (1.0 - pos)) * (1.0 + 0.75 * slap_intensity)
+                        }
+                    }
+                    MalletKind::Congas => {
+                        let is_fund = m <= 2;
+                        if is_fund {
+                            // Finger-muted slap strongly damps fundamental while keeping 78 Hz barrel cavity
+                            (0.65 + 0.45 * pos) * (1.0 - 0.78 * slap_intensity)
+                        } else {
+                            (0.45 + 0.65 * (1.0 - pos)) * (1.0 + 0.85 * slap_intensity)
                         }
                     }
                     _ => 1.0,
                 };
-                let tilt = (ratio.max(0.5)).powf((hardness - 0.45) * 1.15 + (vel - 0.5) * 0.45);
+                let tilt = (ratio.max(0.5)).powf((hardness - 0.45) * 0.85 + (vel - 0.5) * 0.35);
                 spec.amps[m] * spatial * tilt
             };
-            if kind == MalletKind::TubularBells && (4..10).contains(&m) {
-                // High shimmer modes bloom gently with bronze bloom control
-                amp *= 0.85 + 0.35 * params.bloom;
+            if kind == MalletKind::TubularBells && (3..9).contains(&m) {
+                // Upper bronze modes bloom gently with bronze bloom control without overpowering 2x/3x
+                amp *= 0.90 + 0.22 * params.bloom;
             }
             self.mode_gain[m] = amp;
             self.mode_stereo[m] = spec.stereo[m];
 
-            let mut sigma = spec.sigmas[m] * pitch_scale * damp_mul * w_loss_mul;
+            let mut sig_e = spec.sigmas_early[m] * pitch_scale * damp_mul * w_loss_mul;
+            let mut sig_l = spec.sigmas_late[m] * pitch_scale * damp_mul * w_loss_mul;
             if is_membrane {
-                sigma *= 1.0 + 1.8 * mute_factor + 0.45 * slap_intensity;
+                let m_mul = 1.0 + 1.8 * mute_factor + 0.45 * slap_intensity;
+                sig_e *= m_mul;
+                sig_l *= m_mul;
             }
-            self.base_sigmas[m] = sigma.max(0.18);
+            self.early_sigmas[m] = sig_e.max(0.18);
+            self.late_sigmas[m] = sig_l.max(0.18);
+            self.base_sigmas[m] = self.early_sigmas[m];
         }
 
         // Coupled Helmholtz / wooden box / air-cavity resonator
@@ -781,13 +923,13 @@ impl MalletVoice {
         match kind {
             MalletKind::Marimba => {
                 self.cav_ratio = 1.0;
-                self.cav_sigma = (15.5 * pitch_scale / w_cav_q_mul).clamp(5.0, 36.0);
-                self.cav_gain = 0.52 * res_amt;
+                self.cav_sigma = (12.5 * pitch_scale / w_cav_q_mul).clamp(4.5, 32.0);
+                self.cav_gain = 0.44 * res_amt;
             }
             MalletKind::Vibraphone => {
                 self.cav_ratio = 1.0;
                 self.cav_sigma = (1.35 * pitch_scale / w_cav_q_mul).clamp(0.55, 14.0);
-                self.cav_gain = 0.68 * res_amt;
+                self.cav_gain = 0.36 * res_amt;
             }
             MalletKind::Celesta => {
                 self.cav_ratio = 1.0;
@@ -802,61 +944,137 @@ impl MalletVoice {
             }
             MalletKind::TubularBells => {
                 // Hollow brass tube air-column resonance aligned to mode 4 (2.005x),
-                // NOT a fake 1.0x fundamental — preserving the true virtual Strike Tone!
+                // reinforcing the Strike Tone anchor rather than a fake 1.0x fundamental.
                 self.cav_ratio = 2.005;
-                self.cav_sigma = (1.1 * pitch_scale / w_cav_q_mul).clamp(0.4, 12.0);
-                self.cav_gain = 0.22 * res_amt;
+                self.cav_sigma = (0.95 * pitch_scale / w_cav_q_mul).clamp(0.35, 10.0);
+                self.cav_gain = 0.34 * res_amt;
             }
             MalletKind::Bongos => {
-                // Open-bottom conical wooden shell resonance
-                self.cav_ratio = 1.24;
-                self.cav_sigma = (14.0 / w_cav_q_mul).clamp(5.0, 45.0);
-                self.cav_gain = 0.42 * res_amt * (1.0 - 0.4 * slap_intensity);
+                // Open-bottom conical wooden shell resonance (sub-fundamental warmth)
+                self.cav_ratio = 0.72;
+                self.cav_sigma = (12.0 / w_cav_q_mul).clamp(5.0, 40.0);
+                self.cav_gain = 0.18 * res_amt * (1.0 - 0.3 * slap_intensity);
             }
             MalletKind::Congas => {
-                // Deep barrel Helmholtz air-cavity boom below membrane fundamental
-                self.cav_ratio = 0.84;
-                self.cav_sigma = (6.8 / w_cav_q_mul).clamp(2.5, 28.0);
-                self.cav_gain = 0.74 * res_amt * (1.0 - 0.35 * slap_intensity);
+                // Fixed ~78.5 Hz deep-barrel Helmholtz air-cavity boom (measured across Tumba/Conga/Quinto)
+                self.cav_ratio = (78.5 / base_f0).clamp(0.32, 0.65);
+                self.cav_sigma = (13.0 / w_cav_q_mul).clamp(4.0, 28.0);
+                self.cav_gain = (0.42 + 0.32 * slap_intensity) * res_amt;
             }
         }
         // Sample-rate invariant bar->cavity coupling (unity resonant transfer at f0)
         self.cav_couple = (1.15 * self.cav_sigma / fs).clamp(0.0, 0.05);
 
-        // Transient knock / slap crack / palm thump
-        // TubularBells uses pure Hertzian lumped-mass contact with zero static filtered noise.
-        let (slap_fc, slap_q, slap_tau_ms, slap_a) = match kind {
-            MalletKind::Marimba => (2600.0 + 3200.0 * hardness, 2.0, 1.9, 0.044 * (0.35 + 0.65 * hardness) * vel),
-            MalletKind::Vibraphone => (3200.0 + 2600.0 * hardness, 2.2, 1.8, 0.026 * (0.25 + 0.75 * hardness) * vel),
-            MalletKind::Celesta => (3800.0 + 2400.0 * hardness, 2.4, 1.6, 0.014 * (0.3 + 0.7 * hardness) * vel),
-            MalletKind::Steelpan => (2800.0 + 3000.0 * hardness, 2.2, 1.8, 0.036 * (0.3 + 0.7 * hardness) * vel),
-            MalletKind::TubularBells => (3000.0, 2.0, 2.0, 0.0),
-            MalletKind::Bongos => (
-                2200.0 + 2100.0 * slap_intensity,
-                2.2 + 1.4 * slap_intensity,
-                4.0 + 5.0 * (1.0 - slap_intensity),
-                (0.14 + 0.55 * slap_intensity) * vel,
-            ),
-            MalletKind::Congas => (
-                1800.0 + 2000.0 * slap_intensity,
-                2.0 + 1.2 * slap_intensity,
-                5.0 + 6.0 * (1.0 - slap_intensity),
-                (0.12 + 0.52 * slap_intensity) * vel,
-            ),
-        };
+        // Dual-band broadband contact knock / slap crack + high-frequency impact air
+        // + subtle acoustic body/frame sympathetic tail filling inter-partial valleys.
+        let (slap_fc, slap_q, slap_tau_ms, slap_a, air_fc, air_tau_ms, air_a, tail_tau_ms, tail_a): (
+            f64, f64, f64, f64, f64, f64, f64, f64, f64,
+        ) =
+            match kind {
+                MalletKind::Marimba => (
+                    1850.0 + 1500.0 * hardness,
+                    0.48,
+                    16.0,
+                    0.34 * (0.45 + 0.55 * hardness) * vel,
+                    5000.0,
+                    8.0,
+                    0.024 * (0.35 + 0.65 * hardness) * vel,
+                    120.0,
+                    0.028 * vel,
+                ),
+                MalletKind::Vibraphone => (
+                    340.0 + 280.0 * hardness,
+                    0.35,
+                    26.0,
+                    0.44 * (0.35 + 0.65 * hardness) * vel,
+                    6500.0,
+                    7.0,
+                    0.012 * (0.30 + 0.70 * hardness) * vel,
+                    145.0,
+                    0.0075 * vel,
+                ),
+                MalletKind::Celesta => (
+                    360.0 + 350.0 * hardness,
+                    0.35,
+                    26.0,
+                    0.32 * (0.35 + 0.65 * hardness) * vel,
+                    4800.0,
+                    7.5,
+                    0.012 * (0.30 + 0.70 * hardness) * vel,
+                    135.0,
+                    0.012 * vel,
+                ),
+                MalletKind::Steelpan => (
+                    420.0 + 480.0 * hardness,
+                    0.34,
+                    24.0,
+                    0.32 * (0.40 + 0.60 * hardness) * vel,
+                    3800.0,
+                    8.0,
+                    0.014 * (0.35 + 0.65 * hardness) * vel,
+                    280.0,
+                    0.155 * vel,
+                ),
+                MalletKind::TubularBells => {
+                    let air_pitch = (261.63 / base_f0).clamp(0.30, 1.25);
+                    (
+                        1050.0 + 700.0 * hardness,
+                        0.35,
+                        26.0,
+                        0.18 * (0.35 + 0.65 * hardness) * vel,
+                        6800.0,
+                        220.0,
+                        0.068 * air_pitch * (0.35 + 0.65 * hardness) * vel,
+                        420.0,
+                        0.110 * vel,
+                    )
+                }
+                MalletKind::Bongos => (
+                    1300.0 + 900.0 * slap_intensity,
+                    0.50,
+                    18.0 + 6.0 * (1.0 - slap_intensity),
+                    (0.42 + 0.45 * slap_intensity) * vel,
+                    4200.0,
+                    4.5,
+                    (0.004 + 0.08 * slap_intensity) * vel,
+                    105.0,
+                    0.068 * vel,
+                ),
+                MalletKind::Congas => (
+                    200.0 + 350.0 * slap_intensity,
+                    0.45,
+                    22.0 + 6.0 * (1.0 - slap_intensity),
+                    (0.28 + 0.50 * slap_intensity) * vel,
+                    3600.0,
+                    4.5,
+                    (0.004 + 0.06 * slap_intensity) * vel,
+                    125.0,
+                    0.065 * vel,
+                ),
+            };
         self.slap_bp = Biquad::bandpass_peak(fs, slap_fc.min(fs * 0.44), slap_q);
         self.slap_env = if slap_a > 0.0 { 1.0 } else { 0.0 };
         self.slap_decay = (-1.0 / (fs * slap_tau_ms * 0.001)).exp();
         self.slap_amp = slap_a;
 
-        // Low-frequency palm/hammer thump
+        self.air_hp = Biquad::highpass(fs, air_fc.min(fs * 0.44), 0.707);
+        self.air_env = if air_a > 0.0 { 1.0 } else { 0.0 };
+        self.air_decay = (-1.0 / (fs * air_tau_ms * 0.001)).exp();
+        self.air_amp = air_a;
+
+        self.tail_env = if tail_a > 0.0 { 1.0 } else { 0.0 };
+        self.tail_decay = (-1.0 / (fs * tail_tau_ms * 0.001)).exp();
+        self.tail_amp = tail_a;
+
+        // Low-frequency palm/hammer/frame thump
         let (thump_fc, thump_tau_ms, thump_a) = match kind {
-            MalletKind::Congas => (210.0 + 90.0 * vel, 16.0, 0.42 * vel * (0.5 + 0.5 * pos)),
-            MalletKind::Bongos => (320.0 + 110.0 * vel, 11.0, 0.24 * vel * (0.4 + 0.6 * pos)),
-            MalletKind::TubularBells => (280.0, 6.0, 0.0),
-            MalletKind::Celesta => (220.0, 4.5, 0.004 * vel),
-            MalletKind::Steelpan => (240.0, 4.5, 0.008 * vel),
-            MalletKind::Marimba | MalletKind::Vibraphone => (220.0, 4.0, 0.002 * vel),
+            MalletKind::Congas => (125.0 + 45.0 * vel, 20.0, 0.32 * vel * (0.5 + 0.5 * pos)),
+            MalletKind::Bongos => (190.0 + 65.0 * vel, 15.0, 0.65 * vel * (0.4 + 0.6 * pos)),
+            MalletKind::TubularBells => (280.0, 12.0, 0.025 * vel),
+            MalletKind::Celesta => (135.0, 22.0, 0.38 * vel),
+            MalletKind::Steelpan => (170.0, 18.0, 0.20 * vel),
+            MalletKind::Marimba => (280.0, 15.0, 0.28 * vel * (523.25 / base_f0).clamp(0.28, 1.25)),
+            MalletKind::Vibraphone => (210.0, 16.0, 0.24 * vel),
         };
         self.thump_lp.set_cutoff(fs, thump_fc);
         self.thump_env = if thump_a > 0.0 { 1.0 } else { 0.0 };
@@ -905,13 +1123,16 @@ impl MalletVoice {
         let total_st = self.note_bend_st + self.glide_st + self.wear_tune_cents / 100.0;
         let pitch_ratio = global_pitch_ratio * (total_st / 12.0).exp2();
 
+        let stage_blend = (-self.voice_time_s / self.stage_tau_s.max(0.02)).exp();
         if (pitch_ratio - self.last_pitch_ratio).abs() < 1e-6
             && (self.extra_damp - self.last_extra_damp).abs() < 1e-4
+            && (stage_blend - self.last_stage_blend).abs() < 0.02
         {
             return;
         }
         self.last_pitch_ratio = pitch_ratio;
         self.last_extra_damp = self.extra_damp;
+        self.last_stage_blend = stage_blend;
 
         let nyq = 0.45 * fs;
         let f0 = self.base_f0 * pitch_ratio;
@@ -919,7 +1140,10 @@ impl MalletVoice {
         for m in 0..self.n_modes {
             let f = f0 * self.ratios[m];
             if f > 8.0 && f < nyq {
-                let sigma = self.base_sigmas[m] + self.extra_damp * (1.0 + 0.15 * m as f64);
+                let two_stage = self.late_sigmas[m]
+                    + (self.early_sigmas[m] - self.late_sigmas[m]) * stage_blend;
+                self.base_sigmas[m] = two_stage;
+                let sigma = two_stage + self.extra_damp * (1.0 + 0.15 * m as f64);
                 let r = (-sigma / fs).exp().clamp(0.0, 0.999_999);
                 let w = TWO_PI * f / fs;
                 self.cr[m] = r * w.cos();
@@ -952,6 +1176,9 @@ impl MalletVoice {
         channel_press: f64,
         fs: f64,
     ) {
+        // Advance two-stage modal decay clock
+        self.voice_time_s += CTRL_BLOCK as f64 / fs;
+
         // Decay tension-stretch pitch drop
         if self.glide_st.abs() > 1e-4 {
             self.glide_st *= self.glide_decay;
@@ -983,7 +1210,12 @@ impl MalletVoice {
             for m in 0..self.n_modes {
                 energy += self.re[m] * self.re[m] + self.im[m] * self.im[m];
             }
-            if energy < 1e-12 && self.slap_env < 1e-5 && self.thump_env < 1e-5 {
+            if energy < 1e-12
+                && self.slap_env < 1e-5
+                && self.air_env < 1e-5
+                && self.tail_env < 1e-5
+                && self.thump_env < 1e-5
+            {
                 self.silent_blocks += 1;
                 if self.silent_blocks > 6 {
                     self.active = false;
@@ -1082,11 +1314,29 @@ impl MalletVoice {
             mono_sum *= bar_mod;
         }
 
-        // 5. Contact knock / slap crack / palm thump
+        // 5. Dual-band broadband contact knock / slap crack / impact air / palm thump
         let mut trans = 0.0;
-        if self.slap_env > 1e-5 {
-            trans += self.slap_bp.process(noise) * self.slap_env * self.slap_amp;
-            self.slap_env *= self.slap_decay;
+        let mut trans_side = 0.0;
+        if self.slap_env > 1e-5 || self.tail_env > 1e-5 {
+            let bp = self.slap_bp.process(noise);
+            if self.slap_env > 1e-5 {
+                let s = bp * self.slap_env * self.slap_amp;
+                trans += s;
+                trans_side += s * 0.35;
+                self.slap_env *= self.slap_decay;
+            }
+            if self.tail_env > 1e-5 {
+                let t = bp * self.tail_env * self.tail_amp;
+                trans += t;
+                trans_side -= t * 0.45;
+                self.tail_env *= self.tail_decay;
+            }
+        }
+        if self.air_env > 1e-5 {
+            let a = self.air_hp.process(noise) * self.air_env * self.air_amp;
+            trans += a;
+            trans_side += a * 0.30;
+            self.air_env *= self.air_decay;
         }
         if self.thump_env > 1e-5 {
             trans += self.thump_lp.process(self.thump_env) * self.thump_amp;
@@ -1103,8 +1353,9 @@ impl MalletVoice {
             }
         }
 
-        let l = sig * self.pan_l + side_sum * 0.08;
-        let r = sig * self.pan_r - side_sum * 0.08;
+        let side = (side_sum * self.stereo_spread + trans_side * self.stereo_spread) * 0.24;
+        let l = sig * self.pan_l + side;
+        let r = sig * self.pan_r - side;
         (l, r)
     }
 }
@@ -1134,10 +1385,52 @@ pub struct MalletSynth {
     wear: Wear,
     rng: Rng,
 
-    // Output stage
+    // Output stage: per-instrument calibrated 3-band body/resonator shaping EQ
+    body_eq_l: [Biquad; 3],
+    body_eq_r: [Biquad; 3],
     dc_l: DcBlocker,
     dc_r: DcBlocker,
     reverb: StageAmbience,
+}
+
+fn body_eq_for(kind: MalletKind, fs: f64) -> [Biquad; 3] {
+    match kind {
+        MalletKind::Marimba => [
+            Biquad::peaking(fs, 260.0, 0.72, 2.8),
+            Biquad::peaking(fs, 2100.0, 0.80, 1.0),
+            Biquad::high_shelf(fs, 5200.0, 0.85, 0.0),
+        ],
+        MalletKind::Vibraphone => [
+            Biquad::peaking(fs, 400.0, 0.77, -6.5),
+            Biquad::peaking(fs, 3680.0, 1.15, 6.5),
+            Biquad::high_shelf(fs, 1400.0, 0.85, -4.0),
+        ],
+        MalletKind::Celesta => [
+            Biquad::peaking(fs, 130.0, 0.70, 5.5),
+            Biquad::peaking(fs, 2600.0, 0.90, -5.5),
+            Biquad::peaking(fs, 5300.0, 0.90, 6.5),
+        ],
+        MalletKind::Steelpan => [
+            Biquad::peaking(fs, 210.0, 0.68, 3.8),
+            Biquad::peaking(fs, 1650.0, 0.72, 2.2),
+            Biquad::high_shelf(fs, 4600.0, 0.80, -4.5),
+        ],
+        MalletKind::TubularBells => [
+            Biquad::peaking(fs, 240.0, 0.62, 2.2),
+            Biquad::peaking(fs, 1050.0, 0.75, 2.4),
+            Biquad::high_shelf(fs, 4800.0, 0.85, 4.8),
+        ],
+        MalletKind::Bongos => [
+            Biquad::peaking(fs, 105.0, 0.58, 7.2),
+            Biquad::peaking(fs, 605.0, 1.28, -6.8),
+            Biquad::high_shelf(fs, 2150.0, 0.90, -10.5),
+        ],
+        MalletKind::Congas => [
+            Biquad::peaking(fs, 104.0, 1.20, 9.5),
+            Biquad::peaking(fs, 608.0, 1.00, 4.5),
+            Biquad::high_shelf(fs, 690.0, 0.60, -10.0),
+        ],
+    }
 }
 
 impl MalletSynth {
@@ -1162,6 +1455,8 @@ impl MalletSynth {
             motor_phase: 0.0,
             wear: Wear::default(),
             rng: Rng::new(seed ^ 0x51A7_E701),
+            body_eq_l: body_eq_for(kind, fs),
+            body_eq_r: body_eq_for(kind, fs),
             dc_l: DcBlocker::new(fs, 18.0),
             dc_r: DcBlocker::new(fs, 18.0),
             reverb: StageAmbience::new(fs),
@@ -1410,6 +1705,12 @@ impl PmsInstrument for MalletSynth {
         self.sustain_pedal = false;
         self.soft_pedal = false;
         self.channel_press = 0.0;
+        for b in &mut self.body_eq_l {
+            b.reset();
+        }
+        for b in &mut self.body_eq_r {
+            b.reset();
+        }
         self.dc_l.reset();
         self.dc_r.reset();
         self.reverb = StageAmbience::new(self.fs);
@@ -1461,7 +1762,16 @@ impl PmsInstrument for MalletSynth {
                 }
             }
 
-            let (amb_l, amb_r) = self.reverb.process_stereo(sum_l, sum_r);
+            let mut eq_l = sum_l;
+            let mut eq_r = sum_r;
+            for b in &mut self.body_eq_l {
+                eq_l = b.process(eq_l);
+            }
+            for b in &mut self.body_eq_r {
+                eq_r = b.process(eq_r);
+            }
+
+            let (amb_l, amb_r) = self.reverb.process_stereo(eq_l, eq_r);
             let dl = self.dc_l.process(amb_l * master_gain);
             let dr = self.dc_r.process(amb_r * master_gain);
 

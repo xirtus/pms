@@ -42,7 +42,7 @@ const TONEWHEEL_GEAR_CENTS: [f64; 12] = [
 const DRAWBAR_OFFSETS: [i32; 9] = [-12, 7, 0, 12, 19, 24, 28, 31, 36];
 
 /// Slight per-contact mechanical stagger in milliseconds (9 palladium busbar contacts).
-const CONTACT_STAGGER_MS: [f64; 9] = [0.00, 0.22, 0.11, 0.38, 0.55, 0.71, 0.92, 1.15, 1.38];
+const CONTACT_STAGGER_MS: [f64; 9] = [0.00, 0.14, 0.08, 0.24, 0.36, 0.48, 0.62, 0.78, 0.94];
 
 /// Organ model selection.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -158,15 +158,23 @@ struct PipeVoice {
     note: u8,
     age: u64,
     vel: f64,
-    /// Main speech envelope (0..1).
-    env: f64,
+    /// Staggered physical pipe-speech envelopes (0..1):
+    /// low = 16'/8' large pipes (slower bloom), mid = 4'/8' Reed, high = 2'/Mixture (nimble speech).
+    env_low: f64,
+    env_mid: f64,
+    env_high: f64,
+    /// Initial pipe-speech pitch pull-up envelope (1 -> 0 as air column locks in).
+    pitch_bloom: f64,
     /// Mouth-jet chiff envelope (0..1) and precursor phase.
     chiff_env: f64,
     chiff_phase: f64,
     /// Five rank oscillator phases: 16' Sub, 8' Principal, 4' Octave, 2' Mixture, 8' Reed.
     rank_phase: [f64; 5],
-    /// Secondary fifth phase for the 2' Mixture rank.
+    /// Secondary fifth phase for the 2' Mixture rank (1-1/3' Larigot).
     mix_fifth_phase: f64,
+    /// High Plein Jeu cathedral mixture phases (1' / 1/2' octave and 2/3' / 1/3' fifth).
+    mix_high_oct_phase: f64,
+    mix_high_fifth_phase: f64,
     /// Per-note MPE bend & pressure.
     note_bend_st: f64,
     poly_press: f64,
@@ -174,6 +182,8 @@ struct PipeVoice {
     chiff_bp: Biquad,
     /// Reed formant filter state.
     reed_bp: Biquad,
+    /// Reed horn highpass (removes sub-cutoff buzz below conical resonator cutoff).
+    reed_hp: Biquad,
 }
 
 impl Default for PipeVoice {
@@ -185,15 +195,21 @@ impl Default for PipeVoice {
             note: 60,
             age: 0,
             vel: 0.0,
-            env: 0.0,
+            env_low: 0.0,
+            env_mid: 0.0,
+            env_high: 0.0,
+            pitch_bloom: 0.0,
             chiff_env: 0.0,
             chiff_phase: 0.0,
             rank_phase: [0.0; 5],
             mix_fifth_phase: 0.0,
+            mix_high_oct_phase: 0.0,
+            mix_high_fifth_phase: 0.0,
             note_bend_st: 0.0,
             poly_press: 0.0,
             chiff_bp: Biquad::bypass(),
             reed_bp: Biquad::bypass(),
+            reed_hp: Biquad::bypass(),
         }
     }
 }
@@ -256,7 +272,7 @@ impl RotarySpeaker {
             horn_lp_r: OnePole::new(),
             drum_lp_l: OnePole::new(),
             drum_lp_r: OnePole::new(),
-            drum_hp: Biquad::highpass(fs, 34.0, 0.7071),
+            drum_hp: Biquad::highpass(fs, 26.0, 0.7071),
         };
         s.horn_lp_l.set_cutoff(fs, 4500.0);
         s.horn_lp_r.set_cutoff(fs, 4500.0);
@@ -338,15 +354,15 @@ impl RotarySpeaker {
         self.drum_dl_l.write(low);
         self.drum_dl_r.write(low);
 
-        // Stereo virtual microphones positioned at ±45 degrees (90 deg separation)
-        let theta_hl = self.horn_phase - 0.25 * PI;
-        let theta_hr = self.horn_phase + 0.25 * PI;
-        let theta_dl = self.drum_phase - 0.30 * PI;
-        let theta_dr = self.drum_phase + 0.30 * PI;
+        // Stereo virtual microphones positioned around the slotted Leslie 122 cabinet
+        let theta_hl = self.horn_phase - 0.46 * PI;
+        let theta_hr = self.horn_phase + 0.46 * PI;
+        let theta_dl = self.drum_phase - 0.42 * PI;
+        let theta_dr = self.drum_phase + 0.42 * PI;
 
-        // Physical Doppler delay: base 2.8 ms ± (R / c) where R_horn ≈ 0.18 m, c = 343 m/s => ±0.52 ms
+        // Physical Doppler delay: base 2.8 ms ± (R / c) where R_horn ≈ 0.19 m, c = 343 m/s => ±0.55 ms
         let base_h = 0.0028 * self.fs;
-        let depth_h = 0.00058 * self.fs;
+        let depth_h = 0.00056 * self.fs;
         let d_hl = (base_h + depth_h * theta_hl.cos()).max(2.0);
         let d_hr = (base_h + depth_h * theta_hr.cos()).max(2.0);
 
@@ -360,25 +376,25 @@ impl RotarySpeaker {
         let b_l_raw = self.drum_dl_l.read_cubic(d_dl);
         let b_r_raw = self.drum_dl_r.read_cubic(d_dr);
 
-        // Directional horn occlusion filter + cardioid-like directivity gain
+        // Directional Jensen V21 horn occlusion filter + smooth acoustic cardioid dispersion
         let dir_hl = 0.5 + 0.5 * theta_hl.sin(); // 0 (away) .. 1 (toward mic L)
         let dir_hr = 0.5 + 0.5 * theta_hr.sin();
-        self.horn_lp_l.set_cutoff(self.fs, 1750.0 + 7200.0 * dir_hl * dir_hl);
-        self.horn_lp_r.set_cutoff(self.fs, 1750.0 + 7200.0 * dir_hr * dir_hr);
-        let h_l = self.horn_lp_l.process(h_l_raw) * (0.42 + 0.54 * dir_hl);
-        let h_r = self.horn_lp_r.process(h_r_raw) * (0.42 + 0.54 * dir_hr);
+        self.horn_lp_l.set_cutoff(self.fs, 1450.0 + 4950.0 * dir_hl * dir_hl);
+        self.horn_lp_r.set_cutoff(self.fs, 1450.0 + 4950.0 * dir_hr * dir_hr);
+        let h_l = self.horn_lp_l.process(h_l_raw) * (0.34 + 0.68 * dir_hl);
+        let h_r = self.horn_lp_r.process(h_r_raw) * (0.34 + 0.68 * dir_hr);
 
-        // Bass drum directional baffle modulation (preserves woody 200-500 Hz warmth)
+        // Bass drum directional baffle modulation (preserves rich 150-500 Hz woody warmth)
         let dir_dl = 0.5 + 0.5 * theta_dl.sin();
         let dir_dr = 0.5 + 0.5 * theta_dr.sin();
-        self.drum_lp_l.set_cutoff(self.fs, 700.0 + 720.0 * dir_dl);
-        self.drum_lp_r.set_cutoff(self.fs, 700.0 + 720.0 * dir_dr);
-        let b_l = self.drum_lp_l.process(b_l_raw) * (0.86 + 0.36 * dir_dl);
-        let b_r = self.drum_lp_r.process(b_r_raw) * (0.86 + 0.36 * dir_dr);
+        self.drum_lp_l.set_cutoff(self.fs, 540.0 + 620.0 * dir_dl);
+        self.drum_lp_r.set_cutoff(self.fs, 540.0 + 620.0 * dir_dr);
+        let b_l = self.drum_lp_l.process(b_l_raw) * (0.76 + 0.48 * dir_dl);
+        let b_r = self.drum_lp_r.process(b_r_raw) * (0.76 + 0.48 * dir_dr);
 
-        // Subtle cabinet cross-bleed so stereo image stays cohesive
-        let wet_l = (h_l + b_l) * 0.90 + (h_r + b_r) * 0.14;
-        let wet_r = (h_r + b_r) * 0.90 + (h_l + b_l) * 0.14;
+        // Subtle cabinet cross-bleed for lush, natural wooden-cabinet acoustic dispersion
+        let wet_l = (h_l + b_l) * 0.90 + (h_r + b_r) * 0.12;
+        let wet_r = (h_r + b_r) * 0.90 + (h_l + b_l) * 0.12;
 
         let dry = 1.0 - mix;
         (mono_in * dry + wet_l * mix, mono_in * dry + wet_r * mix)
@@ -420,14 +436,14 @@ impl ScannerVibrato {
         if amount <= 1e-5 {
             return x;
         }
-        // Smoothly morph from C1/C2 chorus (0..0.65) to lush C3/V3 vibrato-chorus (0.65..1.0)
-        let depth_ms = 0.25 + 1.15 * amount;
-        let base_ms = 1.65;
+        // Smoothly scale LC-line scanner chorus from 0% wet at amount=0 to lush C3/V3 without comb-filter jump
+        let depth_ms = 0.18 + 0.64 * amount;
+        let base_ms = 0.92;
         let mod_tri = self.lfo_phase.sin();
         let d_samp = ((base_ms + depth_ms * 0.5 * mod_tri) * 0.001 * self.fs).max(2.0);
         let delayed = self.delay.read_cubic(d_samp);
-        let wet = (0.35 + 0.55 * amount).min(0.90);
-        let dry = 1.0 - 0.5 * wet;
+        let wet = (amount * 0.58).min(0.48);
+        let dry = 1.0 - 0.32 * wet;
         x * dry + delayed * wet
     }
 }
@@ -481,8 +497,21 @@ pub struct OrganSynth {
     wind_drift_phase: f64,
     /// Subtle continuous flue mouth-jet air breath highpass filter.
     pipe_air_hp: Biquad,
-    /// Swell shutter lowpass filter.
+    /// Swell shutter lowpass filters (stereo for divided pipe organ case).
     swell_lp: OnePole,
+    swell_lp_r: OnePole,
+    /// Tonewheel Leslie 122 Jensen V21 horn rolloff, presence peak, woody baffle resonance & crossover dip.
+    tw_horn_lp: Biquad,
+    tw_baffle_eq: Biquad,
+    tw_xo_dip: Biquad,
+    tw_horn_pres: Biquad,
+    /// Pipe organ manual windchest acoustic radiation highpass (2-stage, L/R) & stone-hall HF air absorption LP (L/R).
+    pipe_chest_hp_l: Biquad,
+    pipe_chest_hp_r: Biquad,
+    pipe_chest_hp2_l: Biquad,
+    pipe_chest_hp2_r: Biquad,
+    pipe_air_lp_l: Biquad,
+    pipe_air_lp_r: Biquad,
 
     // --- Shared effects & cabinet chain ---
     scanner: ScannerVibrato,
@@ -509,9 +538,11 @@ impl OrganSynth {
 
         let mut swell_lp = OnePole::new();
         swell_lp.set_cutoff(fs, 12_000.0);
+        let mut swell_lp_r = OnePole::new();
+        swell_lp_r.set_cutoff(fs, 12_000.0);
 
         let mut cab_warm_lp = OnePole::new();
-        cab_warm_lp.set_cutoff(fs, if kind == OrganKind::TonewheelOrgan { 8200.0 } else { 15_500.0 });
+        cab_warm_lp.set_cutoff(fs, if kind == OrganKind::TonewheelOrgan { 5700.0 } else { 15_500.0 });
 
         let mut reverb = StageAmbience::new(fs);
         configure_reverb(&mut reverb, kind, ctrl[Ctrl::Room as usize]);
@@ -536,14 +567,25 @@ impl OrganSynth {
             perc_env: 0.0,
             perc_wheel_2nd: 48,
             perc_wheel_3rd: 55,
-            click_bp: Biquad::bandpass_peak(fs, 3600.0, 1.4),
+            click_bp: Biquad::bandpass_peak(fs, 1450.0, 1.05),
             hum_phase: 0.0,
             pipe_voices: [PipeVoice::default(); MAX_PIPE_VOICES],
             pipe_age_counter: 0,
             chest_pressure: 1.0,
             wind_drift_phase: 0.0,
-            pipe_air_hp: Biquad::highpass(fs, 4200.0, 0.7071),
+            pipe_air_hp: Biquad::bandpass_peak(fs, 1900.0, 0.75),
             swell_lp,
+            swell_lp_r,
+            tw_horn_lp: Biquad::lowpass(fs, 4900.0, 0.68),
+            tw_baffle_eq: Biquad::peaking(fs, 295.0, 0.72, 4.8),
+            tw_xo_dip: Biquad::peaking(fs, 660.0, 0.85, -2.8),
+            tw_horn_pres: Biquad::peaking(fs, 3550.0, 0.90, 2.8),
+            pipe_chest_hp_l: Biquad::highpass(fs, 195.0, 0.7071),
+            pipe_chest_hp_r: Biquad::highpass(fs, 195.0, 0.7071),
+            pipe_chest_hp2_l: Biquad::highpass(fs, 145.0, 0.65),
+            pipe_chest_hp2_r: Biquad::highpass(fs, 145.0, 0.65),
+            pipe_air_lp_l: Biquad::lowpass(fs, 6800.0, 0.60),
+            pipe_air_lp_r: Biquad::lowpass(fs, 6800.0, 0.60),
             scanner: ScannerVibrato::new(fs),
             preamp_dc: DcBlocker::new(fs, 18.0),
             cab_warm_lp,
@@ -561,14 +603,16 @@ impl OrganSynth {
     }
 
     /// Map a MIDI note + drawbar semitone offset into a tonewheel index `0..91`
-    /// using authentic upper- and lower-octave foldback.
+    /// using authentic Hammond B3 upper-octave foldback above F#8 (wheel 90)
+    /// and manual lower-octave foldback below C2 (wheel 12) for manual keys >= C2.
     #[inline]
     fn foldback_wheel(midi_note: i32, offset: i32) -> usize {
         let mut w = (midi_note + offset) - TW_BASE_MIDI;
         while w >= NUM_TONEWHEELS as i32 {
             w -= 12;
         }
-        while w < 0 {
+        let min_w = if midi_note >= 36 { 12 } else { 0 };
+        while w < min_w {
             w += 12;
         }
         w as usize
@@ -583,14 +627,14 @@ impl OrganSynth {
         let fifth = self.ctrl[Ctrl::DrawbarFifth as usize];
         [
             sub,                           // 0: 16'
-            fifth * 0.90,                  // 1: 5-1/3'
+            fifth * 0.96,                  // 1: 5-1/3'
             fund,                          // 2: 8'
-            upper * 0.94,                  // 3: 4'
-            fifth * 0.80,                  // 4: 2-2/3'
-            upper * 0.78,                  // 5: 2'
-            (upper * 0.42 + fifth * 0.36), // 6: 1-3/5'
-            (fifth * 0.46 + upper * 0.28), // 7: 1-1/3'
-            upper * 0.56,                  // 8: 1'
+            upper * 0.34,                  // 3: 4'
+            fifth * 0.36,                  // 4: 2-2/3'
+            upper * 0.40,                  // 5: 2'
+            (upper * 0.14 + fifth * 0.10), // 6: 1-3/5'
+            (fifth * 0.24 + upper * 0.18), // 7: 1-1/3'
+            upper * 0.96,                  // 8: 1'
         ]
     }
 
@@ -650,13 +694,13 @@ impl OrganSynth {
         // Contact rise/fall smoothing coefficients (~1.1 ms)
         let contact_attack = 1.0 - (-dt / 0.0011).exp();
         let contact_release = 1.0 - (-dt / 0.0045).exp();
-        let click_decay = (-dt / 0.0022).exp();
+        let click_decay = (-dt / 0.0019).exp();
         // Percussion decay: fast (~0.24s) to medium-slow (~0.62s)
         let perc_tau = 0.22 + 0.42 * perc_ctrl;
         let perc_decay = (-dt / perc_tau).exp();
 
         // Update warm cabinet lowpass (slight HF loss with wear)
-        let base_cab_fc = if self.kind == OrganKind::TonewheelOrgan { 8200.0 } else { 15_500.0 };
+        let base_cab_fc = if self.kind == OrganKind::TonewheelOrgan { 5700.0 } else { 15_500.0 };
         let cab_fc = if mint {
             base_cab_fc
         } else {
@@ -667,65 +711,90 @@ impl OrganSynth {
         for i in 0..n {
             self.swell_smooth += (expr_target - self.swell_smooth) * swell_coeff;
 
-            let raw_mono = match self.kind {
-                OrganKind::TonewheelOrgan => self.step_tonewheel(
-                    &tw_inc,
-                    &drawbars,
-                    contact_attack,
-                    contact_release,
-                    click_decay,
-                    perc_ctrl,
-                    perc_decay,
-                    click_ctrl,
-                    mint,
-                    w_exc,
-                    w_loss,
-                    w_noise,
-                    w_struct,
-                ),
-                OrganKind::PipeOrgan => self.step_pipe_organ(
-                    &drawbars,
-                    chiff_ctrl,
-                    dt,
-                    mint,
-                    w_tune,
-                    w_exc,
-                    w_loss,
-                    w_noise,
-                ),
+            let (rot_l, rot_r) = match self.kind {
+                OrganKind::TonewheelOrgan => {
+                    let raw_mono = self.step_tonewheel(
+                        &tw_inc,
+                        &drawbars,
+                        contact_attack,
+                        contact_release,
+                        click_decay,
+                        perc_ctrl,
+                        perc_decay,
+                        click_ctrl,
+                        mint,
+                        w_exc,
+                        w_loss,
+                        w_noise,
+                        w_struct,
+                    );
+
+                    // Scanner vibrato / chorus
+                    let scanned = self.scanner.process(raw_mono, vib_ctrl);
+
+                    // Swell pedal contour (gain + tonal warmth)
+                    let swell_gain = 0.16 + 0.84 * self.swell_smooth * self.swell_smooth.sqrt();
+                    let swell_fc = 2400.0 + 9_600.0 * self.swell_smooth;
+                    self.swell_lp.set_cutoff(self.fs, swell_fc);
+                    let swelled = self.swell_lp.process(scanned * swell_gain);
+
+                    // Smooth analog AO-28 tube preamp saturation:
+                    // Asymmetric soft-clip + subtle even-order 2nd harmonic warmth glues the 9 drawbars
+                    // into a creamy, cohesive B3 organ tone instead of 9 sterile sine waves.
+                    let pre_drive = drive + if mint { 0.0 } else { 0.28 * w_exc + 0.15 * w_struct };
+                    let driven = if pre_drive > 1e-4 {
+                        let g = 1.0 + pre_drive * 3.8;
+                        let x = swelled * g;
+                        let bias = 0.09 * pre_drive;
+                        let odd_sat = (x + bias).tanh() - bias.tanh();
+                        let even_warm = 0.085 * pre_drive * (x * x) / (1.0 + 0.6 * x * x);
+                        let y = (odd_sat + even_warm) / (1.0 + 0.42 * pre_drive);
+                        self.preamp_dc.process(y)
+                    } else {
+                        // Even at Drive=0, gentle AO-28 transformer/tube warmth
+                        let y = swelled + 0.025 * swelled * swelled;
+                        self.preamp_dc.process(y)
+                    };
+
+                    // Leslie 122 wooden 15" baffle resonance, crossover dip & Jensen V21 horn response
+                    let baffle = self.tw_baffle_eq.process(driven);
+                    let xo_shaped = self.tw_xo_dip.process(baffle);
+                    let pres_shaped = self.tw_horn_pres.process(xo_shaped);
+                    let horn_shaped = self.tw_horn_lp.process(pres_shaped);
+                    let cab_tone = self.cab_warm_lp.process(horn_shaped);
+
+                    // Physical Dual-Rotor Doppler Rotary Speaker
+                    let belt_wobble = if mint { 0.0 } else { 0.65 * w_noise + 0.55 * w_struct };
+                    self.rotary.process(cab_tone, rot_speed, rot_mix, belt_wobble)
+                }
+                OrganKind::PipeOrgan => {
+                    let (raw_l, raw_r) = self.step_pipe_organ(
+                        &drawbars,
+                        chiff_ctrl,
+                        dt,
+                        mint,
+                        w_tune,
+                        w_exc,
+                        w_loss,
+                        w_noise,
+                    );
+
+                    // Swell shutter contour (stereo)
+                    let swell_gain = 0.16 + 0.84 * self.swell_smooth * self.swell_smooth.sqrt();
+                    let swell_fc = 1100.0 + 14_500.0 * self.swell_smooth * self.swell_smooth;
+                    self.swell_lp.set_cutoff(self.fs, swell_fc);
+                    self.swell_lp_r.set_cutoff(self.fs, swell_fc);
+                    let sw_l = self.swell_lp.process(raw_l * swell_gain);
+                    let sw_r = self.swell_lp_r.process(raw_r * swell_gain);
+
+                    if rot_mix > 1e-5 {
+                        let belt_wobble = if mint { 0.0 } else { 0.65 * w_noise + 0.55 * w_struct };
+                        self.rotary.process(0.5 * (sw_l + sw_r), rot_speed, rot_mix, belt_wobble)
+                    } else {
+                        (sw_l, sw_r)
+                    }
+                }
             };
-
-            // Scanner vibrato / chorus
-            let scanned = self.scanner.process(raw_mono, vib_ctrl);
-
-            // Swell pedal contour (gain + tonal warmth)
-            let swell_gain = 0.16 + 0.84 * self.swell_smooth * self.swell_smooth.sqrt();
-            let swell_fc = if self.kind == OrganKind::PipeOrgan {
-                1100.0 + 13_500.0 * self.swell_smooth * self.swell_smooth
-            } else {
-                2400.0 + 9_600.0 * self.swell_smooth
-            };
-            self.swell_lp.set_cutoff(self.fs, swell_fc);
-            let swelled = self.swell_lp.process(scanned * swell_gain);
-
-            // Warm asymmetric tube-preamp overdrive
-            let pre_drive = drive + if mint { 0.0 } else { 0.28 * w_exc + 0.15 * w_struct };
-            let driven = if pre_drive > 1e-4 {
-                let g = 1.0 + pre_drive * 5.2;
-                let x = swelled * g;
-                // Asymmetric 12AU7 / 6550 soft saturation (even + odd harmonics)
-                let bias = 0.12 * pre_drive;
-                let y = ((x + bias).tanh() - bias.tanh()) / (1.0 + 0.48 * pre_drive);
-                self.preamp_dc.process(y)
-            } else {
-                self.preamp_dc.process(swelled)
-            };
-
-            let cab_tone = self.cab_warm_lp.process(driven);
-
-            // Physical Dual-Rotor Doppler Rotary Speaker
-            let belt_wobble = if mint { 0.0 } else { 0.65 * w_noise + 0.55 * w_struct };
-            let (rot_l, rot_r) = self.rotary.process(cab_tone, rot_speed, rot_mix, belt_wobble);
 
             // Stage / Cathedral Ambience
             let (amb_l, amb_r) = self.reverb.process_stereo(rot_l, rot_r);
@@ -766,11 +835,13 @@ impl OrganSynth {
             }
             self.tw_phase[w] = p;
             let s = p.sin();
-            // Bass wheels 0..12 have slightly richer magnetic pickup waveform (complex tonewheels)
+            // Bass wheels 0..12 are complex tonewheels; upper wheels 36..90 are pure LC-filtered sines
             let sample = if w < 12 {
-                s + 0.08 * (3.0 * p).sin()
+                s + 0.06 * (3.0 * p).sin()
+            } else if w < 36 {
+                s + 0.010 * (3.0 * p).sin()
             } else {
-                s + 0.015 * (3.0 * p).sin()
+                s
             };
             self.tw_out[w] = sample;
         }
@@ -815,9 +886,9 @@ impl OrganSynth {
 
                     // Authentic adjacent-wheel & same-shaft magnetic crosstalk (generator leakage)
                     let leak = if mint {
-                        0.008
+                        0.011
                     } else {
-                        0.008 + 0.028 * w_noise + 0.018 * w_struct
+                        0.011 + 0.028 * w_noise + 0.018 * w_struct
                     };
                     let nbr_oct = (w_idx + 12).min(NUM_TONEWHEELS - 1);
                     let nbr_shaft = if w_idx + 48 < NUM_TONEWHEELS { w_idx + 48 } else { w_idx.saturating_sub(48) };
@@ -835,10 +906,11 @@ impl OrganSynth {
                 }
             }
 
-            // Key-click arc transient
+            // Key-click organic woody/capacitive thump-click (warm pink + soft contact arc, no harsh white pop)
             if k.click_env > 1e-5 {
-                let dirt = if mint { 1.0 } else { 1.0 + 1.4 * w_exc + 0.9 * w_noise };
-                click_raw += k.click_env * self.rng.next_bipolar() * dirt;
+                let dirt = if mint { 1.0 } else { 1.0 + 1.2 * w_exc + 0.8 * w_noise };
+                let woody = self.pink.next() * 0.72 + self.rng.next_bipolar() * 0.28;
+                click_raw += k.click_env * (woody + 0.35 * k.click_env) * dirt;
                 k.click_env *= click_decay;
             } else {
                 k.click_env = 0.0;
@@ -868,17 +940,23 @@ impl OrganSynth {
             self.perc_env = 0.0;
         }
 
-        // 4. Bandpass-shaped key click (3.6 kHz palladium contact arc + crisp HF transient)
-        let click_shaped = (self.click_bp.process(click_raw) * 0.80 + click_raw * 0.22) * click_ctrl * 0.44;
+        // 4. Bandpass-shaped woody/capacitive key click (1.45 kHz warm busbar contact thump)
+        let click_shaped = self.click_bp.process(click_raw) * click_ctrl * 0.26;
 
-        // 5. Gentle generator hum & background leakage when worn (zero when mint!)
-        let hum = if !mint && (w_noise > 0.0 || w_struct > 0.0) && active_energy > 0.01 {
-            self.hum_phase += TWO_PI * 60.0 / self.fs;
+        // 5. Authentic console motor/transformer sub-fundamental (50/60 Hz) + extra hum when worn
+        let hum = if active_energy > 0.01 {
+            self.hum_phase += TWO_PI * 52.0 / self.fs;
             if self.hum_phase >= TWO_PI {
                 self.hum_phase -= TWO_PI;
             }
-            let h = self.hum_phase.sin() * 0.6 + (2.0 * self.hum_phase).sin() * 0.4;
-            h * (0.008 * w_noise + 0.005 * w_struct) * active_energy.min(1.0)
+            let base_hum = self.hum_phase.sin() * 0.0052;
+            let worn_hum = if !mint && (w_noise > 0.0 || w_struct > 0.0) {
+                (self.hum_phase.sin() * 0.6 + (2.0 * self.hum_phase).sin() * 0.4)
+                    * (0.008 * w_noise + 0.005 * w_struct)
+            } else {
+                0.0
+            };
+            (base_hum + worn_hum) * active_energy.min(1.0)
         } else {
             0.0
         };
@@ -900,42 +978,54 @@ impl OrganSynth {
         w_exc: f64,
         w_loss: f64,
         w_noise: f64,
-    ) -> f64 {
+    ) -> (f64, f64) {
         // Map the 4 drawbar macro controls onto the 5 cathedral pipe ranks
-        let r_sub16 = drawbars[0];                                  // 16' Subbass
+        let r_sub16 = drawbars[0];                                  // 16' Subbass (pedal/manual sub)
         let r_prin8 = drawbars[2];                                  // 8' Principal
-        let r_oct4 = drawbars[3];                                   // 4' Octave
-        let r_mix2 = (drawbars[5] + drawbars[8]) * 0.65;            // 2' Mixture
-        let r_reed8 = (drawbars[1] + drawbars[4]) * 0.55;           // 8' Trompette Reed
+        let r_oct4 = drawbars[3] * 1.95;                            // 4' Octave
+        let r_mix2 = (drawbars[5] + drawbars[8]) * 0.78;            // 2' + VI-Rank Plein Jeu Mixture
+        let r_reed8 = (drawbars[1] + drawbars[4]) * 0.68;           // 8' Trompette / Hautbois Reed
 
         let mut total_air_demand = 0.0;
         for v in &self.pipe_voices {
             if v.active {
                 // Larger/lower pipes consume more wind-chest air
                 let pipe_weight = ((84.0 - v.note as f64) / 48.0).clamp(0.25, 1.5);
-                total_air_demand += v.env * pipe_weight;
+                total_air_demand += v.env_low * pipe_weight;
             }
         }
 
         // Shared bellows / wind-chest pressure ODE:
         // Heavy chords dip chest pressure slightly, then bellows reservoir recovers.
-        let sag_depth = if mint { 0.012 } else { 0.012 + 0.032 * w_loss };
+        let sag_depth = if mint { 0.014 } else { 0.014 + 0.032 * w_loss };
         let target_pressure = (1.0 - sag_depth * (total_air_demand * 0.22).min(1.8)).clamp(0.86, 1.0);
-        let p_tau = if target_pressure < self.chest_pressure { 0.045 } else { 0.24 };
+        let p_tau = if target_pressure < self.chest_pressure { 0.048 } else { 0.26 };
         self.chest_pressure += (target_pressure - self.chest_pressure) * (dt / p_tau).min(1.0);
 
-        // Wind-chest sag + subtle organic bellows micro-drift (measured ~0.37 cents std in VCSL)
-        self.wind_drift_phase += TWO_PI * 0.73 * dt;
-        if self.wind_drift_phase >= TWO_PI {
-            self.wind_drift_phase -= TWO_PI;
+        // Wind-chest sag + independent slow organic wind-pressure drift per rank
+        // (avoids phase-locked digital buzz so ranks shimmer and breathe like real metal/wood pipes)
+        self.wind_drift_phase += TWO_PI * 0.43 * dt;
+        if self.wind_drift_phase >= TWO_PI * 64.0 {
+            self.wind_drift_phase -= TWO_PI * 64.0;
         }
-        let drift_cents = 0.42 * self.wind_drift_phase.sin()
-            + 0.22 * (self.wind_drift_phase * 1.63).cos();
-        let drift_amp = 1.0 + 0.014 * (self.wind_drift_phase * 1.19).sin();
-        let pressure_cents = (self.chest_pressure - 1.0) * 240.0 + drift_cents;
-        let pressure_amp = (0.5 + 0.5 * self.chest_pressure) * drift_amp;
+        let wp = self.wind_drift_phase;
+        let drift_base = 0.55 * wp.sin() + 0.30 * (wp * 1.63).cos();
+        let drift_oct4 = 0.65 * (wp * 1.29 + 1.1).sin() + 0.35 * (wp * 2.11 + 0.4).cos();
+        let drift_mix2 = 0.72 * (wp * 1.73 + 2.3).sin() + 0.38 * (wp * 2.57 + 1.7).cos();
+        let drift_mix5 = 0.78 * (wp * 2.09 + 3.7).sin() + 0.36 * (wp * 1.41 + 2.9).cos();
+        let drift_reed = 0.68 * (wp * 0.89 + 4.5).sin() + 0.32 * (wp * 1.93 + 0.8).cos();
 
-        let mut mix = 0.0;
+        let amp_prin = 1.0 + 0.018 * (wp * 1.19 + 0.3).sin();
+        let amp_oct4 = 1.0 + 0.022 * (wp * 1.47 + 1.8).sin();
+        let amp_mix = 1.0 + 0.025 * (wp * 1.81 + 3.1).sin();
+        let amp_reed = 1.0 + 0.020 * (wp * 0.97 + 4.2).sin();
+
+        let pressure_cents = (self.chest_pressure - 1.0) * 240.0 + drift_base;
+        let pressure_amp = 0.5 + 0.5 * self.chest_pressure;
+
+        let mut manual_l = 0.0;
+        let mut manual_r = 0.0;
+        let mut sub_sum = 0.0;
         let pink_n = self.pink.next();
         let flue_air = self.pipe_air_hp.process(pink_n);
 
@@ -948,13 +1038,44 @@ impl OrganSynth {
             let pc = (note % 12) as usize;
             let held = self.pipe_voices[i].held || self.pipe_voices[i].sustained;
 
-            // Pipe speech attack/release: low pipes speak slightly slower than treble pipes
-            let len_scale = ((88.0 - note as f64) / 52.0).clamp(0.35, 1.6);
-            let atk_tau = 0.014 * len_scale;
-            let rel_tau = 0.045 * len_scale;
+            // Natural staggered pipe-speech onset:
+            // Large 16'/8' pipes speak slower (42-65 ms) with gentle air-column bloom;
+            // 4'/8' Reed speak medium (22-36 ms); 2'/Mixture speak nimble (13-22 ms).
+            let len_scale = ((88.0 - note as f64) / 48.0).clamp(0.50, 1.55);
             let target = if held { 1.0 } else { 0.0 };
-            let tau = if target > self.pipe_voices[i].env { atk_tau } else { rel_tau };
-            self.pipe_voices[i].env += (target - self.pipe_voices[i].env) * (1.0 - (-dt / tau).exp());
+
+            let tau_low = if target > self.pipe_voices[i].env_low {
+                0.030 * len_scale
+            } else {
+                0.060 * len_scale
+            };
+            let tau_mid = if target > self.pipe_voices[i].env_mid {
+                0.018 * len_scale
+            } else {
+                0.048 * len_scale
+            };
+            let tau_high = if target > self.pipe_voices[i].env_high {
+                0.011 * len_scale
+            } else {
+                0.036 * len_scale
+            };
+            self.pipe_voices[i].env_low +=
+                (target - self.pipe_voices[i].env_low) * (1.0 - (-dt / tau_low).exp());
+            self.pipe_voices[i].env_mid +=
+                (target - self.pipe_voices[i].env_mid) * (1.0 - (-dt / tau_mid).exp());
+            self.pipe_voices[i].env_high +=
+                (target - self.pipe_voices[i].env_high) * (1.0 - (-dt / tau_high).exp());
+
+            // Subtle initial air-column pitch pull-up (-3.2 cents -> 0 over ~36 ms)
+            let bloom_cents = -3.2 * self.pipe_voices[i].pitch_bloom;
+            self.pipe_voices[i].pitch_bloom *= (-dt / (0.024 * len_scale)).exp();
+            if self.pipe_voices[i].pitch_bloom < 1e-4 {
+                self.pipe_voices[i].pitch_bloom = 0.0;
+            }
+
+            // Deterministic per-pipe acoustic hand-voicing micro-offset (±0.55 cents, mint-safe)
+            let pipe_hash = ((note as u32).wrapping_mul(2654435761) >> 24) as f64 / 255.0 - 0.5;
+            let voice_micro_cents = pipe_hash * 1.1;
 
             // Wear: per-pipe tuning drift (deterministic per MIDI note)
             let wear_cents = if mint {
@@ -966,160 +1087,228 @@ impl OrganSynth {
             let f0 = self.note_freq_hz(
                 note as f64 + self.pipe_voices[i].note_bend_st,
                 pc,
-                pressure_cents + wear_cents,
+                pressure_cents + bloom_cents + voice_micro_cents + wear_cents,
             );
 
-            let v = &mut self.pipe_voices[i];
-            let mut voice_sum = 0.0;
+            // Key-scaled 8' manual fundamental radiation efficiency:
+            // Small manual pipes roll off below ~220 Hz and soften at top octave where 4' leads.
+            let nf = note as f64;
+            let low_rad = ((nf - 36.0) / 24.0).clamp(0.0, 1.0);
+            let h1_rad = 0.02 + 0.98 * low_rad * low_rad;
+            let top_taper = if nf > 72.0 { (1.0 - 0.065 * (nf - 72.0)).clamp(0.18, 1.0) } else { 1.0 };
 
-            // Rank 0: 16' Subbass (stopped wooden flue — fundamental + soft 3rd harmonic)
+            let v = &mut self.pipe_voices[i];
+            let mut voice_l = 0.0;
+            let mut voice_r = 0.0;
+            let nyq = self.fs * 0.44;
+
+            // Divided C-side / C#-side windchest stereo positioning (classic cathedral facade)
+            let chest_pan = if note % 2 == 0 { -0.58 } else { 0.58 };
+            let gain_l = 0.7071 * (1.0 - chest_pan * 0.72);
+            let gain_r = 0.7071 * (1.0 + chest_pan * 0.72);
+
+            // Rank 0: 16' Subbass (stopped wooden flue — independent -2.1 cents chorus detune)
             if r_sub16 > 1e-4 {
-                let inc = (TWO_PI * (f0 * 0.5) * dt).min(PI * 0.92);
+                let f_sub = f0 * 0.5 * cents_ratio(-2.1 + drift_reed * 0.6);
+                let inc = (TWO_PI * f_sub * dt).min(PI * 0.92);
                 v.rank_phase[0] = (v.rank_phase[0] + inc) % TWO_PI;
                 let p = v.rank_phase[0];
                 let s = p.sin() + 0.16 * (3.0 * p).sin() + 0.06 * (5.0 * p).sin();
-                voice_sum += s * r_sub16 * 0.36;
+                sub_sum += s * r_sub16 * 0.36 * v.env_low * amp_prin;
             }
 
-            // Rank 1: 8' Principal (open cylindrical metal diapason — calibrated to VCSL cathedral organ)
-            let nyq = self.fs * 0.44;
+            // Rank 1: 8' Principal (open cylindrical metal diapason, calibrated to Rode Man3Open)
             if r_prin8 > 1e-4 {
                 let inc = (TWO_PI * f0 * dt).min(PI * 0.92);
                 v.rank_phase[1] = (v.rank_phase[1] + inc) % TWO_PI;
                 let p = v.rank_phase[1];
-                let mut s = p.sin()
-                    + 0.82 * (2.0 * p).sin()
+                let mut s = (h1_rad * top_taper) * p.sin()
+                    + 0.74 * (2.0 * p).sin()
                     + 0.44 * (3.0 * p).sin()
-                    + 0.48 * (4.0 * p).sin();
-                if f0 * 5.0 < nyq {
+                    + 0.62 * (4.0 * p).sin();
+                if f0 * 5.0 < nyq && f0 * 5.0 < 6600.0 {
                     s += 0.22 * (5.0 * p).sin();
                 }
-                if f0 * 6.0 < nyq {
-                    s += 0.28 * (6.0 * p).sin();
+                if f0 * 6.0 < nyq && f0 * 6.0 < 6600.0 {
+                    s += 0.38 * (6.0 * p).sin();
                 }
-                if f0 * 8.0 < nyq {
-                    s += 0.18 * (8.0 * p).sin();
+                if f0 * 8.0 < nyq && f0 * 8.0 < 6600.0 {
+                    s += 0.30 * (8.0 * p).sin();
                 }
-                if f0 * 10.0 < nyq {
-                    s += 0.09 * (10.0 * p).sin();
+                if f0 * 10.0 < nyq && f0 * 10.0 < 6600.0 {
+                    s += 0.15 * (10.0 * p).sin();
                 }
-                if f0 * 12.0 < nyq {
-                    s += 0.06 * (12.0 * p).sin();
+                if f0 * 12.0 < nyq && f0 * 12.0 < 6600.0 {
+                    s += 0.18 * (12.0 * p).sin();
                 }
-                voice_sum += s * r_prin8 * 0.46;
+                let p_sig = s * r_prin8 * 0.44 * v.env_low * amp_prin;
+                voice_l += p_sig * gain_l;
+                voice_r += p_sig * gain_r;
             }
 
-            // Rank 2: 4' Octave (bright open metal flue, slight natural chorus detune +0.4 cents)
+            // Rank 2: 4' Octave (separate physical pipe rank: -2.9 cents chorus detune + own wind drift)
             if r_oct4 > 1e-4 {
-                let f4 = f0 * 2.00046;
+                let f4 = f0 * 2.0 * cents_ratio(-2.9 + pipe_hash * 0.9 + drift_oct4);
                 let inc = (TWO_PI * f4 * dt).min(PI * 0.92);
                 v.rank_phase[2] = (v.rank_phase[2] + inc) % TWO_PI;
                 let p = v.rank_phase[2];
-                let mut s = p.sin() + 0.56 * (2.0 * p).sin() + 0.30 * (3.0 * p).sin();
+                let mut s = p.sin() + 0.66 * (2.0 * p).sin() + 0.30 * (3.0 * p).sin();
                 if f4 * 4.0 < nyq {
-                    s += 0.22 * (4.0 * p).sin();
+                    s += 0.36 * (4.0 * p).sin();
                 }
                 if f4 * 6.0 < nyq {
-                    s += 0.12 * (6.0 * p).sin();
+                    s += 0.20 * (6.0 * p).sin();
                 }
                 if f4 * 8.0 < nyq {
-                    s += 0.06 * (8.0 * p).sin();
+                    s += 0.16 * (8.0 * p).sin();
                 }
-                voice_sum += s * r_oct4 * 0.42;
+                let o_sig = s * r_oct4 * 0.38 * v.env_mid * amp_oct4;
+                voice_l += o_sig * (gain_l * 1.18);
+                voice_r += o_sig * (gain_r * 0.82);
             }
 
-            // Rank 3: 2' + IV-Rank Cathedral Mixture (2', 1-1/3', 1', 2/3' with authentic break-back)
+            // Rank 3: 2' Superoctave + VI-Rank Cathedral Plein Jeu Mixture
+            // Independent per-rank detuning (-2.4c / +2.6c / -3.8c / +3.4c) + slow wind wander
+            // produces natural acoustic rank beating/shimmer like Rode_Man3Open instead of static digital lock.
             if r_mix2 > 1e-4 {
-                let mut f_m2 = f0 * 3.9988;
-                while f_m2 > 5200.0 {
+                let mut f_m2 = f0 * 4.0 * cents_ratio(-2.4 - pipe_hash * 0.8 + drift_mix2);
+                while f_m2 > 4400.0 {
                     f_m2 *= 0.5;
                 }
-                let mut f_m5 = f0 * 6.0012;
+                let mut f_m5 = f0 * 6.0 * cents_ratio(2.6 + pipe_hash * 0.7 + drift_mix5);
                 while f_m5 > 6200.0 {
                     f_m5 *= 0.5;
                 }
-                let inc2 = (TWO_PI * f_m2 * dt).min(PI * 0.92);
-                v.rank_phase[3] = (v.rank_phase[3] + inc2) % TWO_PI;
-                let inc5 = (TWO_PI * f_m5 * dt).min(PI * 0.92);
-                v.mix_fifth_phase = (v.mix_fifth_phase + inc5) % TWO_PI;
+                let mut f_ho = f0 * 16.0 * cents_ratio(-3.8 + pipe_hash * 1.1 - drift_mix2 * 0.8);
+                while f_ho > 4400.0 {
+                    f_ho *= 0.5;
+                }
+                let mut f_h5 = f0 * 24.0 * cents_ratio(3.4 - pipe_hash * 1.0 + drift_mix5 * 0.9);
+                while f_h5 > 6200.0 {
+                    f_h5 *= 0.5;
+                }
+
+                v.rank_phase[3] = (v.rank_phase[3] + (TWO_PI * f_m2 * dt).min(PI * 0.92)) % TWO_PI;
+                v.mix_fifth_phase = (v.mix_fifth_phase + (TWO_PI * f_m5 * dt).min(PI * 0.92)) % TWO_PI;
+                v.mix_high_oct_phase = (v.mix_high_oct_phase + (TWO_PI * f_ho * dt).min(PI * 0.92)) % TWO_PI;
+                v.mix_high_fifth_phase = (v.mix_high_fifth_phase + (TWO_PI * f_h5 * dt).min(PI * 0.92)) % TWO_PI;
+
                 let p2 = v.rank_phase[3];
                 let p5 = v.mix_fifth_phase;
-                let mut s = p2.sin() * 0.72 + p5.sin() * 0.52;
-                if f_m2 * 2.0 < nyq {
-                    s += (2.0 * p2).sin() * 0.48; // 1' Super-mixture
+                let pho = v.mix_high_oct_phase;
+                let ph5 = v.mix_high_fifth_phase;
+
+                let mut s = p2.sin() * 0.62 + p5.sin() * 0.54 + pho.sin() * 0.37 + ph5.sin() * 0.21;
+                if f_m2 * 2.0 < 6400.0 && f_m2 * 2.0 < nyq {
+                    s += (2.0 * p2).sin() * 0.52; // 1' Super-mixture
                 }
-                if f_m5 * 2.0 < nyq {
-                    s += (2.0 * p5).sin() * 0.34; // 2/3' Cymbal/Scharf
+                if f_ho * 2.0 < 6200.0 && f_ho * 2.0 < nyq {
+                    s += (2.0 * pho).sin() * 0.14; // 1/4' Cymbal shimmer on low notes
                 }
-                if f_m2 * 3.0 < nyq {
-                    s += (3.0 * p2).sin() * 0.22;
+                if f_ho * 3.0 < 6400.0 && f_ho * 3.0 < nyq {
+                    s += (3.0 * pho).sin() * 0.08;
                 }
-                voice_sum += s * r_mix2 * 0.42;
+                if f_h5 * 2.0 < 6600.0 && f_h5 * 2.0 < nyq {
+                    s += (2.0 * ph5).sin() * 0.08;
+                }
+                let m_sig = s * r_mix2 * 0.34 * v.env_high * amp_mix;
+                voice_l += m_sig * (gain_l * 0.80);
+                voice_r += m_sig * (gain_r * 1.20);
             }
 
-            // Rank 4: 8' Trompette Reed (beating brass reed wave shaped through horn formant)
+            // Rank 4: 8' Trompette / Hautbois Reed (independent +1.9 cents chorus detune + warm horn formant)
             if r_reed8 > 1e-4 {
-                let f_r = f0 * 0.9997;
+                let f_r = f0 * cents_ratio(1.9 - pipe_hash * 0.8 + drift_reed);
                 let inc = (TWO_PI * f_r * dt).min(PI * 0.92);
                 v.rank_phase[4] = (v.rank_phase[4] + inc) % TWO_PI;
                 let p = v.rank_phase[4];
-                let mut raw_reed = p.sin()
-                    + 0.72 * (2.0 * p).sin()
-                    + 0.58 * (3.0 * p).sin()
+                let mut raw_reed = h1_rad * p.sin()
+                    + 0.68 * (2.0 * p).sin()
+                    + 0.54 * (3.0 * p).sin()
                     + 0.46 * (4.0 * p).sin();
                 if f_r * 5.0 < nyq {
-                    raw_reed += 0.36 * (5.0 * p).sin();
+                    raw_reed += 0.34 * (5.0 * p).sin();
                 }
                 if f_r * 6.0 < nyq {
-                    raw_reed += 0.28 * (6.0 * p).sin();
+                    raw_reed += 0.30 * (6.0 * p).sin();
+                }
+                if f_r * 7.0 < nyq {
+                    raw_reed += 0.22 * (7.0 * p).sin();
                 }
                 if f_r * 8.0 < nyq {
-                    raw_reed += 0.18 * (8.0 * p).sin();
+                    raw_reed += 0.20 * (8.0 * p).sin();
+                }
+                if f_r * 9.0 < nyq {
+                    raw_reed += 0.14 * (9.0 * p).sin();
                 }
                 if f_r * 10.0 < nyq {
-                    raw_reed += 0.11 * (10.0 * p).sin();
+                    raw_reed += 0.12 * (10.0 * p).sin();
                 }
-                let shaped = v.reed_bp.process(raw_reed);
-                voice_sum += (raw_reed * 0.32 + shaped * 0.68) * r_reed8 * 0.34;
+                if f_r * 12.0 < nyq {
+                    raw_reed += 0.10 * (12.0 * p).sin();
+                }
+                if f_r * 14.0 < nyq {
+                    raw_reed += 0.07 * (14.0 * p).sin();
+                }
+                if f_r * 16.0 < nyq {
+                    raw_reed += 0.07 * (16.0 * p).sin();
+                }
+                let hp_reed = v.reed_hp.process(raw_reed);
+                let shaped = v.reed_bp.process(hp_reed);
+                let rd_sig = (hp_reed * 0.26 + shaped * 0.74) * r_reed8 * 0.29 * v.env_mid * amp_reed;
+                voice_l += rd_sig * gain_l;
+                voice_r += rd_sig * gain_r;
             }
 
-            // Authentic mouth-jet CHIFF attack transient (edge-tone overblow + turbulent air jet)
+            // Delicate woody flue-lip CHIFF attack transient (soft edge-tone + warm breath, no harsh white burst)
             let mut chiff_sig = 0.0;
             if v.chiff_env > 1e-4 && chiff_ctrl > 1e-4 {
-                let chiff_inc = (TWO_PI * (f0 * 2.98) * dt).min(PI * 0.92);
+                let chiff_inc = (TWO_PI * (f0 * 2.48) * dt).min(PI * 0.92);
                 v.chiff_phase = (v.chiff_phase + chiff_inc) % TWO_PI;
                 let jet_noise = v.chiff_bp.process(pink_n);
                 let chiff_boost = if mint { 1.0 } else { 1.0 + 0.75 * w_exc };
-                chiff_sig = (v.chiff_phase.sin() * 0.38 + jet_noise * 1.45)
+                chiff_sig = (v.chiff_phase.sin() * 0.18 + jet_noise * 1.15)
                     * v.chiff_env
                     * chiff_ctrl
                     * chiff_boost
-                    * 0.52;
-                let chiff_tau = 0.022 * len_scale;
+                    * 0.44;
+                let chiff_tau = 0.024 * len_scale;
                 v.chiff_env *= (-dt / chiff_tau).exp();
             } else {
                 v.chiff_env = 0.0;
             }
 
-            // Subtle continuous flue mouth-jet air breath (~-42 dB) + extra hiss when worn
-            let base_air = flue_air * 0.026 * v.env;
+            // Continuous velvety flue mouth-jet air breath (~34-37 dB realistic HNR matching Rode_Man3Open)
+            let base_air = flue_air * 0.095 * v.env_low;
             let wind_hiss = if !mint && w_noise > 0.0 {
-                base_air + pink_n * 0.018 * w_noise * v.env
+                base_air + pink_n * 0.022 * w_noise * v.env_low
             } else {
                 base_air
             };
 
             let gain = (0.75 + 0.25 * v.vel) * (1.0 + 0.15 * v.poly_press) * pressure_amp;
-            mix += (voice_sum * v.env + chiff_sig + wind_hiss) * gain;
+            manual_l += (voice_l + (chiff_sig + wind_hiss) * gain_l) * gain;
+            manual_r += (voice_r + (chiff_sig + wind_hiss) * gain_r) * gain;
 
-            if !held && v.env < 1e-4 && v.chiff_env == 0.0 {
+            if !held && v.env_low < 1e-4 && v.env_mid < 1e-4 && v.env_high < 1e-4 && v.chiff_env == 0.0 {
                 v.active = false;
-                v.env = 0.0;
+                v.env_low = 0.0;
+                v.env_mid = 0.0;
+                v.env_high = 0.0;
             }
         }
 
-        let out = mix * 0.24;
-        out / (1.0 + 0.16 * out.abs())
+        // Manual windchest low-frequency radiation highpass (2-stage) + stone-hall HF air absorption LP
+        let hp_l = self.pipe_chest_hp2_l.process(self.pipe_chest_hp_l.process(manual_l));
+        let hp_r = self.pipe_chest_hp2_r.process(self.pipe_chest_hp_r.process(manual_r));
+        let shaped_l = self.pipe_air_lp_l.process(hp_l);
+        let shaped_r = self.pipe_air_lp_r.process(hp_r);
+        let out_l = (shaped_l + sub_sum * 0.7071) * 0.24;
+        let out_r = (shaped_r + sub_sum * 0.7071) * 0.24;
+        (
+            out_l / (1.0 + 0.16 * out_l.abs()),
+            out_r / (1.0 + 0.16 * out_r.abs()),
+        )
     }
 }
 
@@ -1188,8 +1377,8 @@ impl PmsInstrument for OrganSynth {
                     });
 
                 let f0 = self.note_freq_hz(note as f64, (note % 12) as usize, 0.0);
-                let chiff_fc = (f0 * 3.2).clamp(450.0, self.fs * 0.40);
-                let reed_fc = (f0 * 2.8 + 900.0).clamp(600.0, 4200.0);
+                let chiff_fc = (f0 * 2.5).clamp(420.0, self.fs * 0.38);
+                let reed_fc = (f0 * 2.6 + 850.0).clamp(580.0, 3900.0);
 
                 let v = &mut self.pipe_voices[slot];
                 let was_same_active = v.active && v.note == note;
@@ -1199,11 +1388,15 @@ impl PmsInstrument for OrganSynth {
                 v.note = note;
                 v.age = self.pipe_age_counter;
                 v.vel = vel;
-                v.chiff_env = 0.55 + 0.45 * vel;
-                v.chiff_bp = Biquad::bandpass_peak(self.fs, chiff_fc, 2.8);
-                v.reed_bp = Biquad::bandpass_peak(self.fs, reed_fc, 1.3);
+                v.chiff_env = 0.50 + 0.45 * vel;
+                v.pitch_bloom = 1.0;
+                v.chiff_bp = Biquad::bandpass_peak(self.fs, chiff_fc, 1.55);
+                v.reed_bp = Biquad::bandpass_peak(self.fs, reed_fc, 1.25);
+                v.reed_hp = Biquad::highpass(self.fs, 200.0, 0.7071);
                 if !was_same_active {
-                    v.env = 0.0;
+                    v.env_low = 0.0;
+                    v.env_mid = 0.0;
+                    v.env_high = 0.0;
                     v.chiff_phase = 0.0;
                     v.note_bend_st = 0.0;
                     v.poly_press = 0.0;
@@ -1211,6 +1404,8 @@ impl PmsInstrument for OrganSynth {
                         *p = self.rng.next_unipolar() * TWO_PI;
                     }
                     v.mix_fifth_phase = self.rng.next_unipolar() * TWO_PI;
+                    v.mix_high_oct_phase = self.rng.next_unipolar() * TWO_PI;
+                    v.mix_high_fifth_phase = self.rng.next_unipolar() * TWO_PI;
                 }
             }
         }
@@ -1353,6 +1548,17 @@ impl PmsInstrument for OrganSynth {
         self.pipe_air_hp.reset();
         self.click_bp.reset();
         self.swell_lp.reset();
+        self.swell_lp_r.reset();
+        self.tw_horn_lp.reset();
+        self.tw_baffle_eq.reset();
+        self.tw_xo_dip.reset();
+        self.tw_horn_pres.reset();
+        self.pipe_chest_hp_l.reset();
+        self.pipe_chest_hp_r.reset();
+        self.pipe_chest_hp2_l.reset();
+        self.pipe_chest_hp2_r.reset();
+        self.pipe_air_lp_l.reset();
+        self.pipe_air_lp_r.reset();
         self.scanner.reset();
         self.preamp_dc.reset();
         self.cab_warm_lp.reset();
@@ -1378,36 +1584,36 @@ fn default_controls(kind: OrganKind) -> [f64; NUM_CONTROLS] {
         OrganKind::TonewheelOrgan => {
             let mut c = [0.0; NUM_CONTROLS];
             c[Ctrl::Expression as usize] = 0.85;
-            c[Ctrl::RotarySpeed as usize] = 0.30; // Slow (Chorale)
-            c[Ctrl::RotaryMix as usize] = 0.85;
+            c[Ctrl::RotarySpeed as usize] = 0.35; // Slow (Chorale)
+            c[Ctrl::RotaryMix as usize] = 0.92;
             c[Ctrl::Drive as usize] = 0.28;
-            c[Ctrl::DrawbarSub as usize] = 0.90;  // Classic 888-ish jazz/rock foundation
-            c[Ctrl::DrawbarFund as usize] = 0.95;
-            c[Ctrl::DrawbarUpper as usize] = 0.50;
-            c[Ctrl::DrawbarFifth as usize] = 0.76;
-            c[Ctrl::Percussion as usize] = 0.45;
-            c[Ctrl::KeyClick as usize] = 0.62;
-            c[Ctrl::VibratoChorus as usize] = 0.30;
+            c[Ctrl::DrawbarSub as usize] = 0.78;  // Classic 888 jazz/rock foundation
+            c[Ctrl::DrawbarFund as usize] = 0.98;
+            c[Ctrl::DrawbarUpper as usize] = 0.60;
+            c[Ctrl::DrawbarFifth as usize] = 0.74;
+            c[Ctrl::Percussion as usize] = 0.34;
+            c[Ctrl::KeyClick as usize] = 0.48;
+            c[Ctrl::VibratoChorus as usize] = 0.12;
             c[Ctrl::Chiff as usize] = 0.0;
-            c[Ctrl::Room as usize] = 0.28;
+            c[Ctrl::Room as usize] = 0.24;
             c[Ctrl::Volume as usize] = 0.82;
             c
         }
         OrganKind::PipeOrgan => {
             let mut c = [0.0; NUM_CONTROLS];
-            c[Ctrl::Expression as usize] = 0.90;
+            c[Ctrl::Expression as usize] = 0.92;
             c[Ctrl::RotarySpeed as usize] = 0.0;
             c[Ctrl::RotaryMix as usize] = 0.0;
             c[Ctrl::Drive as usize] = 0.0;
-            c[Ctrl::DrawbarSub as usize] = 0.02;  // Great Plenum default (dial up for 16' Subbass)
-            c[Ctrl::DrawbarFund as usize] = 0.95; // 8' Principal
-            c[Ctrl::DrawbarUpper as usize] = 0.90; // 4' Octave + 2' IV-Rank Mixture
-            c[Ctrl::DrawbarFifth as usize] = 0.55; // 8' Trompette Reed + Fifths
+            c[Ctrl::DrawbarSub as usize] = 0.00;  // Manual Plenum default (dial up for 16' Subbass)
+            c[Ctrl::DrawbarFund as usize] = 0.92; // 8' Principal
+            c[Ctrl::DrawbarUpper as usize] = 0.95; // 4' Octave + 2' VI-Rank Plein Jeu Mixture
+            c[Ctrl::DrawbarFifth as usize] = 0.58; // 8' Trompette Reed + Fifths
             c[Ctrl::Percussion as usize] = 0.0;
             c[Ctrl::KeyClick as usize] = 0.0;
             c[Ctrl::VibratoChorus as usize] = 0.0;
-            c[Ctrl::Chiff as usize] = 0.62;
-            c[Ctrl::Room as usize] = 0.72;
+            c[Ctrl::Chiff as usize] = 0.65;
+            c[Ctrl::Room as usize] = 0.78;
             c[Ctrl::Volume as usize] = 0.82;
             c
         }
@@ -1418,19 +1624,24 @@ fn configure_reverb(reverb: &mut StageAmbience, kind: OrganKind, room: f64) {
     reverb.amount = room.clamp(0.0, 1.0);
     match kind {
         OrganKind::TonewheelOrgan => {
-            reverb.room_size = 0.78;
-            reverb.damping = 0.55;
-            reverb.source_distance = 0.25;
-            reverb.mic_spread = 0.82;
+            reverb.room_size = 0.75;
+            reverb.damping = 0.58;
+            reverb.source_distance = 0.22;
+            reverb.mic_spread = 0.90;
         }
         OrganKind::PipeOrgan => {
-            reverb.room_size = 1.38;
-            reverb.damping = 0.32;
-            reverb.source_distance = 0.48;
-            reverb.mic_spread = 0.95;
+            reverb.room_size = 1.44;
+            reverb.damping = 0.42;
+            reverb.source_distance = 0.72;
+            reverb.mic_spread = 1.22;
         }
     }
     reverb.update();
+}
+
+#[inline]
+fn cents_ratio(cents: f64) -> f64 {
+    (2.0_f64).powf(cents / 1200.0)
 }
 
 #[inline]
