@@ -160,6 +160,9 @@ struct Spec {
     release: f64,
     /// Tension modulation: cents sharp at full velocity for C2, scaled by 1/f0.
     tm_cents: f64,
+    /// Dense upper plate modes: level and decay time (s).
+    diffuse: f64,
+    diffuse_t60: f64,
     /// CC67 at 127: level (dB), flesh cutoff factor, nail share (dB).
     soft_db: f64,
     soft_fc: f64,
@@ -201,10 +204,10 @@ static FIT_GUITAR_ARPEGGIOS: Fit = Fit {
 };
 // END FIT TABLES
 
-static CONCERT: Spec = Spec { fit: &FIT_CONCERT_HARP, lo: 23, hi: 103, gain_db: 12.0, push_ms: 18.0, pol_det: 4e-4, symp: 1.0, release: 1.0, tm_cents: 9.0, soft_db: -3.9, soft_fc: 0.7, soft_r: -6.0 };
-static CELTIC: Spec = Spec { fit: &FIT_CELTIC_HARP, lo: 36, hi: 93, gain_db: 4.0, push_ms: 18.0, pol_det: 4e-4, symp: 1.0, release: 1.0, tm_cents: 6.0, soft_db: -2.4, soft_fc: 0.7, soft_r: -6.0 };
-static CLASSICAL: Spec = Spec { fit: &FIT_CLASSICAL_GUITAR, lo: 40, hi: 83, gain_db: 6.0, push_ms: 18.0, pol_det: 5e-4, symp: 1.0, release: 0.36, tm_cents: 5.0, soft_db: -0.3, soft_fc: 0.93, soft_r: -1.5 };
-static ARPEGGIO: Spec = Spec { fit: &FIT_GUITAR_ARPEGGIOS, lo: 40, hi: 83, gain_db: 6.0, push_ms: 18.0, pol_det: 5e-4, symp: 1.0, release: 0.36, tm_cents: 5.0, soft_db: -0.3, soft_fc: 0.93, soft_r: -1.5 };
+static CONCERT: Spec = Spec { fit: &FIT_CONCERT_HARP, lo: 23, hi: 103, gain_db: 12.0, push_ms: 18.0, pol_det: 4e-4, symp: 1.0, release: 1.0, tm_cents: 9.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -3.9, soft_fc: 0.7, soft_r: -6.0 };
+static CELTIC: Spec = Spec { fit: &FIT_CELTIC_HARP, lo: 36, hi: 93, gain_db: 4.0, push_ms: 18.0, pol_det: 4e-4, symp: 1.0, release: 1.0, tm_cents: 6.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -2.4, soft_fc: 0.7, soft_r: -6.0 };
+static CLASSICAL: Spec = Spec { fit: &FIT_CLASSICAL_GUITAR, lo: 40, hi: 83, gain_db: 6.0, push_ms: 18.0, pol_det: 5e-4, symp: 1.0, release: 0.36, tm_cents: 5.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -0.3, soft_fc: 0.93, soft_r: -1.5 };
+static ARPEGGIO: Spec = Spec { fit: &FIT_GUITAR_ARPEGGIOS, lo: 40, hi: 83, gain_db: 6.0, push_ms: 18.0, pol_det: 5e-4, symp: 1.0, release: 0.36, tm_cents: 5.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -0.3, soft_fc: 0.93, soft_r: -1.5 };
 
 const GUITAR_OPEN: [u8; 6] = [40, 45, 50, 55, 59, 64];
 
@@ -471,6 +474,9 @@ struct Voice {
     dc2: f64,
     dc_k: f64,
     thump: f64,
+    /// Force the finger let go of during this sample: the pluck's own impulse.
+    imp: f64,
+    f_prev: f64,
 }
 
 struct TickCtx {
@@ -545,6 +551,8 @@ impl Voice {
             dc2: 0.0,
             dc_k: (-1.0 / (0.02 * fs)).exp(),
             thump: 0.0,
+            imp: 0.0,
+            f_prev: 0.0,
         }
     }
 
@@ -560,6 +568,8 @@ impl Voice {
         self.buzz_prev = 0.0;
         self.dc1 = 0.0;
         self.dc2 = 0.0;
+        self.imp = 0.0;
+        self.f_prev = 0.0;
     }
 
     /// (Re)build the partial tables for a pitch. Vibration already on the string is kept.
@@ -808,6 +818,8 @@ impl Voice {
             Ph::Idle => {}
         }
         let f = self.f + nz * self.nz_amp * self.nz_env;
+        self.imp = self.f_prev - f;
+        self.f_prev = f;
         let n = self.n;
         let (re, im) = (&mut self.re[..n], &mut self.im[..n]);
         let (cr, ci, gin, wout) = (&self.cr[..n], &self.ci[..n], &self.gin[..n], &self.wout[..n]);
@@ -992,6 +1004,53 @@ impl Body {
     }
 }
 
+/// The plate above its first few modes: so many overlapping modes that only their density
+/// and decay matter. A small lossless-mixing delay network (one mode per ~11 Hz) rings for a
+/// fraction of a second after every pluck, which is the woody knock between the partials.
+/// It is driven by the release impulse itself, the first wave to reach the bridge.
+struct Diffuse {
+    buf: [[f64; 1024]; 4],
+    pos: usize,
+    len: [usize; 4],
+    g: [f64; 4],
+    lp: [f64; 4],
+    a: f64,
+    /// Mass-controlled plate: its mobility falls with frequency.
+    in_lp: f64,
+    in_k: f64,
+}
+
+impl Diffuse {
+    fn new(fs: f64, t60: f64) -> Self {
+        let len = [351usize, 467, 583, 719].map(|l| ((l as f64 * fs / 48_000.0) as usize).clamp(8, 1023));
+        Self { buf: [[0.0; 1024]; 4], pos: 0, len, g: len.map(|l| 10f64.powf(-3.0 * l as f64 / (t60 * fs))), lp: [0.0; 4], a: 0.55, in_lp: 0.0, in_k: 1.0 - (-TWO_PI * 8000.0 / fs).exp() }
+    }
+    fn reset(&mut self) {
+        self.buf = [[0.0; 1024]; 4];
+        self.lp = [0.0; 4];
+        self.in_lp = 0.0;
+    }
+    #[inline]
+    fn process(&mut self, x: f64) -> (f64, f64) {
+        self.in_lp += self.in_k * (x - self.in_lp);
+        let x = self.in_lp;
+        let mut o = [0.0; 4];
+        for i in 0..4 {
+            let y = self.buf[i][(self.pos + 1024 - self.len[i]) & 1023];
+            self.lp[i] += self.a * (y - self.lp[i]);
+            o[i] = self.g[i] * self.lp[i];
+        }
+        // Hadamard mixing keeps the loop lossless apart from g and the lowpass.
+        let (s0, s1, s2, s3) = (o[0] + o[1], o[0] - o[1], o[2] + o[3], o[2] - o[3]);
+        let m = [0.5 * (s0 + s2), 0.5 * (s1 + s3), 0.5 * (s0 - s2), 0.5 * (s1 - s3)];
+        for i in 0..4 {
+            self.buf[i][self.pos] = x + m[i];
+        }
+        self.pos = (self.pos + 1) & 1023;
+        (o[0] - o[2], o[1] - o[3])
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Sympathetic strings
 // ---------------------------------------------------------------------------
@@ -1170,6 +1229,7 @@ pub struct PluckedSynth {
     body: Body,
     body_key: [f64; 5],
     symp: Symp,
+    diffuse: Diffuse,
     squeak: Squeak,
     amb: StageAmbience,
     amb_key: [f64; 4],
@@ -1206,6 +1266,7 @@ impl PluckedSynth {
             body: Body::new(),
             body_key: [f64::NAN; 5],
             symp: Symp::new(fs, kind),
+            diffuse: Diffuse::new(fs, kind.spec().diffuse_t60),
             squeak: Squeak::new(),
             amb: StageAmbience::new(fs),
             amb_key: [f64::NAN; 4],
@@ -1571,6 +1632,7 @@ impl PluckedSynth {
             self.symp.busy[i] = false;
         }
         self.squeak.env = 0.0;
+        self.diffuse.reset();
         self.cv[C::Sustain as usize] = 0.0;
         self.sost_down = false;
     }
@@ -1646,15 +1708,17 @@ impl PluckedSynth {
             }
             let n = self.tick_left.min(len - i);
             let vol = (self.cs[C::Volume as usize] / 0.8).powi(2) * self.params.volume;
+            let w_dif = sp.diffuse * (2.0 * self.cs[C::BodyRes as usize]).powf(1.6) * self.params.body_resonance;
             let w_sym = sp.symp * 1e-3 * (2.0 * self.cs[C::Symp as usize]).powi(2) * self.params.sympathetic;
             for j in i..i + n {
                 let nz = self.rng.next_bipolar();
-                let (mut s0, mut s1) = (self.squeak.process(nz), 0.0);
+                let (mut s0, mut s1, mut imp) = (self.squeak.process(nz), 0.0, 0.0);
                 for v in &mut self.voices {
                     if v.on {
                         let f = v.process(nz);
                         s0 += f;
                         s1 += v.u * f;
+                        imp += v.imp;
                     }
                 }
                 let mut ac = self.body.ac(s0);
@@ -1665,7 +1729,8 @@ impl PluckedSynth {
                     ac += y0;
                 }
                 let (l, r) = self.body.process(s0, s1, ac);
-                let (l, r) = self.amb.process_stereo(l, r);
+                let (dl, dr) = self.diffuse.process(imp);
+                let (l, r) = self.amb.process_stereo(l + w_dif * dl, r + w_dif * dr);
                 out_l[j] = soft_limit((self.dc_l.process(l) * vol) as f32);
                 out_r[j] = soft_limit((self.dc_r.process(r) * vol) as f32);
             }
