@@ -33,6 +33,10 @@
 //! The numeric tables between the FIT markers are fitted to the non-held-out reference
 //! notes with a closed-form model of exactly this signal path.
 
+#[path = "plucked_partials.rs"]
+mod partials;
+
+use crate::modal_bank::{Bank, Colour, Shape};
 use crate::dsp::{DcBlocker, Rng, TWO_PI};
 use crate::instrument::{ControlGroup, ControlSpec, PmsInstrument};
 use crate::reverb::StageAmbience;
@@ -218,10 +222,18 @@ static FIT_GUITAR_ARPEGGIOS: Fit = Fit {
 };
 // END FIT TABLES
 
-static CONCERT: Spec = Spec { fit: &FIT_CONCERT_HARP, lo: 23, hi: 103, gain_db: 12.0, push_ms: 18.0, pol_det: 4e-4, symp: 0.5, release: 1.0, tm_cents: 9.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -3.9, soft_fc: 0.7, soft_r: -6.0 };
-static CELTIC: Spec = Spec { fit: &FIT_CELTIC_HARP, lo: 36, hi: 93, gain_db: 4.0, push_ms: 18.0, pol_det: 4e-4, symp: 1.0, release: 1.0, tm_cents: 6.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -2.4, soft_fc: 0.7, soft_r: -6.0 };
-static CLASSICAL: Spec = Spec { fit: &FIT_CLASSICAL_GUITAR, lo: 40, hi: 83, gain_db: 6.0, push_ms: 18.0, pol_det: 5e-4, symp: 1.0, release: 0.36, tm_cents: 5.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -0.3, soft_fc: 0.93, soft_r: -1.5 };
-static ARPEGGIO: Spec = Spec { fit: &FIT_GUITAR_ARPEGGIOS, lo: 40, hi: 83, gain_db: 6.0, push_ms: 18.0, pol_det: 5e-4, symp: 1.0, release: 0.36, tm_cents: 5.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -0.3, soft_fc: 0.93, soft_r: -1.5 };
+static CONCERT: Spec = Spec { fit: &FIT_CONCERT_HARP, lo: 23, hi: 103, gain_db: 9.0, push_ms: 5.0, pol_det: 4e-4, symp: 2.5, release: 1.0, tm_cents: 9.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -3.9, soft_fc: 0.7, soft_r: -6.0 };
+static CELTIC: Spec = Spec { fit: &FIT_CELTIC_HARP, lo: 36, hi: 93, gain_db: 4.0, push_ms: 5.0, pol_det: 4e-4, symp: 0.8, release: 1.0, tm_cents: 6.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -2.4, soft_fc: 0.7, soft_r: -6.0 };
+static CLASSICAL: Spec = Spec { fit: &FIT_CLASSICAL_GUITAR, lo: 40, hi: 83, gain_db: 6.0, push_ms: 11.0, pol_det: 5e-4, symp: 1.2, release: 0.36, tm_cents: 5.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -0.3, soft_fc: 0.93, soft_r: -1.5 };
+static ARPEGGIO: Spec = Spec { fit: &FIT_GUITAR_ARPEGGIOS, lo: 40, hi: 83, gain_db: 6.0, push_ms: 11.0, pol_det: 5e-4, symp: 1.2, release: 0.36, tm_cents: 5.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -0.3, soft_fc: 0.93, soft_r: -1.5 };
+
+/// The string a reference note was played on (the highest open string that reaches it).
+fn guitar_string(hm: f64) -> usize {
+    GUITAR_OPEN.iter().rposition(|&o| o as f64 <= hm).unwrap_or(0)
+}
+fn guitar_open(hm: f64) -> f64 {
+    (GUITAR_OPEN[guitar_string(hm)] as f64).min(hm)
+}
 
 const GUITAR_OPEN: [u8; 6] = [40, 45, 50, 55, 59, 64];
 
@@ -379,7 +391,7 @@ fn defaults(kind: PluckedKind) -> [f64; NC] {
 // ---------------------------------------------------------------------------
 
 const KMAX: usize = 96;
-const NPOL: usize = 8;
+const NPOL: usize = 20;
 const NRES: usize = KMAX + NPOL;
 const TICK: usize = 32;
 const FMAX: f64 = 12_500.0;
@@ -392,8 +404,34 @@ enum Ph {
 }
 
 /// Everything one pluck needs, resolved from tables, controls and wear at note-on.
+/// Measured partials of one reference note: level dB against the smooth string law and loss in dB/s, then the second polarization: level, loss ratio and detune (1e-4) re the first; last, the phase
+/// in which the partial leaves the finger and the second polarization's phase against it (radians).
+type NoteTable = (f64, &'static [[f32; 7]]);
+
+/// Partial k at pitch `hm`: level and loss glide between the measured notes; the texture of the
+/// polarization pairs comes from the nearer one.
+fn measured(t: &[NoteTable], k: usize, hm: f64) -> Option<[f64; 7]> {
+    let hi = t.iter().position(|n| n.0 >= hm).unwrap_or(t.len().checked_sub(1)?);
+    let lo = if t[hi].0 >= hm { hi.saturating_sub(1) } else { hi };
+    let x = if hi > lo { ((hm - t[lo].0) / (t[hi].0 - t[lo].0)).clamp(0.0, 1.0) } else { 0.0 };
+    let at = |n: &NoteTable| -> [f64; 7] {
+        // above the last measured partial its trend fades out
+        match n.1.get(k - 1) {
+            Some(r) => r.map(|v| v as f64),
+            None => n.1.last().map_or([0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0], |r| [r[0] as f64, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]),
+        }
+    };
+    let (a, b) = (at(&t[lo]), at(&t[hi]));
+    let near = if x < 0.5 { a } else { b };
+    Some([a[0] + (b[0] - a[0]) * x, if a[1] > 0.0 && b[1] > 0.0 { (a[1].ln() * (1.0 - x) + b[1].ln() * x).exp() } else { a[1].max(b[1]) }, near[2], near[3], near[4], near[5], near[6]])
+}
+
 #[derive(Clone, Copy)]
 struct Pluck {
+    tab: &'static [NoteTable],
+    hm: f64,
+    /// The loss law with every control at its default: d0, d1, d2, bridge, fundamental.
+    law: [f64; 5],
     f0: f64,
     cents: f64,
     inh: f64,
@@ -418,6 +456,7 @@ struct Pluck {
     noise: f64,
     tm: f64,
     contact: f64,
+    slip: f64,
     rel_sig: f64,
     buzz: f64,
     /// False string (wear): partial frequencies wander off the stiff-string law.
@@ -443,6 +482,9 @@ struct Voice {
     cr: [f64; NRES],
     ci: [f64; NRES],
     gin: [f64; NRES],
+    /// Cosine and sine of each partial's starting phase.
+    pc: [f64; NRES],
+    ps: [f64; NRES],
     wout: [f64; NRES],
     c0: [f64; NRES],
     s0: [f64; NRES],
@@ -483,15 +525,15 @@ struct Voice {
     buzz: f64,
     buzz_thr: f64,
     buzz_prev: f64,
-    /// Static bridge load per unit finger force, and the pre-load that is slowly let go.
-    c_stat: f64,
-    dc1: f64,
-    dc2: f64,
-    dc_k: f64,
-    thump: f64,
     /// Force the finger let go of during this sample: the pluck's own impulse.
     imp: f64,
     f_prev: f64,
+    /// Contact of the fingertip, 0 = string held still, 1 = free: it closes as the finger lands and
+    /// opens over `slip` samples while the string rolls off the flesh.
+    free: f64,
+    free0: f64,
+    since_rel: f64,
+    slip: f64,
 }
 
 struct TickCtx {
@@ -521,6 +563,8 @@ impl Voice {
             cr: [0.0; NRES],
             ci: [0.0; NRES],
             gin: [0.0; NRES],
+            pc: [1.0; NRES],
+            ps: [0.0; NRES],
             wout: [0.0; NRES],
             c0: [0.0; NRES],
             s0: [0.0; NRES],
@@ -561,13 +605,12 @@ impl Voice {
             buzz: 0.0,
             buzz_thr: 1.0,
             buzz_prev: 0.0,
-            c_stat: 0.0,
-            dc1: 0.0,
-            dc2: 0.0,
-            dc_k: (-1.0 / (0.02 * fs)).exp(),
-            thump: 0.0,
             imp: 0.0,
             f_prev: 0.0,
+            free: 1.0,
+            free0: 0.0,
+            since_rel: 0.0,
+            slip: 480.0,
         }
     }
 
@@ -581,8 +624,6 @@ impl Voice {
         self.re = [0.0; NRES];
         self.im = [0.0; NRES];
         self.buzz_prev = 0.0;
-        self.dc1 = 0.0;
-        self.dc2 = 0.0;
         self.imp = 0.0;
         self.f_prev = 0.0;
     }
@@ -623,7 +664,10 @@ impl Voice {
             }
             let fk = ratio * p.f0 / 1000.0;
             let mut loss = p.d0 + p.d1 * fk + p.d2 * fk * fk;
-            if pol {
+            let mut plain = p.law[0] + p.law[1] * fk + p.law[2] * fk * fk;
+            let m = measured(p.tab, k, p.hm);
+            (self.ps[e], self.pc[e]) = (0.0, 1.0);
+            if pol && m.is_none() {
                 ratio *= 1.0 + p.pol_det;
                 loss *= p.pol_loss;
             } else {
@@ -637,26 +681,39 @@ impl Voice {
                     y += 0.5 * (md[2] * md[2] + md[3] * md[3]) * sh * sh * g * g / ((fm * fm - f * f).powi(2) + g * g);
                 }
                 loss += p.couple * y * if k == 1 { 1.0 } else { p.voi } + p.voi_add * (1.0 - 1.0 / kf);
+                plain += p.law[3] * y;
                 if k == 1 {
                     loss += p.df;
+                    plain += p.law[4];
+                }
+            }
+            let mut level = if pol { p.pol_out } else { 1.0 };
+            if let Some([g, l, pg, pl, pd, ph, pp]) = m {
+                (self.ps[e], self.pc[e]) = if pol { ph + pp } else { ph }.sin_cos();
+                // controls and wear act as the same factor on the measured loss as on the law
+                if l > 0.0 {
+                    loss *= l / plain.max(0.1);
+                }
+                level = db(g);
+                if pol {
+                    // the two planes meet the bridge differently: own decay, own pitch, and the
+                    // beating between them is the shimmer of a real string
+                    // (a wide split of the fundamental itself would read as a wrong pitch between measured notes)
+                    ratio *= 1.0 + if k == 1 { pd.clamp(-12.0, 12.0) } else { pd } * 1e-4;
+                    loss *= pl;
+                    level *= pg;
                 }
             }
             self.ratio[e] = ratio;
             self.rad[e] = (-loss / (8.685_889_6 * self.fs)).exp();
             self.dfw[e] = 1.0 + fk * 0.5;
             // 1/k: bridge force of mode k per unit pluck force.
-            self.wout[e] = if pol { p.pol_out / kf } else { 1.0 / kf };
+            self.wout[e] = level / kf;
         }
         self.nk = k_top;
         self.n = (NPOL + k_top + 3) & !3;
         self.f0 = p.f0;
         self.retune(p.cents);
-        // Normalize so a static force f loads the bridge with f * sin(k pi beta) / k.
-        for e in 0..NPOL + k_top {
-            let (cr, ci) = (self.c0[e] * self.rad[e], self.s0[e] * self.rad[e]);
-            let s = ci / ((1.0 - cr) * (1.0 - cr) + ci * ci).max(1e-30);
-            self.wout[e] = if s > 1e-9 { self.wout[e] / s } else { 0.0 };
-        }
     }
 
     fn retune(&mut self, cents: f64) {
@@ -682,7 +739,8 @@ impl Voice {
     }
 
     fn pluck(&mut self, p: &Pluck, note: u8, new_pitch: bool, age: u64) {
-        if !self.on {
+        let fresh = !self.on;
+        if fresh {
             self.re = [0.0; NRES];
             self.im = [0.0; NRES];
             self.nk = 0;
@@ -695,8 +753,6 @@ impl Voice {
             self.npress = 0.0;
             self.timbre = 0.5;
             self.buzz_prev = 0.0;
-            self.dc1 = 0.0;
-            self.dc2 = 0.0;
         }
         if new_pitch || !self.on {
             self.string_setup(p);
@@ -728,15 +784,6 @@ impl Voice {
             let s = (k as f64 * PI * p.beta).sin();
             self.gin[e] = if self.ratio[e] > 0.0 { if pol { s * p.pol_in } else { s } } else { 0.0 };
         }
-        // A slowly applied load bends the bridge but radiates nothing, so the static part of the
-        // bridge force is taken out while the finger pushes. `thump` decides how much of that
-        // pre-load the body then feels being let go (a real top knocks; Pianoteq's does not).
-        self.c_stat = 0.0;
-        for e in 0..NPOL + self.nk {
-            let (cr, ci) = (self.cr[e], self.ci[e]);
-            self.c_stat += self.gin[e] * self.wout[e] * ci / ((1.0 - cr) * (1.0 - cr) + ci * ci).max(1e-30);
-        }
-        self.thump = p.thump;
         self.ph = Ph::Push;
         self.t = 0;
         self.push_len = p.push.max(2);
@@ -746,12 +793,16 @@ impl Voice {
         self.q = (-self.dq).exp();
         self.nz_amp = p.noise * p.force;
         self.contact = p.contact;
+        self.slip = p.slip.max(16.0);
+        if fresh {
+            self.free = 0.0;
+        }
         self.rel_sig = p.rel_sig;
         self.tm = p.tm;
         self.glide = p.glide;
         self.glide_k = (-(TICK as f64) / (self.fs * 0.03)).exp();
         self.buzz = p.buzz;
-        self.buzz_thr = (p.force * 0.5).max(1e-6);
+        self.buzz_thr = (p.force * 0.15).max(1e-6);
         self.since = 0;
     }
 
@@ -763,7 +814,7 @@ impl Voice {
         if self.ph == Ph::Push {
             tgt += self.contact;
         }
-        self.dsig += (tgt - self.dsig) * 0.105; // ~6 ms
+        self.dsig += (tgt - self.dsig) * 0.07; // ~9 ms
         if (self.dsig - tgt).abs() < 1e-4 {
             self.dsig = tgt;
         }
@@ -806,16 +857,19 @@ impl Voice {
             Ph::Push => {
                 self.f += self.df;
                 self.t += 1;
+                if self.contact > 0.0 {
+                    self.free += (0.0 - self.free) * 0.008;
+                }
                 self.nz_env = self.t as f64 / self.push_len as f64;
                 if self.t >= self.push_len {
-                    self.dc1 += self.thump * self.c_stat * self.f;
-                    self.dc2 += self.thump * self.c_stat * self.f;
                     self.fs0 = self.f * (1.0 - self.rel_r);
                     self.fn0 = self.f * self.rel_r;
                     self.tt = 0.0;
                     self.e = 1.0;
                     self.tn = 0.0;
                     self.en = 1.0;
+                    self.free0 = self.free;
+                    self.since_rel = 0.0;
                     self.ph = Ph::Rel;
                 }
             }
@@ -838,25 +892,32 @@ impl Voice {
         let f = self.f + nz * self.nz_amp * self.nz_env;
         self.imp = self.f_prev - f;
         self.f_prev = f;
+        // While the finger pushes, the string only bends: what the overtones receive is the force that
+        // is let go, all of them at once, each in its own measured phase.
+        let f = if self.ph == Ph::Rel { self.imp } else { 0.02 * nz * self.nz_amp * self.nz_env };
         let n = self.n;
         let (re, im) = (&mut self.re[..n], &mut self.im[..n]);
-        let (cr, ci, gin, wout) = (&self.cr[..n], &self.ci[..n], &self.gin[..n], &self.wout[..n]);
+        let (cr, ci, gin, wout, pc, ps) = (&self.cr[..n], &self.ci[..n], &self.gin[..n], &self.wout[..n], &self.pc[..n], &self.ps[..n]);
         let mut acc = [0.0f64; 4];
         let mut e = 0;
         while e + 4 <= n {
             for j in 0..4 {
                 let i = e + j;
-                let r = cr[i] * re[i] - ci[i] * im[i] + gin[i] * f;
-                let q = ci[i] * re[i] + cr[i] * im[i];
+                let g = gin[i] * f;
+                let r = cr[i] * re[i] - ci[i] * im[i] + g * pc[i];
+                let q = ci[i] * re[i] + cr[i] * im[i] + g * ps[i];
                 re[i] = r;
                 im[i] = q;
                 acc[j] += wout[i] * q;
             }
             e += 4;
         }
-        self.dc1 *= self.dc_k;
-        self.dc2 += (self.dc1 - self.dc2) * (1.0 - self.dc_k);
-        let mut out = (acc[0] + acc[1]) + (acc[2] + acc[3]) - self.c_stat * self.f - self.dc2;
+        if self.ph != Ph::Push && self.free < 1.0 {
+            self.since_rel += 1.0;
+            let x = (self.since_rel / self.slip).min(1.0);
+            self.free = self.free0 + (1.0 - self.free0) * 0.5 * (1.0 - (PI * x).cos());
+        }
+        let mut out = ((acc[0] + acc[1]) + (acc[2] + acc[3])) * self.free;
         if self.buzz > 0.0 {
             // The string grazes a disc, lever or fret once its excursion passes the gap.
             let b = (out.abs() - self.buzz_thr).max(0.0);
@@ -1267,6 +1328,12 @@ pub struct PluckedSynth {
     tick_left: usize,
     sost_down: bool,
     last_fret: [f64; 6],
+    /// The wooden knock of each analysed note (its body modes), with the pluck force that rang it.
+    knocks: Vec<(f64, Bank, f64)>,
+    /// The wood takes a moment to move: fade-in of each knock, 0..1.
+    moved: Vec<f64>,
+    /// Knocks waiting for their finger to let go: samples, bank, pluck force dB.
+    waiting: Vec<(usize, usize, f64)>,
 }
 
 impl PluckedSynth {
@@ -1303,10 +1370,31 @@ impl PluckedSynth {
             tick_left: 0,
             sost_down: false,
             last_fret: [0.0; 6],
+            knocks: Vec::new(),
+            moved: Vec::new(),
+            waiting: Vec::with_capacity(16),
         };
+        let id = kind as usize;
+        for &(hm, _) in partials::table(kind) {
+            let force = s.pluck_cfg(hm as u8, 90.0 / 127.0, guitar_string(hm), hm - guitar_open(hm)).force;
+            for b in Bank::load(crate::modal_bank::KNOCKS, id, hm as usize, 1.0, 1.0, 0.0, fs) {
+                s.knocks.push((hm, b, force));
+                s.moved.push(0.0);
+            }
+        }
         s.configure_body();
         s.tune_symp();
         s
+    }
+
+    /// Book the body knock for the moment the finger lets go.
+    fn knock(&mut self, p: &Pluck) {
+        let near = (0..self.knocks.len()).min_by(|&a, &b| (self.knocks[a].0 - p.hm).abs().total_cmp(&(self.knocks[b].0 - p.hm).abs()));
+        if let Some(i) = near {
+            if self.waiting.len() < 16 {
+                self.waiting.push((p.push.max(2), i, 20.0 * (p.force / self.knocks[i].2).max(1e-4).log10() + 12.0 * (p.thump - defaults(self.kind)[C::Thump as usize])));
+            }
+        }
     }
 
     pub fn set_kind(&mut self, kind: PluckedKind) {
@@ -1338,6 +1426,10 @@ impl PluckedSynth {
         let res = (2.0 * key[2]).powf(1.6);
         let width = 2.0 * key[3];
         self.body.set(self.kind.spec().fit, self.fs, size, qs, res, width, &self.wear);
+        let dry = self.wear.level(WearDomain::Structure);
+        for (_, b, _) in &mut self.knocks {
+            b.shape(Shape { tune: size, t60: qs * (1.0 - 0.5 * dry), t60_tilt: 1.0, detune: dry, seed: self.wear.seed }, 0.0);
+        }
     }
 
     fn apply_wear(&mut self) {
@@ -1487,9 +1579,12 @@ impl PluckedSynth {
             noise *= 1.0 + 6.0 * ln;
         }
         let inh = lerp_pairs(fit.inh, hm, true) * harm * harm;
-        let push_ms = sp.push_ms.max(1500.0 / f0) * 2f64.powf((c(C::Attack) - 0.5) * 4.0);
+        let push_ms = sp.push_ms.max(350.0 / f0) * 2f64.powf((c(C::Attack) - 0.5) * 4.0);
         let rel = c(C::Release);
         Pluck {
+            tab: partials::table(self.kind),
+            hm,
+            law: [lerp(fit.an, fit.d0, hm), lerp(fit.an, fit.d1, hm), fit.d2, fit.c0 * 2f64.powf(fit.ck * (hm - 60.0) / 12.0), lerp(fit.an, fit.df, hm)],
             f0,
             cents: 100.0 * self.bend_cur,
             inh,
@@ -1514,6 +1609,8 @@ impl PluckedSynth {
             noise,
             tm: (sp.tm_cents * vel * vel * 65.4 / f0).min(8.0),
             contact: 60.0,
+            // about 12 ms in the references; quicker for hard plucks, a nail or a sharp attack
+            slip: 0.012 * self.fs * 2f64.powf((0.5 - c(C::Attack)) * 3.0 + (0.5 - c(C::Nail)) * 1.5 + (0.7 - vel) * 0.5),
             rel_sig: if rel >= 0.98 { 0.0 } else { 6.91 / (0.03 * 2f64.powf(8.0 * rel)) },
             buzz,
             falsity,
@@ -1545,6 +1642,7 @@ impl PluckedSynth {
                 b.1
             });
             let same = self.voices[i].on;
+            self.knock(&cfg);
             self.voices[i].pluck(&cfg, note, !same, age);
         } else {
             let s = self.choose_string(note);
@@ -1560,6 +1658,7 @@ impl PluckedSynth {
                 cfg.glide = 100.0 * (v.note as f64 - note as f64) + v.glide;
                 cfg.cents += cfg.glide;
                 cfg.contact = 0.0;
+                cfg.slip = 0.002 * self.fs;
                 cfg.tm = 0.0;
                 if lg >= 0.75 {
                     cfg.force *= 0.03;
@@ -1574,6 +1673,7 @@ impl PluckedSynth {
                 let v = &mut self.voices[s];
                 v.pluck(&cfg, note, true, age);
                 v.glide_k = (-(TICK as f64) / (self.fs * if slide { 0.045 } else { 0.004 })).exp();
+                self.knock(&cfg);
             } else {
                 if v.on && !same && shift > 0.5 {
                     // The left hand shifts along a string that is still under the finger.
@@ -1582,6 +1682,7 @@ impl PluckedSynth {
                     // A fingertip landing on the fingerboard.
                     self.squeak.trigger(self.fs, 0.25 * sq, 1400.0, 0.008);
                 }
+                self.knock(&cfg);
                 self.voices[s].pluck(&cfg, note, !same, age);
             }
             self.voices[s].string = s;
@@ -1725,9 +1826,41 @@ impl PluckedSynth {
                 self.tick();
                 self.tick_left = TICK;
             }
-            let n = self.tick_left.min(len - i);
+            let mut n = self.tick_left.min(len - i);
+            let res_db = 32.0 * (2.0 * self.cs[C::BodyRes as usize] * self.params.body_resonance.max(1e-3)).max(1e-3).log10();
+            let scatter = 0.06; // no two fingers land alike
+            let mut w = 0;
+            while w < self.waiting.len() {
+                let (left, k, level) = self.waiting[w];
+                if left == 0 {
+                    let dice = std::array::from_fn(|d| if d < 3 { TWO_PI * self.rng.next_unipolar() } else { self.rng.next_bipolar() });
+                    if !self.knocks[k].1.live {
+                        self.moved[k] = 0.0;
+                    }
+                    self.knocks[k].1.strike(Colour { level: level + res_db, beta: 0.0, tilt: 0.0, high: 0.0, scatter, dice }, 1.0);
+                    self.waiting.swap_remove(w);
+                } else {
+                    n = n.min(left);
+                    w += 1;
+                }
+            }
+            self.waiting.iter_mut().for_each(|w| w.0 -= n);
+            let mut wood = [[0.0; TICK]; 2];
+            let [wl, wr] = &mut wood;
+            let grow = 1.0 / (0.003 * self.fs);
+            for ((_, b, _), up) in self.knocks.iter_mut().zip(&mut self.moved).filter(|k| k.0 .1.live) {
+                let mut one = [[0.0; TICK]; 2];
+                let [l, r] = &mut one;
+                b.run(n, l, r);
+                for j in 0..n {
+                    *up = (*up + grow).min(1.0);
+                    let g = *up * *up * (3.0 - 2.0 * *up);
+                    wl[j] += g * l[j];
+                    wr[j] += g * r[j];
+                }
+            }
             let vol = (self.cs[C::Volume as usize] / 0.8).powi(2) * self.params.volume;
-            let w_dif = sp.diffuse * (2.0 * self.cs[C::BodyRes as usize]).powf(1.6) * self.params.body_resonance;
+            let w_dif = if self.knocks.is_empty() { sp.diffuse } else { 0.0 } * (2.0 * self.cs[C::BodyRes as usize]).powf(1.6) * self.params.body_resonance;
             let w_sym = sp.symp * 1e-3 * (2.0 * self.cs[C::Symp as usize]).powi(2) * self.params.sympathetic;
             for j in i..i + n {
                 let nz = self.rng.next_bipolar();
@@ -1750,8 +1883,8 @@ impl PluckedSynth {
                 let (l, r) = self.body.process(s0, s1, ac);
                 let (dl, dr) = self.diffuse.process(imp);
                 let (l, r) = self.amb.process_stereo(l + w_dif * dl, r + w_dif * dr);
-                out_l[j] = soft_limit((self.dc_l.process(l) * vol) as f32);
-                out_r[j] = soft_limit((self.dc_r.process(r) * vol) as f32);
+                out_l[j] = soft_limit((self.dc_l.process(l + wood[0][j - i]) * vol) as f32);
+                out_r[j] = soft_limit((self.dc_r.process(r + wood[1][j - i]) * vol) as f32);
             }
             self.tick_left -= n;
             i += n;

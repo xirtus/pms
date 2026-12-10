@@ -17,9 +17,15 @@ Zero-dependency Rust library and CLI (`pms-edu`) for clean-room physical modelin
 **Drums** ring through modes measured from the reference hits (`tools/drums/modal.py`, up to 512 per cymbal), struck
 together by one blow; noise only fills what the modes leave over. The table holds mode data, not recordings.
 
-**Known weak spots.** Reeds are the least accurate winds. Harps and guitars decay too smoothly and have too little body
-knock. Section violins and the older trumpets still score worse than v1 on some measures. The drum groove parts in the
-bench are transcribed from the audio, since the drivers that played them are not in the repository.
+**Voicing.** `src/voicing.rs` is the last stage of the strings, winds, basses and plucked instruments: the body's balance
+per region, note and dynamic, and the small unsteadiness of a real player, both measured against the references
+(`tools/bench/voice.py`). Harps and guitars also take each overtone's level, decay, starting phase and second
+polarization, and the wooden knock, from the references (`tools/plucked/partials.py`).
+
+**Known weak spots.** Reeds are the least accurate winds. The concert harp's sustain is no closer than before, only its
+attack and knock. Brass, flutes and pianos have not had a voicing pass. The upright bass lacks finger and string noise.
+The drum groove parts in the bench are transcribed from the audio, since the drivers that played them are not in the
+repository.
 
 ```bash
 ./target/release/pms-edu list

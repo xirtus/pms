@@ -47,6 +47,12 @@ impl Voicing {
 }
 
 pub fn table(id: &str) -> Option<&'static Voicing> {
+    // instruments without a reference of their own borrow their nearest relative's
+    let id = match id {
+        "eb_clarinet" => "bb_clarinet",
+        "musicman" => "j_bass",
+        other => other,
+    };
     tables::VOICINGS.iter().find(|v| v.id == id)
 }
 
@@ -271,6 +277,12 @@ impl PmsInstrument for Voiced {
                 s.c += dc * n as f64;
             }
             at += n;
+        }
+        for y in out_l.iter_mut().chain(out_r.iter_mut()) {
+            let a = y.abs();
+            if a > 0.85 {
+                *y = y.signum() * (0.85 + 0.14 * ((a - 0.85) / 0.14).tanh());
+            }
         }
     }
 }
