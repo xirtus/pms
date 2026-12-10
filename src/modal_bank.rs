@@ -1,25 +1,28 @@
-//! Measured modal banks: every struck piece as a few hundred damped modes.
+//! Measured modal banks: a struck body as up to a few hundred damped modes (every drum and cymbal,
+//! and the wooden knock of harps and guitars).
 //!
-//! `drums_modes.bin` is the result of an experimental modal analysis (`tools/drums/modal.py`):
+//! The tables are the result of an experimental modal analysis (`tools/drums/modal.py`, `tools/plucked/partials.py`):
 //! per mode a frequency, a decay rate and the complex radiation into the left and right
 //! microphone, as on a hammer-and-accelerometer bench. There is no recording in it. A strike is a
 //! force impulse that adds momentum to all modes at once, so the attack is one coherent event and a
 //! second hit lands on a body that is still ringing. Cymbal modes sit in close pairs whose
 //! beating gives bronze its shimmer, and whose partial cancellation at t = 0 is the slow
 //! energy build-up of a crash.
-use super::NB;
+/// Bands in which the unexplained rest of a sound is described.
+pub(crate) const NB: usize = 24;
 
-static MODES: &[u8] = include_bytes!("drums_modes.bin");
+pub(crate) static DRUMS: &[u8] = include_bytes!("drums_modes.bin");
+pub(crate) static KNOCKS: &[u8] = include_bytes!("plucked_knock.bin");
 const LANES: usize = 8;
 
-pub(super) const HAT_CLOSED: usize = 11;
-pub(super) const HAT_CHICK: usize = 12;
-pub(super) const HAT_HALF: usize = 13;
-pub(super) const HAT_OPEN: usize = 14;
+pub(crate) const HAT_CLOSED: usize = 11;
+pub(crate) const HAT_CHICK: usize = 12;
+pub(crate) const HAT_HALF: usize = 13;
+pub(crate) const HAT_OPEN: usize = 14;
 
 /// How a strike and the current controls colour the bank.
 #[derive(Clone, Copy)]
-pub(super) struct Colour {
+pub(crate) struct Colour {
     /// Level re the analysed hit, dB, and brightness coupling per octave re 500 Hz.
     pub level: f64,
     pub beta: f64,
@@ -32,7 +35,7 @@ pub(super) struct Colour {
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct Shape {
+pub(crate) struct Shape {
     pub tune: f64,
     pub t60: f64,
     pub t60_tilt: f64,
@@ -40,7 +43,7 @@ pub(super) struct Shape {
     pub seed: u64,
 }
 
-pub(super) struct Bank {
+pub(crate) struct Bank {
     fs: f32,
     /// MIDI velocity 0..1 of the analysed hit.
     pub u: f64,
@@ -58,19 +61,12 @@ pub(super) struct Bank {
     pub live: bool,
 }
 
-fn word(o: usize) -> [u8; 4] {
-    [MODES[o], MODES[o + 1], MODES[o + 2], MODES[o + 3]]
-}
-fn int(o: usize) -> usize {
-    u32::from_le_bytes(word(o)) as usize
-}
-fn num(o: usize) -> f32 {
-    f32::from_le_bytes(word(o))
-}
-
 impl Bank {
     /// Banks of `sound` in analysed kit `kit` (one per analysed strength, softest first), scaled in size by `ratio` (frequency) and `life` (decay time).
-    pub fn load(kit: usize, sound: usize, ratio: f64, life: f64, gain_db: f64, fs: f64) -> Vec<Self> {
+    pub fn load(data: &[u8], kit: usize, sound: usize, ratio: f64, life: f64, gain_db: f64, fs: f64) -> Vec<Self> {
+        let word = |o: usize| [data[o], data[o + 1], data[o + 2], data[o + 3]];
+        let int = |o: usize| u32::from_le_bytes(word(o)) as usize;
+        let num = |o: usize| f32::from_le_bytes(word(o));
         let (mut o, mut all) = (4, Vec::new());
         for _ in 0..int(0) {
             let (k, s, v, n) = (int(o), int(o + 4), int(o + 8), int(o + 12));

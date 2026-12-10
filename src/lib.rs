@@ -13,6 +13,7 @@ pub mod ensemble_engine;
 pub mod flute;
 pub mod instrument;
 pub mod midi;
+mod modal_bank;
 pub mod piano;
 pub mod plucked;
 pub mod reed;

@@ -114,7 +114,7 @@ def main():
     R = collect(ids, "--all" in sys.argv)
     if cmd == "fit":
         for i, o in R.items():
-            v = T.setdefault(i, {"gain": [0.0] * 13, "life": [0.0] * 3}); top = 15 if B.family(i) == "basses" else 9; ok = o["bal"][0] > -68
+            v = T.setdefault(i, {"gain": [0.0] * 13, "life": [0.0] * 3}); top = 9; ok = o["bal"][0] > -68
             v["gain"] = [round(float(np.clip(g - .8 * d, -12, top)), 2) if k else g for g, d, k in zip(v["gain"], o["bal"][2], ok)]
             g = np.array(v["gain"]); good = [k for k in range(13) if ok[k]]
             for k in range(13):  # regions without sound follow their nearest neighbour down to nothing

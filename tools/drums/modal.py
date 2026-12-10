@@ -23,7 +23,7 @@ PAT = [("kick", r"kick1?(_m36)?_v040"), ("kick", r"kick1?(_m36)?_v085"), ("snare
        ("tom41", "tom.*_m41"), ("tom43", "tom.*_m43"), ("tom45", "tom.*_m45"), ("tom47", "tom.*_m47"), ("tom48", "tom.*_m48"), ("tom50", "tom.*_m50"),
        ("hat_closed", "hihat_closed"), ("hat_chick", "pedal_chick"), ("hat_half", "half_open"), ("hat_open", "wide_open"), ("crash1", "crash1"),
        ("crash2", "crash2"), ("ride", "ride_bow"), ("bell", "ride_bell"), ("splash", "splash"), ("china", "china_m52")]
-def budget(s): return 512 if s in ("crash1", "crash2", "china") else 448 if s in ("ride", "hat_open", "splash") else 384 if s in ("bell", "hat_half", "snare") else 320 if s.startswith("hat") or s in ("rim", "stick") else 192
+def budget(s): return 1024 if s in ("crash1", "crash2", "china", "hat_open") else 768 if s in ("hat_half", "splash") else 448 if s == "ride" else 384 if s in ("bell", "snare") else 320 if s.startswith("hat") or s in ("rim", "stick") else 192
 
 
 def band_poles(x, fc, bw, T, order):
@@ -64,10 +64,10 @@ def synth(P, A, n):
     return y
 
 
-def identify(x, maxm):
+def identify(x, maxm, dense=False):
     # a crash starts 30 dB below its peak: weigh the first milliseconds by how quiet they are, or the fit ignores them
     e0 = (x[:, :480] ** 2).sum() + 1e-20; early = float(np.clip(np.sqrt(.15 * (x[:, :FS] ** 2).sum() / e0), 3, 40))
-    P = poles(x); A = solve(x, P, early=early)
+    P = poles(x, bw0=60, order=20) if dense else poles(x); A = solve(x, P, early=early)
     while len(P) > maxm:
         e = (np.abs(A) ** 2).sum(0) * (.5 / (P[:, 1] + 1) + 4.5 / (P[:, 1] + 80)); c = np.concatenate([[0], np.cumsum(e)])
         lo = np.searchsorted(P[:, 0], P[:, 0] * .89 - 30); hi = np.searchsorted(P[:, 0], P[:, 0] * 1.12 + 30); r = e / ((c[hi] - c[lo]) + 1e-30) ** .6
@@ -81,7 +81,7 @@ def onset(x):
 
 def one(job):
     kit, snd, clip, path, vel = job; a = bench.load(path); a = a if a.shape[0] > 2 else a.T; x = a.T.astype(float); o = onset(x); x = x[:, o:]
-    P, A = identify(x, budget(snd)); y = synth(P, A, x.shape[1]); r = x - y; n = min(x.shape[1], FS); f = np.fft.rfftfreq(n, 1 / FS); off = []
+    P, A = identify(x, budget(snd), budget(snd) > 700); y = synth(P, A, x.shape[1]); r = x - y; n = min(x.shape[1], FS); f = np.fft.rfftfreq(n, 1 / FS); off = []
     X, Rr = (sum(np.abs(np.fft.rfft(c[:n])) ** 2 for c in z) for z in (x, r)); mel = lambda h: 2595 * np.log10(1 + h / 700); st = (mel(16000) - mel(35)) / 49; m = (mel(f) - mel(35)) / st
     for b in range(NB): k = (m >= 2 * b + .5) & (m < 2 * b + 2.5); off.append(float(np.clip(10 * np.log10((Rr[k].sum() + 1e-20) / (X[k].sum() + 1e-20)), -40, 0)))
     g = lambda z: bench.realism(z.T); qr, qs = g(x), g(y); rd = lambda s, e: 10 * np.log10((r[:, s:e] ** 2).sum() / ((x[:, s:e] ** 2).sum() + 1e-20))
@@ -119,7 +119,8 @@ def leftover(a):
     j, wav, ref = a; k, s, vel, o, off, P, A, _ = pickle.load(open(key(j), "rb")); y, x = ((lambda z: (z if z.shape[0] > 2 else z.T).T)(bench.load(p)) for p in (wav, ref))
     b = synth(P, A, FS); x = x[:, o:o + FS]; m = min(y.shape[1], 3 * FS // 2); nf = 1 << 18; R = np.fft.irfft(sum(np.fft.rfft(y[c, :m], nf) * np.conj(np.fft.rfft(b[c], nf)) for c in (0, 1)), nf); d = int(np.argmax(R[:FS]))
     y = np.pad(y, ((0, 0), (0, FS)))[:, d:d + FS]; g = (y * b).sum() / (b * b).sum(); r = y - g * b; n = min(FS, x.shape[1]); f = np.fft.rfftfreq(n, 1 / FS); e = lambda z: melband(sum(np.abs(np.fft.rfft(c[:n])) ** 2 for c in z), f)
-    q = x[:, :n] - b[:, :n]; return j, d, g, 10 * np.log10((e(q) + 1e-12) / (e(r) + 1e-12)), 10 * np.log10(e(r).sum() / e(x).sum())
+    q = x[:, :n] - b[:, :n]; q = q * (.56 if budget(j[1]) > 700 else 1)  # steady noise under a ringing cymbal is heard as hiss: leave some of the rest out
+    return j, d, g, 10 * np.log10((e(q) + 1e-12) / (e(r) + 1e-12)), 10 * np.log10(e(r).sum() / e(x).sum())
 
 
 def calibrate(jobs, man):

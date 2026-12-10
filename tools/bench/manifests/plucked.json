@@ -1,81 +1,6105 @@
 {
  "concert_harp": {
-  "01_grid_C1_m24_v90": {"ref": "piano/concert_harp/01_grid_C1_m24_v90.wav", "dur": 7.4, "note": 24, "kind": "note", "events": [[0.138, "on", 24, 90], [7.1, "off", 24]], "hit": null, "vel": 90},
-  "02_grid_C2_m36_v90": {"ref": "piano/concert_harp/02_grid_C2_m36_v90.wav", "dur": 7.0, "note": 36, "kind": "note", "events": [[0.144, "on", 36, 90], [6.7, "off", 36]], "hit": null, "vel": 90, "by": "hand", "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"},
-  "03_grid_C3_m48_v90": {"ref": "piano/concert_harp/03_grid_C3_m48_v90.wav", "dur": 6.2, "note": 48, "kind": "note", "events": [[0.144, "on", 48, 90], [5.9, "off", 48]], "hit": null, "vel": 90, "by": "hand", "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"},
-  "04_grid_C4_m60_v90": {"ref": "piano/concert_harp/04_grid_C4_m60_v90.wav", "dur": 5.4, "note": 60, "kind": "note", "events": [[0.118, "on", 60, 90], [3.976, "off", 60]], "hit": null, "vel": 90, "by": "hand", "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"},
-  "05_grid_C5_m72_v90": {"ref": "piano/concert_harp/05_grid_C5_m72_v90.wav", "dur": 4.8, "note": 72, "kind": "note", "events": [[0.132, "on", 72, 90], [4.5, "off", 72]], "hit": null, "vel": 90},
-  "06_grid_C6_m84_v90": {"ref": "piano/concert_harp/06_grid_C6_m84_v90.wav", "dur": 4.4, "note": 84, "kind": "note", "events": [[0.146, "on", 84, 90], [3.128, "off", 84]], "hit": null, "vel": 90},
-  "07_grid_G6_m91_v90": {"ref": "piano/concert_harp/07_grid_G6_m91_v90.wav", "dur": 4.2, "note": 91, "kind": "note", "events": [[0.12, "on", 91, 90], [0.424, "off", 91]], "hit": null, "vel": 90},
-  "08_vel_C4_v38_pp": {"ref": "piano/concert_harp/08_vel_C4_v38_pp.wav", "dur": 4.8, "note": 60, "kind": "note", "events": [[0.16, "on", 60, 38], [4.478, "off", 60]], "hit": null, "vel": 38},
-  "09_vel_C4_v60_mp": {"ref": "piano/concert_harp/09_vel_C4_v60_mp.wav", "dur": 5.2, "note": 60, "kind": "note", "events": [[0.15, "on", 60, 60], [4.882, "off", 60]], "hit": null, "vel": 60},
-  "10_vel_C4_v90_mf": {"ref": "piano/concert_harp/10_vel_C4_v90_mf.wav", "dur": 5.4, "note": 60, "kind": "note", "events": [[0.134, "on", 60, 90], [3.046, "off", 60]], "hit": null, "vel": 90},
-  "11_vel_C4_v125_ff": {"ref": "piano/concert_harp/11_vel_C4_v125_ff.wav", "dur": 5.8, "note": 60, "kind": "note", "events": [[0.124, "on", 60, 125], [0.538, "off", 60]], "hit": null, "vel": 125},
-  "12_vel_C2_v38_pp": {"ref": "piano/concert_harp/12_vel_C2_v38_pp.wav", "dur": 6.2, "note": 36, "kind": "note", "events": [[0.17, "on", 36, 38], [5.9, "off", 36]], "hit": null, "vel": 38},
-  "13_vel_C2_v125_ff": {"ref": "piano/concert_harp/13_vel_C2_v125_ff.wav", "dur": 8.0, "note": 36, "kind": "note", "events": [[0.15, "on", 36, 125], [7.7, "off", 36]], "hit": null, "vel": 125},
-  "14_pedal_C4_cc64_127": {"ref": "piano/concert_harp/14_pedal_C4_cc64_127.wav", "dur": 5.8, "note": 60, "kind": "note", "events": [[0.0, "cc", 64, 127], [0.138, "on", 60, 90], [0.774, "off", 60]], "hit": null, "vel": 90, "by": "hand", "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"},
-  "15_pedal_C4_cc64_0": {"ref": "piano/concert_harp/15_pedal_C4_cc64_0.wav", "dur": 5.4, "note": 60, "kind": "note", "events": [[0.0, "cc", 64, 0], [0.136, "on", 60, 90], [3.028, "off", 60]], "hit": null, "vel": 90},
-  "16_pedal_C4_cc67_127": {"ref": "piano/concert_harp/16_pedal_C4_cc67_127.wav", "dur": 5.4, "note": 60, "kind": "note", "events": [[0.0, "cc", 67, 127], [0.146, "on", 60, 90], [1.07, "off", 60]], "hit": null, "vel": 90, "by": "hand", "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"},
-  "17_phrase_glissando_C3_C6_up_down": {"ref": "piano/concert_harp/17_phrase_glissando_C3_C6_up_down.wav", "dur": 8.8, "note": null, "kind": "phrase", "events": [[0.146, "on", 48, 101], [0.192, "on", 50, 101], [0.238, "on", 52, 101], [0.285, "on", 53, 101], [0.331, "on", 55, 101], [0.377, "on", 57, 101], [0.423, "on", 59, 101], [0.469, "on", 60, 101], [0.516, "on", 62, 101], [0.562, "on", 64, 101], [0.608, "on", 65, 101], [0.654, "on", 67, 101], [0.7, "on", 69, 101], [0.747, "on", 71, 101], [0.793, "on", 72, 101], [0.839, "on", 74, 101], [0.885, "on", 76, 101], [0.931, "on", 77, 101], [0.978, "on", 79, 101], [1.024, "on", 81, 101], [1.07, "on", 83, 101], [1.116, "on", 84, 101], [1.301, "off", 84], [1.306, "on", 84, 57], [1.347, "off", 83], [1.352, "on", 83, 57], [1.393, "off", 81], [1.398, "on", 81, 57], [1.44, "off", 79], [1.445, "on", 79, 57], [1.486, "off", 77], [1.491, "on", 77, 57], [1.532, "off", 76], [1.537, "on", 76, 57], [1.578, "off", 74], [1.583, "on", 74, 57], [1.624, "off", 72], [1.629, "on", 72, 57], [1.671, "off", 71], [1.676, "on", 71, 57], [1.717, "off", 69], [1.722, "on", 69, 57], [1.763, "off", 67], [1.768, "on", 67, 57], [1.809, "off", 65], [1.814, "on", 65, 57], [1.855, "off", 64], [1.86, "on", 64, 57], [1.902, "off", 62], [1.907, "on", 62, 57], [1.948, "off", 60], [1.953, "on", 60, 57], [1.994, "off", 59], [1.999, "on", 59, 57], [2.04, "off", 57], [2.045, "on", 57, 57], [2.086, "off", 55], [2.091, "on", 55, 57], [2.133, "off", 53], [2.138, "on", 53, 57], [2.179, "off", 52], [2.184, "on", 52, 57], [2.225, "off", 50], [2.23, "on", 50, 57], [2.271, "off", 48], [2.276, "on", 48, 57], [8.75, "off", 84], [8.75, "off", 83], [8.75, "off", 81], [8.75, "off", 79], [8.75, "off", 77], [8.75, "off", 76], [8.75, "off", 74], [8.75, "off", 72], [8.75, "off", 71], [8.75, "off", 69], [8.75, "off", 67], [8.75, "off", 65], [8.75, "off", 64], [8.75, "off", 62], [8.75, "off", 60], [8.75, "off", 59], [8.75, "off", 57], [8.75, "off", 55], [8.75, "off", 53], [8.75, "off", 52], [8.75, "off", 50], [8.75, "off", 48]], "by": "hand", "transcription": "C major glissando C3..C6 up then down, 22 strings each way, 46 ms per string"},
-  "18_phrase_arp_open_Cmaj9": {"ref": "piano/concert_harp/18_phrase_arp_open_Cmaj9.wav", "dur": 8.8, "note": null, "kind": "phrase", "events": [[0.136, "on", 36, 52], [0.281, "on", 43, 65], [0.411, "on", 50, 92], [0.546, "on", 52, 67], [0.676, "on", 55, 79], [0.801, "on", 59, 127], [0.941, "on", 62, 127], [1.071, "on", 64, 69], [8.75, "off", 36], [8.75, "off", 43], [8.75, "off", 50], [8.75, "off", 52], [8.75, "off", 55], [8.75, "off", 59], [8.75, "off", 62], [8.75, "off", 64]], "by": "hand", "transcription": "rolled open Cmaj9: C2 G2 D3 E3 G3 B3 D4 E4, left to ring"},
-  "19_phrase_melodic_plucked": {"ref": "piano/concert_harp/19_phrase_melodic_plucked.wav", "dur": 8.2, "note": null, "kind": "phrase", "events": [[0.146, "on", 60, 79], [0.331, "on", 64, 54], [0.506, "on", 67, 46], [0.686, "on", 71, 69], [0.921, "on", 69, 36], [1.096, "off", 67], [1.101, "on", 67, 36], [1.271, "off", 64], [1.276, "on", 64, 53], [1.456, "on", 62, 74], [1.661, "off", 60], [1.666, "on", 60, 76], [1.856, "on", 55, 97], [2.046, "off", 60], [2.051, "on", 60, 98], [2.221, "off", 64], [2.226, "on", 64, 59], [2.391, "off", 67], [2.396, "on", 67, 48], [2.596, "on", 72, 98], [8.15, "off", 71], [8.15, "off", 69], [8.15, "off", 62], [8.15, "off", 55], [8.15, "off", 60], [8.15, "off", 64], [8.15, "off", 67], [8.15, "off", 72]], "by": "hand", "transcription": "melody C4 E4 G4 B4 A4 G4 E4 D4 C4 G3 C4 E4 G4 C5, strings left to ring"},
-  "20_voicing_C4_cc70_0": {"ref": "piano/concert_harp/20_voicing_C4_cc70_0.wav", "dur": 5.4, "note": 60, "kind": "note", "events": [[0.0, "cc", 70, 0], [0.154, "on", 60, 90], [2.576, "off", 60]], "hit": null, "vel": 90, "by": "hand", "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"},
-  "21_voicing_C4_cc70_127": {"ref": "piano/concert_harp/21_voicing_C4_cc70_127.wav", "dur": 5.4, "note": 60, "kind": "note", "events": [[0.0, "cc", 70, 127], [0.13, "on", 60, 90], [4.86, "off", 60]], "hit": null, "vel": 90}
+  "01_grid_C1_m24_v90": {
+   "ref": "piano/concert_harp/01_grid_C1_m24_v90.wav",
+   "dur": 7.4,
+   "note": 24,
+   "kind": "note",
+   "events": [
+    [
+     0.1429,
+     "on",
+     24,
+     90
+    ],
+    [
+     7.1049,
+     "off",
+     24
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "02_grid_C2_m36_v90": {
+   "ref": "piano/concert_harp/02_grid_C2_m36_v90.wav",
+   "dur": 7.0,
+   "note": 36,
+   "kind": "note",
+   "events": [
+    [
+     0.1456,
+     "on",
+     36,
+     90
+    ],
+    [
+     6.7016,
+     "off",
+     36
+    ]
+   ],
+   "hit": null,
+   "vel": 90,
+   "by": "hand",
+   "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"
+  },
+  "03_grid_C3_m48_v90": {
+   "ref": "piano/concert_harp/03_grid_C3_m48_v90.wav",
+   "dur": 6.2,
+   "note": 48,
+   "kind": "note",
+   "events": [
+    [
+     0.151,
+     "on",
+     48,
+     90
+    ],
+    [
+     5.907,
+     "off",
+     48
+    ]
+   ],
+   "hit": null,
+   "vel": 90,
+   "by": "hand",
+   "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"
+  },
+  "04_grid_C4_m60_v90": {
+   "ref": "piano/concert_harp/04_grid_C4_m60_v90.wav",
+   "dur": 5.4,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.1131,
+     "on",
+     60,
+     90
+    ],
+    [
+     3.9711,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 90,
+   "by": "hand",
+   "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"
+  },
+  "05_grid_C5_m72_v90": {
+   "ref": "piano/concert_harp/05_grid_C5_m72_v90.wav",
+   "dur": 4.8,
+   "note": 72,
+   "kind": "note",
+   "events": [
+    [
+     0.1389,
+     "on",
+     72,
+     90
+    ],
+    [
+     4.5069,
+     "off",
+     72
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "06_grid_C6_m84_v90": {
+   "ref": "piano/concert_harp/06_grid_C6_m84_v90.wav",
+   "dur": 4.4,
+   "note": 84,
+   "kind": "note",
+   "events": [
+    [
+     0.146,
+     "on",
+     84,
+     90
+    ],
+    [
+     3.128,
+     "off",
+     84
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "07_grid_G6_m91_v90": {
+   "ref": "piano/concert_harp/07_grid_G6_m91_v90.wav",
+   "dur": 4.2,
+   "note": 91,
+   "kind": "note",
+   "events": [
+    [
+     0.12,
+     "on",
+     91,
+     90
+    ],
+    [
+     0.424,
+     "off",
+     91
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "08_vel_C4_v38_pp": {
+   "ref": "piano/concert_harp/08_vel_C4_v38_pp.wav",
+   "dur": 4.8,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.1565,
+     "on",
+     60,
+     38
+    ],
+    [
+     4.4745,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 38
+  },
+  "09_vel_C4_v60_mp": {
+   "ref": "piano/concert_harp/09_vel_C4_v60_mp.wav",
+   "dur": 5.2,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.1457,
+     "on",
+     60,
+     60
+    ],
+    [
+     4.8777,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 60
+  },
+  "10_vel_C4_v90_mf": {
+   "ref": "piano/concert_harp/10_vel_C4_v90_mf.wav",
+   "dur": 5.4,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.1403,
+     "on",
+     60,
+     90
+    ],
+    [
+     3.0523,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "11_vel_C4_v125_ff": {
+   "ref": "piano/concert_harp/11_vel_C4_v125_ff.wav",
+   "dur": 5.8,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.1257,
+     "on",
+     60,
+     125
+    ],
+    [
+     0.5397,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 125
+  },
+  "12_vel_C2_v38_pp": {
+   "ref": "piano/concert_harp/12_vel_C2_v38_pp.wav",
+   "dur": 6.2,
+   "note": 36,
+   "kind": "note",
+   "events": [
+    [
+     0.1796,
+     "on",
+     36,
+     38
+    ],
+    [
+     5.9096,
+     "off",
+     36
+    ]
+   ],
+   "hit": null,
+   "vel": 38
+  },
+  "13_vel_C2_v125_ff": {
+   "ref": "piano/concert_harp/13_vel_C2_v125_ff.wav",
+   "dur": 8.0,
+   "note": 36,
+   "kind": "note",
+   "events": [
+    [
+     0.1497,
+     "on",
+     36,
+     125
+    ],
+    [
+     7.6997,
+     "off",
+     36
+    ]
+   ],
+   "hit": null,
+   "vel": 125
+  },
+  "14_pedal_C4_cc64_127": {
+   "ref": "piano/concert_harp/14_pedal_C4_cc64_127.wav",
+   "dur": 5.8,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     64,
+     127
+    ],
+    [
+     0.1444,
+     "on",
+     60,
+     90
+    ],
+    [
+     0.7804,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 90,
+   "by": "hand",
+   "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"
+  },
+  "15_pedal_C4_cc64_0": {
+   "ref": "piano/concert_harp/15_pedal_C4_cc64_0.wav",
+   "dur": 5.4,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     64,
+     0
+    ],
+    [
+     0.1326,
+     "on",
+     60,
+     90
+    ],
+    [
+     3.0246,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "16_pedal_C4_cc67_127": {
+   "ref": "piano/concert_harp/16_pedal_C4_cc67_127.wav",
+   "dur": 5.4,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     67,
+     127
+    ],
+    [
+     0.1406,
+     "on",
+     60,
+     90
+    ],
+    [
+     1.0646,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 90,
+   "by": "hand",
+   "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"
+  },
+  "17_phrase_glissando_C3_C6_up_down": {
+   "ref": "piano/concert_harp/17_phrase_glissando_C3_C6_up_down.wav",
+   "dur": 8.8,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.146,
+     "on",
+     48,
+     101
+    ],
+    [
+     0.192,
+     "on",
+     50,
+     101
+    ],
+    [
+     0.238,
+     "on",
+     52,
+     101
+    ],
+    [
+     0.285,
+     "on",
+     53,
+     101
+    ],
+    [
+     0.331,
+     "on",
+     55,
+     101
+    ],
+    [
+     0.377,
+     "on",
+     57,
+     101
+    ],
+    [
+     0.423,
+     "on",
+     59,
+     101
+    ],
+    [
+     0.469,
+     "on",
+     60,
+     101
+    ],
+    [
+     0.516,
+     "on",
+     62,
+     101
+    ],
+    [
+     0.562,
+     "on",
+     64,
+     101
+    ],
+    [
+     0.608,
+     "on",
+     65,
+     101
+    ],
+    [
+     0.654,
+     "on",
+     67,
+     101
+    ],
+    [
+     0.7,
+     "on",
+     69,
+     101
+    ],
+    [
+     0.747,
+     "on",
+     71,
+     101
+    ],
+    [
+     0.793,
+     "on",
+     72,
+     101
+    ],
+    [
+     0.839,
+     "on",
+     74,
+     101
+    ],
+    [
+     0.885,
+     "on",
+     76,
+     101
+    ],
+    [
+     0.931,
+     "on",
+     77,
+     101
+    ],
+    [
+     0.978,
+     "on",
+     79,
+     101
+    ],
+    [
+     1.024,
+     "on",
+     81,
+     101
+    ],
+    [
+     1.07,
+     "on",
+     83,
+     101
+    ],
+    [
+     1.116,
+     "on",
+     84,
+     101
+    ],
+    [
+     1.301,
+     "off",
+     84
+    ],
+    [
+     1.306,
+     "on",
+     84,
+     57
+    ],
+    [
+     1.347,
+     "off",
+     83
+    ],
+    [
+     1.352,
+     "on",
+     83,
+     57
+    ],
+    [
+     1.393,
+     "off",
+     81
+    ],
+    [
+     1.398,
+     "on",
+     81,
+     57
+    ],
+    [
+     1.44,
+     "off",
+     79
+    ],
+    [
+     1.445,
+     "on",
+     79,
+     57
+    ],
+    [
+     1.486,
+     "off",
+     77
+    ],
+    [
+     1.491,
+     "on",
+     77,
+     57
+    ],
+    [
+     1.532,
+     "off",
+     76
+    ],
+    [
+     1.537,
+     "on",
+     76,
+     57
+    ],
+    [
+     1.578,
+     "off",
+     74
+    ],
+    [
+     1.583,
+     "on",
+     74,
+     57
+    ],
+    [
+     1.624,
+     "off",
+     72
+    ],
+    [
+     1.629,
+     "on",
+     72,
+     57
+    ],
+    [
+     1.671,
+     "off",
+     71
+    ],
+    [
+     1.676,
+     "on",
+     71,
+     57
+    ],
+    [
+     1.717,
+     "off",
+     69
+    ],
+    [
+     1.722,
+     "on",
+     69,
+     57
+    ],
+    [
+     1.763,
+     "off",
+     67
+    ],
+    [
+     1.768,
+     "on",
+     67,
+     57
+    ],
+    [
+     1.809,
+     "off",
+     65
+    ],
+    [
+     1.814,
+     "on",
+     65,
+     57
+    ],
+    [
+     1.855,
+     "off",
+     64
+    ],
+    [
+     1.86,
+     "on",
+     64,
+     57
+    ],
+    [
+     1.902,
+     "off",
+     62
+    ],
+    [
+     1.907,
+     "on",
+     62,
+     57
+    ],
+    [
+     1.948,
+     "off",
+     60
+    ],
+    [
+     1.953,
+     "on",
+     60,
+     57
+    ],
+    [
+     1.994,
+     "off",
+     59
+    ],
+    [
+     1.999,
+     "on",
+     59,
+     57
+    ],
+    [
+     2.04,
+     "off",
+     57
+    ],
+    [
+     2.045,
+     "on",
+     57,
+     57
+    ],
+    [
+     2.086,
+     "off",
+     55
+    ],
+    [
+     2.091,
+     "on",
+     55,
+     57
+    ],
+    [
+     2.133,
+     "off",
+     53
+    ],
+    [
+     2.138,
+     "on",
+     53,
+     57
+    ],
+    [
+     2.179,
+     "off",
+     52
+    ],
+    [
+     2.184,
+     "on",
+     52,
+     57
+    ],
+    [
+     2.225,
+     "off",
+     50
+    ],
+    [
+     2.23,
+     "on",
+     50,
+     57
+    ],
+    [
+     2.271,
+     "off",
+     48
+    ],
+    [
+     2.276,
+     "on",
+     48,
+     57
+    ],
+    [
+     8.75,
+     "off",
+     84
+    ],
+    [
+     8.75,
+     "off",
+     83
+    ],
+    [
+     8.75,
+     "off",
+     81
+    ],
+    [
+     8.75,
+     "off",
+     79
+    ],
+    [
+     8.75,
+     "off",
+     77
+    ],
+    [
+     8.75,
+     "off",
+     76
+    ],
+    [
+     8.75,
+     "off",
+     74
+    ],
+    [
+     8.75,
+     "off",
+     72
+    ],
+    [
+     8.75,
+     "off",
+     71
+    ],
+    [
+     8.75,
+     "off",
+     69
+    ],
+    [
+     8.75,
+     "off",
+     67
+    ],
+    [
+     8.75,
+     "off",
+     65
+    ],
+    [
+     8.75,
+     "off",
+     64
+    ],
+    [
+     8.75,
+     "off",
+     62
+    ],
+    [
+     8.75,
+     "off",
+     60
+    ],
+    [
+     8.75,
+     "off",
+     59
+    ],
+    [
+     8.75,
+     "off",
+     57
+    ],
+    [
+     8.75,
+     "off",
+     55
+    ],
+    [
+     8.75,
+     "off",
+     53
+    ],
+    [
+     8.75,
+     "off",
+     52
+    ],
+    [
+     8.75,
+     "off",
+     50
+    ],
+    [
+     8.75,
+     "off",
+     48
+    ]
+   ],
+   "by": "hand",
+   "transcription": "C major glissando C3..C6 up then down, 22 strings each way, 46 ms per string"
+  },
+  "18_phrase_arp_open_Cmaj9": {
+   "ref": "piano/concert_harp/18_phrase_arp_open_Cmaj9.wav",
+   "dur": 8.8,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.136,
+     "on",
+     36,
+     52
+    ],
+    [
+     0.281,
+     "on",
+     43,
+     65
+    ],
+    [
+     0.411,
+     "on",
+     50,
+     92
+    ],
+    [
+     0.546,
+     "on",
+     52,
+     67
+    ],
+    [
+     0.676,
+     "on",
+     55,
+     79
+    ],
+    [
+     0.801,
+     "on",
+     59,
+     127
+    ],
+    [
+     0.941,
+     "on",
+     62,
+     127
+    ],
+    [
+     1.071,
+     "on",
+     64,
+     69
+    ],
+    [
+     8.75,
+     "off",
+     36
+    ],
+    [
+     8.75,
+     "off",
+     43
+    ],
+    [
+     8.75,
+     "off",
+     50
+    ],
+    [
+     8.75,
+     "off",
+     52
+    ],
+    [
+     8.75,
+     "off",
+     55
+    ],
+    [
+     8.75,
+     "off",
+     59
+    ],
+    [
+     8.75,
+     "off",
+     62
+    ],
+    [
+     8.75,
+     "off",
+     64
+    ]
+   ],
+   "by": "hand",
+   "transcription": "rolled open Cmaj9: C2 G2 D3 E3 G3 B3 D4 E4, left to ring"
+  },
+  "19_phrase_melodic_plucked": {
+   "ref": "piano/concert_harp/19_phrase_melodic_plucked.wav",
+   "dur": 8.2,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.146,
+     "on",
+     60,
+     79
+    ],
+    [
+     0.331,
+     "on",
+     64,
+     54
+    ],
+    [
+     0.506,
+     "on",
+     67,
+     46
+    ],
+    [
+     0.686,
+     "on",
+     71,
+     69
+    ],
+    [
+     0.921,
+     "on",
+     69,
+     36
+    ],
+    [
+     1.096,
+     "off",
+     67
+    ],
+    [
+     1.101,
+     "on",
+     67,
+     36
+    ],
+    [
+     1.271,
+     "off",
+     64
+    ],
+    [
+     1.276,
+     "on",
+     64,
+     53
+    ],
+    [
+     1.456,
+     "on",
+     62,
+     74
+    ],
+    [
+     1.661,
+     "off",
+     60
+    ],
+    [
+     1.666,
+     "on",
+     60,
+     76
+    ],
+    [
+     1.856,
+     "on",
+     55,
+     97
+    ],
+    [
+     2.046,
+     "off",
+     60
+    ],
+    [
+     2.051,
+     "on",
+     60,
+     98
+    ],
+    [
+     2.221,
+     "off",
+     64
+    ],
+    [
+     2.226,
+     "on",
+     64,
+     59
+    ],
+    [
+     2.391,
+     "off",
+     67
+    ],
+    [
+     2.396,
+     "on",
+     67,
+     48
+    ],
+    [
+     2.596,
+     "on",
+     72,
+     98
+    ],
+    [
+     8.15,
+     "off",
+     71
+    ],
+    [
+     8.15,
+     "off",
+     69
+    ],
+    [
+     8.15,
+     "off",
+     62
+    ],
+    [
+     8.15,
+     "off",
+     55
+    ],
+    [
+     8.15,
+     "off",
+     60
+    ],
+    [
+     8.15,
+     "off",
+     64
+    ],
+    [
+     8.15,
+     "off",
+     67
+    ],
+    [
+     8.15,
+     "off",
+     72
+    ]
+   ],
+   "by": "hand",
+   "transcription": "melody C4 E4 G4 B4 A4 G4 E4 D4 C4 G3 C4 E4 G4 C5, strings left to ring"
+  },
+  "20_voicing_C4_cc70_0": {
+   "ref": "piano/concert_harp/20_voicing_C4_cc70_0.wav",
+   "dur": 5.4,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     70,
+     0
+    ],
+    [
+     0.1562,
+     "on",
+     60,
+     90
+    ],
+    [
+     2.5782,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 90,
+   "by": "hand",
+   "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"
+  },
+  "21_voicing_C4_cc70_127": {
+   "ref": "piano/concert_harp/21_voicing_C4_cc70_127.wav",
+   "dur": 5.4,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     70,
+     127
+    ],
+    [
+     0.1259,
+     "on",
+     60,
+     90
+    ],
+    [
+     4.8559,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  }
  },
  "celtic_harp": {
-  "01_grid_C2_m36_v90": {"ref": "piano/celtic_harp/01_grid_C2_m36_v90.wav", "dur": 7.6, "note": 36, "kind": "note", "events": [[0.15, "on", 36, 90], [7.3, "off", 36]], "hit": null, "vel": 90},
-  "02_grid_C3_m48_v90": {"ref": "piano/celtic_harp/02_grid_C3_m48_v90.wav", "dur": 6.6, "note": 48, "kind": "note", "events": [[0.144, "on", 48, 90], [6.3, "off", 48]], "hit": null, "vel": 90, "by": "hand", "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"},
-  "03_grid_C4_m60_v90": {"ref": "piano/celtic_harp/03_grid_C4_m60_v90.wav", "dur": 5.8, "note": 60, "kind": "note", "events": [[0.152, "on", 60, 90], [5.5, "off", 60]], "hit": null, "vel": 90},
-  "04_grid_C5_m72_v90": {"ref": "piano/celtic_harp/04_grid_C5_m72_v90.wav", "dur": 5.0, "note": 72, "kind": "note", "events": [[0.158, "on", 72, 90], [3.132, "off", 72]], "hit": null, "vel": 90},
-  "05_grid_C6_m84_v90": {"ref": "piano/celtic_harp/05_grid_C6_m84_v90.wav", "dur": 4.4, "note": 84, "kind": "note", "events": [[0.156, "on", 84, 90], [0.522, "off", 84]], "hit": null, "vel": 90},
-  "06_vel_C4_v38_pp": {"ref": "piano/celtic_harp/06_vel_C4_v38_pp.wav", "dur": 5.2, "note": 60, "kind": "note", "events": [[0.162, "on", 60, 38], [4.9, "off", 60]], "hit": null, "vel": 38},
-  "07_vel_C4_v90_mf": {"ref": "piano/celtic_harp/07_vel_C4_v90_mf.wav", "dur": 5.8, "note": 60, "kind": "note", "events": [[0.17, "on", 60, 90], [5.5, "off", 60]], "hit": null, "vel": 90},
-  "08_vel_C4_v125_ff": {"ref": "piano/celtic_harp/08_vel_C4_v125_ff.wav", "dur": 6.4, "note": 60, "kind": "note", "events": [[0.156, "on", 60, 125], [2.09, "off", 60]], "hit": null, "vel": 125},
-  "09_ctrl_C4_cc67_127": {"ref": "piano/celtic_harp/09_ctrl_C4_cc67_127.wav", "dur": 5.8, "note": 60, "kind": "note", "events": [[0.0, "cc", 67, 127], [0.164, "on", 60, 90], [5.5, "off", 60]], "hit": null, "vel": 90},
-  "10_phrase_celtic_dorian_arpeggio": {"ref": "piano/celtic_harp/10_phrase_celtic_dorian_arpeggio.wav", "dur": 9.6, "note": null, "kind": "phrase", "events": [[0.161, "on", 50, 97], [0.336, "on", 57, 127], [0.486, "on", 62, 107], [0.641, "on", 64, 81], [0.801, "on", 65, 62], [0.971, "on", 69, 89], [1.141, "on", 74, 81], [1.486, "on", 48, 84], [1.656, "on", 55, 81], [1.816, "on", 60, 93], [1.966, "off", 64], [1.971, "on", 64, 100], [2.131, "on", 67, 74], [2.296, "on", 72, 81], [2.621, "off", 50], [2.626, "on", 50, 95], [2.791, "off", 57], [2.796, "on", 57, 127], [2.951, "off", 62], [2.956, "on", 62, 104], [3.106, "off", 64], [3.111, "on", 64, 101], [3.266, "off", 65], [3.271, "on", 65, 81], [3.431, "off", 69], [3.436, "on", 69, 89], [3.601, "off", 74], [3.606, "on", 74, 94], [9.55, "off", 48], [9.55, "off", 55], [9.55, "off", 60], [9.55, "off", 67], [9.55, "off", 72], [9.55, "off", 50], [9.55, "off", 57], [9.55, "off", 62], [9.55, "off", 64], [9.55, "off", 65], [9.55, "off", 69], [9.55, "off", 74]], "by": "hand", "transcription": "D dorian: Dm(add9) arpeggio up, C arpeggio up, Dm(add9) again; strings ring"},
-  "11_phrase_celtic_pentatonic_gliss": {"ref": "piano/celtic_harp/11_phrase_celtic_pentatonic_gliss.wav", "dur": 9.2, "note": null, "kind": "phrase", "events": [[0.166, "on", 50, 59], [0.221, "on", 53, 59], [0.271, "on", 55, 59], [0.331, "on", 57, 76], [0.386, "on", 60, 76], [0.441, "on", 62, 76], [0.496, "on", 65, 76], [0.551, "on", 67, 76], [0.606, "on", 69, 76], [0.661, "on", 72, 76], [0.711, "on", 74, 76], [0.771, "on", 77, 90], [0.826, "on", 79, 90], [0.881, "on", 81, 90], [0.936, "on", 84, 90], [1.136, "off", 81], [1.141, "on", 81, 78], [1.191, "off", 79], [1.196, "on", 79, 78], [1.256, "off", 77], [1.261, "on", 77, 81], [1.311, "off", 74], [1.316, "on", 74, 81], [1.371, "off", 72], [1.376, "on", 72, 81], [1.431, "off", 69], [1.436, "on", 69, 81], [1.496, "off", 67], [1.501, "on", 67, 78], [1.556, "off", 65], [1.561, "on", 65, 74], [1.611, "off", 62], [1.616, "on", 62, 74], [1.671, "off", 60], [1.676, "on", 60, 74], [1.731, "off", 57], [1.736, "on", 57, 50], [1.791, "off", 55], [1.796, "on", 55, 78], [9.15, "off", 50], [9.15, "off", 53], [9.15, "off", 84], [9.15, "off", 81], [9.15, "off", 79], [9.15, "off", 77], [9.15, "off", 74], [9.15, "off", 72], [9.15, "off", 69], [9.15, "off", 67], [9.15, "off", 65], [9.15, "off", 62], [9.15, "off", 60], [9.15, "off", 57], [9.15, "off", 55]], "by": "hand", "transcription": "F pentatonic glissando D3..C6 up (55 ms per string) and back down to G3; lowest strings of the descent uncertain"},
-  "12_phrase_drone_fifth_folk_melody": {"ref": "piano/celtic_harp/12_phrase_drone_fifth_folk_melody.wav", "dur": 12.2, "note": null, "kind": "phrase", "events": [[0.156, "on", 38, 94], [0.156, "on", 45, 94], [0.341, "on", 69, 116], [0.686, "on", 67, 96], [0.956, "on", 65, 86], [1.261, "on", 64, 99], [1.526, "on", 62, 103], [2.011, "on", 36, 68], [2.011, "on", 43, 68], [2.171, "off", 64], [2.176, "on", 64, 90], [2.461, "off", 65], [2.466, "on", 65, 57], [2.771, "off", 69], [2.776, "on", 69, 74], [3.161, "off", 67], [3.166, "on", 67, 54], [3.446, "off", 38], [3.446, "off", 45], [3.446, "off", 69], [3.451, "on", 38, 115], [3.451, "on", 45, 115], [3.451, "on", 69, 115], [3.731, "off", 62], [3.736, "on", 62, 127], [12.15, "off", 36], [12.15, "off", 43], [12.15, "off", 64], [12.15, "off", 65], [12.15, "off", 67], [12.15, "off", 38], [12.15, "off", 45], [12.15, "off", 69], [12.15, "off", 62]], "by": "hand", "transcription": "drone fifths D2+A2, C2+G2, D2+A2 under a D-dorian melody A4 G4 F4 E4 D4 | E4 F4 A4 G4 | A4 D4; drone voicing inferred from partial peaks"},
-  "13_voicing_C4_cc70_0": {"ref": "piano/celtic_harp/13_voicing_C4_cc70_0.wav", "dur": 5.8, "note": 60, "kind": "note", "events": [[0.0, "cc", 70, 0], [0.168, "on", 60, 90], [5.5, "off", 60]], "hit": null, "vel": 90, "by": "hand", "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"},
-  "14_voicing_C4_cc70_127": {"ref": "piano/celtic_harp/14_voicing_C4_cc70_127.wav", "dur": 5.8, "note": 60, "kind": "note", "events": [[0.0, "cc", 70, 127], [0.158, "on", 60, 90], [5.5, "off", 60]], "hit": null, "vel": 90}
+  "01_grid_C2_m36_v90": {
+   "ref": "piano/celtic_harp/01_grid_C2_m36_v90.wav",
+   "dur": 7.6,
+   "note": 36,
+   "kind": "note",
+   "events": [
+    [
+     0.1524,
+     "on",
+     36,
+     90
+    ],
+    [
+     7.3024,
+     "off",
+     36
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "02_grid_C3_m48_v90": {
+   "ref": "piano/celtic_harp/02_grid_C3_m48_v90.wav",
+   "dur": 6.6,
+   "note": 48,
+   "kind": "note",
+   "events": [
+    [
+     0.146,
+     "on",
+     48,
+     90
+    ],
+    [
+     6.302,
+     "off",
+     48
+    ]
+   ],
+   "hit": null,
+   "vel": 90,
+   "by": "hand",
+   "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"
+  },
+  "03_grid_C4_m60_v90": {
+   "ref": "piano/celtic_harp/03_grid_C4_m60_v90.wav",
+   "dur": 5.8,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.1512,
+     "on",
+     60,
+     90
+    ],
+    [
+     5.4992,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "04_grid_C5_m72_v90": {
+   "ref": "piano/celtic_harp/04_grid_C5_m72_v90.wav",
+   "dur": 5.0,
+   "note": 72,
+   "kind": "note",
+   "events": [
+    [
+     0.1572,
+     "on",
+     72,
+     90
+    ],
+    [
+     3.1312,
+     "off",
+     72
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "05_grid_C6_m84_v90": {
+   "ref": "piano/celtic_harp/05_grid_C6_m84_v90.wav",
+   "dur": 4.4,
+   "note": 84,
+   "kind": "note",
+   "events": [
+    [
+     0.156,
+     "on",
+     84,
+     90
+    ],
+    [
+     0.522,
+     "off",
+     84
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "06_vel_C4_v38_pp": {
+   "ref": "piano/celtic_harp/06_vel_C4_v38_pp.wav",
+   "dur": 5.2,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.1589,
+     "on",
+     60,
+     38
+    ],
+    [
+     4.8969,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 38
+  },
+  "07_vel_C4_v90_mf": {
+   "ref": "piano/celtic_harp/07_vel_C4_v90_mf.wav",
+   "dur": 5.8,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.1683,
+     "on",
+     60,
+     90
+    ],
+    [
+     5.4983,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "08_vel_C4_v125_ff": {
+   "ref": "piano/celtic_harp/08_vel_C4_v125_ff.wav",
+   "dur": 6.4,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.1561,
+     "on",
+     60,
+     125
+    ],
+    [
+     2.0901,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 125
+  },
+  "09_ctrl_C4_cc67_127": {
+   "ref": "piano/celtic_harp/09_ctrl_C4_cc67_127.wav",
+   "dur": 5.8,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     67,
+     127
+    ],
+    [
+     0.1626,
+     "on",
+     60,
+     90
+    ],
+    [
+     5.4986,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "10_phrase_celtic_dorian_arpeggio": {
+   "ref": "piano/celtic_harp/10_phrase_celtic_dorian_arpeggio.wav",
+   "dur": 9.6,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.161,
+     "on",
+     50,
+     97
+    ],
+    [
+     0.336,
+     "on",
+     57,
+     127
+    ],
+    [
+     0.486,
+     "on",
+     62,
+     107
+    ],
+    [
+     0.641,
+     "on",
+     64,
+     81
+    ],
+    [
+     0.801,
+     "on",
+     65,
+     62
+    ],
+    [
+     0.971,
+     "on",
+     69,
+     89
+    ],
+    [
+     1.141,
+     "on",
+     74,
+     81
+    ],
+    [
+     1.486,
+     "on",
+     48,
+     84
+    ],
+    [
+     1.656,
+     "on",
+     55,
+     81
+    ],
+    [
+     1.816,
+     "on",
+     60,
+     93
+    ],
+    [
+     1.966,
+     "off",
+     64
+    ],
+    [
+     1.971,
+     "on",
+     64,
+     100
+    ],
+    [
+     2.131,
+     "on",
+     67,
+     74
+    ],
+    [
+     2.296,
+     "on",
+     72,
+     81
+    ],
+    [
+     2.621,
+     "off",
+     50
+    ],
+    [
+     2.626,
+     "on",
+     50,
+     95
+    ],
+    [
+     2.791,
+     "off",
+     57
+    ],
+    [
+     2.796,
+     "on",
+     57,
+     127
+    ],
+    [
+     2.951,
+     "off",
+     62
+    ],
+    [
+     2.956,
+     "on",
+     62,
+     104
+    ],
+    [
+     3.106,
+     "off",
+     64
+    ],
+    [
+     3.111,
+     "on",
+     64,
+     101
+    ],
+    [
+     3.266,
+     "off",
+     65
+    ],
+    [
+     3.271,
+     "on",
+     65,
+     81
+    ],
+    [
+     3.431,
+     "off",
+     69
+    ],
+    [
+     3.436,
+     "on",
+     69,
+     89
+    ],
+    [
+     3.601,
+     "off",
+     74
+    ],
+    [
+     3.606,
+     "on",
+     74,
+     94
+    ],
+    [
+     9.55,
+     "off",
+     48
+    ],
+    [
+     9.55,
+     "off",
+     55
+    ],
+    [
+     9.55,
+     "off",
+     60
+    ],
+    [
+     9.55,
+     "off",
+     67
+    ],
+    [
+     9.55,
+     "off",
+     72
+    ],
+    [
+     9.55,
+     "off",
+     50
+    ],
+    [
+     9.55,
+     "off",
+     57
+    ],
+    [
+     9.55,
+     "off",
+     62
+    ],
+    [
+     9.55,
+     "off",
+     64
+    ],
+    [
+     9.55,
+     "off",
+     65
+    ],
+    [
+     9.55,
+     "off",
+     69
+    ],
+    [
+     9.55,
+     "off",
+     74
+    ]
+   ],
+   "by": "hand",
+   "transcription": "D dorian: Dm(add9) arpeggio up, C arpeggio up, Dm(add9) again; strings ring"
+  },
+  "11_phrase_celtic_pentatonic_gliss": {
+   "ref": "piano/celtic_harp/11_phrase_celtic_pentatonic_gliss.wav",
+   "dur": 9.2,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.166,
+     "on",
+     50,
+     59
+    ],
+    [
+     0.221,
+     "on",
+     53,
+     59
+    ],
+    [
+     0.271,
+     "on",
+     55,
+     59
+    ],
+    [
+     0.331,
+     "on",
+     57,
+     76
+    ],
+    [
+     0.386,
+     "on",
+     60,
+     76
+    ],
+    [
+     0.441,
+     "on",
+     62,
+     76
+    ],
+    [
+     0.496,
+     "on",
+     65,
+     76
+    ],
+    [
+     0.551,
+     "on",
+     67,
+     76
+    ],
+    [
+     0.606,
+     "on",
+     69,
+     76
+    ],
+    [
+     0.661,
+     "on",
+     72,
+     76
+    ],
+    [
+     0.711,
+     "on",
+     74,
+     76
+    ],
+    [
+     0.771,
+     "on",
+     77,
+     90
+    ],
+    [
+     0.826,
+     "on",
+     79,
+     90
+    ],
+    [
+     0.881,
+     "on",
+     81,
+     90
+    ],
+    [
+     0.936,
+     "on",
+     84,
+     90
+    ],
+    [
+     1.136,
+     "off",
+     81
+    ],
+    [
+     1.141,
+     "on",
+     81,
+     78
+    ],
+    [
+     1.191,
+     "off",
+     79
+    ],
+    [
+     1.196,
+     "on",
+     79,
+     78
+    ],
+    [
+     1.256,
+     "off",
+     77
+    ],
+    [
+     1.261,
+     "on",
+     77,
+     81
+    ],
+    [
+     1.311,
+     "off",
+     74
+    ],
+    [
+     1.316,
+     "on",
+     74,
+     81
+    ],
+    [
+     1.371,
+     "off",
+     72
+    ],
+    [
+     1.376,
+     "on",
+     72,
+     81
+    ],
+    [
+     1.431,
+     "off",
+     69
+    ],
+    [
+     1.436,
+     "on",
+     69,
+     81
+    ],
+    [
+     1.496,
+     "off",
+     67
+    ],
+    [
+     1.501,
+     "on",
+     67,
+     78
+    ],
+    [
+     1.556,
+     "off",
+     65
+    ],
+    [
+     1.561,
+     "on",
+     65,
+     74
+    ],
+    [
+     1.611,
+     "off",
+     62
+    ],
+    [
+     1.616,
+     "on",
+     62,
+     74
+    ],
+    [
+     1.671,
+     "off",
+     60
+    ],
+    [
+     1.676,
+     "on",
+     60,
+     74
+    ],
+    [
+     1.731,
+     "off",
+     57
+    ],
+    [
+     1.736,
+     "on",
+     57,
+     50
+    ],
+    [
+     1.791,
+     "off",
+     55
+    ],
+    [
+     1.796,
+     "on",
+     55,
+     78
+    ],
+    [
+     9.15,
+     "off",
+     50
+    ],
+    [
+     9.15,
+     "off",
+     53
+    ],
+    [
+     9.15,
+     "off",
+     84
+    ],
+    [
+     9.15,
+     "off",
+     81
+    ],
+    [
+     9.15,
+     "off",
+     79
+    ],
+    [
+     9.15,
+     "off",
+     77
+    ],
+    [
+     9.15,
+     "off",
+     74
+    ],
+    [
+     9.15,
+     "off",
+     72
+    ],
+    [
+     9.15,
+     "off",
+     69
+    ],
+    [
+     9.15,
+     "off",
+     67
+    ],
+    [
+     9.15,
+     "off",
+     65
+    ],
+    [
+     9.15,
+     "off",
+     62
+    ],
+    [
+     9.15,
+     "off",
+     60
+    ],
+    [
+     9.15,
+     "off",
+     57
+    ],
+    [
+     9.15,
+     "off",
+     55
+    ]
+   ],
+   "by": "hand",
+   "transcription": "F pentatonic glissando D3..C6 up (55 ms per string) and back down to G3; lowest strings of the descent uncertain"
+  },
+  "12_phrase_drone_fifth_folk_melody": {
+   "ref": "piano/celtic_harp/12_phrase_drone_fifth_folk_melody.wav",
+   "dur": 12.2,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.156,
+     "on",
+     38,
+     94
+    ],
+    [
+     0.156,
+     "on",
+     45,
+     94
+    ],
+    [
+     0.341,
+     "on",
+     69,
+     116
+    ],
+    [
+     0.686,
+     "on",
+     67,
+     96
+    ],
+    [
+     0.956,
+     "on",
+     65,
+     86
+    ],
+    [
+     1.261,
+     "on",
+     64,
+     99
+    ],
+    [
+     1.526,
+     "on",
+     62,
+     103
+    ],
+    [
+     2.011,
+     "on",
+     36,
+     68
+    ],
+    [
+     2.011,
+     "on",
+     43,
+     68
+    ],
+    [
+     2.171,
+     "off",
+     64
+    ],
+    [
+     2.176,
+     "on",
+     64,
+     90
+    ],
+    [
+     2.461,
+     "off",
+     65
+    ],
+    [
+     2.466,
+     "on",
+     65,
+     57
+    ],
+    [
+     2.771,
+     "off",
+     69
+    ],
+    [
+     2.776,
+     "on",
+     69,
+     74
+    ],
+    [
+     3.161,
+     "off",
+     67
+    ],
+    [
+     3.166,
+     "on",
+     67,
+     54
+    ],
+    [
+     3.446,
+     "off",
+     38
+    ],
+    [
+     3.446,
+     "off",
+     45
+    ],
+    [
+     3.446,
+     "off",
+     69
+    ],
+    [
+     3.451,
+     "on",
+     38,
+     115
+    ],
+    [
+     3.451,
+     "on",
+     45,
+     115
+    ],
+    [
+     3.451,
+     "on",
+     69,
+     115
+    ],
+    [
+     3.731,
+     "off",
+     62
+    ],
+    [
+     3.736,
+     "on",
+     62,
+     127
+    ],
+    [
+     12.15,
+     "off",
+     36
+    ],
+    [
+     12.15,
+     "off",
+     43
+    ],
+    [
+     12.15,
+     "off",
+     64
+    ],
+    [
+     12.15,
+     "off",
+     65
+    ],
+    [
+     12.15,
+     "off",
+     67
+    ],
+    [
+     12.15,
+     "off",
+     38
+    ],
+    [
+     12.15,
+     "off",
+     45
+    ],
+    [
+     12.15,
+     "off",
+     69
+    ],
+    [
+     12.15,
+     "off",
+     62
+    ]
+   ],
+   "by": "hand",
+   "transcription": "drone fifths D2+A2, C2+G2, D2+A2 under a D-dorian melody A4 G4 F4 E4 D4 | E4 F4 A4 G4 | A4 D4; drone voicing inferred from partial peaks"
+  },
+  "13_voicing_C4_cc70_0": {
+   "ref": "piano/celtic_harp/13_voicing_C4_cc70_0.wav",
+   "dur": 5.8,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     70,
+     0
+    ],
+    [
+     0.1656,
+     "on",
+     60,
+     90
+    ],
+    [
+     5.4976,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 90,
+   "by": "hand",
+   "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"
+  },
+  "14_voicing_C4_cc70_127": {
+   "ref": "piano/celtic_harp/14_voicing_C4_cc70_127.wav",
+   "dur": 5.8,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     70,
+     127
+    ],
+    [
+     0.1554,
+     "on",
+     60,
+     90
+    ],
+    [
+     5.4974,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  }
  },
  "classical_guitar": {
-  "01_grid_E2_m40_v90": {"ref": "piano/classical_guitar/01_grid_E2_m40_v90.wav", "dur": 5.2, "note": 40, "kind": "note", "events": [[0.152, "on", 40, 90], [2.23, "off", 40]], "hit": null, "vel": 90},
-  "02_grid_A2_m45_v90": {"ref": "piano/classical_guitar/02_grid_A2_m45_v90.wav", "dur": 5.0, "note": 45, "kind": "note", "events": [[0.16, "on", 45, 90], [2.18, "off", 45]], "hit": null, "vel": 90},
-  "03_grid_D3_m50_v90": {"ref": "piano/classical_guitar/03_grid_D3_m50_v90.wav", "dur": 5.0, "note": 50, "kind": "note", "events": [[0.156, "on", 50, 90], [2.184, "off", 50]], "hit": null, "vel": 90},
-  "04_grid_G3_m55_v90": {"ref": "piano/classical_guitar/04_grid_G3_m55_v90.wav", "dur": 5.0, "note": 55, "kind": "note", "events": [[0.18, "on", 55, 90], [2.262, "off", 55]], "hit": null, "vel": 90},
-  "05_grid_B3_m59_v90": {"ref": "piano/classical_guitar/05_grid_B3_m59_v90.wav", "dur": 5.0, "note": 59, "kind": "note", "events": [[0.172, "on", 59, 90], [2.53, "off", 59]], "hit": null, "vel": 90},
-  "06_grid_E4_m64_v90": {"ref": "piano/classical_guitar/06_grid_E4_m64_v90.wav", "dur": 5.0, "note": 64, "kind": "note", "events": [[0.166, "on", 64, 90], [2.54, "off", 64]], "hit": null, "vel": 90},
-  "07_grid_B4_m71_v90": {"ref": "piano/classical_guitar/07_grid_B4_m71_v90.wav", "dur": 4.8, "note": 71, "kind": "note", "events": [[0.166, "on", 71, 90], [2.45, "off", 71]], "hit": null, "vel": 90},
-  "08_grid_E5_m76_v90": {"ref": "piano/classical_guitar/08_grid_E5_m76_v90.wav", "dur": 4.8, "note": 76, "kind": "note", "events": [[0.166, "on", 76, 90], [2.166, "off", 76]], "hit": null, "vel": 90},
-  "09_vel_G3_v35_pp": {"ref": "piano/classical_guitar/09_vel_G3_v35_pp.wav", "dur": 5.0, "note": 55, "kind": "note", "events": [[0.178, "on", 55, 35], [2.268, "off", 55]], "hit": null, "vel": 35},
-  "10_vel_G3_v65_mp": {"ref": "piano/classical_guitar/10_vel_G3_v65_mp.wav", "dur": 5.0, "note": 55, "kind": "note", "events": [[0.18, "on", 55, 65], [2.27, "off", 55]], "hit": null, "vel": 65},
-  "11_vel_G3_v95_mf": {"ref": "piano/classical_guitar/11_vel_G3_v95_mf.wav", "dur": 5.0, "note": 55, "kind": "note", "events": [[0.17, "on", 55, 95], [2.26, "off", 55]], "hit": null, "vel": 95},
-  "12_vel_G3_v125_ff": {"ref": "piano/classical_guitar/12_vel_G3_v125_ff.wav", "dur": 5.0, "note": 55, "kind": "note", "events": [[0.166, "on", 55, 125], [2.258, "off", 55]], "hit": null, "vel": 125},
-  "13_vel_E2_v38_pp": {"ref": "piano/classical_guitar/13_vel_E2_v38_pp.wav", "dur": 5.2, "note": 40, "kind": "note", "events": [[0.156, "on", 40, 38], [2.242, "off", 40]], "hit": null, "vel": 38},
-  "14_vel_E2_v125_ff": {"ref": "piano/classical_guitar/14_vel_E2_v125_ff.wav", "dur": 5.2, "note": 40, "kind": "note", "events": [[0.164, "on", 40, 125], [2.244, "off", 40]], "hit": null, "vel": 125},
-  "15_ctrl_G3_cc64_127": {"ref": "piano/classical_guitar/15_ctrl_G3_cc64_127.wav", "dur": 6.5, "note": 55, "kind": "note", "events": [[0.0, "cc", 64, 127], [0.188, "on", 55, 90], [3.276, "off", 55]], "hit": null, "vel": 90},
-  "16_ctrl_G3_cc64_0": {"ref": "piano/classical_guitar/16_ctrl_G3_cc64_0.wav", "dur": 5.0, "note": 55, "kind": "note", "events": [[0.0, "cc", 64, 0], [0.18, "on", 55, 90], [1.634, "off", 55]], "hit": null, "vel": 90},
-  "17_ctrl_G3_cc67_127": {"ref": "piano/classical_guitar/17_ctrl_G3_cc67_127.wav", "dur": 5.0, "note": 55, "kind": "note", "events": [[0.0, "cc", 67, 127], [0.186, "on", 55, 90], [2.27, "off", 55]], "hit": null, "vel": 90},
-  "18_phrase_strum_Em_Am9_down_up": {"ref": "piano/classical_guitar/18_phrase_strum_Em_Am9_down_up.wav", "dur": 8.5, "note": null, "kind": "phrase", "events": [[0.181, "on", 40, 77], [0.221, "on", 47, 77], [0.261, "on", 52, 77], [0.301, "on", 55, 77], [0.341, "on", 59, 77], [0.381, "on", 64, 77], [1.8, "off", 40], [1.8, "off", 47], [1.8, "off", 52], [1.8, "off", 55], [1.8, "off", 59], [1.8, "off", 64], [1.938, "on", 40, 69], [1.946, "on", 47, 69], [1.954, "on", 52, 69], [1.962, "on", 55, 69], [1.97, "on", 59, 69], [1.978, "on", 64, 69], [3.21, "off", 40], [3.21, "off", 47], [3.21, "off", 52], [3.21, "off", 55], [3.21, "off", 59], [3.21, "off", 64], [3.381, "on", 45, 81], [3.405, "on", 52, 81], [3.43, "on", 55, 81], [3.48, "on", 60, 81], [3.566, "on", 64, 50], [3.74, "off", 64], [3.745, "on", 64, 53], [3.746, "off", 60], [3.751, "on", 60, 53], [3.752, "off", 55], [3.757, "on", 55, 53], [3.758, "off", 52], [3.763, "on", 52, 53], [3.764, "off", 45], [3.769, "on", 45, 53], [5.45, "off", 64], [5.45, "off", 60], [5.45, "off", 55], [5.45, "off", 52], [5.45, "off", 45]], "by": "hand", "transcription": "Em down-strum (40 ms/string), fast Em down-strum, Am7 slow down then fast up; chords damped by hand"},
-  "19_phrase_arpeggio_Em_fingerpicking": {"ref": "piano/classical_guitar/19_phrase_arpeggio_Em_fingerpicking.wav", "dur": 8.0, "note": null, "kind": "phrase", "events": [[0.201, "on", 40, 84], [0.456, "on", 47, 56], [0.681, "on", 52, 40], [0.916, "on", 55, 68], [1.141, "on", 59, 77], [1.361, "on", 64, 78], [1.596, "off", 59], [1.601, "on", 59, 111], [1.821, "off", 55], [1.826, "on", 55, 76], [2.036, "off", 40], [2.041, "on", 40, 70], [2.261, "off", 47], [2.266, "on", 47, 69], [2.486, "off", 52], [2.491, "on", 52, 40], [2.706, "off", 55], [2.711, "on", 55, 79], [2.946, "off", 59], [2.951, "on", 59, 96], [3.161, "off", 64], [3.166, "on", 64, 113], [3.391, "off", 59], [3.396, "on", 59, 102], [3.626, "off", 55], [3.631, "on", 55, 78], [4.62, "off", 40], [4.62, "off", 47], [4.62, "off", 52], [4.62, "off", 64], [4.62, "off", 59], [4.62, "off", 55]], "by": "hand", "transcription": "Em p-i-m-a arpeggio E2 B2 E3 G3 B3 E4 B3 G3 twice, let ring, damped at 4.62 s"},
-  "20_phrase_melodic_bass_melody": {"ref": "piano/classical_guitar/20_phrase_melodic_bass_melody.wav", "dur": 9.2, "note": null, "kind": "phrase", "events": [[0.181, "on", 40, 72], [0.181, "on", 59, 72], [0.556, "on", 60, 90], [0.621, "off", 59], [0.921, "on", 59, 98], [0.986, "off", 60], [1.306, "on", 57, 87], [1.371, "off", 59], [1.636, "on", 48, 62], [1.636, "on", 55, 70], [1.7, "off", 40], [1.701, "off", 57], [2.001, "on", 57, 97], [2.066, "off", 55], [2.351, "on", 59, 102], [2.416, "off", 57], [2.721, "on", 64, 106], [2.786, "off", 59], [3.186, "on", 47, 68], [3.186, "on", 63, 86], [3.25, "off", 48], [3.251, "off", 64], [3.801, "on", 40, 91], [3.801, "on", 64, 103], [3.866, "off", 63], [3.87, "off", 47], [5.45, "off", 40], [5.45, "off", 64]], "by": "hand", "transcription": "melody B3 C4 B3 A3 G3 A3 B3 E4 D#4 E4 over bass E2, C3, B2, E2"},
-  "21_voicing_G3_cc70_0": {"ref": "piano/classical_guitar/21_voicing_G3_cc70_0.wav", "dur": 5.0, "note": 55, "kind": "note", "events": [[0.0, "cc", 70, 0], [0.17, "on", 55, 90], [2.494, "off", 55]], "hit": null, "vel": 90},
-  "22_voicing_G3_cc70_127": {"ref": "piano/classical_guitar/22_voicing_G3_cc70_127.wav", "dur": 5.0, "note": 55, "kind": "note", "events": [[0.0, "cc", 70, 127], [0.186, "on", 55, 90], [2.572, "off", 55]], "hit": null, "vel": 90}
+  "01_grid_E2_m40_v90": {
+   "ref": "piano/classical_guitar/01_grid_E2_m40_v90.wav",
+   "dur": 5.2,
+   "note": 40,
+   "kind": "note",
+   "events": [
+    [
+     0.1582,
+     "on",
+     40,
+     90
+    ],
+    [
+     2.2362,
+     "off",
+     40
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "02_grid_A2_m45_v90": {
+   "ref": "piano/classical_guitar/02_grid_A2_m45_v90.wav",
+   "dur": 5.0,
+   "note": 45,
+   "kind": "note",
+   "events": [
+    [
+     0.1608,
+     "on",
+     45,
+     90
+    ],
+    [
+     2.1808,
+     "off",
+     45
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "03_grid_D3_m50_v90": {
+   "ref": "piano/classical_guitar/03_grid_D3_m50_v90.wav",
+   "dur": 5.0,
+   "note": 50,
+   "kind": "note",
+   "events": [
+    [
+     0.1548,
+     "on",
+     50,
+     90
+    ],
+    [
+     2.1828,
+     "off",
+     50
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "04_grid_G3_m55_v90": {
+   "ref": "piano/classical_guitar/04_grid_G3_m55_v90.wav",
+   "dur": 5.0,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.1811,
+     "on",
+     55,
+     90
+    ],
+    [
+     2.2631,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "05_grid_B3_m59_v90": {
+   "ref": "piano/classical_guitar/05_grid_B3_m59_v90.wav",
+   "dur": 5.0,
+   "note": 59,
+   "kind": "note",
+   "events": [
+    [
+     0.1836,
+     "on",
+     59,
+     90
+    ],
+    [
+     2.5416,
+     "off",
+     59
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "06_grid_E4_m64_v90": {
+   "ref": "piano/classical_guitar/06_grid_E4_m64_v90.wav",
+   "dur": 5.0,
+   "note": 64,
+   "kind": "note",
+   "events": [
+    [
+     0.1832,
+     "on",
+     64,
+     90
+    ],
+    [
+     2.5572,
+     "off",
+     64
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "07_grid_B4_m71_v90": {
+   "ref": "piano/classical_guitar/07_grid_B4_m71_v90.wav",
+   "dur": 4.8,
+   "note": 71,
+   "kind": "note",
+   "events": [
+    [
+     0.171,
+     "on",
+     71,
+     90
+    ],
+    [
+     2.455,
+     "off",
+     71
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "08_grid_E5_m76_v90": {
+   "ref": "piano/classical_guitar/08_grid_E5_m76_v90.wav",
+   "dur": 4.8,
+   "note": 76,
+   "kind": "note",
+   "events": [
+    [
+     0.1705,
+     "on",
+     76,
+     90
+    ],
+    [
+     2.1705,
+     "off",
+     76
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "09_vel_G3_v35_pp": {
+   "ref": "piano/classical_guitar/09_vel_G3_v35_pp.wav",
+   "dur": 5.0,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.1901,
+     "on",
+     55,
+     35
+    ],
+    [
+     2.2801,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 35
+  },
+  "10_vel_G3_v65_mp": {
+   "ref": "piano/classical_guitar/10_vel_G3_v65_mp.wav",
+   "dur": 5.0,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.1741,
+     "on",
+     55,
+     65
+    ],
+    [
+     2.2641,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 65
+  },
+  "11_vel_G3_v95_mf": {
+   "ref": "piano/classical_guitar/11_vel_G3_v95_mf.wav",
+   "dur": 5.0,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.178,
+     "on",
+     55,
+     95
+    ],
+    [
+     2.268,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 95
+  },
+  "12_vel_G3_v125_ff": {
+   "ref": "piano/classical_guitar/12_vel_G3_v125_ff.wav",
+   "dur": 5.0,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.1723,
+     "on",
+     55,
+     125
+    ],
+    [
+     2.2643,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 125
+  },
+  "13_vel_E2_v38_pp": {
+   "ref": "piano/classical_guitar/13_vel_E2_v38_pp.wav",
+   "dur": 5.2,
+   "note": 40,
+   "kind": "note",
+   "events": [
+    [
+     0.1427,
+     "on",
+     40,
+     38
+    ],
+    [
+     2.2287,
+     "off",
+     40
+    ]
+   ],
+   "hit": null,
+   "vel": 38
+  },
+  "14_vel_E2_v125_ff": {
+   "ref": "piano/classical_guitar/14_vel_E2_v125_ff.wav",
+   "dur": 5.2,
+   "note": 40,
+   "kind": "note",
+   "events": [
+    [
+     0.1733,
+     "on",
+     40,
+     125
+    ],
+    [
+     2.2533,
+     "off",
+     40
+    ]
+   ],
+   "hit": null,
+   "vel": 125
+  },
+  "15_ctrl_G3_cc64_127": {
+   "ref": "piano/classical_guitar/15_ctrl_G3_cc64_127.wav",
+   "dur": 6.5,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     64,
+     127
+    ],
+    [
+     0.19,
+     "on",
+     55,
+     90
+    ],
+    [
+     3.278,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "16_ctrl_G3_cc64_0": {
+   "ref": "piano/classical_guitar/16_ctrl_G3_cc64_0.wav",
+   "dur": 5.0,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     64,
+     0
+    ],
+    [
+     0.1828,
+     "on",
+     55,
+     90
+    ],
+    [
+     1.6368,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "17_ctrl_G3_cc67_127": {
+   "ref": "piano/classical_guitar/17_ctrl_G3_cc67_127.wav",
+   "dur": 5.0,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     67,
+     127
+    ],
+    [
+     0.1929,
+     "on",
+     55,
+     90
+    ],
+    [
+     2.2769,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "18_phrase_strum_Em_Am9_down_up": {
+   "ref": "piano/classical_guitar/18_phrase_strum_Em_Am9_down_up.wav",
+   "dur": 8.5,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.181,
+     "on",
+     40,
+     77
+    ],
+    [
+     0.221,
+     "on",
+     47,
+     77
+    ],
+    [
+     0.261,
+     "on",
+     52,
+     77
+    ],
+    [
+     0.301,
+     "on",
+     55,
+     77
+    ],
+    [
+     0.341,
+     "on",
+     59,
+     77
+    ],
+    [
+     0.381,
+     "on",
+     64,
+     77
+    ],
+    [
+     1.8,
+     "off",
+     40
+    ],
+    [
+     1.8,
+     "off",
+     47
+    ],
+    [
+     1.8,
+     "off",
+     52
+    ],
+    [
+     1.8,
+     "off",
+     55
+    ],
+    [
+     1.8,
+     "off",
+     59
+    ],
+    [
+     1.8,
+     "off",
+     64
+    ],
+    [
+     1.938,
+     "on",
+     40,
+     69
+    ],
+    [
+     1.946,
+     "on",
+     47,
+     69
+    ],
+    [
+     1.954,
+     "on",
+     52,
+     69
+    ],
+    [
+     1.962,
+     "on",
+     55,
+     69
+    ],
+    [
+     1.97,
+     "on",
+     59,
+     69
+    ],
+    [
+     1.978,
+     "on",
+     64,
+     69
+    ],
+    [
+     3.21,
+     "off",
+     40
+    ],
+    [
+     3.21,
+     "off",
+     47
+    ],
+    [
+     3.21,
+     "off",
+     52
+    ],
+    [
+     3.21,
+     "off",
+     55
+    ],
+    [
+     3.21,
+     "off",
+     59
+    ],
+    [
+     3.21,
+     "off",
+     64
+    ],
+    [
+     3.381,
+     "on",
+     45,
+     81
+    ],
+    [
+     3.405,
+     "on",
+     52,
+     81
+    ],
+    [
+     3.43,
+     "on",
+     55,
+     81
+    ],
+    [
+     3.48,
+     "on",
+     60,
+     81
+    ],
+    [
+     3.566,
+     "on",
+     64,
+     50
+    ],
+    [
+     3.74,
+     "off",
+     64
+    ],
+    [
+     3.745,
+     "on",
+     64,
+     53
+    ],
+    [
+     3.746,
+     "off",
+     60
+    ],
+    [
+     3.751,
+     "on",
+     60,
+     53
+    ],
+    [
+     3.752,
+     "off",
+     55
+    ],
+    [
+     3.757,
+     "on",
+     55,
+     53
+    ],
+    [
+     3.758,
+     "off",
+     52
+    ],
+    [
+     3.763,
+     "on",
+     52,
+     53
+    ],
+    [
+     3.764,
+     "off",
+     45
+    ],
+    [
+     3.769,
+     "on",
+     45,
+     53
+    ],
+    [
+     5.45,
+     "off",
+     64
+    ],
+    [
+     5.45,
+     "off",
+     60
+    ],
+    [
+     5.45,
+     "off",
+     55
+    ],
+    [
+     5.45,
+     "off",
+     52
+    ],
+    [
+     5.45,
+     "off",
+     45
+    ]
+   ],
+   "by": "hand",
+   "transcription": "Em down-strum (40 ms/string), fast Em down-strum, Am7 slow down then fast up; chords damped by hand"
+  },
+  "19_phrase_arpeggio_Em_fingerpicking": {
+   "ref": "piano/classical_guitar/19_phrase_arpeggio_Em_fingerpicking.wav",
+   "dur": 8.0,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.201,
+     "on",
+     40,
+     84
+    ],
+    [
+     0.456,
+     "on",
+     47,
+     56
+    ],
+    [
+     0.681,
+     "on",
+     52,
+     40
+    ],
+    [
+     0.916,
+     "on",
+     55,
+     68
+    ],
+    [
+     1.141,
+     "on",
+     59,
+     77
+    ],
+    [
+     1.361,
+     "on",
+     64,
+     78
+    ],
+    [
+     1.596,
+     "off",
+     59
+    ],
+    [
+     1.601,
+     "on",
+     59,
+     111
+    ],
+    [
+     1.821,
+     "off",
+     55
+    ],
+    [
+     1.826,
+     "on",
+     55,
+     76
+    ],
+    [
+     2.036,
+     "off",
+     40
+    ],
+    [
+     2.041,
+     "on",
+     40,
+     70
+    ],
+    [
+     2.261,
+     "off",
+     47
+    ],
+    [
+     2.266,
+     "on",
+     47,
+     69
+    ],
+    [
+     2.486,
+     "off",
+     52
+    ],
+    [
+     2.491,
+     "on",
+     52,
+     40
+    ],
+    [
+     2.706,
+     "off",
+     55
+    ],
+    [
+     2.711,
+     "on",
+     55,
+     79
+    ],
+    [
+     2.946,
+     "off",
+     59
+    ],
+    [
+     2.951,
+     "on",
+     59,
+     96
+    ],
+    [
+     3.161,
+     "off",
+     64
+    ],
+    [
+     3.166,
+     "on",
+     64,
+     113
+    ],
+    [
+     3.391,
+     "off",
+     59
+    ],
+    [
+     3.396,
+     "on",
+     59,
+     102
+    ],
+    [
+     3.626,
+     "off",
+     55
+    ],
+    [
+     3.631,
+     "on",
+     55,
+     78
+    ],
+    [
+     4.62,
+     "off",
+     40
+    ],
+    [
+     4.62,
+     "off",
+     47
+    ],
+    [
+     4.62,
+     "off",
+     52
+    ],
+    [
+     4.62,
+     "off",
+     64
+    ],
+    [
+     4.62,
+     "off",
+     59
+    ],
+    [
+     4.62,
+     "off",
+     55
+    ]
+   ],
+   "by": "hand",
+   "transcription": "Em p-i-m-a arpeggio E2 B2 E3 G3 B3 E4 B3 G3 twice, let ring, damped at 4.62 s"
+  },
+  "20_phrase_melodic_bass_melody": {
+   "ref": "piano/classical_guitar/20_phrase_melodic_bass_melody.wav",
+   "dur": 9.2,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.181,
+     "on",
+     40,
+     72
+    ],
+    [
+     0.181,
+     "on",
+     59,
+     72
+    ],
+    [
+     0.556,
+     "on",
+     60,
+     90
+    ],
+    [
+     0.621,
+     "off",
+     59
+    ],
+    [
+     0.921,
+     "on",
+     59,
+     98
+    ],
+    [
+     0.986,
+     "off",
+     60
+    ],
+    [
+     1.306,
+     "on",
+     57,
+     87
+    ],
+    [
+     1.371,
+     "off",
+     59
+    ],
+    [
+     1.636,
+     "on",
+     48,
+     62
+    ],
+    [
+     1.636,
+     "on",
+     55,
+     70
+    ],
+    [
+     1.7,
+     "off",
+     40
+    ],
+    [
+     1.701,
+     "off",
+     57
+    ],
+    [
+     2.001,
+     "on",
+     57,
+     97
+    ],
+    [
+     2.066,
+     "off",
+     55
+    ],
+    [
+     2.351,
+     "on",
+     59,
+     102
+    ],
+    [
+     2.416,
+     "off",
+     57
+    ],
+    [
+     2.721,
+     "on",
+     64,
+     106
+    ],
+    [
+     2.786,
+     "off",
+     59
+    ],
+    [
+     3.186,
+     "on",
+     47,
+     68
+    ],
+    [
+     3.186,
+     "on",
+     63,
+     86
+    ],
+    [
+     3.25,
+     "off",
+     48
+    ],
+    [
+     3.251,
+     "off",
+     64
+    ],
+    [
+     3.801,
+     "on",
+     40,
+     91
+    ],
+    [
+     3.801,
+     "on",
+     64,
+     103
+    ],
+    [
+     3.866,
+     "off",
+     63
+    ],
+    [
+     3.87,
+     "off",
+     47
+    ],
+    [
+     5.45,
+     "off",
+     40
+    ],
+    [
+     5.45,
+     "off",
+     64
+    ]
+   ],
+   "by": "hand",
+   "transcription": "melody B3 C4 B3 A3 G3 A3 B3 E4 D#4 E4 over bass E2, C3, B2, E2"
+  },
+  "21_voicing_G3_cc70_0": {
+   "ref": "piano/classical_guitar/21_voicing_G3_cc70_0.wav",
+   "dur": 5.0,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     70,
+     0
+    ],
+    [
+     0.1737,
+     "on",
+     55,
+     90
+    ],
+    [
+     2.4977,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "22_voicing_G3_cc70_127": {
+   "ref": "piano/classical_guitar/22_voicing_G3_cc70_127.wav",
+   "dur": 5.0,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     70,
+     127
+    ],
+    [
+     0.1768,
+     "on",
+     55,
+     90
+    ],
+    [
+     2.5628,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  }
  },
  "guitar_arpeggios": {
-  "01_note_E2_m40_v90": {"ref": "piano/guitar_arpeggios/01_note_E2_m40_v90.wav", "dur": 5.2, "note": 40, "kind": "note", "events": [[0.148, "on", 40, 90], [2.204, "off", 40]], "hit": null, "vel": 90},
-  "02_note_D3_m50_v90": {"ref": "piano/guitar_arpeggios/02_note_D3_m50_v90.wav", "dur": 5.0, "note": 50, "kind": "note", "events": [[0.172, "on", 50, 90], [2.342, "off", 50]], "hit": null, "vel": 90},
-  "03_note_G3_m55_v90": {"ref": "piano/guitar_arpeggios/03_note_G3_m55_v90.wav", "dur": 5.0, "note": 55, "kind": "note", "events": [[0.168, "on", 55, 90], [2.202, "off", 55]], "hit": null, "vel": 90},
-  "04_note_E4_m64_v90": {"ref": "piano/guitar_arpeggios/04_note_E4_m64_v90.wav", "dur": 5.0, "note": 64, "kind": "note", "events": [[0.162, "on", 64, 90], [2.214, "off", 64]], "hit": null, "vel": 90},
-  "05_vel_G3_v38_pp": {"ref": "piano/guitar_arpeggios/05_vel_G3_v38_pp.wav", "dur": 5.0, "note": 55, "kind": "note", "events": [[0.168, "on", 55, 38], [2.526, "off", 55]], "hit": null, "vel": 38},
-  "06_vel_G3_v125_ff": {"ref": "piano/guitar_arpeggios/06_vel_G3_v125_ff.wav", "dur": 5.0, "note": 55, "kind": "note", "events": [[0.166, "on", 55, 125], [2.204, "off", 55]], "hit": null, "vel": 125},
-  "07_arp_slow_intimate_Em_C_G_B7": {"ref": "piano/guitar_arpeggios/07_arp_slow_intimate_Em_C_G_B7.wav", "dur": 10.6, "note": null, "kind": "phrase", "events": [[0.161, "on", 40, 69], [0.431, "on", 47, 53], [0.676, "on", 52, 68], [0.911, "on", 55, 89], [1.156, "on", 59, 49], [1.396, "on", 64, 71], [1.826, "off", 40], [1.826, "off", 47], [1.826, "off", 52], [1.826, "off", 55], [1.826, "off", 59], [1.826, "off", 64], [1.891, "on", 48, 60], [2.131, "on", 52, 60], [2.371, "on", 55, 85], [2.606, "on", 60, 51], [2.851, "on", 64, 71], [3.096, "on", 67, 74], [3.531, "off", 48], [3.531, "off", 52], [3.531, "off", 55], [3.531, "off", 60], [3.531, "off", 64], [3.531, "off", 67], [3.596, "on", 43, 76], [3.831, "on", 47, 59], [4.076, "on", 50, 78], [4.326, "on", 55, 79], [4.566, "on", 59, 56], [4.811, "on", 67, 83], [5.236, "off", 43], [5.236, "off", 47], [5.236, "off", 50], [5.236, "off", 55], [5.236, "off", 59], [5.236, "off", 67], [5.301, "on", 47, 57], [5.546, "on", 51, 60], [5.791, "on", 54, 73], [6.031, "on", 57, 67], [6.276, "on", 59, 49], [6.496, "on", 66, 76], [7.5, "off", 47], [7.5, "off", 51], [7.5, "off", 54], [7.5, "off", 57], [7.5, "off", 59], [7.5, "off", 66]], "by": "hand", "transcription": "Em, C, G, B7 six-note arpeggios (0.245 s per note), each chord damped before the next"},
-  "08_arp_fast_spanish_pimami": {"ref": "piano/guitar_arpeggios/08_arp_fast_spanish_pimami.wav", "dur": 8.6, "note": null, "kind": "phrase", "events": [[0.166, "on", 45, 85], [0.301, "on", 52, 69], [0.411, "on", 57, 64], [0.531, "on", 60, 56], [0.646, "on", 64, 58], [0.751, "off", 60], [0.756, "on", 60, 52], [0.871, "off", 57], [0.876, "on", 57, 59], [0.981, "off", 52], [0.986, "on", 52, 72], [1.086, "on", 43, 95], [1.1, "off", 45], [1.1, "off", 64], [1.1, "off", 60], [1.1, "off", 57], [1.1, "off", 52], [1.2, "on", 50, 109], [1.315, "on", 55, 83], [1.43, "on", 59, 54], [1.544, "on", 62, 69], [1.654, "off", 59], [1.659, "on", 59, 44], [1.768, "off", 55], [1.773, "on", 55, 59], [1.883, "off", 50], [1.888, "on", 50, 79], [2.076, "on", 41, 89], [2.09, "off", 43], [2.09, "off", 62], [2.09, "off", 59], [2.09, "off", 55], [2.09, "off", 50], [2.186, "on", 48, 77], [2.29, "on", 53, 76], [2.406, "on", 57, 73], [2.526, "on", 60, 46], [2.646, "off", 57], [2.651, "on", 57, 49], [2.751, "off", 53], [2.756, "on", 53, 64], [2.876, "off", 48], [2.881, "on", 48, 71], [2.971, "on", 40, 76], [2.99, "off", 41], [2.99, "off", 60], [2.99, "off", 57], [2.99, "off", 53], [2.99, "off", 48], [3.021, "on", 52, 76], [3.136, "on", 59, 53], [3.246, "off", 40], [3.251, "on", 40, 71], [3.366, "on", 47, 82], [3.481, "on", 56, 74], [3.591, "on", 64, 87], [3.721, "off", 64], [3.726, "on", 64, 77], [4.62, "off", 52], [4.62, "off", 59], [4.62, "off", 40], [4.62, "off", 47], [4.62, "off", 56], [4.62, "off", 64]], "by": "hand", "transcription": "Am, G, F up-down arpeggios (bass, 5th, root, 3rd, 5th and back; ~0.115 s per note), E7 cadence; timing from spectral-flux onsets, last chord uncertain"},
-  "09_arp_tremolo_recuerdos": {"ref": "piano/guitar_arpeggios/09_arp_tremolo_recuerdos.wav", "dur": 9.4, "note": null, "kind": "phrase", "events": [[0.161, "on", 45, 82], [0.261, "on", 64, 84], [0.321, "off", 64], [0.326, "on", 64, 85], [0.396, "off", 64], [0.401, "on", 64, 102], [0.471, "on", 52, 74], [0.536, "off", 45], [0.536, "off", 64], [0.541, "on", 64, 91], [0.616, "off", 64], [0.621, "on", 64, 98], [0.691, "off", 64], [0.696, "on", 64, 83], [0.761, "on", 57, 78], [0.826, "off", 52], [0.856, "off", 64], [0.861, "on", 64, 80], [0.901, "off", 64], [0.906, "on", 64, 80], [0.981, "off", 64], [0.986, "on", 64, 94], [1.051, "on", 60, 64], [1.116, "off", 57], [1.131, "off", 64], [1.136, "on", 64, 72], [1.196, "off", 64], [1.201, "on", 64, 84], [1.261, "off", 64], [1.266, "on", 64, 76], [1.351, "on", 45, 74], [1.416, "off", 60], [1.421, "on", 65, 88], [1.476, "off", 65], [1.481, "on", 65, 96], [1.486, "off", 64], [1.561, "off", 65], [1.566, "on", 65, 90], [1.636, "on", 52, 73], [1.701, "off", 45], [1.701, "off", 65], [1.706, "on", 65, 74], [1.771, "off", 65], [1.776, "on", 65, 87], [1.841, "off", 65], [1.846, "on", 65, 99], [1.921, "on", 57, 79], [1.986, "off", 52], [1.996, "on", 64, 75], [2.056, "off", 65], [2.066, "off", 64], [2.071, "on", 64, 91], [2.141, "off", 64], [2.146, "on", 64, 93], [2.216, "on", 55, 95], [2.281, "off", 57], [2.291, "on", 62, 85], [2.351, "off", 64], [2.356, "off", 62], [2.361, "on", 62, 102], [2.421, "off", 62], [2.426, "on", 62, 93], [2.496, "on", 52, 49], [2.561, "off", 55], [2.596, "on", 60, 50], [2.631, "off", 62], [2.661, "off", 60], [2.666, "on", 60, 66], [2.736, "off", 60], [2.741, "on", 60, 70], [2.811, "on", 47, 83], [2.876, "off", 52], [2.911, "on", 59, 67], [2.946, "off", 60], [2.965, "off", 59], [2.97, "on", 59, 67], [3.021, "off", 59], [3.026, "on", 59, 67], [3.091, "on", 52, 70], [3.156, "off", 47], [3.16, "off", 59], [3.165, "on", 59, 70], [3.236, "off", 59], [3.241, "on", 59, 67], [3.311, "on", 64, 67], [3.376, "off", 52], [3.386, "on", 45, 80], [3.451, "off", 59], [3.451, "off", 64], [3.456, "on", 59, 63], [3.531, "on", 64, 61], [3.591, "off", 64], [3.596, "off", 45], [3.596, "on", 64, 95], [4.75, "off", 59], [4.75, "off", 64]], "by": "hand", "transcription": "p-a-m-i tremolo: bass note then three repeated melody notes (~70 ms apart); bass A2 E3 A3 C4 | A2 E3 A3 G3 | E3 B2 ...; ending approximate"},
-  "10_arp_travis_picking": {"ref": "piano/guitar_arpeggios/10_arp_travis_picking.wav", "dur": 9.0, "note": null, "kind": "phrase", "events": [[0.161, "on", 48, 78], [0.356, "on", 64, 79], [0.506, "on", 55, 95], [0.661, "on", 67, 82], [0.806, "off", 48], [0.811, "on", 48, 89], [0.986, "on", 60, 36], [1.126, "off", 55], [1.131, "on", 55, 62], [1.286, "off", 64], [1.291, "on", 64, 101], [1.41, "off", 67], [1.41, "off", 48], [1.41, "off", 60], [1.41, "off", 55], [1.41, "off", 64], [1.466, "on", 45, 78], [1.636, "on", 64, 96], [1.791, "on", 52, 81], [1.946, "on", 60, 55], [2.091, "off", 45], [2.096, "on", 45, 73], [2.256, "off", 64], [2.261, "on", 64, 69], [2.416, "off", 52], [2.421, "on", 52, 69], [2.571, "off", 60], [2.576, "on", 60, 45], [2.72, "off", 45], [2.72, "off", 64], [2.72, "off", 52], [2.72, "off", 60], [2.761, "on", 41, 77], [2.926, "on", 60, 53], [3.071, "on", 48, 65], [3.231, "on", 64, 90], [3.34, "off", 41], [3.34, "off", 60], [3.34, "off", 48], [3.34, "off", 64], [3.366, "on", 43, 93], [3.581, "on", 62, 103], [3.731, "on", 47, 75], [3.896, "on", 59, 52], [4.0, "off", 43], [4.0, "off", 62], [4.0, "off", 47], [4.0, "off", 59], [4.031, "on", 48, 75], [4.081, "on", 52, 75], [4.116, "on", 55, 75], [4.211, "on", 60, 69], [4.261, "on", 64, 69], [5.7, "off", 48], [5.7, "off", 52], [5.7, "off", 55], [5.7, "off", 60], [5.7, "off", 64]], "by": "hand", "transcription": "alternating-bass picking over C, Am, F, G, closing C chord rolled; inner notes partly inferred from the harmony"},
-  "11_arp_jazz_maj9_min11": {"ref": "piano/guitar_arpeggios/11_arp_jazz_maj9_min11.wav", "dur": 10.4, "note": null, "kind": "phrase", "events": [[0.156, "on", 48, 62], [0.381, "on", 52, 63], [0.576, "on", 55, 85], [0.766, "on", 59, 51], [0.961, "on", 62, 81], [1.141, "on", 67, 86], [1.451, "on", 64, 70], [1.72, "off", 48], [1.72, "off", 52], [1.72, "off", 55], [1.72, "off", 59], [1.72, "off", 62], [1.72, "off", 67], [1.72, "off", 64], [1.796, "on", 45, 63], [1.991, "on", 52, 65], [2.181, "on", 55, 80], [2.381, "on", 57, 75], [2.576, "on", 60, 50], [2.766, "on", 62, 85], [3.35, "off", 45], [3.35, "off", 52], [3.35, "off", 55], [3.35, "off", 57], [3.35, "off", 60], [3.35, "off", 62], [3.431, "on", 41, 65], [3.626, "on", 48, 66], [3.816, "on", 52, 67], [4.006, "on", 57, 68], [4.201, "on", 60, 46], [4.371, "on", 66, 77], [4.97, "off", 41], [4.97, "off", 48], [4.97, "off", 52], [4.97, "off", 57], [4.97, "off", 60], [4.97, "off", 66], [5.051, "on", 43, 81], [5.251, "on", 50, 49], [5.441, "on", 53, 52], [5.631, "on", 59, 45], [5.831, "on", 64, 75], [6.021, "on", 67, 81], [7.25, "off", 43], [7.25, "off", 50], [7.25, "off", 53], [7.25, "off", 59], [7.25, "off", 64], [7.25, "off", 67]], "by": "hand", "transcription": "open arpeggios Cmaj9, Am11, Fmaj7(#11), G13, ~0.195 s per note, each chord damped; a few inner notes inferred"},
-  "12_arp_dynamic_swell_pp_ff_pp": {"ref": "piano/guitar_arpeggios/12_arp_dynamic_swell_pp_ff_pp.wav", "dur": 9.2, "note": null, "kind": "phrase", "events": [[0.161, "on", 40, 53], [0.346, "on", 47, 41], [0.501, "on", 52, 51], [0.671, "on", 54, 69], [0.831, "on", 55, 83], [0.996, "on", 59, 56], [1.136, "on", 64, 86], [1.316, "on", 66, 79], [1.476, "off", 64], [1.481, "on", 64, 94], [1.646, "off", 59], [1.651, "on", 59, 58], [1.801, "off", 55], [1.806, "on", 55, 117], [1.976, "off", 54], [1.981, "on", 54, 98], [2.136, "off", 52], [2.141, "on", 52, 98], [2.301, "off", 47], [2.306, "on", 47, 85], [2.461, "off", 40], [2.466, "on", 40, 102], [2.621, "off", 47], [2.626, "on", 47, 98], [2.786, "off", 52], [2.791, "on", 52, 104], [2.946, "off", 54], [2.951, "on", 54, 108], [3.105, "off", 55], [3.11, "on", 55, 104], [3.281, "off", 59], [3.286, "on", 59, 56], [3.441, "off", 64], [3.446, "on", 64, 65], [3.611, "off", 66], [3.616, "on", 66, 66], [3.771, "off", 64], [3.776, "on", 64, 69], [3.941, "off", 59], [3.946, "on", 59, 37], [4.101, "off", 55], [4.106, "on", 55, 58], [4.261, "off", 54], [4.266, "on", 54, 68], [4.436, "off", 52], [4.441, "on", 52, 55], [4.621, "off", 47], [4.626, "on", 47, 48], [4.991, "off", 40], [4.996, "on", 40, 49], [5.52, "off", 66], [5.52, "off", 64], [5.52, "off", 59], [5.52, "off", 55], [5.52, "off", 54], [5.52, "off", 52], [5.52, "off", 47], [5.52, "off", 40]], "by": "hand", "transcription": "Em(add9) up-down arpeggio in steady 0.163 s steps, velocities fitted to the envelope swell; let ring, damped at 5.5 s"},
-  "13_arp_damped_vs_open_ring": {"ref": "piano/guitar_arpeggios/13_arp_damped_vs_open_ring.wav", "dur": 9.0, "note": null, "kind": "phrase", "events": [[0.166, "on", 40, 87], [0.261, "off", 40], [0.396, "on", 47, 75], [0.461, "off", 47], [0.596, "on", 52, 79], [0.656, "off", 52], [0.786, "on", 55, 127], [0.851, "off", 55], [0.976, "on", 59, 64], [1.046, "off", 59], [1.176, "on", 64, 114], [1.245, "off", 64], [1.376, "on", 59, 66], [1.446, "off", 59], [1.581, "on", 55, 127], [1.646, "off", 55], [1.771, "on", 52, 83], [1.846, "off", 52], [1.976, "on", 47, 83], [2.046, "off", 47], [2.706, "on", 40, 92], [2.931, "on", 47, 77], [3.126, "on", 52, 67], [3.331, "on", 55, 86], [3.526, "on", 59, 52], [3.721, "on", 64, 74], [3.921, "off", 59], [3.926, "on", 59, 60], [4.111, "off", 55], [4.116, "on", 55, 106], [4.306, "off", 52], [4.311, "on", 52, 90], [4.496, "off", 47], [4.501, "on", 47, 76], [5.77, "off", 40], [5.77, "off", 64], [5.77, "off", 59], [5.77, "off", 55], [5.77, "off", 52], [5.77, "off", 47]], "by": "hand", "transcription": "Em up-down arpeggio twice: first staccato (each note damped after ~90 ms), then let ring"},
-  "14_arp_fast_strum_progression": {"ref": "piano/guitar_arpeggios/14_arp_fast_strum_progression.wav", "dur": 9.4, "note": null, "kind": "phrase", "events": [[0.171, "on", 40, 74], [0.199, "on", 47, 74], [0.227, "on", 52, 74], [0.255, "on", 55, 74], [0.283, "on", 59, 74], [0.311, "on", 64, 74], [0.8, "off", 40], [0.8, "off", 47], [0.8, "off", 52], [0.8, "off", 55], [0.8, "off", 59], [0.8, "off", 64], [0.936, "on", 64, 85], [0.953, "on", 59, 85], [0.97, "on", 55, 85], [0.987, "on", 52, 85], [1.004, "on", 47, 85], [1.021, "on", 40, 85], [1.49, "off", 64], [1.49, "off", 59], [1.49, "off", 55], [1.49, "off", 52], [1.49, "off", 47], [1.49, "off", 40], [1.576, "on", 48, 73], [1.591, "on", 52, 73], [1.606, "on", 55, 73], [1.621, "on", 60, 73], [1.636, "on", 64, 73], [2.21, "off", 48], [2.21, "off", 52], [2.21, "off", 55], [2.21, "off", 60], [2.21, "off", 64], [2.276, "on", 64, 64], [2.281, "on", 60, 64], [2.286, "on", 55, 64], [2.291, "on", 52, 64], [2.296, "on", 48, 64], [2.81, "off", 64], [2.81, "off", 60], [2.81, "off", 55], [2.81, "off", 52], [2.81, "off", 48], [2.886, "on", 43, 65], [2.906, "on", 47, 65], [2.926, "on", 50, 65], [2.946, "on", 55, 65], [2.966, "on", 59, 65], [2.986, "on", 67, 65], [3.56, "off", 43], [3.56, "off", 47], [3.56, "off", 50], [3.56, "off", 55], [3.56, "off", 59], [3.56, "off", 67], [3.616, "on", 50, 77], [3.633, "on", 57, 77], [3.65, "on", 62, 77], [3.667, "on", 67, 77], [4.17, "off", 50], [4.17, "off", 57], [4.17, "off", 62], [4.17, "off", 67], [4.246, "on", 40, 78], [4.271, "on", 47, 78], [4.296, "on", 52, 78], [4.321, "on", 55, 78], [4.346, "on", 59, 78], [4.371, "on", 64, 78], [5.83, "off", 40], [5.83, "off", 47], [5.83, "off", 52], [5.83, "off", 55], [5.83, "off", 59], [5.83, "off", 64]], "by": "hand", "transcription": "strums: Em down, Em up, C down, C up, G down, Dsus4 down, Em down; string order and spread inferred from the flux peaks, chords damped between strums"}
+  "01_note_E2_m40_v90": {
+   "ref": "piano/guitar_arpeggios/01_note_E2_m40_v90.wav",
+   "dur": 5.2,
+   "note": 40,
+   "kind": "note",
+   "events": [
+    [
+     0.1483,
+     "on",
+     40,
+     90
+    ],
+    [
+     2.2043,
+     "off",
+     40
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "02_note_D3_m50_v90": {
+   "ref": "piano/guitar_arpeggios/02_note_D3_m50_v90.wav",
+   "dur": 5.0,
+   "note": 50,
+   "kind": "note",
+   "events": [
+    [
+     0.1709,
+     "on",
+     50,
+     90
+    ],
+    [
+     2.3409,
+     "off",
+     50
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "03_note_G3_m55_v90": {
+   "ref": "piano/guitar_arpeggios/03_note_G3_m55_v90.wav",
+   "dur": 5.0,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.164,
+     "on",
+     55,
+     90
+    ],
+    [
+     2.198,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "04_note_E4_m64_v90": {
+   "ref": "piano/guitar_arpeggios/04_note_E4_m64_v90.wav",
+   "dur": 5.0,
+   "note": 64,
+   "kind": "note",
+   "events": [
+    [
+     0.1486,
+     "on",
+     64,
+     90
+    ],
+    [
+     2.2006,
+     "off",
+     64
+    ]
+   ],
+   "hit": null,
+   "vel": 90
+  },
+  "05_vel_G3_v38_pp": {
+   "ref": "piano/guitar_arpeggios/05_vel_G3_v38_pp.wav",
+   "dur": 5.0,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.1749,
+     "on",
+     55,
+     38
+    ],
+    [
+     2.5329,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 38
+  },
+  "06_vel_G3_v125_ff": {
+   "ref": "piano/guitar_arpeggios/06_vel_G3_v125_ff.wav",
+   "dur": 5.0,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.162,
+     "on",
+     55,
+     125
+    ],
+    [
+     2.2,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 125
+  },
+  "07_arp_slow_intimate_Em_C_G_B7": {
+   "ref": "piano/guitar_arpeggios/07_arp_slow_intimate_Em_C_G_B7.wav",
+   "dur": 10.6,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.161,
+     "on",
+     40,
+     69
+    ],
+    [
+     0.431,
+     "on",
+     47,
+     53
+    ],
+    [
+     0.676,
+     "on",
+     52,
+     68
+    ],
+    [
+     0.911,
+     "on",
+     55,
+     89
+    ],
+    [
+     1.156,
+     "on",
+     59,
+     49
+    ],
+    [
+     1.396,
+     "on",
+     64,
+     71
+    ],
+    [
+     1.826,
+     "off",
+     40
+    ],
+    [
+     1.826,
+     "off",
+     47
+    ],
+    [
+     1.826,
+     "off",
+     52
+    ],
+    [
+     1.826,
+     "off",
+     55
+    ],
+    [
+     1.826,
+     "off",
+     59
+    ],
+    [
+     1.826,
+     "off",
+     64
+    ],
+    [
+     1.891,
+     "on",
+     48,
+     60
+    ],
+    [
+     2.131,
+     "on",
+     52,
+     60
+    ],
+    [
+     2.371,
+     "on",
+     55,
+     85
+    ],
+    [
+     2.606,
+     "on",
+     60,
+     51
+    ],
+    [
+     2.851,
+     "on",
+     64,
+     71
+    ],
+    [
+     3.096,
+     "on",
+     67,
+     74
+    ],
+    [
+     3.531,
+     "off",
+     48
+    ],
+    [
+     3.531,
+     "off",
+     52
+    ],
+    [
+     3.531,
+     "off",
+     55
+    ],
+    [
+     3.531,
+     "off",
+     60
+    ],
+    [
+     3.531,
+     "off",
+     64
+    ],
+    [
+     3.531,
+     "off",
+     67
+    ],
+    [
+     3.596,
+     "on",
+     43,
+     76
+    ],
+    [
+     3.831,
+     "on",
+     47,
+     59
+    ],
+    [
+     4.076,
+     "on",
+     50,
+     78
+    ],
+    [
+     4.326,
+     "on",
+     55,
+     79
+    ],
+    [
+     4.566,
+     "on",
+     59,
+     56
+    ],
+    [
+     4.811,
+     "on",
+     67,
+     83
+    ],
+    [
+     5.236,
+     "off",
+     43
+    ],
+    [
+     5.236,
+     "off",
+     47
+    ],
+    [
+     5.236,
+     "off",
+     50
+    ],
+    [
+     5.236,
+     "off",
+     55
+    ],
+    [
+     5.236,
+     "off",
+     59
+    ],
+    [
+     5.236,
+     "off",
+     67
+    ],
+    [
+     5.301,
+     "on",
+     47,
+     57
+    ],
+    [
+     5.546,
+     "on",
+     51,
+     60
+    ],
+    [
+     5.791,
+     "on",
+     54,
+     73
+    ],
+    [
+     6.031,
+     "on",
+     57,
+     67
+    ],
+    [
+     6.276,
+     "on",
+     59,
+     49
+    ],
+    [
+     6.496,
+     "on",
+     66,
+     76
+    ],
+    [
+     7.5,
+     "off",
+     47
+    ],
+    [
+     7.5,
+     "off",
+     51
+    ],
+    [
+     7.5,
+     "off",
+     54
+    ],
+    [
+     7.5,
+     "off",
+     57
+    ],
+    [
+     7.5,
+     "off",
+     59
+    ],
+    [
+     7.5,
+     "off",
+     66
+    ]
+   ],
+   "by": "hand",
+   "transcription": "Em, C, G, B7 six-note arpeggios (0.245 s per note), each chord damped before the next"
+  },
+  "08_arp_fast_spanish_pimami": {
+   "ref": "piano/guitar_arpeggios/08_arp_fast_spanish_pimami.wav",
+   "dur": 8.6,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.166,
+     "on",
+     45,
+     85
+    ],
+    [
+     0.301,
+     "on",
+     52,
+     69
+    ],
+    [
+     0.411,
+     "on",
+     57,
+     64
+    ],
+    [
+     0.531,
+     "on",
+     60,
+     56
+    ],
+    [
+     0.646,
+     "on",
+     64,
+     58
+    ],
+    [
+     0.751,
+     "off",
+     60
+    ],
+    [
+     0.756,
+     "on",
+     60,
+     52
+    ],
+    [
+     0.871,
+     "off",
+     57
+    ],
+    [
+     0.876,
+     "on",
+     57,
+     59
+    ],
+    [
+     0.981,
+     "off",
+     52
+    ],
+    [
+     0.986,
+     "on",
+     52,
+     72
+    ],
+    [
+     1.086,
+     "on",
+     43,
+     95
+    ],
+    [
+     1.1,
+     "off",
+     45
+    ],
+    [
+     1.1,
+     "off",
+     64
+    ],
+    [
+     1.1,
+     "off",
+     60
+    ],
+    [
+     1.1,
+     "off",
+     57
+    ],
+    [
+     1.1,
+     "off",
+     52
+    ],
+    [
+     1.2,
+     "on",
+     50,
+     109
+    ],
+    [
+     1.315,
+     "on",
+     55,
+     83
+    ],
+    [
+     1.43,
+     "on",
+     59,
+     54
+    ],
+    [
+     1.544,
+     "on",
+     62,
+     69
+    ],
+    [
+     1.654,
+     "off",
+     59
+    ],
+    [
+     1.659,
+     "on",
+     59,
+     44
+    ],
+    [
+     1.768,
+     "off",
+     55
+    ],
+    [
+     1.773,
+     "on",
+     55,
+     59
+    ],
+    [
+     1.883,
+     "off",
+     50
+    ],
+    [
+     1.888,
+     "on",
+     50,
+     79
+    ],
+    [
+     2.076,
+     "on",
+     41,
+     89
+    ],
+    [
+     2.09,
+     "off",
+     43
+    ],
+    [
+     2.09,
+     "off",
+     62
+    ],
+    [
+     2.09,
+     "off",
+     59
+    ],
+    [
+     2.09,
+     "off",
+     55
+    ],
+    [
+     2.09,
+     "off",
+     50
+    ],
+    [
+     2.186,
+     "on",
+     48,
+     77
+    ],
+    [
+     2.29,
+     "on",
+     53,
+     76
+    ],
+    [
+     2.406,
+     "on",
+     57,
+     73
+    ],
+    [
+     2.526,
+     "on",
+     60,
+     46
+    ],
+    [
+     2.646,
+     "off",
+     57
+    ],
+    [
+     2.651,
+     "on",
+     57,
+     49
+    ],
+    [
+     2.751,
+     "off",
+     53
+    ],
+    [
+     2.756,
+     "on",
+     53,
+     64
+    ],
+    [
+     2.876,
+     "off",
+     48
+    ],
+    [
+     2.881,
+     "on",
+     48,
+     71
+    ],
+    [
+     2.971,
+     "on",
+     40,
+     76
+    ],
+    [
+     2.99,
+     "off",
+     41
+    ],
+    [
+     2.99,
+     "off",
+     60
+    ],
+    [
+     2.99,
+     "off",
+     57
+    ],
+    [
+     2.99,
+     "off",
+     53
+    ],
+    [
+     2.99,
+     "off",
+     48
+    ],
+    [
+     3.021,
+     "on",
+     52,
+     76
+    ],
+    [
+     3.136,
+     "on",
+     59,
+     53
+    ],
+    [
+     3.246,
+     "off",
+     40
+    ],
+    [
+     3.251,
+     "on",
+     40,
+     71
+    ],
+    [
+     3.366,
+     "on",
+     47,
+     82
+    ],
+    [
+     3.481,
+     "on",
+     56,
+     74
+    ],
+    [
+     3.591,
+     "on",
+     64,
+     87
+    ],
+    [
+     3.721,
+     "off",
+     64
+    ],
+    [
+     3.726,
+     "on",
+     64,
+     77
+    ],
+    [
+     4.62,
+     "off",
+     52
+    ],
+    [
+     4.62,
+     "off",
+     59
+    ],
+    [
+     4.62,
+     "off",
+     40
+    ],
+    [
+     4.62,
+     "off",
+     47
+    ],
+    [
+     4.62,
+     "off",
+     56
+    ],
+    [
+     4.62,
+     "off",
+     64
+    ]
+   ],
+   "by": "hand",
+   "transcription": "Am, G, F up-down arpeggios (bass, 5th, root, 3rd, 5th and back; ~0.115 s per note), E7 cadence; timing from spectral-flux onsets, last chord uncertain"
+  },
+  "09_arp_tremolo_recuerdos": {
+   "ref": "piano/guitar_arpeggios/09_arp_tremolo_recuerdos.wav",
+   "dur": 9.4,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.161,
+     "on",
+     45,
+     82
+    ],
+    [
+     0.261,
+     "on",
+     64,
+     84
+    ],
+    [
+     0.321,
+     "off",
+     64
+    ],
+    [
+     0.326,
+     "on",
+     64,
+     85
+    ],
+    [
+     0.396,
+     "off",
+     64
+    ],
+    [
+     0.401,
+     "on",
+     64,
+     102
+    ],
+    [
+     0.471,
+     "on",
+     52,
+     74
+    ],
+    [
+     0.536,
+     "off",
+     45
+    ],
+    [
+     0.536,
+     "off",
+     64
+    ],
+    [
+     0.541,
+     "on",
+     64,
+     91
+    ],
+    [
+     0.616,
+     "off",
+     64
+    ],
+    [
+     0.621,
+     "on",
+     64,
+     98
+    ],
+    [
+     0.691,
+     "off",
+     64
+    ],
+    [
+     0.696,
+     "on",
+     64,
+     83
+    ],
+    [
+     0.761,
+     "on",
+     57,
+     78
+    ],
+    [
+     0.826,
+     "off",
+     52
+    ],
+    [
+     0.856,
+     "off",
+     64
+    ],
+    [
+     0.861,
+     "on",
+     64,
+     80
+    ],
+    [
+     0.901,
+     "off",
+     64
+    ],
+    [
+     0.906,
+     "on",
+     64,
+     80
+    ],
+    [
+     0.981,
+     "off",
+     64
+    ],
+    [
+     0.986,
+     "on",
+     64,
+     94
+    ],
+    [
+     1.051,
+     "on",
+     60,
+     64
+    ],
+    [
+     1.116,
+     "off",
+     57
+    ],
+    [
+     1.131,
+     "off",
+     64
+    ],
+    [
+     1.136,
+     "on",
+     64,
+     72
+    ],
+    [
+     1.196,
+     "off",
+     64
+    ],
+    [
+     1.201,
+     "on",
+     64,
+     84
+    ],
+    [
+     1.261,
+     "off",
+     64
+    ],
+    [
+     1.266,
+     "on",
+     64,
+     76
+    ],
+    [
+     1.351,
+     "on",
+     45,
+     74
+    ],
+    [
+     1.416,
+     "off",
+     60
+    ],
+    [
+     1.421,
+     "on",
+     65,
+     88
+    ],
+    [
+     1.476,
+     "off",
+     65
+    ],
+    [
+     1.481,
+     "on",
+     65,
+     96
+    ],
+    [
+     1.486,
+     "off",
+     64
+    ],
+    [
+     1.561,
+     "off",
+     65
+    ],
+    [
+     1.566,
+     "on",
+     65,
+     90
+    ],
+    [
+     1.636,
+     "on",
+     52,
+     73
+    ],
+    [
+     1.701,
+     "off",
+     45
+    ],
+    [
+     1.701,
+     "off",
+     65
+    ],
+    [
+     1.706,
+     "on",
+     65,
+     74
+    ],
+    [
+     1.771,
+     "off",
+     65
+    ],
+    [
+     1.776,
+     "on",
+     65,
+     87
+    ],
+    [
+     1.841,
+     "off",
+     65
+    ],
+    [
+     1.846,
+     "on",
+     65,
+     99
+    ],
+    [
+     1.921,
+     "on",
+     57,
+     79
+    ],
+    [
+     1.986,
+     "off",
+     52
+    ],
+    [
+     1.996,
+     "on",
+     64,
+     75
+    ],
+    [
+     2.056,
+     "off",
+     65
+    ],
+    [
+     2.066,
+     "off",
+     64
+    ],
+    [
+     2.071,
+     "on",
+     64,
+     91
+    ],
+    [
+     2.141,
+     "off",
+     64
+    ],
+    [
+     2.146,
+     "on",
+     64,
+     93
+    ],
+    [
+     2.216,
+     "on",
+     55,
+     95
+    ],
+    [
+     2.281,
+     "off",
+     57
+    ],
+    [
+     2.291,
+     "on",
+     62,
+     85
+    ],
+    [
+     2.351,
+     "off",
+     64
+    ],
+    [
+     2.356,
+     "off",
+     62
+    ],
+    [
+     2.361,
+     "on",
+     62,
+     102
+    ],
+    [
+     2.421,
+     "off",
+     62
+    ],
+    [
+     2.426,
+     "on",
+     62,
+     93
+    ],
+    [
+     2.496,
+     "on",
+     52,
+     49
+    ],
+    [
+     2.561,
+     "off",
+     55
+    ],
+    [
+     2.596,
+     "on",
+     60,
+     50
+    ],
+    [
+     2.631,
+     "off",
+     62
+    ],
+    [
+     2.661,
+     "off",
+     60
+    ],
+    [
+     2.666,
+     "on",
+     60,
+     66
+    ],
+    [
+     2.736,
+     "off",
+     60
+    ],
+    [
+     2.741,
+     "on",
+     60,
+     70
+    ],
+    [
+     2.811,
+     "on",
+     47,
+     83
+    ],
+    [
+     2.876,
+     "off",
+     52
+    ],
+    [
+     2.911,
+     "on",
+     59,
+     67
+    ],
+    [
+     2.946,
+     "off",
+     60
+    ],
+    [
+     2.965,
+     "off",
+     59
+    ],
+    [
+     2.97,
+     "on",
+     59,
+     67
+    ],
+    [
+     3.021,
+     "off",
+     59
+    ],
+    [
+     3.026,
+     "on",
+     59,
+     67
+    ],
+    [
+     3.091,
+     "on",
+     52,
+     70
+    ],
+    [
+     3.156,
+     "off",
+     47
+    ],
+    [
+     3.16,
+     "off",
+     59
+    ],
+    [
+     3.165,
+     "on",
+     59,
+     70
+    ],
+    [
+     3.236,
+     "off",
+     59
+    ],
+    [
+     3.241,
+     "on",
+     59,
+     67
+    ],
+    [
+     3.311,
+     "on",
+     64,
+     67
+    ],
+    [
+     3.376,
+     "off",
+     52
+    ],
+    [
+     3.386,
+     "on",
+     45,
+     80
+    ],
+    [
+     3.451,
+     "off",
+     59
+    ],
+    [
+     3.451,
+     "off",
+     64
+    ],
+    [
+     3.456,
+     "on",
+     59,
+     63
+    ],
+    [
+     3.531,
+     "on",
+     64,
+     61
+    ],
+    [
+     3.591,
+     "off",
+     64
+    ],
+    [
+     3.596,
+     "off",
+     45
+    ],
+    [
+     3.596,
+     "on",
+     64,
+     95
+    ],
+    [
+     4.75,
+     "off",
+     59
+    ],
+    [
+     4.75,
+     "off",
+     64
+    ]
+   ],
+   "by": "hand",
+   "transcription": "p-a-m-i tremolo: bass note then three repeated melody notes (~70 ms apart); bass A2 E3 A3 C4 | A2 E3 A3 G3 | E3 B2 ...; ending approximate"
+  },
+  "10_arp_travis_picking": {
+   "ref": "piano/guitar_arpeggios/10_arp_travis_picking.wav",
+   "dur": 9.0,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.161,
+     "on",
+     48,
+     78
+    ],
+    [
+     0.356,
+     "on",
+     64,
+     79
+    ],
+    [
+     0.506,
+     "on",
+     55,
+     95
+    ],
+    [
+     0.661,
+     "on",
+     67,
+     82
+    ],
+    [
+     0.806,
+     "off",
+     48
+    ],
+    [
+     0.811,
+     "on",
+     48,
+     89
+    ],
+    [
+     0.986,
+     "on",
+     60,
+     36
+    ],
+    [
+     1.126,
+     "off",
+     55
+    ],
+    [
+     1.131,
+     "on",
+     55,
+     62
+    ],
+    [
+     1.286,
+     "off",
+     64
+    ],
+    [
+     1.291,
+     "on",
+     64,
+     101
+    ],
+    [
+     1.41,
+     "off",
+     67
+    ],
+    [
+     1.41,
+     "off",
+     48
+    ],
+    [
+     1.41,
+     "off",
+     60
+    ],
+    [
+     1.41,
+     "off",
+     55
+    ],
+    [
+     1.41,
+     "off",
+     64
+    ],
+    [
+     1.466,
+     "on",
+     45,
+     78
+    ],
+    [
+     1.636,
+     "on",
+     64,
+     96
+    ],
+    [
+     1.791,
+     "on",
+     52,
+     81
+    ],
+    [
+     1.946,
+     "on",
+     60,
+     55
+    ],
+    [
+     2.091,
+     "off",
+     45
+    ],
+    [
+     2.096,
+     "on",
+     45,
+     73
+    ],
+    [
+     2.256,
+     "off",
+     64
+    ],
+    [
+     2.261,
+     "on",
+     64,
+     69
+    ],
+    [
+     2.416,
+     "off",
+     52
+    ],
+    [
+     2.421,
+     "on",
+     52,
+     69
+    ],
+    [
+     2.571,
+     "off",
+     60
+    ],
+    [
+     2.576,
+     "on",
+     60,
+     45
+    ],
+    [
+     2.72,
+     "off",
+     45
+    ],
+    [
+     2.72,
+     "off",
+     64
+    ],
+    [
+     2.72,
+     "off",
+     52
+    ],
+    [
+     2.72,
+     "off",
+     60
+    ],
+    [
+     2.761,
+     "on",
+     41,
+     77
+    ],
+    [
+     2.926,
+     "on",
+     60,
+     53
+    ],
+    [
+     3.071,
+     "on",
+     48,
+     65
+    ],
+    [
+     3.231,
+     "on",
+     64,
+     90
+    ],
+    [
+     3.34,
+     "off",
+     41
+    ],
+    [
+     3.34,
+     "off",
+     60
+    ],
+    [
+     3.34,
+     "off",
+     48
+    ],
+    [
+     3.34,
+     "off",
+     64
+    ],
+    [
+     3.366,
+     "on",
+     43,
+     93
+    ],
+    [
+     3.581,
+     "on",
+     62,
+     103
+    ],
+    [
+     3.731,
+     "on",
+     47,
+     75
+    ],
+    [
+     3.896,
+     "on",
+     59,
+     52
+    ],
+    [
+     4.0,
+     "off",
+     43
+    ],
+    [
+     4.0,
+     "off",
+     62
+    ],
+    [
+     4.0,
+     "off",
+     47
+    ],
+    [
+     4.0,
+     "off",
+     59
+    ],
+    [
+     4.031,
+     "on",
+     48,
+     75
+    ],
+    [
+     4.081,
+     "on",
+     52,
+     75
+    ],
+    [
+     4.116,
+     "on",
+     55,
+     75
+    ],
+    [
+     4.211,
+     "on",
+     60,
+     69
+    ],
+    [
+     4.261,
+     "on",
+     64,
+     69
+    ],
+    [
+     5.7,
+     "off",
+     48
+    ],
+    [
+     5.7,
+     "off",
+     52
+    ],
+    [
+     5.7,
+     "off",
+     55
+    ],
+    [
+     5.7,
+     "off",
+     60
+    ],
+    [
+     5.7,
+     "off",
+     64
+    ]
+   ],
+   "by": "hand",
+   "transcription": "alternating-bass picking over C, Am, F, G, closing C chord rolled; inner notes partly inferred from the harmony"
+  },
+  "11_arp_jazz_maj9_min11": {
+   "ref": "piano/guitar_arpeggios/11_arp_jazz_maj9_min11.wav",
+   "dur": 10.4,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.156,
+     "on",
+     48,
+     62
+    ],
+    [
+     0.381,
+     "on",
+     52,
+     63
+    ],
+    [
+     0.576,
+     "on",
+     55,
+     85
+    ],
+    [
+     0.766,
+     "on",
+     59,
+     51
+    ],
+    [
+     0.961,
+     "on",
+     62,
+     81
+    ],
+    [
+     1.141,
+     "on",
+     67,
+     86
+    ],
+    [
+     1.451,
+     "on",
+     64,
+     70
+    ],
+    [
+     1.72,
+     "off",
+     48
+    ],
+    [
+     1.72,
+     "off",
+     52
+    ],
+    [
+     1.72,
+     "off",
+     55
+    ],
+    [
+     1.72,
+     "off",
+     59
+    ],
+    [
+     1.72,
+     "off",
+     62
+    ],
+    [
+     1.72,
+     "off",
+     67
+    ],
+    [
+     1.72,
+     "off",
+     64
+    ],
+    [
+     1.796,
+     "on",
+     45,
+     63
+    ],
+    [
+     1.991,
+     "on",
+     52,
+     65
+    ],
+    [
+     2.181,
+     "on",
+     55,
+     80
+    ],
+    [
+     2.381,
+     "on",
+     57,
+     75
+    ],
+    [
+     2.576,
+     "on",
+     60,
+     50
+    ],
+    [
+     2.766,
+     "on",
+     62,
+     85
+    ],
+    [
+     3.35,
+     "off",
+     45
+    ],
+    [
+     3.35,
+     "off",
+     52
+    ],
+    [
+     3.35,
+     "off",
+     55
+    ],
+    [
+     3.35,
+     "off",
+     57
+    ],
+    [
+     3.35,
+     "off",
+     60
+    ],
+    [
+     3.35,
+     "off",
+     62
+    ],
+    [
+     3.431,
+     "on",
+     41,
+     65
+    ],
+    [
+     3.626,
+     "on",
+     48,
+     66
+    ],
+    [
+     3.816,
+     "on",
+     52,
+     67
+    ],
+    [
+     4.006,
+     "on",
+     57,
+     68
+    ],
+    [
+     4.201,
+     "on",
+     60,
+     46
+    ],
+    [
+     4.371,
+     "on",
+     66,
+     77
+    ],
+    [
+     4.97,
+     "off",
+     41
+    ],
+    [
+     4.97,
+     "off",
+     48
+    ],
+    [
+     4.97,
+     "off",
+     52
+    ],
+    [
+     4.97,
+     "off",
+     57
+    ],
+    [
+     4.97,
+     "off",
+     60
+    ],
+    [
+     4.97,
+     "off",
+     66
+    ],
+    [
+     5.051,
+     "on",
+     43,
+     81
+    ],
+    [
+     5.251,
+     "on",
+     50,
+     49
+    ],
+    [
+     5.441,
+     "on",
+     53,
+     52
+    ],
+    [
+     5.631,
+     "on",
+     59,
+     45
+    ],
+    [
+     5.831,
+     "on",
+     64,
+     75
+    ],
+    [
+     6.021,
+     "on",
+     67,
+     81
+    ],
+    [
+     7.25,
+     "off",
+     43
+    ],
+    [
+     7.25,
+     "off",
+     50
+    ],
+    [
+     7.25,
+     "off",
+     53
+    ],
+    [
+     7.25,
+     "off",
+     59
+    ],
+    [
+     7.25,
+     "off",
+     64
+    ],
+    [
+     7.25,
+     "off",
+     67
+    ]
+   ],
+   "by": "hand",
+   "transcription": "open arpeggios Cmaj9, Am11, Fmaj7(#11), G13, ~0.195 s per note, each chord damped; a few inner notes inferred"
+  },
+  "12_arp_dynamic_swell_pp_ff_pp": {
+   "ref": "piano/guitar_arpeggios/12_arp_dynamic_swell_pp_ff_pp.wav",
+   "dur": 9.2,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.161,
+     "on",
+     40,
+     53
+    ],
+    [
+     0.346,
+     "on",
+     47,
+     41
+    ],
+    [
+     0.501,
+     "on",
+     52,
+     51
+    ],
+    [
+     0.671,
+     "on",
+     54,
+     69
+    ],
+    [
+     0.831,
+     "on",
+     55,
+     83
+    ],
+    [
+     0.996,
+     "on",
+     59,
+     56
+    ],
+    [
+     1.136,
+     "on",
+     64,
+     86
+    ],
+    [
+     1.316,
+     "on",
+     66,
+     79
+    ],
+    [
+     1.476,
+     "off",
+     64
+    ],
+    [
+     1.481,
+     "on",
+     64,
+     94
+    ],
+    [
+     1.646,
+     "off",
+     59
+    ],
+    [
+     1.651,
+     "on",
+     59,
+     58
+    ],
+    [
+     1.801,
+     "off",
+     55
+    ],
+    [
+     1.806,
+     "on",
+     55,
+     117
+    ],
+    [
+     1.976,
+     "off",
+     54
+    ],
+    [
+     1.981,
+     "on",
+     54,
+     98
+    ],
+    [
+     2.136,
+     "off",
+     52
+    ],
+    [
+     2.141,
+     "on",
+     52,
+     98
+    ],
+    [
+     2.301,
+     "off",
+     47
+    ],
+    [
+     2.306,
+     "on",
+     47,
+     85
+    ],
+    [
+     2.461,
+     "off",
+     40
+    ],
+    [
+     2.466,
+     "on",
+     40,
+     102
+    ],
+    [
+     2.621,
+     "off",
+     47
+    ],
+    [
+     2.626,
+     "on",
+     47,
+     98
+    ],
+    [
+     2.786,
+     "off",
+     52
+    ],
+    [
+     2.791,
+     "on",
+     52,
+     104
+    ],
+    [
+     2.946,
+     "off",
+     54
+    ],
+    [
+     2.951,
+     "on",
+     54,
+     108
+    ],
+    [
+     3.105,
+     "off",
+     55
+    ],
+    [
+     3.11,
+     "on",
+     55,
+     104
+    ],
+    [
+     3.281,
+     "off",
+     59
+    ],
+    [
+     3.286,
+     "on",
+     59,
+     56
+    ],
+    [
+     3.441,
+     "off",
+     64
+    ],
+    [
+     3.446,
+     "on",
+     64,
+     65
+    ],
+    [
+     3.611,
+     "off",
+     66
+    ],
+    [
+     3.616,
+     "on",
+     66,
+     66
+    ],
+    [
+     3.771,
+     "off",
+     64
+    ],
+    [
+     3.776,
+     "on",
+     64,
+     69
+    ],
+    [
+     3.941,
+     "off",
+     59
+    ],
+    [
+     3.946,
+     "on",
+     59,
+     37
+    ],
+    [
+     4.101,
+     "off",
+     55
+    ],
+    [
+     4.106,
+     "on",
+     55,
+     58
+    ],
+    [
+     4.261,
+     "off",
+     54
+    ],
+    [
+     4.266,
+     "on",
+     54,
+     68
+    ],
+    [
+     4.436,
+     "off",
+     52
+    ],
+    [
+     4.441,
+     "on",
+     52,
+     55
+    ],
+    [
+     4.621,
+     "off",
+     47
+    ],
+    [
+     4.626,
+     "on",
+     47,
+     48
+    ],
+    [
+     4.991,
+     "off",
+     40
+    ],
+    [
+     4.996,
+     "on",
+     40,
+     49
+    ],
+    [
+     5.52,
+     "off",
+     66
+    ],
+    [
+     5.52,
+     "off",
+     64
+    ],
+    [
+     5.52,
+     "off",
+     59
+    ],
+    [
+     5.52,
+     "off",
+     55
+    ],
+    [
+     5.52,
+     "off",
+     54
+    ],
+    [
+     5.52,
+     "off",
+     52
+    ],
+    [
+     5.52,
+     "off",
+     47
+    ],
+    [
+     5.52,
+     "off",
+     40
+    ]
+   ],
+   "by": "hand",
+   "transcription": "Em(add9) up-down arpeggio in steady 0.163 s steps, velocities fitted to the envelope swell; let ring, damped at 5.5 s"
+  },
+  "13_arp_damped_vs_open_ring": {
+   "ref": "piano/guitar_arpeggios/13_arp_damped_vs_open_ring.wav",
+   "dur": 9.0,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.166,
+     "on",
+     40,
+     87
+    ],
+    [
+     0.261,
+     "off",
+     40
+    ],
+    [
+     0.396,
+     "on",
+     47,
+     75
+    ],
+    [
+     0.461,
+     "off",
+     47
+    ],
+    [
+     0.596,
+     "on",
+     52,
+     79
+    ],
+    [
+     0.656,
+     "off",
+     52
+    ],
+    [
+     0.786,
+     "on",
+     55,
+     127
+    ],
+    [
+     0.851,
+     "off",
+     55
+    ],
+    [
+     0.976,
+     "on",
+     59,
+     64
+    ],
+    [
+     1.046,
+     "off",
+     59
+    ],
+    [
+     1.176,
+     "on",
+     64,
+     114
+    ],
+    [
+     1.245,
+     "off",
+     64
+    ],
+    [
+     1.376,
+     "on",
+     59,
+     66
+    ],
+    [
+     1.446,
+     "off",
+     59
+    ],
+    [
+     1.581,
+     "on",
+     55,
+     127
+    ],
+    [
+     1.646,
+     "off",
+     55
+    ],
+    [
+     1.771,
+     "on",
+     52,
+     83
+    ],
+    [
+     1.846,
+     "off",
+     52
+    ],
+    [
+     1.976,
+     "on",
+     47,
+     83
+    ],
+    [
+     2.046,
+     "off",
+     47
+    ],
+    [
+     2.706,
+     "on",
+     40,
+     92
+    ],
+    [
+     2.931,
+     "on",
+     47,
+     77
+    ],
+    [
+     3.126,
+     "on",
+     52,
+     67
+    ],
+    [
+     3.331,
+     "on",
+     55,
+     86
+    ],
+    [
+     3.526,
+     "on",
+     59,
+     52
+    ],
+    [
+     3.721,
+     "on",
+     64,
+     74
+    ],
+    [
+     3.921,
+     "off",
+     59
+    ],
+    [
+     3.926,
+     "on",
+     59,
+     60
+    ],
+    [
+     4.111,
+     "off",
+     55
+    ],
+    [
+     4.116,
+     "on",
+     55,
+     106
+    ],
+    [
+     4.306,
+     "off",
+     52
+    ],
+    [
+     4.311,
+     "on",
+     52,
+     90
+    ],
+    [
+     4.496,
+     "off",
+     47
+    ],
+    [
+     4.501,
+     "on",
+     47,
+     76
+    ],
+    [
+     5.77,
+     "off",
+     40
+    ],
+    [
+     5.77,
+     "off",
+     64
+    ],
+    [
+     5.77,
+     "off",
+     59
+    ],
+    [
+     5.77,
+     "off",
+     55
+    ],
+    [
+     5.77,
+     "off",
+     52
+    ],
+    [
+     5.77,
+     "off",
+     47
+    ]
+   ],
+   "by": "hand",
+   "transcription": "Em up-down arpeggio twice: first staccato (each note damped after ~90 ms), then let ring"
+  },
+  "14_arp_fast_strum_progression": {
+   "ref": "piano/guitar_arpeggios/14_arp_fast_strum_progression.wav",
+   "dur": 9.4,
+   "note": null,
+   "kind": "phrase",
+   "events": [
+    [
+     0.171,
+     "on",
+     40,
+     74
+    ],
+    [
+     0.199,
+     "on",
+     47,
+     74
+    ],
+    [
+     0.227,
+     "on",
+     52,
+     74
+    ],
+    [
+     0.255,
+     "on",
+     55,
+     74
+    ],
+    [
+     0.283,
+     "on",
+     59,
+     74
+    ],
+    [
+     0.311,
+     "on",
+     64,
+     74
+    ],
+    [
+     0.8,
+     "off",
+     40
+    ],
+    [
+     0.8,
+     "off",
+     47
+    ],
+    [
+     0.8,
+     "off",
+     52
+    ],
+    [
+     0.8,
+     "off",
+     55
+    ],
+    [
+     0.8,
+     "off",
+     59
+    ],
+    [
+     0.8,
+     "off",
+     64
+    ],
+    [
+     0.936,
+     "on",
+     64,
+     85
+    ],
+    [
+     0.953,
+     "on",
+     59,
+     85
+    ],
+    [
+     0.97,
+     "on",
+     55,
+     85
+    ],
+    [
+     0.987,
+     "on",
+     52,
+     85
+    ],
+    [
+     1.004,
+     "on",
+     47,
+     85
+    ],
+    [
+     1.021,
+     "on",
+     40,
+     85
+    ],
+    [
+     1.49,
+     "off",
+     64
+    ],
+    [
+     1.49,
+     "off",
+     59
+    ],
+    [
+     1.49,
+     "off",
+     55
+    ],
+    [
+     1.49,
+     "off",
+     52
+    ],
+    [
+     1.49,
+     "off",
+     47
+    ],
+    [
+     1.49,
+     "off",
+     40
+    ],
+    [
+     1.576,
+     "on",
+     48,
+     73
+    ],
+    [
+     1.591,
+     "on",
+     52,
+     73
+    ],
+    [
+     1.606,
+     "on",
+     55,
+     73
+    ],
+    [
+     1.621,
+     "on",
+     60,
+     73
+    ],
+    [
+     1.636,
+     "on",
+     64,
+     73
+    ],
+    [
+     2.21,
+     "off",
+     48
+    ],
+    [
+     2.21,
+     "off",
+     52
+    ],
+    [
+     2.21,
+     "off",
+     55
+    ],
+    [
+     2.21,
+     "off",
+     60
+    ],
+    [
+     2.21,
+     "off",
+     64
+    ],
+    [
+     2.276,
+     "on",
+     64,
+     64
+    ],
+    [
+     2.281,
+     "on",
+     60,
+     64
+    ],
+    [
+     2.286,
+     "on",
+     55,
+     64
+    ],
+    [
+     2.291,
+     "on",
+     52,
+     64
+    ],
+    [
+     2.296,
+     "on",
+     48,
+     64
+    ],
+    [
+     2.81,
+     "off",
+     64
+    ],
+    [
+     2.81,
+     "off",
+     60
+    ],
+    [
+     2.81,
+     "off",
+     55
+    ],
+    [
+     2.81,
+     "off",
+     52
+    ],
+    [
+     2.81,
+     "off",
+     48
+    ],
+    [
+     2.886,
+     "on",
+     43,
+     65
+    ],
+    [
+     2.906,
+     "on",
+     47,
+     65
+    ],
+    [
+     2.926,
+     "on",
+     50,
+     65
+    ],
+    [
+     2.946,
+     "on",
+     55,
+     65
+    ],
+    [
+     2.966,
+     "on",
+     59,
+     65
+    ],
+    [
+     2.986,
+     "on",
+     67,
+     65
+    ],
+    [
+     3.56,
+     "off",
+     43
+    ],
+    [
+     3.56,
+     "off",
+     47
+    ],
+    [
+     3.56,
+     "off",
+     50
+    ],
+    [
+     3.56,
+     "off",
+     55
+    ],
+    [
+     3.56,
+     "off",
+     59
+    ],
+    [
+     3.56,
+     "off",
+     67
+    ],
+    [
+     3.616,
+     "on",
+     50,
+     77
+    ],
+    [
+     3.633,
+     "on",
+     57,
+     77
+    ],
+    [
+     3.65,
+     "on",
+     62,
+     77
+    ],
+    [
+     3.667,
+     "on",
+     67,
+     77
+    ],
+    [
+     4.17,
+     "off",
+     50
+    ],
+    [
+     4.17,
+     "off",
+     57
+    ],
+    [
+     4.17,
+     "off",
+     62
+    ],
+    [
+     4.17,
+     "off",
+     67
+    ],
+    [
+     4.246,
+     "on",
+     40,
+     78
+    ],
+    [
+     4.271,
+     "on",
+     47,
+     78
+    ],
+    [
+     4.296,
+     "on",
+     52,
+     78
+    ],
+    [
+     4.321,
+     "on",
+     55,
+     78
+    ],
+    [
+     4.346,
+     "on",
+     59,
+     78
+    ],
+    [
+     4.371,
+     "on",
+     64,
+     78
+    ],
+    [
+     5.83,
+     "off",
+     40
+    ],
+    [
+     5.83,
+     "off",
+     47
+    ],
+    [
+     5.83,
+     "off",
+     52
+    ],
+    [
+     5.83,
+     "off",
+     55
+    ],
+    [
+     5.83,
+     "off",
+     59
+    ],
+    [
+     5.83,
+     "off",
+     64
+    ]
+   ],
+   "by": "hand",
+   "transcription": "strums: Em down, Em up, C down, C up, G down, Dsus4 down, Em down; string order and spread inferred from the flux peaks, chords damped between strums"
+  }
  }
 }

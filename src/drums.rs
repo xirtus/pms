@@ -1,6 +1,6 @@
 //! Physical-modeling acoustic drum kit (`src/drums.rs`, 48 kHz, zero dependencies).
 //!
-//! Every piece rings through measured modes (`drums_bank.rs`): up to 512 damped modes per
+//! Every piece rings through measured modes (`modal_bank.rs`): up to 512 damped modes per
 //! cymbal and 192-384 per drum, set moving together by one blow, so attacks are coherent and
 //! cymbals ring and shimmer instead of hissing. Around them, one `Voice` per piece keeps a
 //! short list of membrane modes that drives the snare wires, and a statistical field that only
@@ -18,16 +18,13 @@ use crate::dsp::Rng;
 use crate::instrument::{ControlGroup, ControlSpec, PmsInstrument};
 use crate::wear::{Wear, WearDomain};
 
-#[path = "drums_bank.rs"]
-mod bank;
 #[path = "drums_kits.rs"]
 mod kits;
-use bank::{Bank, Colour, Shape, HAT_CHICK, HAT_CLOSED, HAT_HALF, HAT_OPEN};
+use crate::modal_bank::{NB, Bank, Colour, Shape, HAT_CHICK, HAT_CLOSED, HAT_HALF, HAT_OPEN};
 
 pub const CTRL_STRIDE: usize = 32;
 pub const DRUM_MODES: usize = 24;
 pub const CYMBAL_MODES: usize = 64;
-pub(crate) const NB: usize = 24;
 const MAXM: usize = 72;
 const CH: usize = CTRL_STRIDE;
 const NV: usize = 18;
@@ -1327,7 +1324,7 @@ fn banks_for(preset: DrumKitPreset, i: usize, fs: f64) -> Vec<Bank> {
         DrumKitPreset::JazzBop => (0, 0.9, 0.9, -2.0),
     };
     let d = d - 20.0 * OUT_GAIN.log10();
-    let get = |s: usize, r: f64| Bank::load(kit, s, f * r, t, d, fs);
+    let get = |s: usize, r: f64| Bank::load(crate::modal_bank::DRUMS, kit, s, f * r, t, d, fs);
     let one = |s: usize| get(s, 1.0).into_iter().next();
     if i == HAT {
         return [HAT_CLOSED, HAT_CHICK, HAT_HALF, HAT_OPEN].iter().filter_map(|&s| one(s)).collect();
