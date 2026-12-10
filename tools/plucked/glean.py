@@ -140,18 +140,30 @@ def treble(T, R, off, make, seen):
         if len(rows) < top and rows[-1][1] == 400.0: rows.pop()
         while len(rows) < top: rows.append([min(rows[-1][0], float(np.median([r[0] for r in rows[-6:]]))) - .3, round(settle([0, 0, 0, 1.0], (len(rows) + 1) * f0)[1], 2), 0.0, 1.0, 0.0, round(float(np.random.default_rng(len(rows) * 131 + m).uniform(-3.1, 3.1)), 3), 0.0, round(rows[-1][7] * ((len(rows) + 1) / len(rows)) ** 2, 2)])
         if rows[-1][1] != 400.0: rows.append([min(r[0] for r in rows[-6:]) - 25.0, 400.0, 0.0, 1.0, 0.0, 0.0, 0.0, rows[-1][7]])
+        # stiffness from the overtones that were followed; the rest lie where it puts them
+        good = [k for k in range(4, min(k0, len(rows) - 1)) if not (n in seen and str(k) not in seen[n]) and abs(rows[k][7]) < 400]; b = float(np.clip(np.median([rows[k][7] / (k + 1) ** 2 for k in good]), 0, .25)) if good else .05; top_l = float(np.median([rows[k][0] for k in good])) + 12 if good else 0.0
+        for k in range(len(rows) - 1):
+            if k >= k0 or (n in seen and str(k) not in seen[n]): rows[k][7] = round(b * (k + 1) ** 2, 2); rows[k][0] = min(rows[k][0], top_l)
+        at = lambda k: (k + 1) * f0 * 2 ** (rows[k][7] / 1200)
+        while len(rows) > 3 and at(len(rows) - 2) > 12000: rows.pop(-2)
         for h in range(len(EDGES) - 1):
-            K = [k for k in range(len(rows) - 1) if (k >= k0 or (n in seen and str(k) not in seen[n])) and EDGES[h] <= (k + 1) * f0 < EDGES[h + 1]]; d = U[:, 0, h]; e = U[:, 1, h]; d, e = d[np.isfinite(d)], e[np.isfinite(e)]
+            K = [k for k in range(len(rows) - 1) if (k >= k0 or (n in seen and str(k) not in seen[n])) and EDGES[h] <= at(k) < EDGES[h + 1]]; d = U[:, 0, h]; e = U[:, 1, h]; d, e = d[np.isfinite(d)], e[np.isfinite(e)]
             if not K or not len(d): continue
             for k in K:
                 rows[k][0] = round(float(np.clip(rows[k][0] + .7 * np.clip(np.median(d), -12, 12), -110, 60)), 2)
-                if len(e): f = (k + 1) * f0; rows[k][1] = round(float(np.clip((rows[k][1] or 60.0) - .5 * np.median(e) / .155, 3 + 9e-3 * f, 60 + .08 * f)), 2)
+                if len(e): f = at(k); rows[k][1] = round(float(np.clip((rows[k][1] or 60.0) - .5 * np.median(e) / .155, 3 + 9e-3 * f, 60 + .08 * f)), 2)
+        # overtones nobody followed stay near their neighbours: energy that will not answer is something else
+        w = np.array([r[0] for r in rows[:-1]]); sure = np.array([k < k0 and not (n in seen and str(k) not in seen[n]) for k in range(len(w))])
+        for k in range(len(w)):
+            if sure[k]: continue
+            near = w[max(0, k - 8):k + 9]; rows[k][0] = round(float(np.clip(w[k], np.median(near) - 12, np.median(near) + 6)), 2)
+        rows[-1][0] = round(rows[-2][0] - 25.0, 2)
 
 
 def between(T, hm, k):
     """What the engine uses at a pitch that has no entry: same rule as `measured` in src/plucked.rs."""
     N = sorted(T, key=float); v = [float(n) for n in N]; h = next((q for q, a in enumerate(v) if a >= hm), len(v) - 1); l = max(h - 1, 0) if v[h] >= hm else h; x = min(max((hm - v[l]) / (v[h] - v[l]), 0), 1) if h > l else 0.0
-    at = lambda n: (T[n][k] + [0.0] * 8)[:8] if k < len(T[n]) else [T[n][-1][0], 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0]
+    at = lambda n: (T[n][k] + [0.0] * 10)[:10] if k < len(T[n]) else [T[n][-1][0], 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, T[n][-1][7], 0.0, 0.0]
     a, b = at(N[l]), at(N[h]); r = list(a if x < .5 else b); r[0] = a[0] + (b[0] - a[0]) * x; r[1] = float(np.exp(np.log(a[1]) * (1 - x) + np.log(b[1]) * x)) if a[1] > 0 and b[1] > 0 else max(a[1], b[1]); r[7] = a[7] + (b[7] - a[7]) * x
     return r
 
