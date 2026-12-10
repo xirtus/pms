@@ -5,6 +5,7 @@ and corrects it, stage by stage, keeping a change only if the sound gets closer.
   clone.py report ID|FAMILY ...           what is different, in plain numbers (anatomy + balance)
   clone.py harm   ID|FAMILY ... [--hold]  level of every single harmonic, per note and dynamic
   clone.py onset  ID|FAMILY ...           how fast each part of the spectrum speaks
+  clone.py stop   ID|FAMILY ...           how fast a note ends
   clone.py player ID|FAMILY ...           evolution search (CMA-ES) over air, sway, room, attack, slur
   clone.py prune  ID|FAMILY ...           drop every setting that does not earn its place
   clone.py auto   ID|FAMILY ...           everything in order, with before/after scores and rollback
@@ -103,6 +104,26 @@ def onset(ids, rate=.8):
     V.emit(T)
 
 
+# ---- release -----------------------------------------------------------------------------------
+S_K = (0.0, .015, .03, .05, .08, .12, .18, .26)
+def _stop(j):
+    i, k, c = j; off = next((e[0] for e in c["events"] if e[1] == "off"), None); on = next(e[0] for e in c["events"] if e[1] == "on"); E = []
+    if off is None or off - on < .45 or off + .4 > c["dur"]: return i, None
+    for a in (ref(i, c), render(i, c)):
+        e = 10 * np.log10(np.convolve((a ** 2).sum(1), np.ones(480) / 480, "same")[::48] + 1e-13); o = int(off * 1000); E.append([np.mean(e[o + int(1000 * t) - 4:o + int(1000 * t) + 5]) - np.median(e[o - 250:o - 60]) for t in S_K])
+    return i, np.clip(np.array(E[0]) - np.array(E[1]), -18, 10)
+
+
+def stop(ids, rate=.85):
+    T = json.load(open(V.STORE)); J = [j for i in ids for j in notes_of(i)]
+    with Pool(4) as p: R = p.map(_stop, J, 2)
+    for i in ids:
+        d = [x for q, x in R if q == i and x is not None]
+        if not d: continue
+        v = T.setdefault(i, {"gain": [0.0] * 13}); m = np.median(d, 0); v["stop"] = np.round(np.clip(np.array(v.get("stop", [0.0] * 8)) + rate * m, -18, 6), 2).tolist(); print("%-20s release off by %.1f dB" % (i, np.mean(np.abs(m))))
+    V.emit(T)
+
+
 # ---- player and room ---------------------------------------------------------------------------
 W = dict(flut=2.0, common=2.0, slow=1.5, pitch=.8, crest=.5, rt=1.2, t60ms=.12, rise=.03, slur=.06)
 def loss(r):
@@ -191,10 +212,11 @@ def main():
     if cmd == "report": sys.argv = ["anatomy"] + ids; A.main(); print(); sys.argv = ["voice", "study"] + ids; return V.main()
     if cmd == "harm": harm(ids, "--hold" in sys.argv); return build()
     if cmd == "onset": onset(ids); return build()
+    if cmd == "stop": stop(ids); return build()
     if cmd == "prune": prune(ids); return build()
     if cmd == "player": player(ids); return build()
     if cmd == "auto":
-        build(); s0 = score(ids); keep = json.load(open(V.STORE)); T = json.load(open(V.STORE)); V.register(ids, T, True); V.emit(T); build(); harm(ids); build(); player(ids, budget=1e9); build(); prune(ids); build(); harm(ids); build(); onset(ids); build(); s1 = score(ids); T = json.load(open(V.STORE))
+        build(); s0 = score(ids); keep = json.load(open(V.STORE)); T = json.load(open(V.STORE)); V.register(ids, T, True); V.emit(T); build(); harm(ids); build(); player(ids, budget=1e9); build(); prune(ids); build(); harm(ids); build(); onset(ids); build(); stop(ids); build(); s1 = score(ids); T = json.load(open(V.STORE))
         for i in ids:
             x, y = (np.mean([s[i][m] for m in s[i]]) for s in (s0, s1)); print("%-20s %.2f -> %.2f %s" % (i, x, y, "kept" if y < x + .1 else "rolled back"))
             if y >= x + .1: T[i] = keep.get(i, {"gain": [0.0] * 13})
