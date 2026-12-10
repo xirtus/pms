@@ -186,7 +186,7 @@ impl ReedKind {
     }
 }
 
-const NX: usize = 40;
+const NX: usize = 48;
 
 /// Per-instrument fitted voicing (v2). Layout:
 ///  0..18  six radiation sections (Hz, Q, dB): open-hole lattice, bell and body colouring
@@ -208,7 +208,7 @@ fn tune_x(kind: ReedKind) -> [f64; NX] {
     x[24] = as_;
     x[25] = e0 * 0.0 + 0.6;
     x[31] = 0.12;
-    x[32] = 1.0;
+    x[32] = if kind == ReedKind::Bassoon { 2.0 } else { 1.0 };
     x[33] = 1.0;
     x[35] = 1.0;
     x[36] = 1.0;
@@ -226,7 +226,14 @@ fn tune_x(kind: ReedKind) -> [f64; NX] {
     };
     x[38] = 0.97;
     x[39] = 0.36;
-    x[27] = if s.bore == BoreType::Cylindrical { 0.72 } else { 0.70 };
+    x[34] = match kind {
+        ReedKind::Contrabassoon | ReedKind::Bassoon => -10.0,
+        _ => 0.0,
+    };
+    x[40] = if s.bore == BoreType::Cylindrical { 0.0 } else { 5.0 };
+    x[41] = 3.0;
+    x[27] = if s.bore == BoreType::Cylindrical { 0.86 } else { 0.70 };
+    x[30] = if s.bore == BoreType::Cylindrical { 0.5 } else { 0.0 };
     x
 }
 
@@ -448,6 +455,8 @@ pub struct ReedVoice {
     kick: f64,
     kick_rate: f64,
     dbg: f64,
+    vt_w: f64,
+    u_prev: f64,
     bore2: DelayLine,
     t1m: f64,
     t2m: f64,
@@ -575,6 +584,8 @@ impl ReedVoice {
             kick: 0.0,
             kick_rate: 0.0,
             dbg: 0.0,
+            vt_w: 0.0,
+            u_prev: 0.0,
             bore2: DelayLine::new(2048),
             t1m: 0.0,
             t2m: 0.0,
@@ -929,6 +940,8 @@ impl ReedVoice {
             let bs = 2f64.powf(p.bore_scale - 0.5) * (1.0 - 0.3 * self.wl[4]);
             self.visco_lp.set_cutoff(self.fs_os, spec.visco_fc * bs);
             let zf = f0.min(0.2 * self.fs_os);
+            // vocal tract tuned to the note: a series resonance on the mouth side of the reed
+            self.throat_bp.set_coeffs_from(Biquad::bandpass_peak(self.fs_os, zf, self.x[41]));
             self.zc_lp1.set_coeffs_from(Biquad::bandpass_peak(self.fs_os, zf, 2.0));
             self.zc_lp2.set_coeffs_from(Biquad::lowpass(self.fs_os, zf, 0.7));
             let sc = 2f64.powf(p.formant_shift - 0.5 + 0.5 * (0.5 - p.bore_scale))
@@ -1101,6 +1114,9 @@ impl ReedVoice {
                 // multiples of c / 2 x1.
                 let per = self.fs_os / f0 * tc;
                 let d2 = (self.fs_os / self.x[37]).min(self.x[39] * per).max(3.0);
+                // the fundamental's share of the junction impedance falls as sin^2(pi beta): the
+                // player's vocal tract makes up the difference on low notes
+                self.vt_w = (std::f64::consts::PI * d2 / per).cos().powi(2);
                 let d_filt = self.visco_lp.phase_delay(self.fs_os, f0) + self.bell_lp.phase_delay(self.fs_os, f0);
                 let d1 = (per - d2 - d_filt).clamp(4.0, 4080.0);
                 let p_bell_in = self.bore_delay.read_cubic(d1);
@@ -1160,7 +1176,7 @@ impl ReedVoice {
         // never blow below the speaking threshold: pp is a quieter, darker note, not a dead one
         let p_m = (p_m * self.x[35]).max(spec.p_close * (self.x[27] + 0.1 * e) * self.env * fl_mod * gr_mod);
         self.ov *= self.ov_decay;
-        let p_m = p_m * (vib_amp + self.x[30] * self.ov) - (p.throat - 0.5) * 0.6 * self.throat_bp.process(self.dp_prev);
+        let p_m = p_m * (vib_amp + self.x[30] * self.ov) - 2.0 * p.throat * self.x[40] * self.vt_w * self.throat_bp.process(self.u_prev);
         let sub_tone = if spec.reed == ReedType::SingleReed {
             p.sub_tone.clamp(0.0, 1.0)
         } else {
@@ -1221,6 +1237,7 @@ impl ReedVoice {
         self.reed_v = v_new.clamp(-2e4, 2e4);
         self.reed_h = h_new.clamp(-0.6, 2.0);
         self.dp_prev = dp.clamp(-6.0, 6.0);
+        self.u_prev = u_bern + u_reed;
 
         let gr_inj = if spec.reed == ReedType::DoubleReed { 0.014 } else { 0.030 };
         let p_mp = if spec.bore == BoreType::Cylindrical {
@@ -1251,8 +1268,8 @@ impl ReedVoice {
             self.zc_arm = false;
             let err = (period * f0 / self.fs_os).ln();
             self.dbg = err;
-            if !self.releasing && self.env > 0.9 && self.trans <= 0.0 && err.abs() < 0.10 && p.overblow < 0.05 {
-                self.tune_c = (self.tune_c - self.x[31] * err).clamp(-0.09, 0.09);
+            if !self.releasing && self.env > 0.9 && self.trans <= 0.0 && err.abs() < 0.30 && p.overblow < 0.05 {
+                self.tune_c = (self.tune_c - self.x[31] * err).clamp(-0.3, 0.3);
             }
         }
         self.zc_prev = zl;
