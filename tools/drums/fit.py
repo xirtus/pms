@@ -4,6 +4,7 @@
   fit.py init            measure modes / field / velocity law from the fit clips
   fit.py iter [N]        closed loop: render with the engine, correct, re-emit, rebuild
   fit.py emit            params.json -> src/drums_kits.rs
+  --production           (init/iter) also use a held-out clip where it is a piece's only recording
 Held-out clips (bench.held_out) are never read. Pieces without a fit clip are derived
 from sibling pieces and from the same piece in the other kits (see derive())."""
 import sys, os, json, math, subprocess, tempfile, copy
@@ -12,6 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(HERE +
 sys.path.insert(0, ROOT + "/tools/bench")
 import bench as B
 DROP = 2.6
+PRODUCTION = "--production" in sys.argv
 FS = 48000; NB = 24; OUT_DB = 20 * math.log10(2.8)
 _mel = lambda h: 2595 * np.log10(1 + h / 700); _inv = lambda m: 700 * (10 ** (m / 2595) - 1)
 def mel_hz(i): return _inv(_mel(35) + np.asarray(i, float) * (_mel(16000) - _mel(35)) / 49)
@@ -29,16 +31,19 @@ def isdrum(p): return p in DRUMS
 def clips(kit, fit_only=True):
     """[(name, clip, piece, table)] for single-hit clips."""
     man = B.manifests()[kit]; cs = {f: c for f, c in man.items() if f != "_setup" and c["events"]}
-    ho = B.held_out(kit, cs); out = []
+    ho = B.held_out(kit, cs); out = []; held = []
     for f, c in cs.items():
-        if c["kind"] != "note" or (fit_only and f in ho): continue
+        if c["kind"] != "note": continue
         n = c["hit"]; cc4 = [e[3] for e in c["events"] if e[1] == "cc" and e[2] == 4]
         if n == 42: pt = ("hat", "alt")
         elif n == 44: pt = ("hat", "alt2")
         elif n == 46: pt = ("hat", "field" if (cc4 and cc4[0] > 100) else "half")
         elif n == 38: pt = ("snare", "alt")
         else: pt = (NOTE_PIECE[n], "field")
-        out.append((f, c, *pt))
+        (held if f in ho else out).append((f, c, *pt))
+    if not fit_only: return out + held
+    if PRODUCTION:      # validation is over: a piece whose only recording was held out may now use it
+        have = {(p, tb) for _, _, p, tb in out}; out += [x for x in held if (x[2], x[3]) not in have]
     return out
 
 def onset(c): return next(e[0] for e in c["events"] if e[1] == "on")
@@ -139,7 +144,7 @@ def casc_of(m, on):
 
 def blank():
     return dict(modes=[], glide=[0.0, 0.1, 0.06], field_db=[-200.0] * NB, field_t60=[0.3] * NB, casc=[0.0, 0.01, 0.05], vel=[-20.4, -9.3, 0.0],
-                contact_ms=0.4, pan_db=0.0, width=0.3, mwidth=0.0, room_db=-200.0, delay_ms=0.0, alt_db=[-200.0] * NB, alt_t60=[0.1] * NB, alt2_db=[-200.0] * NB, aux=[0.0] * 6)
+                contact_ms=0.4, pan_db=0.0, width=0.3, mwidth=0.0, room_db=-200.0, delay_ms=0.0, alt_db=[-200.0] * NB, alt_t60=[0.1] * NB, alt2_db=[-200.0] * NB, aux=[0.0] * 8)
 
 def band_init(Er, c):
     """Peak level and decay of every band from reference band tracks."""
@@ -220,8 +225,8 @@ def init():
             S["room_db"] = -14.0 if isdrum(p) else -24.0
             S["contact_ms"] = 3.0 if p.startswith("kick") else 0.35
             if not isdrum(p) and tb == "field": S["casc"] = casc_of(m, on)
-        K["pieces"]["snare"]["aux"] = [2.5, 420.0, 0.0008, 0.0, 0, 0]; K["pieces"]["rim"]["aux"] = [-3.0, 0, 0, 0, 0, 0]; K["pieces"]["stick"]["aux"] = [-30.0, 0, 0, 0, 0, 0]
-        K["pieces"]["hat"]["aux"] = [0.6, -12.0, 0.04, 0.3, 0.1, 0]
+        K["pieces"]["snare"]["aux"] = [2.5, 420.0, 0.0008, 0.0, 0, 0, 0, 0]; K["pieces"]["rim"]["aux"] = [-3.0] + [0] * 7; K["pieces"]["stick"]["aux"] = [-30.0] + [0] * 7
+        K["pieces"]["hat"]["aux"] = [0.6, -12.0, 0.04, 0.3, 0.1, 1.0, 0.0, 3.0]
     json.dump(P, open(PJ, "w"), indent=0)
 
 # ------------------------------------------------------------------ emit
@@ -366,8 +371,8 @@ def ref(c):
     if k not in _ref: a = B.load(os.path.join(B.REF, k)); _ref[k] = (a, bands(a.mean(1)))
     return _ref[k]
 
-def t_on(m):
-    e = np.convolve(m * m, np.ones(96) / 96, "same"); return int(np.argmax(e > e.max() * 0.01)) / FS
+def t_on(m, frac=0.01):
+    e = np.convolve(m * m, np.ones(96) / 96, "same"); return int(np.argmax(e > e.max() * frac)) / FS
 
 def stereo(a, on):
     i = int(on * FS); l, r = a[i:i + 36000, 0], a[i:i + 36000, 1]
@@ -378,7 +383,7 @@ def clampf(x, a, b): return float(min(max(x, a), b))
 def iterate(P, verbose=False, gain_k=0.7, do=("band", "room", "stereo", "delay", "vel"), sets=()):
     for kit in KITS:
         K = P[kit]; pcs = K["pieces"]; full = derive(P)[kit]["pieces"]; cl = clips(kit)
-        aud = render([(kit, c) for _, c, _, _ in cl], sets); acc = {}; room = {}; rt = [[], [], []]; st = {}; dl = {}; lv = {}; half = []; wire = []; chick = []
+        aud = render([(kit, c) for _, c, _, _ in cl], sets); acc = {}; room = {}; rt = [[], [], []]; st = {}; dl = {}; lv = {}; half = []; wire = []; chick = []; chick_dl = []; sdec = []
         cs = [dict(c, decays=True) for _, c, _, _ in cl]; FR = [B._ref(c) for c in cs]; FC = [B.features(a, c) for a, c in zip(aud, cs)]
         g = float(np.median([r["rms"] - c["rms"] for r, c in zip(FR, FC)]))
         for (f, c, p, tb), ac, fr, fc in zip(cl, aud, FR, FC):
@@ -412,13 +417,17 @@ def iterate(P, verbose=False, gain_k=0.7, do=("band", "room", "stereo", "delay",
                     acc.setdefault((p, tb, b), []).append((float(c0), None if c1 is None else float(c1), owner[b])); tot.append((float(c0), bp))
                 if tail and lt.sum() >= 3 and b >= 2: late_d.append((b, fi[lt], d[lt]))
             if p == "snare" and tb == "alt":
-                hf = [acc[(p, tb, b)][-1][0] for b in range(8, NB) if (p, tb, b) in acc]
-                if hf: wire.append((lvl_law(S["vel"], u), float(np.mean(hf))))
+                hf = [float(np.mean(np.clip(D[act][:, 16:], -25, 25)))] if act.sum() else []
+                if hf: wire.append((u, float(np.mean(hf))))
+                lo_sl = [acc[(p, tb, b)][-1][1] for b in range(1, 8) if (p, tb, b) in acc and acc[(p, tb, b)][-1][1] is not None]
+                if lo_sl: sdec.append((1 - u, float(np.mean(lo_sl))))
             if tb == "alt2":
                 sl2 = [acc[(p, tb, b)][-1][1] for b in range(6, NB) if (p, tb, b) in acc and acc[(p, tb, b)][-1][1] is not None]
                 if sl2: chick.append(float(np.mean(sl2)))
+                chick_dl.append((t_on(ar.mean(1), 0.3) - t_on(ac.mean(1), 0.3)) * 1000)
             if tot:
-                wts = 10 ** (np.array([x[1] for x in tot]) / 20); lv.setdefault((p, tb), []).append((u, float(np.sum(wts * [x[0] for x in tot]) / wts.sum())))
+                wts = 10 ** (np.array([x[1] for x in tot]) / 20)      # half attack residual, half the bench's level residual
+                lv.setdefault((p, tb), []).append((u, 0.5 * float(np.sum(wts * [x[0] for x in tot]) / wts.sum()) + 0.5 * float(fr["rms"] - fc["rms"] - g)))
             if late_d:
                 room.setdefault(p, []).append(float(np.mean(np.concatenate([np.clip(x[2], -20, 20) for x in late_d]))))
                 for gi, (x, y) in enumerate(((2, 5), (5, 15), (15, NB))):
@@ -458,10 +467,22 @@ def iterate(P, verbose=False, gain_k=0.7, do=("band", "room", "stereo", "delay",
                     dm, ds = np.linalg.lstsq(A, np.array(rhs), rcond=None)[0]; S["vel"][1] = clampf(S["vel"][1] + 0.7 * dm, -40, -0.5); S["vel"][0] = clampf(S["vel"][0] + 0.7 * ds, -60, S["vel"][1])
                 else:
                     dm = float(np.sum(A[:, 0] * rhs) / np.sum(A[:, 0] ** 2)); S["vel"][1] = clampf(S["vel"][1] + 0.7 * dm, -40, -0.5); S["vel"][0] = 2.2 * S["vel"][1]
-        if "vel" in do and len(wire) >= 2:
-            top = max(x[0] for x in wire); rh = float(np.mean([x[1] for x in wire if x[0] > top - 0.5])); lo = [(l, r - rh) for l, r in wire if l < top - 0.5]
-            if lo: pcs["snare"]["aux"][3] = clampf(pcs["snare"]["aux"][3] + 0.7 * sum(r * l for l, r in lo) / sum(l * l for l, r in lo), 0.0, 4.0)
-        if "band" in do and chick: pcs["hat"]["aux"][4] = clampf(pcs["hat"]["aux"][4] * math.exp(clampf(float(np.mean(chick)) / 80, -0.4, 0.4)), 0.01, 0.9)
+        if "vel" in do and len({round(x[0], 2) for x in wire}) >= 2:
+            # the wires have their own velocity anchors (MIDI 85 -> aux[3], MIDI 35 -> aux[5]), in dB on top of the head's law
+            top = max(x[0] for x in wire); rh = float(np.mean([x[1] for x in wire if x[0] > top - 0.02])); rows = []; rhs = []
+            for u, r in wire:
+                if u > top - 0.02: continue
+                ws = max(0.0, (0.667 - u) / 0.397); wm = (1 - u) / 0.333 if u >= 0.667 else 1 - ws; rows.append([wm, ws]); rhs.append(r - rh)
+            A = np.array(rows); ax = pcs["snare"]["aux"]
+            if A[:, 1].max() > 0.3:
+                dm, ds = np.linalg.lstsq(A, np.array(rhs), rcond=None)[0]; ax[3] = clampf(ax[3] + 0.6 * dm, -30, 6); ax[5] = clampf(ax[5] + 0.6 * ds, -50, 6)
+            else:
+                ax[3] = clampf(ax[3] + 0.6 * float(np.sum(A[:, 0] * rhs) / np.sum(A[:, 0] ** 2)), -30, 6); ax[5] = 2.2 * ax[3]
+        if "vel" in do and len({round(x[0], 2) for x in sdec}) >= 2:
+            x = np.array([q[0] for q in sdec]); y = np.array([q[1] for q in sdec]); k = float(np.polyfit(x, y, 1)[0])     # dB/s of extra decay per unit (1 - v)
+            pcs["snare"]["aux"][4] = clampf(pcs["snare"]["aux"][4] - 0.5 * k / 90.0, 0.0, 3.0)
+        if "band" in do and chick: pcs["hat"]["aux"][5] = clampf(pcs["hat"]["aux"][5] * math.exp(clampf(float(np.mean(chick)) / 80, -0.4, 0.4)), 0.2, 30)
+        if "delay" in do and chick_dl: pcs["hat"]["aux"][6] = clampf(pcs["hat"]["aux"][6] + 0.8 * float(np.mean(chick_dl)), 0, 60)
         if "room" in do:
             for p, v in room.items(): pcs[p]["room_db"] = clampf(pcs[p]["room_db"] + clampf(0.7 * float(np.mean(v)), -6, 6), -70, 20)
             for q in PIECES[12:]: pcs[q]["room_db"] = pcs["hat"]["room_db"]
@@ -483,12 +504,17 @@ def build():
     if r.returncode: sys.exit(r.stderr[-3000:])
 
 def score(fit_only=True):
-    res = B.run({"drums"}, jobs=2, fit_only=fit_only); return {k: v["summary"] for k, v in res.items()}
+    """Bench summary over exactly the clips the fit may use."""
+    res = B.run({"drums"}, jobs=2, fit_only=False); out = {}
+    for k, v in res.items():
+        names = {f for f, _, _, _ in clips(k)}; cl = [c for f, c in v["clips"].items() if f in names]
+        out[k] = {m: float(np.mean([abs(c[m]) for c in cl])) for m in ("spec", "atk", "env", "level", "sm")}
+    return out
 
 def line(sm): return "  ".join(f"{k.split('_')[0][:3]} spec {s['spec']:.2f} atk {s['atk']:.2f} env {s['env']:.2f} lvl {s['level']:.2f} sm {s['sm']:.1f}" for k, s in sm.items())
 
 if __name__ == "__main__":
-    cmd = sys.argv[1]
+    sys.argv = [x for x in sys.argv if not x.startswith("--")]; cmd = sys.argv[1]
     if cmd == "init": init(); emit(json.load(open(PJ)))
     elif cmd == "emit": emit(json.load(open(PJ)))
     elif cmd == "iter":

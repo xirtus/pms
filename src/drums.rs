@@ -69,10 +69,11 @@ pub(crate) struct Piece {
     pub alt_db: [f32; NB],
     pub alt_t60: [f32; NB],
     pub alt2_db: [f32; NB],
-    /// Snare: wire preload scale, strand Hz, air coupling, wire level per dB of strike level.
+    /// Snare: wire preload scale, strand Hz, air coupling, wire level dB at MIDI 85, head damping by resting
+    /// wires (decay shortens by exp(-k (1 - v))), wire level dB at MIDI 35.
     /// Hat: half-open curve, closed mode dB, closed mode T60 factor, opening of note 46 at CC4 = 0,
-    /// opening left by a pedal chick.
-    pub aux: [f32; 6],
+    /// opening left by a pedal chick, chick T60 factor, chick lag ms, chick closing time ms.
+    pub aux: [f32; 8],
 }
 
 pub(crate) struct Kit {
@@ -329,6 +330,8 @@ struct Hit {
     tilt: f32,
     /// Radial strike position 0..1, negative = piece default.
     pos: f32,
+    /// Extra delay ms (the clap of a foot chick follows the first touch of the cymbals).
+    lag: f32,
 }
 
 /// Per-voice settings derived from controls and wear.
@@ -402,6 +405,8 @@ struct Voice {
     open_tgt: f64,
     crack_env: f64,
     last_l: f64,
+    last_u: f64,
+    tmul: f64,
     xref: f64,
     gl: f64,
     gr: f64,
@@ -456,6 +461,8 @@ impl Voice {
             open_tgt: 1.0,
             crack_env: 0.0,
             last_l: 0.0,
+            last_u: 1.0,
+            tmul: 1.0,
             xref: 1.0,
             gl: 1.0,
             gr: 1.0,
@@ -508,7 +515,7 @@ impl Voice {
             hz *= tr.tune * self.bend;
             self.hz[k] = hz;
             let oct = (m.0 as f64 / f0).max(1e-3).log2();
-            let mut t60 = m.1 as f64 * tr.t60 * tr.t60_tilt.powf(oct.clamp(-1.0, 6.0));
+            let mut t60 = m.1 as f64 * tr.t60 * tr.t60_tilt.powf(oct.clamp(-1.0, 6.0)) * if self.id == SNARE { self.tmul } else { 1.0 };
             let mut g = db(m.2 as f64);
             if self.is_hat() {
                 t60 *= (sp.aux[2] as f64).max(1e-3).powf(1.0 - s);
@@ -544,7 +551,7 @@ impl Voice {
             if self.is_hat() {
                 t = ((1.0 - s) * (sp.alt_t60[b] as f64).max(1e-3).ln() + s * t.max(1e-3).ln()).exp();
             }
-            t *= tr.field_t60;
+            t *= tr.field_t60 * self.tmul;
             self.fdec[b] = (-(6.907755 / t.max(2e-3) + extra) / fs).exp();
             self.tb[b] = self.casc_tau(band_hz(b));
         }
@@ -556,7 +563,8 @@ impl Voice {
     }
 
     fn queue(&mut self, mut h: Hit) {
-        h.wait = (self.sp.delay_ms as f64 * 1e-3 * self.fs) as i32 + 1;
+        let lag = h.lag as f64;
+        h.wait = (((self.sp.delay_ms as f64 + lag) * 1e-3 * self.fs) as i32).max(0) + 1;
         let i = (0..4).find(|&i| self.q[i].wait <= 0).unwrap_or(0);
         self.q[i] = h;
         self.active = true;
@@ -578,6 +586,7 @@ impl Voice {
             + scat * 1.2 * rng.next_bipolar();
         l = l.min(12.0);
         self.last_l = l;
+        self.last_u = u;
         let beta = sp.vel[2] as f64;
         let amp = db(l).min(2.0);
         let tau0 = (sp.contact_ms as f64 * 1e-3 * tr.contact).max(4.0 / self.fs);
@@ -637,6 +646,20 @@ impl Voice {
             self.ps[b] += e * fr;
         }
         self.tf = (0.5 * tau).max(1.5 / self.fs);
+        if self.id == SNARE {
+            // a soft stroke leaves the wires lying on the head, where they soak up its ring
+            self.tmul = (-(sp.aux[4] as f64) * (1.0 - u)).exp();
+            self.dirty = true;
+        }
+        if self.is_hat() {
+            // foot chick: the two cymbals clap shut on a cushion of air, slower to speak and to die than a stick hit
+            let chick = h.tbl == 2;
+            self.tmul = if chick { (sp.aux[5] as f64).max(0.05) } else { 1.0 };
+            if chick {
+                self.tf = self.tf.max(sp.aux[7] as f64 * 1e-3);
+            }
+            self.dirty = true;
+        }
         if sp.glide[0] != 0.0 {
             self.e_gl = self.e_gl.max(amp.min(1.0).powf(sp.glide[1] as f64));
         }
@@ -1384,7 +1407,9 @@ impl DrumKitSynth {
                 self.hat_follow = false;
                 // the cymbals bounce off each other before the foot settles
                 self.v[HAT].open_tgt = self.kit.p[HAT].aux[4] as f64;
-                self.hit(HAT, vel, Hit { tbl: 2, ..h });
+                // first touch of the edges, then the clap
+                self.hit(HAT, vel, Hit { tbl: 2, gain_db: -16.0, ..h });
+                self.hit(HAT, vel, Hit { tbl: 2, lag: self.kit.p[HAT].aux[6].max(0.0), ..h });
             }
             46 => {
                 self.hat_follow = true;
@@ -1394,7 +1419,7 @@ impl DrumKitSynth {
             54 => {
                 self.hat_follow = true;
                 self.v[HAT].open_tgt = 1.0;
-                self.hit(HAT, vel, Hit { tbl: 2, gain_db: 3.0, ..h });
+                self.hit(HAT, vel, Hit { tbl: 2, gain_db: 3.0, lag: self.kit.p[HAT].aux[6].max(0.0), ..h });
             }
             49 => self.hit(CRASH1, vel, h),
             57 => self.hit(CRASH2, vel, h),
@@ -1539,7 +1564,9 @@ impl DrumKitSynth {
             self.wires.run(n, &self.bands, &x, &mut wm, &mut ws);
             let (gl, gr, send) = (self.v[SNARE].gl, self.v[SNARE].gr, self.v[SNARE].send);
             // a weak stroke lifts only part of each strand off the head
-            let wire_t = db((self.kit.p[SNARE].aux[3] as f64 * self.v[SNARE].last_l).clamp(-60.0, 12.0));
+            let (ax, u) = (&self.kit.p[SNARE].aux, self.v[SNARE].last_u);
+            let (w85, w35) = (ax[3] as f64, ax[5] as f64);
+            let wire_t = db(if u >= 0.667 { w85 * (1.0 - u) / 0.333 } else { w85 + (w35 - w85) * (0.667 - u) / 0.397 }.clamp(-70.0, 12.0));
             if self.gt[7] > 0.0 || self.g[7] > 1e-6 {
                 let (mut qm, mut qs) = ([0.0; CH], [0.0; CH]);
                 for k in 0..n {
