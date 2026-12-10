@@ -9,6 +9,8 @@ use crate::reverb::StageAmbience;
 use crate::wear::{Wear, WearDomain};
 
 const CHUNK: usize = 64;
+/// The references sit near -30 dBFS at mf; the engine plays 9 dB hotter.
+const MAKEUP: f64 = 2.8;
 pub const MAX_PLAYERS: usize = 16;
 
 struct ViolinPlayer {
@@ -462,7 +464,7 @@ impl ViolinEnsemble {
             }
         }
 
-        let vol = p.volume;
+        let vol = p.volume * if raw { 1.0 } else { MAKEUP };
         if raw {
             for i in 0..n {
                 let x = (bus[0][i] + bus[1][i]) * vol;
