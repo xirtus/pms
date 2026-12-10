@@ -480,6 +480,7 @@ pub struct ReedVoice {
     kick: f64,
     kick_rate: f64,
     on_lp: OnePole,
+    pb_s: f64,
     stub_lp: OnePole,
     vt_w: f64,
     u_prev: f64,
@@ -610,6 +611,7 @@ impl ReedVoice {
             kick: 0.0,
             kick_rate: 0.0,
             on_lp: OnePole::new(),
+            pb_s: 0.0,
             stub_lp: OnePole::new(),
             vt_w: 0.0,
             u_prev: 0.0,
@@ -729,6 +731,7 @@ impl ReedVoice {
             }
             self.expr_smooth = p.expression.clamp(0.0, 1.0);
             self.note = note;
+            self.pb_s = p.pitch_bend + p.note_bend;
             self.energy = 0.0;
             self.zc_lp1.reset();
             self.zc_lp2.reset();
@@ -950,7 +953,8 @@ impl ReedVoice {
             + fl_amt * 4.5 * fl_centered
             + gr_amt * 5.0 * gr_sig;
         let tune_ratio = (p.tuning_hz / 440.0).clamp(0.9, 1.1);
-        let f0 = (midi_to_hz(self.note + p.pitch_bend + p.note_bend + cents / 100.0) * tune_ratio)
+        self.pb_s += 0.002 * (p.pitch_bend + p.note_bend - self.pb_s);
+        let f0 = (midi_to_hz(self.note + self.pb_s + cents / 100.0) * tune_ratio)
             .clamp(24.0, 2600.0);
 
         // 3. Bore reflection (Cylindrical half-period inverting vs Conical full-period + tracking HP)
