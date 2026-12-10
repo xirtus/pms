@@ -178,7 +178,7 @@ impl ViolinEnsemble {
             p.detune -= mean;
         }
         let table = body_table(kind, section);
-        let size = if section { 0.012 } else { 0.0 };
+        let size = if section { 0.0 } else { 0.0 };
         let stage = Voicing::of(kind, section);
         let mut params = ViolinParams::default();
         params.ambience = 0.5;
@@ -237,7 +237,7 @@ impl ViolinEnsemble {
         for (i, pl) in self.players.iter_mut().enumerate() {
             let seat = if n > 1 { (i as f64 / (n - 1) as f64) * 2.0 - 1.0 } else { 0.0 };
             pl.seat = seat;
-            let ang = (seat * 0.9 + 1.0) * 0.25 * std::f64::consts::PI;
+            let ang = (seat * (self.spread).min(1.0) + 1.0) * 0.25 * std::f64::consts::PI;
             pl.send = if section { [ang.cos(), ang.sin()] } else { [1.0, 0.0] };
             pl.gain = 1.0 / (n as f64).sqrt();
             let cents = if section { pl.detune * 15.0 * self.humanize } else { 0.0 };
@@ -553,8 +553,9 @@ impl ViolinEnsemble {
                 let (ma, sa) = self.bodies[0].process_ms(bus[0][i]);
                 let (mb, sb) = self.bodies[1].process_ms(bus[1][i]);
                 // left desks sit nearer the left microphone, right desks the right one
-                let (al, ar) = (ma + width * sa, ma - width * sa);
-                let (bl, br) = (mb + width * sb, mb - width * sb);
+                let ws = width * 0.3;
+                let (al, ar) = (ma + ws * sa, ma - ws * sa);
+                let (bl, br) = (mb + ws * sb, mb - ws * sb);
                 self.cross[0].write(ar);
                 self.cross[1].write(bl);
                 (al + cross_g * self.cross[1].read_linear(cross_d), br + cross_g * self.cross[0].read_linear(cross_d))
