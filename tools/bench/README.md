@@ -29,3 +29,16 @@ python3 tools/bench/bench.py floor                                # reference vs
 `v1.json` is the v1 engines (commit `86aa9df`) scored with the current metrics and
 manifests, so before/after is like for like. Rebuild it whenever either changes:
 `bench.py score --bin <v1 pms_bench> --json tools/bench/v1.json`.
+
+## Getting past the data limit
+
+Most instruments have 5 to 10 reference notes. A smooth statistical model fitted straight to
+those spectra still misses unseen notes by 3 to 5 dB, so per-fingering detail cannot be
+learned from them. Record every semitone (about 13 minutes per instrument at three dynamics), with two takes
+to measure the reference's own variation:
+
+```bash
+python3 tools/pms_harness.py capture-grid ref/dense/oboe --low 58 --high 91 --offset 12 --takes 2
+```
+
+Name the folder after the suite id. Clips are picked up by the bench automatically.

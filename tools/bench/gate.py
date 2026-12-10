@@ -4,7 +4,7 @@
   controls  each control at 0 and 1 is audible somewhere, and ramping it mid-note is click-free
   wear      0.3 / 0.6 / 1.0 still speaks without clicks; a live wear ramp is click-free
 Usage: gate.py [id|family ...] [--jobs N] [-v]"""
-import argparse, os, subprocess, sys, tempfile
+import argparse, os, subprocess, sys
 from multiprocessing import Pool
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -45,7 +45,7 @@ def judge(job):
 
 def main():
     P = argparse.ArgumentParser(); P.add_argument("ids", nargs="*"); P.add_argument("--jobs", type=int, default=4); P.add_argument("-v", action="store_true"); a = P.parse_args()
-    tmp = tempfile.mkdtemp(); txt, jobs = [], []
+    tmp = B.scratch(); txt, jobs = [], []
     def clip(i, kind, note, tag, ev, dur=1.3):
         p = f"{tmp}/{len(jobs)}.wav"; txt.append(f"clip {i} {dur} {p}"); txt.extend(ev); jobs.append((kind, p, note, (i, tag, fams[i])))
     fams, ctls = {}, {}
