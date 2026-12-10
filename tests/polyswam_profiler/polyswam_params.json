@@ -1,0 +1,2004 @@
+{
+  "componentName" : "PolySWAM",
+  "factoryPresets" : [
+
+  ],
+  "manufacturer" : "Audio Modeling",
+  "parameterCount" : 99,
+  "parameters" : [
+    {
+      "address" : 108338554,
+      "defaultString" : "440.0Hz",
+      "displayName" : "Master Tune",
+      "identifier" : "108338554",
+      "keyPath" : "global\/clump_1\/108338554",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "410.0Hz",
+        "425.0Hz",
+        "440.0Hz",
+        "455.0Hz",
+        "470.0Hz"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.5
+    },
+    {
+      "address" : 269642855,
+      "defaultString" : "OFF",
+      "displayName" : "Bypass Algorithm",
+      "identifier" : "269642855",
+      "keyPath" : "global\/clump_1\/269642855",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 744228506,
+      "defaultString" : "0.0 dB",
+      "displayName" : "Scene Level Trim",
+      "identifier" : "744228506",
+      "keyPath" : "global\/clump_1\/744228506",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-24.0 dB",
+        "-12.0 dB",
+        "0.0 dB",
+        "12.0 dB",
+        "24.0 dB"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.5
+    },
+    {
+      "address" : 799133081,
+      "defaultString" : "Smart",
+      "displayName" : "Global Transpose Mode",
+      "identifier" : "799133081",
+      "keyPath" : "global\/clump_1\/799133081",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "Smart",
+        "Smart",
+        "Traditional",
+        "Traditional",
+        "Traditional"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 1085811740,
+      "defaultString" : "0.0 dB",
+      "displayName" : "Master Volume",
+      "identifier" : "1085811740",
+      "keyPath" : "global\/clump_1\/1085811740",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-100.0 dB",
+        "-12.0 dB",
+        "-6.0 dB",
+        "-2.5 dB",
+        "0.0 dB"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 1
+    },
+    {
+      "address" : 2105703126,
+      "defaultString" : "0",
+      "displayName" : "Global Transpose",
+      "identifier" : "2105703126",
+      "keyPath" : "global\/clump_1\/2105703126",
+      "maxValue" : 96,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-48",
+        "-24",
+        "0",
+        "24",
+        "48"
+      ],
+      "unit" : 1,
+      "unitName" : "",
+      "value" : 48,
+      "valueStrings" : [
+        "-48",
+        "-47",
+        "-46",
+        "-45",
+        "-44",
+        "-43",
+        "-42",
+        "-41",
+        "-40",
+        "-39",
+        "-38",
+        "-37",
+        "-36",
+        "-35",
+        "-34",
+        "-33",
+        "-32",
+        "-31",
+        "-30",
+        "-29",
+        "-28",
+        "-27",
+        "-26",
+        "-25",
+        "-24",
+        "-23",
+        "-22",
+        "-21",
+        "-20",
+        "-19",
+        "-18",
+        "-17",
+        "-16",
+        "-15",
+        "-14",
+        "-13",
+        "-12",
+        "-11",
+        "-10",
+        "-9",
+        "-8",
+        "-7",
+        "-6",
+        "-5",
+        "-4",
+        "-3",
+        "-2",
+        "-1",
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30",
+        "31",
+        "32",
+        "33",
+        "34",
+        "35",
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42",
+        "43",
+        "44",
+        "45",
+        "46",
+        "47",
+        "48"
+      ]
+    },
+    {
+      "address" : 26880329,
+      "defaultString" : "50%",
+      "displayName" : "Sensitivity",
+      "identifier" : "26880329",
+      "keyPath" : "global\/clump_2\/26880329",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0%",
+        "25%",
+        "50%",
+        "75%",
+        "100%"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.5
+    },
+    {
+      "address" : 444647654,
+      "defaultString" : "OFF",
+      "displayName" : "Low Expression",
+      "identifier" : "444647654",
+      "keyPath" : "global\/clump_2\/444647654",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 574622528,
+      "defaultString" : "1000 ms",
+      "displayName" : "Attack Time",
+      "identifier" : "574622528",
+      "keyPath" : "global\/clump_2\/574622528",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "500 ms",
+        "750 ms",
+        "1000 ms",
+        "1250 ms",
+        "1500 ms"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.5
+    },
+    {
+      "address" : 1309094944,
+      "defaultString" : "Hybrid",
+      "displayName" : "Velocity Mode",
+      "identifier" : "1309094944",
+      "keyPath" : "global\/clump_2\/1309094944",
+      "maxValue" : 2,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "SWAM Classic",
+        "Hybrid",
+        "Hybrid",
+        "Velocity",
+        "Velocity"
+      ],
+      "unit" : 1,
+      "unitName" : "",
+      "value" : 1,
+      "valueStrings" : [
+        "SWAM Classic",
+        "Hybrid",
+        "Velocity"
+      ]
+    },
+    {
+      "address" : 1905557902,
+      "defaultString" : "1000 ms",
+      "displayName" : "Attack Time",
+      "identifier" : "1905557902",
+      "keyPath" : "global\/clump_2\/1905557902",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "500 ms",
+        "750 ms",
+        "1000 ms",
+        "1250 ms",
+        "1500 ms"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.5
+    },
+    {
+      "address" : 3560141,
+      "defaultString" : "0.50",
+      "displayName" : "Time",
+      "identifier" : "3560141",
+      "keyPath" : "global\/clump_3\/3560141",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.00",
+        "0.19",
+        "0.38",
+        "0.56",
+        "0.75"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.6666667
+    },
+    {
+      "address" : 106677056,
+      "defaultString" : "0.50",
+      "displayName" : "Pitch",
+      "identifier" : "106677056",
+      "keyPath" : "global\/clump_3\/106677056",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.00",
+        "0.25",
+        "0.50",
+        "0.75",
+        "1.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.5
+    },
+    {
+      "address" : 978080641,
+      "defaultString" : "OFF",
+      "displayName" : "Polyphony Lock",
+      "identifier" : "978080641",
+      "keyPath" : "global\/clump_3\/978080641",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 1849532936,
+      "defaultString" : "0.50",
+      "displayName" : "Poly & Legato\nAnalysis",
+      "identifier" : "1849532936",
+      "keyPath" : "global\/clump_3\/1849532936",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.00",
+        "0.25",
+        "0.50",
+        "0.75",
+        "1.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.5
+    },
+    {
+      "address" : 352031384,
+      "defaultString" : "0.00",
+      "displayName" : "Expression",
+      "identifier" : "352031384",
+      "keyPath" : "global\/clump_4\/352031384",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.00",
+        "0.25",
+        "0.50",
+        "0.75",
+        "1.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 985680059,
+      "defaultString" : "OFF",
+      "displayName" : "Action 0",
+      "identifier" : "985680059",
+      "keyPath" : "global\/clump_4\/985680059",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 985680060,
+      "defaultString" : "OFF",
+      "displayName" : "Action 1",
+      "identifier" : "985680060",
+      "keyPath" : "global\/clump_4\/985680060",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 985680061,
+      "defaultString" : "OFF",
+      "displayName" : "Action 2",
+      "identifier" : "985680061",
+      "keyPath" : "global\/clump_4\/985680061",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 985680062,
+      "defaultString" : "OFF",
+      "displayName" : "Action 3",
+      "identifier" : "985680062",
+      "keyPath" : "global\/clump_4\/985680062",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 985680063,
+      "defaultString" : "OFF",
+      "displayName" : "Action 4",
+      "identifier" : "985680063",
+      "keyPath" : "global\/clump_4\/985680063",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 985680064,
+      "defaultString" : "OFF",
+      "displayName" : "Action 5",
+      "identifier" : "985680064",
+      "keyPath" : "global\/clump_4\/985680064",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 985680065,
+      "defaultString" : "OFF",
+      "displayName" : "Action 6",
+      "identifier" : "985680065",
+      "keyPath" : "global\/clump_4\/985680065",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 985680066,
+      "defaultString" : "OFF",
+      "displayName" : "Action 7",
+      "identifier" : "985680066",
+      "keyPath" : "global\/clump_4\/985680066",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 1065737701,
+      "defaultString" : "0.00",
+      "displayName" : "Macro 1",
+      "identifier" : "1065737701",
+      "keyPath" : "global\/clump_4\/1065737701",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.00",
+        "0.25",
+        "0.50",
+        "0.75",
+        "1.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 1065737702,
+      "defaultString" : "0.00",
+      "displayName" : "Macro 2",
+      "identifier" : "1065737702",
+      "keyPath" : "global\/clump_4\/1065737702",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.00",
+        "0.25",
+        "0.50",
+        "0.75",
+        "1.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 1065737703,
+      "defaultString" : "0.00",
+      "displayName" : "Macro 3",
+      "identifier" : "1065737703",
+      "keyPath" : "global\/clump_4\/1065737703",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.00",
+        "0.25",
+        "0.50",
+        "0.75",
+        "1.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 1065737704,
+      "defaultString" : "0.00",
+      "displayName" : "Macro 4",
+      "identifier" : "1065737704",
+      "keyPath" : "global\/clump_4\/1065737704",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.00",
+        "0.25",
+        "0.50",
+        "0.75",
+        "1.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 1065737705,
+      "defaultString" : "0.00",
+      "displayName" : "Macro 5",
+      "identifier" : "1065737705",
+      "keyPath" : "global\/clump_4\/1065737705",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.00",
+        "0.25",
+        "0.50",
+        "0.75",
+        "1.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 1065737706,
+      "defaultString" : "0.00",
+      "displayName" : "Macro 6",
+      "identifier" : "1065737706",
+      "keyPath" : "global\/clump_4\/1065737706",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.00",
+        "0.25",
+        "0.50",
+        "0.75",
+        "1.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 1065737707,
+      "defaultString" : "0.00",
+      "displayName" : "Macro 7",
+      "identifier" : "1065737707",
+      "keyPath" : "global\/clump_4\/1065737707",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.00",
+        "0.25",
+        "0.50",
+        "0.75",
+        "1.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 1065737708,
+      "defaultString" : "0.00",
+      "displayName" : "Macro 8",
+      "identifier" : "1065737708",
+      "keyPath" : "global\/clump_4\/1065737708",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.00",
+        "0.25",
+        "0.50",
+        "0.75",
+        "1.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 345785969,
+      "defaultString" : "-3.0 dB",
+      "displayName" : "Ambience Amount",
+      "identifier" : "345785969",
+      "keyPath" : "global\/clump_5\/345785969",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-9.0 dB",
+        "-6.7 dB",
+        "-4.5 dB",
+        "-2.2 dB",
+        "0.0 dB"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.6666667
+    },
+    {
+      "address" : 655530384,
+      "defaultString" : "No Delay",
+      "displayName" : "Source Delay Mode",
+      "identifier" : "655530384",
+      "keyPath" : "global\/clump_5\/655530384",
+      "maxValue" : 2,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "No Delay",
+        "Real Delay",
+        "Real Delay",
+        "Nearest",
+        "Nearest"
+      ],
+      "unit" : 1,
+      "unitName" : "",
+      "value" : 0,
+      "valueStrings" : [
+        "No Delay",
+        "Real Delay",
+        "Nearest"
+      ]
+    },
+    {
+      "address" : 766704962,
+      "defaultString" : "Set 2: MEDIUM",
+      "displayName" : "Absorption Materials",
+      "identifier" : "766704962",
+      "keyPath" : "global\/clump_5\/766704962",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "Set 1: HIGH",
+        "Set 2: MEDIUM",
+        "Set 2: MEDIUM",
+        "Set 3: LOW",
+        "Set 3: LOW"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.5
+    },
+    {
+      "address" : 1068695671,
+      "defaultString" : "MEDIUM 3",
+      "displayName" : "Room Sizes",
+      "identifier" : "1068695671",
+      "keyPath" : "global\/clump_5\/1068695671",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "MEDIUM-SMALL 1",
+        "MEDIUM 1",
+        "LARGE 1",
+        "LARGE 3",
+        "EXTRA-LARGE 3"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.45454547
+    },
+    {
+      "address" : 1425861412,
+      "defaultString" : "17 cm",
+      "displayName" : "Mics Spread",
+      "identifier" : "1425861412",
+      "keyPath" : "global\/clump_5\/1425861412",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "10 cm",
+        "40 cm",
+        "75 cm",
+        "112 cm",
+        "150 cm"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.06746415
+    },
+    {
+      "address" : 1445856409,
+      "defaultString" : "ON",
+      "displayName" : "Reverb Modulation",
+      "identifier" : "1445856409",
+      "keyPath" : "global\/clump_5\/1445856409",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 1,
+      "unitName" : "",
+      "value" : 1,
+      "valueStrings" : [
+        "OFF",
+        "ON"
+      ]
+    },
+    {
+      "address" : 1578007800,
+      "defaultString" : "4.4 m",
+      "displayName" : "Mic Position",
+      "identifier" : "1578007800",
+      "keyPath" : "global\/clump_5\/1578007800",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "3.0 m",
+        "4.4 m",
+        "5.8 m",
+        "7.1 m",
+        "8.5 m"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.25454548
+    },
+    {
+      "address" : 116992276,
+      "defaultString" : "20.00",
+      "displayName" : "Frequency",
+      "identifier" : "116992276",
+      "keyPath" : "global\/clump_6\/116992276",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "20.00",
+        "217.00",
+        "2002.00",
+        "7678.00",
+        "20000.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 117005851,
+      "defaultString" : "0.00",
+      "displayName" : "Gain",
+      "identifier" : "117005851",
+      "keyPath" : "global\/clump_6\/117005851",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-24.00",
+        "-12.00",
+        "0.00",
+        "12.00",
+        "24.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.5
+    },
+    {
+      "address" : 652691588,
+      "defaultString" : "0.00",
+      "displayName" : "Active",
+      "identifier" : "652691588",
+      "keyPath" : "global\/clump_6\/652691588",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.00",
+        "0.00",
+        "1.00",
+        "1.00",
+        "1.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 751129429,
+      "defaultString" : "0.707",
+      "displayName" : "Q",
+      "identifier" : "751129429",
+      "keyPath" : "global\/clump_6\/751129429",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.200",
+        "1.400",
+        "2.600",
+        "3.800",
+        "5.000"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.105625
+    },
+    {
+      "address" : 117915797,
+      "defaultString" : "200.00",
+      "displayName" : "Frequency",
+      "identifier" : "117915797",
+      "keyPath" : "global\/clump_7\/117915797",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "20.00",
+        "217.00",
+        "2002.00",
+        "7678.00",
+        "20000.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.24344625
+    },
+    {
+      "address" : 117929372,
+      "defaultString" : "0.00",
+      "displayName" : "Gain",
+      "identifier" : "117929372",
+      "keyPath" : "global\/clump_7\/117929372",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-24.00",
+        "-12.00",
+        "0.00",
+        "12.00",
+        "24.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.5
+    },
+    {
+      "address" : 751129460,
+      "defaultString" : "0.707",
+      "displayName" : "Q",
+      "identifier" : "751129460",
+      "keyPath" : "global\/clump_7\/751129460",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.200",
+        "1.400",
+        "2.600",
+        "3.800",
+        "5.000"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.105625
+    },
+    {
+      "address" : 1540195269,
+      "defaultString" : "1.00",
+      "displayName" : "Active",
+      "identifier" : "1540195269",
+      "keyPath" : "global\/clump_7\/1540195269",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.00",
+        "0.00",
+        "1.00",
+        "1.00",
+        "1.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 1
+    },
+    {
+      "address" : 118839318,
+      "defaultString" : "500.00",
+      "displayName" : "Frequency",
+      "identifier" : "118839318",
+      "keyPath" : "global\/clump_8\/118839318",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "20.00",
+        "217.00",
+        "2002.00",
+        "7678.00",
+        "20000.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.32673353
+    },
+    {
+      "address" : 118852893,
+      "defaultString" : "0.00",
+      "displayName" : "Gain",
+      "identifier" : "118852893",
+      "keyPath" : "global\/clump_8\/118852893",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-24.00",
+        "-12.00",
+        "0.00",
+        "12.00",
+        "24.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.5
+    },
+    {
+      "address" : 280215302,
+      "defaultString" : "1.00",
+      "displayName" : "Active",
+      "identifier" : "280215302",
+      "keyPath" : "global\/clump_8\/280215302",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.00",
+        "0.00",
+        "1.00",
+        "1.00",
+        "1.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 1
+    },
+    {
+      "address" : 751129491,
+      "defaultString" : "0.707",
+      "displayName" : "Q",
+      "identifier" : "751129491",
+      "keyPath" : "global\/clump_8\/751129491",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.200",
+        "1.400",
+        "2.600",
+        "3.800",
+        "5.000"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.105625
+    },
+    {
+      "address" : 119762839,
+      "defaultString" : "1000.00",
+      "displayName" : "Frequency",
+      "identifier" : "119762839",
+      "keyPath" : "global\/clump_9\/119762839",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "20.00",
+        "217.00",
+        "2002.00",
+        "7678.00",
+        "20000.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.40475214
+    },
+    {
+      "address" : 119776414,
+      "defaultString" : "0.00",
+      "displayName" : "Gain",
+      "identifier" : "119776414",
+      "keyPath" : "global\/clump_9\/119776414",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-24.00",
+        "-12.00",
+        "0.00",
+        "12.00",
+        "24.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.5
+    },
+    {
+      "address" : 751129522,
+      "defaultString" : "0.707",
+      "displayName" : "Q",
+      "identifier" : "751129522",
+      "keyPath" : "global\/clump_9\/751129522",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.200",
+        "1.400",
+        "2.600",
+        "3.800",
+        "5.000"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.105625
+    },
+    {
+      "address" : 1167718983,
+      "defaultString" : "1.00",
+      "displayName" : "Active",
+      "identifier" : "1167718983",
+      "keyPath" : "global\/clump_9\/1167718983",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.00",
+        "0.00",
+        "1.00",
+        "1.00",
+        "1.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 1
+    },
+    {
+      "address" : 120686360,
+      "defaultString" : "2500.00",
+      "displayName" : "Frequency",
+      "identifier" : "120686360",
+      "keyPath" : "global\/clump_10\/120686360",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "20.00",
+        "217.00",
+        "2002.00",
+        "7678.00",
+        "20000.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.53475744
+    },
+    {
+      "address" : 120699935,
+      "defaultString" : "0.00",
+      "displayName" : "Gain",
+      "identifier" : "120699935",
+      "keyPath" : "global\/clump_10\/120699935",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-24.00",
+        "-12.00",
+        "0.00",
+        "12.00",
+        "24.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.5
+    },
+    {
+      "address" : 751129553,
+      "defaultString" : "0.707",
+      "displayName" : "Q",
+      "identifier" : "751129553",
+      "keyPath" : "global\/clump_10\/751129553",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.200",
+        "1.400",
+        "2.600",
+        "3.800",
+        "5.000"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.105625
+    },
+    {
+      "address" : 2055222664,
+      "defaultString" : "1.00",
+      "displayName" : "Active",
+      "identifier" : "2055222664",
+      "keyPath" : "global\/clump_10\/2055222664",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.00",
+        "0.00",
+        "1.00",
+        "1.00",
+        "1.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 1
+    },
+    {
+      "address" : 121609881,
+      "defaultString" : "5000.00",
+      "displayName" : "Frequency",
+      "identifier" : "121609881",
+      "keyPath" : "global\/clump_11\/121609881",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "20.00",
+        "217.00",
+        "2002.00",
+        "7678.00",
+        "20000.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.65915895
+    },
+    {
+      "address" : 121623456,
+      "defaultString" : "0.00",
+      "displayName" : "Gain",
+      "identifier" : "121623456",
+      "keyPath" : "global\/clump_11\/121623456",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-24.00",
+        "-12.00",
+        "0.00",
+        "12.00",
+        "24.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.5
+    },
+    {
+      "address" : 751129584,
+      "defaultString" : "0.707",
+      "displayName" : "Q",
+      "identifier" : "751129584",
+      "keyPath" : "global\/clump_11\/751129584",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.200",
+        "1.400",
+        "2.600",
+        "3.800",
+        "5.000"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.105625
+    },
+    {
+      "address" : 795242697,
+      "defaultString" : "1.00",
+      "displayName" : "Active",
+      "identifier" : "795242697",
+      "keyPath" : "global\/clump_11\/795242697",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.00",
+        "0.00",
+        "1.00",
+        "1.00",
+        "1.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 1
+    },
+    {
+      "address" : 122533402,
+      "defaultString" : "8000.00",
+      "displayName" : "Frequency",
+      "identifier" : "122533402",
+      "keyPath" : "global\/clump_12\/122533402",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "20.00",
+        "217.00",
+        "2002.00",
+        "7678.00",
+        "20000.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.75931543
+    },
+    {
+      "address" : 122546977,
+      "defaultString" : "0.00",
+      "displayName" : "Gain",
+      "identifier" : "122546977",
+      "keyPath" : "global\/clump_12\/122546977",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-24.00",
+        "-12.00",
+        "0.00",
+        "12.00",
+        "24.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.5
+    },
+    {
+      "address" : 751129615,
+      "defaultString" : "0.707",
+      "displayName" : "Q",
+      "identifier" : "751129615",
+      "keyPath" : "global\/clump_12\/751129615",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.200",
+        "1.400",
+        "2.600",
+        "3.800",
+        "5.000"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.105625
+    },
+    {
+      "address" : 1682746378,
+      "defaultString" : "1.00",
+      "displayName" : "Active",
+      "identifier" : "1682746378",
+      "keyPath" : "global\/clump_12\/1682746378",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.00",
+        "0.00",
+        "1.00",
+        "1.00",
+        "1.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 1
+    },
+    {
+      "address" : 123456923,
+      "defaultString" : "20000.00",
+      "displayName" : "Frequency",
+      "identifier" : "123456923",
+      "keyPath" : "global\/clump_13\/123456923",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "20.00",
+        "217.00",
+        "2002.00",
+        "7678.00",
+        "20000.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 1
+    },
+    {
+      "address" : 123470498,
+      "defaultString" : "0.00",
+      "displayName" : "Gain",
+      "identifier" : "123470498",
+      "keyPath" : "global\/clump_13\/123470498",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-24.00",
+        "-12.00",
+        "0.00",
+        "12.00",
+        "24.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.5
+    },
+    {
+      "address" : 422766411,
+      "defaultString" : "0.00",
+      "displayName" : "Active",
+      "identifier" : "422766411",
+      "keyPath" : "global\/clump_13\/422766411",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.00",
+        "0.00",
+        "1.00",
+        "1.00",
+        "1.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 751129646,
+      "defaultString" : "0.707",
+      "displayName" : "Q",
+      "identifier" : "751129646",
+      "keyPath" : "global\/clump_13\/751129646",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.200",
+        "1.400",
+        "2.600",
+        "3.800",
+        "5.000"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.105625
+    },
+    {
+      "address" : 1291072692,
+      "defaultString" : "1.00",
+      "displayName" : "EqBypass",
+      "identifier" : "1291072692",
+      "keyPath" : "global\/clump_14\/1291072692",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "0.00",
+        "0.00",
+        "1.00",
+        "1.00",
+        "1.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 1
+    },
+    {
+      "address" : 1854320358,
+      "defaultString" : "0.00",
+      "displayName" : "Eq Volume",
+      "identifier" : "1854320358",
+      "keyPath" : "global\/clump_14\/1854320358",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-12.00",
+        "-6.00",
+        "0.00",
+        "6.00",
+        "12.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.5
+    },
+    {
+      "address" : 102915519,
+      "defaultString" : "OFF",
+      "displayName" : "MT III Status",
+      "identifier" : "102915519",
+      "keyPath" : "global\/clump_15\/102915519",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 168113032,
+      "defaultString" : "-50.00",
+      "displayName" : "MT I Value",
+      "identifier" : "168113032",
+      "keyPath" : "global\/clump_15\/168113032",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-100.00",
+        "-50.00",
+        "0.00",
+        "50.00",
+        "100.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.25
+    },
+    {
+      "address" : 196742183,
+      "defaultString" : "-50.00",
+      "displayName" : "MT IIm Value",
+      "identifier" : "196742183",
+      "keyPath" : "global\/clump_15\/196742183",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-100.00",
+        "-50.00",
+        "0.00",
+        "50.00",
+        "100.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.25
+    },
+    {
+      "address" : 225371334,
+      "defaultString" : "-50.00",
+      "displayName" : "MT II Value",
+      "identifier" : "225371334",
+      "keyPath" : "global\/clump_15\/225371334",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-100.00",
+        "-50.00",
+        "0.00",
+        "50.00",
+        "100.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.25
+    },
+    {
+      "address" : 245466628,
+      "defaultString" : "OFF",
+      "displayName" : "MT VI Status",
+      "identifier" : "245466628",
+      "keyPath" : "global\/clump_15\/245466628",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 254000485,
+      "defaultString" : "-50.00",
+      "displayName" : "MT IIIm Value",
+      "identifier" : "254000485",
+      "keyPath" : "global\/clump_15\/254000485",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-100.00",
+        "-50.00",
+        "0.00",
+        "50.00",
+        "100.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.25
+    },
+    {
+      "address" : 282629636,
+      "defaultString" : "-50.00",
+      "displayName" : "MT III Value",
+      "identifier" : "282629636",
+      "keyPath" : "global\/clump_15\/282629636",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-100.00",
+        "-50.00",
+        "0.00",
+        "50.00",
+        "100.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.25
+    },
+    {
+      "address" : 311258787,
+      "defaultString" : "-50.00",
+      "displayName" : "MT IV Value",
+      "identifier" : "311258787",
+      "keyPath" : "global\/clump_15\/311258787",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-100.00",
+        "-50.00",
+        "0.00",
+        "50.00",
+        "100.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.25
+    },
+    {
+      "address" : 321477214,
+      "defaultString" : "0",
+      "displayName" : "Temperament",
+      "identifier" : "321477214",
+      "keyPath" : "global\/clump_15\/321477214",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-100",
+        "-50",
+        "0",
+        "50",
+        "100"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.5
+    },
+    {
+      "address" : 331277720,
+      "defaultString" : "OFF",
+      "displayName" : "MT VIIm Status",
+      "identifier" : "331277720",
+      "keyPath" : "global\/clump_15\/331277720",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 339887938,
+      "defaultString" : "-50.00",
+      "displayName" : "MT Vm Value",
+      "identifier" : "339887938",
+      "keyPath" : "global\/clump_15\/339887938",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-100.00",
+        "-50.00",
+        "0.00",
+        "50.00",
+        "100.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.25
+    },
+    {
+      "address" : 368517089,
+      "defaultString" : "-50.00",
+      "displayName" : "MT V Value",
+      "identifier" : "368517089",
+      "keyPath" : "global\/clump_15\/368517089",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-100.00",
+        "-50.00",
+        "0.00",
+        "50.00",
+        "100.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.25
+    },
+    {
+      "address" : 397146240,
+      "defaultString" : "-50.00",
+      "displayName" : "MT VIm Value",
+      "identifier" : "397146240",
+      "keyPath" : "global\/clump_15\/397146240",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-100.00",
+        "-50.00",
+        "0.00",
+        "50.00",
+        "100.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.25
+    },
+    {
+      "address" : 425775391,
+      "defaultString" : "-50.00",
+      "displayName" : "MT VI Value",
+      "identifier" : "425775391",
+      "keyPath" : "global\/clump_15\/425775391",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-100.00",
+        "-50.00",
+        "0.00",
+        "50.00",
+        "100.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.25
+    },
+    {
+      "address" : 475391805,
+      "defaultString" : "OFF",
+      "displayName" : "MT II Status",
+      "identifier" : "475391805",
+      "keyPath" : "global\/clump_15\/475391805",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 617942914,
+      "defaultString" : "OFF",
+      "displayName" : "MT V Status",
+      "identifier" : "617942914",
+      "keyPath" : "global\/clump_15\/617942914",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 705638155,
+      "defaultString" : "-50.00",
+      "displayName" : "MT VIIm Value",
+      "identifier" : "705638155",
+      "keyPath" : "global\/clump_15\/705638155",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-100.00",
+        "-50.00",
+        "0.00",
+        "50.00",
+        "100.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.25
+    },
+    {
+      "address" : 714713851,
+      "defaultString" : "C",
+      "displayName" : "Micro Tuning Root",
+      "identifier" : "714713851",
+      "keyPath" : "global\/clump_15\/714713851",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "C",
+        "D#",
+        "F#",
+        "G#",
+        "B"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 734267306,
+      "defaultString" : "-50.00",
+      "displayName" : "MT VII Value",
+      "identifier" : "734267306",
+      "keyPath" : "global\/clump_15\/734267306",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "-100.00",
+        "-50.00",
+        "0.00",
+        "50.00",
+        "100.00"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0.25
+    },
+    {
+      "address" : 847868091,
+      "defaultString" : "OFF",
+      "displayName" : "MT I Status",
+      "identifier" : "847868091",
+      "keyPath" : "global\/clump_15\/847868091",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 990419200,
+      "defaultString" : "OFF",
+      "displayName" : "MT IV Status",
+      "identifier" : "990419200",
+      "keyPath" : "global\/clump_15\/990419200",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 1218781401,
+      "defaultString" : "OFF",
+      "displayName" : "MT VII Status",
+      "identifier" : "1218781401",
+      "keyPath" : "global\/clump_15\/1218781401",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 1362895486,
+      "defaultString" : "OFF",
+      "displayName" : "MT IIIm Status",
+      "identifier" : "1362895486",
+      "keyPath" : "global\/clump_15\/1362895486",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 1505446595,
+      "defaultString" : "OFF",
+      "displayName" : "MT VIm Status",
+      "identifier" : "1505446595",
+      "keyPath" : "global\/clump_15\/1505446595",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 1735371772,
+      "defaultString" : "OFF",
+      "displayName" : "MT IIm Status",
+      "identifier" : "1735371772",
+      "keyPath" : "global\/clump_15\/1735371772",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    },
+    {
+      "address" : 1877922881,
+      "defaultString" : "OFF",
+      "displayName" : "MT Vm Status",
+      "identifier" : "1877922881",
+      "keyPath" : "global\/clump_15\/1877922881",
+      "maxValue" : 1,
+      "minValue" : 0,
+      "sampleStrings" : [
+        "OFF",
+        "OFF",
+        "ON",
+        "ON",
+        "ON"
+      ],
+      "unit" : 0,
+      "unitName" : "",
+      "value" : 0
+    }
+  ]
+}
