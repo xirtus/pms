@@ -22,6 +22,7 @@ pub mod suite;
 pub mod trumpet;
 pub mod violin;
 pub mod wav;
+pub mod voicing;
 pub mod wear;
 
 pub use bass::{BassArticulation, BassKind, BassParams, BassSynth, BassVoice, CabType, StringType};

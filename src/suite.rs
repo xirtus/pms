@@ -127,6 +127,15 @@ impl InstrumentDef {
     }
 
     pub fn build(&self, fs: f64, seed: u64) -> Box<dyn PmsInstrument> {
+        let engine = self.engine(fs, seed);
+        match crate::voicing::table(self.id) {
+            Some(v) => Box::new(crate::voicing::Voiced::wrap(engine, v, fs, seed)),
+            None => engine,
+        }
+    }
+
+    /// The bare physics, without its voicing.
+    pub fn engine(&self, fs: f64, seed: u64) -> Box<dyn PmsInstrument> {
         match self.make {
             Make::Strings(k, section) => {
                 let n = if section { k.default_section_players() } else { 1 };
