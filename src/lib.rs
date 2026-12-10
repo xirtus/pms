@@ -23,6 +23,7 @@ pub mod piano;
 pub mod plucked;
 pub mod reed;
 pub mod reverb;
+pub mod sexos;
 pub mod smf;
 pub mod suite;
 pub mod trumpet;
@@ -50,6 +51,10 @@ pub use moan::{
     PmsRack, RackSlot, UiMode,
 };
 pub use organ::{OrganKind, OrganSynth};
+pub use sexos::{
+    ModRoute, SexosBellAudioRing, SexosMidiEvent, SexosMidiRing, SexosModBus, SexosPmsHost,
+    SexosTelemetry,
+};
 pub use piano::{PianoKind, PianoParams, PianoSynth};
 pub use plucked::{PluckedKind, PluckedParams, PluckedSynth};
 pub use reed::{BoreType, ReedAcoustics, ReedKind, ReedParams, ReedSynth, ReedType, ReedVoice};
