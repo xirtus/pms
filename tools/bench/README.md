@@ -23,3 +23,9 @@ python3 tools/bench/bench.py floor                                # reference vs
 - The `sec_violin` set is about 31 cents flat throughout.
 - `steinway_d` is Pianoteq's *wornout* preset: 45 to 107 cents flat, uneven by note.
 - `drums/metal_kit/15_tom2` and a few `extreme_kit` toms carry a stick-onset click flag.
+
+## Comparing with v1
+
+`v1.json` is the v1 engines (commit `86aa9df`) scored with the current metrics and
+manifests, so before/after is like for like. Rebuild it whenever either changes:
+`bench.py score --bin <v1 pms_bench> --json tools/bench/v1.json`.
