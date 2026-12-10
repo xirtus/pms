@@ -1,26 +1,37 @@
 //! Plucked strings (`PluckedSynth`): concert pedal harp, lever (Celtic) harp and two
-//! voicings of a nylon-string classical guitar.
+//! voicings of one nylon-string classical guitar.
 //!
 //! Model
-//!   - String: modal bank. Partial k of a stiff string, `f_k = k f0 sqrt(1 + B k^2)`, is one
-//!     complex resonator; its loss follows a material law `d0 + d1 f + d2 f^2` whose
-//!     coefficients change with string register (wound / gut / nylon). The lowest partials
-//!     have a second, weakly bridge-coupled polarization: slightly detuned, slower, quieter,
-//!     which gives the two-stage decay and slow beating.
+//!   - String: a modal bank. Partial k of a stiff string, `f_k = k f0 sqrt(1 + B k^2)`, is
+//!     one complex resonator. Its loss is the string's own (`d0 + d1 f + d2 f^2`, by register:
+//!     wound, gut, nylon) plus what the bridge takes, which follows the body admittance, so
+//!     strongly radiated partials die first. The lowest partials have a second, weakly
+//!     coupled polarization: slightly detuned, slower, quieter (two-stage decay, slow beats).
 //!   - Pluck: the finger is a force at `beta L`. It loads the string along a ramp (the push,
-//!     audible as a faint precursor), then lets go in two stages: the flesh rolls off
-//!     (critically damped, cutoff = finger hardness) and the nail snaps the rest. Mode k
-//!     takes `sin(k pi beta)` of that force, so the comb, the 1/k force spectrum and the
-//!     attack transient all come from one time-domain signal. Re-plucking a ringing string
-//!     simply adds a new force on top while the finger contact damps the old motion.
+//!     heard as a faint precursor), then lets go in two stages: the flesh rolls off
+//!     (critically damped, cutoff = hardness) and the nail snaps the rest. Mode k takes
+//!     `sin(k pi beta)` of that force, so the comb, the 1/k spectrum and the transient come
+//!     from one time-domain signal. Re-plucking a ringing string adds a new force while the
+//!     finger contact damps the old motion (tremolo). Loud plucks start sharp (tension).
 //!   - Bridge and body: the summed bridge force drives body modes. Each mode has a shape
-//!     along the bridge (`1 + b u`, u = string position), so bass and treble strings excite
-//!     the body differently, and its own gain to the left and right microphone: stereo is
-//!     radiated by the mode shapes, not panned.
-//!   - Sympathetic strings: every open string (all of them on a harp, six on a guitar) is a
-//!     lossy comb fed by the bridge.
-//!   - Hands: note-off damping (guitar), palm mute, harmonics (finger on a node), hammer-on /
-//!     pull-off / slide on one guitar string, vibrato, bends, pedal / fret buzz, squeaks.
+//!     along the bridge (`1 + b u`, u = string position) and its own gain to the left and
+//!     right microphone: the stereo image is radiated by the mode shapes, not panned. Above
+//!     them a dense plate field rings briefly after each release (the woody knock).
+//!   - Sympathetic strings: every free string (all of them on a harp, the open ones on a
+//!     guitar) is a lossy comb on the bridge, retuned by the pedals.
+//!   - Hands: note-off damping (guitar; harp strings ring on), let-ring pedal, sostenuto,
+//!     palm mute, harmonics (finger on a node), string choice by left-hand position, slurs
+//!     (hammer-on, pull-off, slide) on one guitar string, vibrato, bends, buzz, squeaks.
+//!   - Wear (`wear.rs`): slipped tuning and drifting pins, worn nails, dead and false
+//!     strings, buzzing discs / frets, a tired, rattling soundboard. Zero wear is bit-exact.
+//!
+//! MIDI: CC1 vibrato, 7 volume, 64 let ring, 66 sostenuto, 67 soft, 70 voicing, 72 release,
+//! 73 attack, 74 brightness, 75 decay, 91 room (Pianoteq's map for 64..75), the rest in
+//! `CONTROLS` / `GUITAR_CONTROLS`. Pitch bend, channel and poly pressure (vibrato), per-note
+//! bend and timbre, release velocity, A4 and per-class micro tuning are all live.
+//!
+//! The numeric tables between the FIT markers are fitted to the non-held-out reference
+//! notes with a closed-form model of exactly this signal path.
 
 use crate::dsp::{DcBlocker, Rng, TWO_PI};
 use crate::instrument::{ControlGroup, ControlSpec, PmsInstrument};
@@ -182,10 +193,10 @@ static FIT_CONCERT_HARP: Fit = Fit {
     stretch: &[(24.0, -8.7), (36.0, -2.5), (48.0, -0.8), (60.0, -2.3), (72.0, 1.7), (91.0, 8.0)],
 };
 static FIT_CELTIC_HARP: Fit = Fit {
-    an: &[36.0, 48.0, 60.0, 84.0], beta: &[0.22402, 0.35622, 0.15577, 0.20843], fc: &[5484.9, 1636.2, 332.18, 4277.9], r: &[-5.2638, -17.601, -23.216, -9.1805], l0: &[-4.8439, -6.5157, 2.5073, -8.7773],
-    d0: &[0.56368, 1.0507, 3.876, 21.767], df: &[44.682, 0.0026486, 0.012659, 22.104], d1: &[29.269, 31.413, 24.483, 10.465], d2: 0.0041288, c0: 4.4433, ck: -0.99893, pa: &[0.49956, 0.11727, 0.2399, 0.039175], pl: 0.43137, gam: 0.81192, kap: 0.81401, rv: 33.696,
-    modes: &[[79.54, 8.078, -0.2582, -0.2586, 0.8370], [159.76, 9.990, -0.0915, -0.0730, -0.9488], [224.10, 20.261, -0.1472, -0.2438, -0.9161], [272.75, 34.414, 0.1595, 0.1595, -0.1016], [369.52, 7.222, 0.3603, 0.5585, -0.5998], [573.80, 12.420, 0.6920, 0.4455, -1.0000], [793.91, 39.747, 0.3056, -0.3655, -0.9518], [1118.37, 32.308, -0.1120, -0.1120, 0.4572], [1535.25, 16.203, -1.1585, -1.2528, 0.7388], [1836.64, 38.430, -0.6111, 1.2943, 0.4612], [2402.16, 10.632, -0.2065, 0.2039, 0.9464], [4842.31, 11.611, 0.6643, -0.6674, -1.0000], [5356.27, 26.390, -0.4448, -0.6410, -0.2544], [7638.75, 15.215, 0.1272, -0.5023, -0.9747]],
-    dl: -0.005216, dr: 0.020928, tau: -6.344e-05,
+    an: &[36.0, 48.0, 60.0, 84.0], beta: &[0.22404, 0.35627, 0.15566, 0.20857], fc: &[5553.9, 1468.4, 303.21, 3364.5], r: &[-12.161, -19.606, -23.264, -9.8946], l0: &[-4.2663, -6.0655, 2.6313, -7.9826],
+    d0: &[0.52618, 1.2039, 3.9026, 20.853], df: &[44.854, 0.001305, 0.0064167, 25.886], d1: &[29.35, 31.308, 24.584, 10.824], d2: 2.5935e-06, c0: 5.2821, ck: -0.99951, pa: &[0.49984, 0.12157, 0.24298, 0.039942], pl: 0.43332, gam: 1.2416, kap: 0.59112, rv: 30.196,
+    modes: &[[79.44, 7.012, -0.2267, -0.2412, 0.8526], [159.86, 9.996, -0.0841, -0.0679, -0.9603], [224.50, 20.767, -0.1531, -0.2424, -0.7927], [270.96, 34.628, 0.1280, 0.1280, -0.2971], [370.08, 7.063, 0.3276, 0.4974, -0.6015], [573.13, 12.377, 0.6441, 0.4124, -0.9986], [793.94, 39.872, 0.2782, -0.3359, -1.0000], [1119.06, 33.429, -0.1148, -0.1168, 0.4699], [1535.38, 16.459, -1.0929, -1.1847, 0.7418], [1836.49, 39.291, -0.6047, 1.2844, 0.4885], [2402.16, 11.005, -0.2046, 0.2042, 0.9815], [4842.31, 9.517, 0.5069, -0.5073, -1.0000], [5373.28, 26.352, -0.4304, -0.5945, -0.2529], [7702.73, 17.778, 0.1204, -0.6370, -0.9726]],
+    dl: -0.0043149, dr: 0.02007, tau: -6.386e-05,
     inh: &[(36.0, 0.00013), (48.0, 0.00037), (60.0, 0.0003), (84.0, 0.00063)],
     stretch: &[(36.0, -4.1), (48.0, -1.9), (60.0, -1.7), (84.0, 4.3)],
 };
@@ -207,7 +218,7 @@ static FIT_GUITAR_ARPEGGIOS: Fit = Fit {
 };
 // END FIT TABLES
 
-static CONCERT: Spec = Spec { fit: &FIT_CONCERT_HARP, lo: 23, hi: 103, gain_db: 12.0, push_ms: 18.0, pol_det: 4e-4, symp: 1.0, release: 1.0, tm_cents: 9.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -3.9, soft_fc: 0.7, soft_r: -6.0 };
+static CONCERT: Spec = Spec { fit: &FIT_CONCERT_HARP, lo: 23, hi: 103, gain_db: 12.0, push_ms: 18.0, pol_det: 4e-4, symp: 0.5, release: 1.0, tm_cents: 9.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -3.9, soft_fc: 0.7, soft_r: -6.0 };
 static CELTIC: Spec = Spec { fit: &FIT_CELTIC_HARP, lo: 36, hi: 93, gain_db: 4.0, push_ms: 18.0, pol_det: 4e-4, symp: 1.0, release: 1.0, tm_cents: 6.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -2.4, soft_fc: 0.7, soft_r: -6.0 };
 static CLASSICAL: Spec = Spec { fit: &FIT_CLASSICAL_GUITAR, lo: 40, hi: 83, gain_db: 6.0, push_ms: 18.0, pol_det: 5e-4, symp: 1.0, release: 0.36, tm_cents: 5.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -0.3, soft_fc: 0.93, soft_r: -1.5 };
 static ARPEGGIO: Spec = Spec { fit: &FIT_GUITAR_ARPEGGIOS, lo: 40, hi: 83, gain_db: 6.0, push_ms: 18.0, pol_det: 5e-4, symp: 1.0, release: 0.36, tm_cents: 5.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -0.3, soft_fc: 0.93, soft_r: -1.5 };
