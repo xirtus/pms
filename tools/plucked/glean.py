@@ -67,7 +67,7 @@ def job(j):
         t, m = e[0], e[2]
         if t + WIN + .05 > min(x.shape[1], y.shape[1]) / FS: continue
         by = lambda a, b: [hz(q[2]) * h for q in on if q is not e and a < q[0] - t < b for h in range(1, 33)]
-        al = not any(0 < abs(q[0] - t) < .26 for q in on if q[0] > t) and sum(abs(q[0] - t) < .03 for q in on) == 1; g = (by(-.05, WIN), by(WIN - .01, .5)); A, O = look(x, t, hz(m), g), look(y, t, hz(m), g); ok = A[:, 3] > 6; ok[3:] &= sum(abs(q[0] - t) < WIN for q in on if abs(q[0] - t) > .03) < 3; A[~ok] = np.nan; R.append([k, m, e[3], A, O, t, hit(x, t) - hit(y, t), [(p - q) * (np.nan if any(0.02 < q_[0] - t < .075 for q_ in on) else 1) for p, q in zip(upper(x, t, al), upper(y, t, al))]])
+        al = not any(0 < abs(q[0] - t) < .26 for q in on if q[0] > t) and sum(abs(q[0] - t) < .03 for q in on) == 1; g = (by(-.05, WIN), by(WIN - .01, .5)); A, O = look(x, t, hz(m), g), look(y, t, hz(m), g); ok = A[:, 3] > 6; ok[1:] &= sum(abs(q[0] - t) < WIN for q in on if abs(q[0] - t) > .03) < 4; A[~ok] = np.nan; R.append([k, m, e[3], A, O, t, hit(x, t) - hit(y, t), [(p - q) * (np.nan if any(0.02 < q_[0] - t < .075 for q_ in on) else 1) for p, q in zip(upper(x, t, al), upper(y, t, al))]])
     return i, R
 
 
