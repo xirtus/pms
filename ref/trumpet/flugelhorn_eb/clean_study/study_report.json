@@ -1,0 +1,1444 @@
+{
+  "pitch_grid": {
+    "pitch-bb3.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/pitch-bb3.wav",
+      "peak_db": -26.1,
+      "rms_db": -33.03,
+      "centroid_hz": 1497.0,
+      "f0_hz": 232.76,
+      "attack_ms": 44.0,
+      "h_rel_db": [
+        0.0,
+        4.82,
+        9.09,
+        7.1,
+        6.18,
+        -5.03,
+        -4.81,
+        -15.47
+      ],
+      "h1_db": -41.35,
+      "hnr_db": 28.54,
+      "noise_bands_db": {
+        "150-800": -61.34,
+        "800-2.5k": -58.25,
+        "2.5k-6k": -80.08,
+        "6k-12k": -75.73
+      },
+      "am_dip_db": 9.65,
+      "am_6_250": {
+        "pk_hz": 232.8,
+        "pk_amp": 0.4938,
+        "bw_hz": 13.1,
+        "rms": 0.6958
+      },
+      "am_12_45": {
+        "pk_hz": 12.3,
+        "pk_amp": 0.0047,
+        "bw_hz": 20.2,
+        "rms": 0.0094
+      },
+      "am_45_200": {
+        "pk_hz": 117.0,
+        "pk_amp": 0.0078,
+        "bw_hz": 76.5,
+        "rms": 0.016
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.007232666015625,
+      "max_d2": 0.00201416015625
+    },
+    "pitch-eb4.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/pitch-eb4.wav",
+      "peak_db": -24.56,
+      "rms_db": -32.64,
+      "centroid_hz": 1854.9,
+      "f0_hz": 311.02,
+      "attack_ms": 37.0,
+      "h_rel_db": [
+        0.0,
+        7.71,
+        8.55,
+        5.33,
+        2.85,
+        -10.08,
+        -6.44,
+        -12.99
+      ],
+      "h1_db": -40.73,
+      "hnr_db": 28.73,
+      "noise_bands_db": {
+        "150-800": -62.58,
+        "800-2.5k": -57.99,
+        "2.5k-6k": -71.84,
+        "6k-12k": -74.19
+      },
+      "am_dip_db": 6.46,
+      "am_6_250": {
+        "pk_hz": 6.6,
+        "pk_amp": 0.0141,
+        "bw_hz": 138.6,
+        "rms": 0.0294
+      },
+      "am_12_45": {
+        "pk_hz": 19.7,
+        "pk_amp": 0.0041,
+        "bw_hz": 13.0,
+        "rms": 0.0107
+      },
+      "am_45_200": {
+        "pk_hz": 154.9,
+        "pk_amp": 0.0076,
+        "bw_hz": 53.4,
+        "rms": 0.0149
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.0084686279296875,
+      "max_d2": 0.0030670166015625
+    },
+    "pitch-g4.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/pitch-g4.wav",
+      "peak_db": -23.32,
+      "rms_db": -30.26,
+      "centroid_hz": 1870.9,
+      "f0_hz": 392.37,
+      "attack_ms": 75.0,
+      "h_rel_db": [
+        0.0,
+        0.27,
+        3.18,
+        -6.0,
+        -9.45,
+        -12.43,
+        -21.91,
+        -25.15
+      ],
+      "h1_db": -31.63,
+      "hnr_db": 31.72,
+      "noise_bands_db": {
+        "150-800": -62.65,
+        "800-2.5k": -58.25,
+        "2.5k-6k": -71.08,
+        "6k-12k": -92.45
+      },
+      "am_dip_db": 4.86,
+      "am_6_250": {
+        "pk_hz": 8.2,
+        "pk_amp": 0.015,
+        "bw_hz": 152.9,
+        "rms": 0.0299
+      },
+      "am_12_45": {
+        "pk_hz": 43.6,
+        "pk_amp": 0.0035,
+        "bw_hz": 21.3,
+        "rms": 0.0105
+      },
+      "am_45_200": {
+        "pk_hz": 196.2,
+        "pk_amp": 0.0108,
+        "bw_hz": 98.4,
+        "rms": 0.0157
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.01068115234375,
+      "max_d2": 0.004486083984375
+    },
+    "pitch-bb4.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/pitch-bb4.wav",
+      "peak_db": -25.05,
+      "rms_db": -32.51,
+      "centroid_hz": 2246.1,
+      "f0_hz": 466.67,
+      "attack_ms": 35.0,
+      "h_rel_db": [
+        0.0,
+        5.67,
+        -5.92,
+        -13.59,
+        -10.33,
+        -16.83,
+        -21.67,
+        -23.9
+      ],
+      "h1_db": -34.61,
+      "hnr_db": 30.52,
+      "noise_bands_db": {
+        "150-800": -65.58,
+        "800-2.5k": -59.18,
+        "2.5k-6k": -70.75,
+        "6k-12k": -87.02
+      },
+      "am_dip_db": 5.31,
+      "am_6_250": {
+        "pk_hz": 6.4,
+        "pk_amp": 0.0333,
+        "bw_hz": 113.0,
+        "rms": 0.0522
+      },
+      "am_12_45": {
+        "pk_hz": 12.8,
+        "pk_amp": 0.0154,
+        "bw_hz": 9.9,
+        "rms": 0.0191
+      },
+      "am_45_200": {
+        "pk_hz": 174.4,
+        "pk_amp": 0.0026,
+        "bw_hz": 90.1,
+        "rms": 0.009
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.0102081298828125,
+      "max_d2": 0.0036468505859375
+    },
+    "pitch-d5.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/pitch-d5.wav",
+      "peak_db": -19.47,
+      "rms_db": -26.15,
+      "centroid_hz": 2003.7,
+      "f0_hz": 587.04,
+      "attack_ms": 201.0,
+      "h_rel_db": [
+        0.0,
+        -0.4,
+        -11.93,
+        -18.08,
+        -24.5,
+        -23.84,
+        -31.18,
+        -35.02
+      ],
+      "h1_db": -24.29,
+      "hnr_db": 36.93,
+      "noise_bands_db": {
+        "150-800": -67.73,
+        "800-2.5k": -59.3,
+        "2.5k-6k": -68.06,
+        "6k-12k": -80.38
+      },
+      "am_dip_db": 1.17,
+      "am_6_250": {
+        "pk_hz": 6.7,
+        "pk_amp": 0.0153,
+        "bw_hz": 38.2,
+        "rms": 0.0277
+      },
+      "am_12_45": {
+        "pk_hz": 14.8,
+        "pk_amp": 0.0051,
+        "bw_hz": 12.0,
+        "rms": 0.0111
+      },
+      "am_45_200": {
+        "pk_hz": 63.4,
+        "pk_amp": 0.0014,
+        "bw_hz": 89.9,
+        "rms": 0.0041
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.016815185546875,
+      "max_d2": 0.0047149658203125
+    },
+    "pitch-f5.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/pitch-f5.wav",
+      "peak_db": -23.29,
+      "rms_db": -31.47,
+      "centroid_hz": 2623.6,
+      "f0_hz": 700.0,
+      "attack_ms": 110.0,
+      "h_rel_db": [
+        0.0,
+        -7.09,
+        -17.6,
+        -18.02,
+        -23.01,
+        -26.0,
+        -31.34,
+        -33.72
+      ],
+      "h1_db": -27.51,
+      "hnr_db": 31.25,
+      "noise_bands_db": {
+        "150-800": -64.6,
+        "800-2.5k": -59.43,
+        "2.5k-6k": -68.31,
+        "6k-12k": -80.02
+      },
+      "am_dip_db": 1.14,
+      "am_6_250": {
+        "pk_hz": 6.8,
+        "pk_amp": 0.0104,
+        "bw_hz": 90.6,
+        "rms": 0.0193
+      },
+      "am_12_45": {
+        "pk_hz": 16.2,
+        "pk_amp": 0.006,
+        "bw_hz": 20.0,
+        "rms": 0.0119
+      },
+      "am_45_200": {
+        "pk_hz": 45.9,
+        "pk_amp": 0.0025,
+        "bw_hz": 80.6,
+        "rms": 0.0078
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.01153564453125,
+      "max_d2": 0.00518798828125
+    },
+    "pitch-bb5.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/pitch-bb5.wav",
+      "peak_db": -23.81,
+      "rms_db": -30.58,
+      "centroid_hz": 3032.9,
+      "f0_hz": 932.74,
+      "attack_ms": 85.0,
+      "h_rel_db": [
+        0.0,
+        -14.7,
+        -15.94,
+        -19.66,
+        -22.31,
+        -30.44,
+        -39.38,
+        -36.07
+      ],
+      "h1_db": -25.8,
+      "hnr_db": 33.87,
+      "noise_bands_db": {
+        "150-800": -73.45,
+        "800-2.5k": -60.46,
+        "2.5k-6k": -67.03,
+        "6k-12k": -77.34
+      },
+      "am_dip_db": 2.3,
+      "am_6_250": {
+        "pk_hz": 6.3,
+        "pk_amp": 0.0351,
+        "bw_hz": 44.0,
+        "rms": 0.0619
+      },
+      "am_12_45": {
+        "pk_hz": 12.7,
+        "pk_amp": 0.0041,
+        "bw_hz": 15.8,
+        "rms": 0.0077
+      },
+      "am_45_200": {
+        "pk_hz": 53.3,
+        "pk_amp": 0.0042,
+        "bw_hz": 95.3,
+        "rms": 0.0097
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.0140533447265625,
+      "max_d2": 0.0068511962890625
+    }
+  },
+  "dynamics": {
+    "dyn-pp.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/dyn-pp.wav",
+      "peak_db": -29.12,
+      "rms_db": -43.26,
+      "centroid_hz": 1405.1,
+      "f0_hz": 466.29,
+      "attack_ms": 5.0,
+      "h_rel_db": [
+        0.0,
+        6.06,
+        -4.73,
+        -20.92,
+        -22.03,
+        -31.37,
+        -42.37,
+        -42.69
+      ],
+      "h1_db": -45.84,
+      "hnr_db": 29.32,
+      "noise_bands_db": {
+        "150-800": -73.26,
+        "800-2.5k": -69.32,
+        "2.5k-6k": -95.38,
+        "6k-12k": -106.6
+      },
+      "am_dip_db": 7.55,
+      "am_6_250": {
+        "pk_hz": 7.0,
+        "pk_amp": 0.0202,
+        "bw_hz": 168.5,
+        "rms": 0.0495
+      },
+      "am_12_45": {
+        "pk_hz": 14.0,
+        "pk_amp": 0.0131,
+        "bw_hz": 14.9,
+        "rms": 0.0273
+      },
+      "am_45_200": {
+        "pk_hz": 60.4,
+        "pk_amp": 0.0048,
+        "bw_hz": 90.7,
+        "rms": 0.0172
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.0063934326171875,
+      "max_d2": 0.001678466796875
+    },
+    "dyn-mp.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/dyn-mp.wav",
+      "peak_db": -27.58,
+      "rms_db": -36.08,
+      "centroid_hz": 1693.8,
+      "f0_hz": 466.03,
+      "attack_ms": 8.0,
+      "h_rel_db": [
+        0.0,
+        3.67,
+        -4.46,
+        -12.07,
+        -16.79,
+        -22.36,
+        -30.94,
+        -33.15
+      ],
+      "h1_db": -37.37,
+      "hnr_db": 29.79,
+      "noise_bands_db": {
+        "150-800": -68.71,
+        "800-2.5k": -62.33,
+        "2.5k-6k": -83.06,
+        "6k-12k": -98.14
+      },
+      "am_dip_db": 7.31,
+      "am_6_250": {
+        "pk_hz": 10.9,
+        "pk_amp": 0.0133,
+        "bw_hz": 197.1,
+        "rms": 0.0347
+      },
+      "am_12_45": {
+        "pk_hz": 12.2,
+        "pk_amp": 0.011,
+        "bw_hz": 14.7,
+        "rms": 0.0176
+      },
+      "am_45_200": {
+        "pk_hz": 176.6,
+        "pk_amp": 0.0046,
+        "bw_hz": 99.5,
+        "rms": 0.0144
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.008026123046875,
+      "max_d2": 0.002197265625
+    },
+    "dyn-mf.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/dyn-mf.wav",
+      "peak_db": -24.61,
+      "rms_db": -32.1,
+      "centroid_hz": 2279.0,
+      "f0_hz": 466.02,
+      "attack_ms": 38.0,
+      "h_rel_db": [
+        0.0,
+        4.94,
+        -5.12,
+        -10.64,
+        -11.8,
+        -15.57,
+        -22.33,
+        -22.5
+      ],
+      "h1_db": -33.91,
+      "hnr_db": 29.86,
+      "noise_bands_db": {
+        "150-800": -64.37,
+        "800-2.5k": -58.31,
+        "2.5k-6k": -70.33,
+        "6k-12k": -86.74
+      },
+      "am_dip_db": 6.71,
+      "am_6_250": {
+        "pk_hz": 6.1,
+        "pk_amp": 0.0578,
+        "bw_hz": 135.9,
+        "rms": 0.0684
+      },
+      "am_12_45": {
+        "pk_hz": 12.1,
+        "pk_amp": 0.0042,
+        "bw_hz": 20.6,
+        "rms": 0.0095
+      },
+      "am_45_200": {
+        "pk_hz": 53.4,
+        "pk_amp": 0.0041,
+        "bw_hz": 106.2,
+        "rms": 0.0115
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.0104827880859375,
+      "max_d2": 0.003570556640625
+    },
+    "dyn-ff.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/dyn-ff.wav",
+      "peak_db": -23.34,
+      "rms_db": -31.06,
+      "centroid_hz": 2898.1,
+      "f0_hz": 466.32,
+      "attack_ms": 43.0,
+      "h_rel_db": [
+        0.0,
+        3.86,
+        -4.78,
+        -14.03,
+        -10.88,
+        -14.68,
+        -20.52,
+        -17.4
+      ],
+      "h1_db": -32.47,
+      "hnr_db": 28.55,
+      "noise_bands_db": {
+        "150-800": -62.73,
+        "800-2.5k": -56.72,
+        "2.5k-6k": -63.45,
+        "6k-12k": -75.6
+      },
+      "am_dip_db": 5.38,
+      "am_6_250": {
+        "pk_hz": 233.2,
+        "pk_amp": 0.0161,
+        "bw_hz": 210.1,
+        "rms": 0.0321
+      },
+      "am_12_45": {
+        "pk_hz": 13.0,
+        "pk_amp": 0.0028,
+        "bw_hz": 20.3,
+        "rms": 0.0053
+      },
+      "am_45_200": {
+        "pk_hz": 54.4,
+        "pk_amp": 0.0032,
+        "bw_hz": 99.8,
+        "rms": 0.0111
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.0143890380859375,
+      "max_d2": 0.007080078125
+    },
+    "expr-sweep.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/expr-sweep.wav",
+      "peak_db": -23.12,
+      "rms_db": -31.5,
+      "centroid_hz": 2914.8,
+      "f0_hz": 466.52,
+      "attack_ms": 918.0,
+      "h_rel_db": [
+        0.0,
+        4.96,
+        -4.41,
+        -14.12,
+        -10.0,
+        -14.74,
+        -19.43,
+        -18.97
+      ],
+      "h1_db": -33.26,
+      "hnr_db": 29.27,
+      "noise_bands_db": {
+        "150-800": -63.57,
+        "800-2.5k": -57.29,
+        "2.5k-6k": -65.1,
+        "6k-12k": -77.96
+      },
+      "am_dip_db": 5.36,
+      "am_6_250": {
+        "pk_hz": 6.3,
+        "pk_amp": 0.0196,
+        "bw_hz": 188.7,
+        "rms": 0.0376
+      },
+      "am_12_45": {
+        "pk_hz": 12.2,
+        "pk_amp": 0.0041,
+        "bw_hz": 15.5,
+        "rms": 0.0085
+      },
+      "am_45_200": {
+        "pk_hz": 50.7,
+        "pk_amp": 0.0018,
+        "bw_hz": 100.6,
+        "rms": 0.0092
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.0106201171875,
+      "max_d2": 0.0048828125
+    }
+  },
+  "flutter": {
+    "flutter-030.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/flutter-030.wav",
+      "peak_db": -25.29,
+      "rms_db": -33.05,
+      "centroid_hz": 2363.0,
+      "f0_hz": 466.82,
+      "attack_ms": 31.0,
+      "h_rel_db": [
+        0.0,
+        3.75,
+        -4.99,
+        -13.76,
+        -11.82,
+        -17.61,
+        -23.54,
+        -26.23
+      ],
+      "h1_db": -33.5,
+      "hnr_db": 24.86,
+      "noise_bands_db": {
+        "150-800": -56.91,
+        "800-2.5k": -54.62,
+        "2.5k-6k": -70.54,
+        "6k-12k": -88.08
+      },
+      "am_dip_db": 5.59,
+      "am_6_250": {
+        "pk_hz": 7.1,
+        "pk_amp": 0.0274,
+        "bw_hz": 153.0,
+        "rms": 0.0487
+      },
+      "am_12_45": {
+        "pk_hz": 33.2,
+        "pk_amp": 0.0085,
+        "bw_hz": 15.7,
+        "rms": 0.0224
+      },
+      "am_45_200": {
+        "pk_hz": 101.9,
+        "pk_amp": 0.0074,
+        "bw_hz": 78.4,
+        "rms": 0.0198
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.0114593505859375,
+      "max_d2": 0.00408935546875
+    },
+    "flutter-065.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/flutter-065.wav",
+      "peak_db": -24.84,
+      "rms_db": -32.73,
+      "centroid_hz": 2296.8,
+      "f0_hz": 467.49,
+      "attack_ms": 37.0,
+      "h_rel_db": [
+        0.0,
+        6.64,
+        -5.06,
+        -7.92,
+        -11.22,
+        -15.67,
+        -22.04,
+        -25.58
+      ],
+      "h1_db": -35.52,
+      "hnr_db": 18.31,
+      "noise_bands_db": {
+        "150-800": -51.22,
+        "800-2.5k": -47.47,
+        "2.5k-6k": -66.21,
+        "6k-12k": -87.37
+      },
+      "am_dip_db": 5.21,
+      "am_6_250": {
+        "pk_hz": 33.6,
+        "pk_amp": 0.0251,
+        "bw_hz": 118.0,
+        "rms": 0.0842
+      },
+      "am_12_45": {
+        "pk_hz": 33.6,
+        "pk_amp": 0.0251,
+        "bw_hz": 13.4,
+        "rms": 0.0565
+      },
+      "am_45_200": {
+        "pk_hz": 67.3,
+        "pk_amp": 0.0111,
+        "bw_hz": 79.5,
+        "rms": 0.0415
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.0101776123046875,
+      "max_d2": 0.00384521484375
+    },
+    "flutter-100.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/flutter-100.wav",
+      "peak_db": -24.98,
+      "rms_db": -33.45,
+      "centroid_hz": 2201.0,
+      "f0_hz": 466.38,
+      "attack_ms": 31.0,
+      "h_rel_db": [
+        0.0,
+        6.66,
+        -3.16,
+        -5.25,
+        -10.94,
+        -14.43,
+        -20.4,
+        -25.5
+      ],
+      "h1_db": -36.98,
+      "hnr_db": 12.05,
+      "noise_bands_db": {
+        "150-800": -47.05,
+        "800-2.5k": -42.12,
+        "2.5k-6k": -60.78,
+        "6k-12k": -81.97
+      },
+      "am_dip_db": 5.27,
+      "am_6_250": {
+        "pk_hz": 66.2,
+        "pk_amp": 0.0691,
+        "bw_hz": 76.7,
+        "rms": 0.1616
+      },
+      "am_12_45": {
+        "pk_hz": 33.1,
+        "pk_amp": 0.0466,
+        "bw_hz": 10.9,
+        "rms": 0.0923
+      },
+      "am_45_200": {
+        "pk_hz": 66.2,
+        "pk_amp": 0.0691,
+        "bw_hz": 51.1,
+        "rms": 0.1177
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.0113067626953125,
+      "max_d2": 0.00408935546875
+    }
+  },
+  "growl": {
+    "growl-030.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/growl-030.wav",
+      "peak_db": -25.21,
+      "rms_db": -32.5,
+      "centroid_hz": 2466.3,
+      "f0_hz": 465.69,
+      "attack_ms": 38.0,
+      "h_rel_db": [
+        0.0,
+        4.7,
+        -3.96,
+        -12.37,
+        -10.78,
+        -15.66,
+        -23.29,
+        -22.32
+      ],
+      "h1_db": -34.47,
+      "hnr_db": 23.85,
+      "noise_bands_db": {
+        "150-800": -60.19,
+        "800-2.5k": -52.76,
+        "2.5k-6k": -63.79,
+        "6k-12k": -87.07
+      },
+      "am_dip_db": 4.83,
+      "am_6_250": {
+        "pk_hz": 7.4,
+        "pk_amp": 0.0186,
+        "bw_hz": 177.0,
+        "rms": 0.042
+      },
+      "am_12_45": {
+        "pk_hz": 12.3,
+        "pk_amp": 0.0035,
+        "bw_hz": 22.8,
+        "rms": 0.0087
+      },
+      "am_45_200": {
+        "pk_hz": 78.4,
+        "pk_amp": 0.018,
+        "bw_hz": 50.9,
+        "rms": 0.0256
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.010986328125,
+      "max_d2": 0.003814697265625
+    },
+    "growl-065.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/growl-065.wav",
+      "peak_db": -24.93,
+      "rms_db": -32.34,
+      "centroid_hz": 2501.2,
+      "f0_hz": 466.75,
+      "attack_ms": 39.0,
+      "h_rel_db": [
+        0.0,
+        6.62,
+        -2.55,
+        -12.88,
+        -9.44,
+        -15.86,
+        -20.3,
+        -23.85
+      ],
+      "h1_db": -36.06,
+      "hnr_db": 17.1,
+      "noise_bands_db": {
+        "150-800": -53.54,
+        "800-2.5k": -46.18,
+        "2.5k-6k": -56.61,
+        "6k-12k": -83.51
+      },
+      "am_dip_db": 4.63,
+      "am_6_250": {
+        "pk_hz": 78.4,
+        "pk_amp": 0.0415,
+        "bw_hz": 90.4,
+        "rms": 0.0642
+      },
+      "am_12_45": {
+        "pk_hz": 13.1,
+        "pk_amp": 0.0025,
+        "bw_hz": 22.0,
+        "rms": 0.0067
+      },
+      "am_45_200": {
+        "pk_hz": 78.4,
+        "pk_amp": 0.0415,
+        "bw_hz": 24.2,
+        "rms": 0.0564
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.01080322265625,
+      "max_d2": 0.0041961669921875
+    },
+    "growl-100.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/growl-100.wav",
+      "peak_db": -24.03,
+      "rms_db": -32.43,
+      "centroid_hz": 2371.3,
+      "f0_hz": 467.29,
+      "attack_ms": 38.0,
+      "h_rel_db": [
+        0.0,
+        6.01,
+        -3.57,
+        -14.62,
+        -11.73,
+        -18.69,
+        -22.01,
+        -25.77
+      ],
+      "h1_db": -35.07,
+      "hnr_db": 13.38,
+      "noise_bands_db": {
+        "150-800": -50.65,
+        "800-2.5k": -41.85,
+        "2.5k-6k": -52.66,
+        "6k-12k": -77.69
+      },
+      "am_dip_db": 6.26,
+      "am_6_250": {
+        "pk_hz": 78.3,
+        "pk_amp": 0.054,
+        "bw_hz": 92.5,
+        "rms": 0.0975
+      },
+      "am_12_45": {
+        "pk_hz": 14.0,
+        "pk_amp": 0.005,
+        "bw_hz": 15.0,
+        "rms": 0.0082
+      },
+      "am_45_200": {
+        "pk_hz": 78.3,
+        "pk_amp": 0.054,
+        "bw_hz": 27.8,
+        "rms": 0.0811
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.010986328125,
+      "max_d2": 0.003814697265625
+    }
+  },
+  "breath": {
+    "breath-000.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/breath-000.wav",
+      "peak_db": -27.88,
+      "rms_db": -35.73,
+      "centroid_hz": 1700.5,
+      "f0_hz": 466.13,
+      "attack_ms": 23.0,
+      "h_rel_db": [
+        0.0,
+        5.75,
+        -2.61,
+        -13.52,
+        -14.88,
+        -22.15,
+        -31.01,
+        -30.75
+      ],
+      "h1_db": -38.49,
+      "hnr_db": 29.41,
+      "noise_bands_db": {
+        "150-800": -67.6,
+        "800-2.5k": -61.58,
+        "2.5k-6k": -81.86,
+        "6k-12k": -96.19
+      },
+      "am_dip_db": 5.11,
+      "am_6_250": {
+        "pk_hz": 6.9,
+        "pk_amp": 0.036,
+        "bw_hz": 146.9,
+        "rms": 0.056
+      },
+      "am_12_45": {
+        "pk_hz": 12.6,
+        "pk_amp": 0.0054,
+        "bw_hz": 17.9,
+        "rms": 0.0117
+      },
+      "am_45_200": {
+        "pk_hz": 52.8,
+        "pk_amp": 0.0057,
+        "bw_hz": 100.5,
+        "rms": 0.0126
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.006805419921875,
+      "max_d2": 0.0018463134765625
+    },
+    "breath-050.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/breath-050.wav",
+      "peak_db": -26.9,
+      "rms_db": -35.54,
+      "centroid_hz": 1729.7,
+      "f0_hz": 465.98,
+      "attack_ms": 29.0,
+      "h_rel_db": [
+        0.0,
+        6.12,
+        -3.12,
+        -14.08,
+        -14.31,
+        -23.0,
+        -29.49,
+        -33.46
+      ],
+      "h1_db": -38.65,
+      "hnr_db": 28.42,
+      "noise_bands_db": {
+        "150-800": -66.95,
+        "800-2.5k": -60.46,
+        "2.5k-6k": -80.9,
+        "6k-12k": -96.28
+      },
+      "am_dip_db": 5.29,
+      "am_6_250": {
+        "pk_hz": 6.4,
+        "pk_amp": 0.0386,
+        "bw_hz": 118.1,
+        "rms": 0.0704
+      },
+      "am_12_45": {
+        "pk_hz": 12.8,
+        "pk_amp": 0.0298,
+        "bw_hz": 7.8,
+        "rms": 0.0366
+      },
+      "am_45_200": {
+        "pk_hz": 178.4,
+        "pk_amp": 0.0047,
+        "bw_hz": 98.4,
+        "rms": 0.0157
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.0077056884765625,
+      "max_d2": 0.0018768310546875
+    },
+    "breath-100.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/breath-100.wav",
+      "peak_db": -27.71,
+      "rms_db": -35.83,
+      "centroid_hz": 1726.3,
+      "f0_hz": 466.91,
+      "attack_ms": 9.0,
+      "h_rel_db": [
+        0.0,
+        3.89,
+        -5.75,
+        -15.45,
+        -16.83,
+        -24.85,
+        -32.63,
+        -33.94
+      ],
+      "h1_db": -36.56,
+      "hnr_db": 28.09,
+      "noise_bands_db": {
+        "150-800": -64.3,
+        "800-2.5k": -60.43,
+        "2.5k-6k": -79.0,
+        "6k-12k": -94.67
+      },
+      "am_dip_db": 6.94,
+      "am_6_250": {
+        "pk_hz": 6.0,
+        "pk_amp": 0.0325,
+        "bw_hz": 159.3,
+        "rms": 0.0522
+      },
+      "am_12_45": {
+        "pk_hz": 12.0,
+        "pk_amp": 0.0134,
+        "bw_hz": 17.2,
+        "rms": 0.023
+      },
+      "am_45_200": {
+        "pk_hz": 178.1,
+        "pk_amp": 0.0052,
+        "bw_hz": 83.9,
+        "rms": 0.0222
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.007720947265625,
+      "max_d2": 0.0020751953125
+    }
+  },
+  "articulation": {
+    "vib-sweep.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/vib-sweep.wav",
+      "peak_db": -23.22,
+      "rms_db": -32.93,
+      "centroid_hz": 1931.3,
+      "f0_hz": 476.31,
+      "attack_ms": 33.0,
+      "h_rel_db": [
+        0.0,
+        -0.06,
+        -7.4,
+        -12.56,
+        -16.53,
+        -21.53,
+        -26.57,
+        -28.91
+      ],
+      "h1_db": -32.76,
+      "hnr_db": 7.97,
+      "noise_bands_db": {
+        "150-800": -40.38,
+        "800-2.5k": -40.26,
+        "2.5k-6k": -52.94,
+        "6k-12k": -73.04
+      },
+      "am_dip_db": 7.19,
+      "am_6_250": {
+        "pk_hz": 9.9,
+        "pk_amp": 0.078,
+        "bw_hz": 36.1,
+        "rms": 0.2115
+      },
+      "am_12_45": {
+        "pk_hz": 15.3,
+        "pk_amp": 0.0443,
+        "bw_hz": 13.5,
+        "rms": 0.158
+      },
+      "am_45_200": {
+        "pk_hz": 47.9,
+        "pk_amp": 0.0103,
+        "bw_hz": 45.0,
+        "rms": 0.0333
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.0106201171875,
+      "max_d2": 0.00347900390625
+    },
+    "pitch-bend.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/pitch-bend.wav",
+      "peak_db": -20.73,
+      "rms_db": -33.44,
+      "centroid_hz": 1377.3,
+      "f0_hz": 463.72,
+      "attack_ms": 24.0,
+      "h_rel_db": [
+        0.0,
+        0.47,
+        -6.16,
+        -10.5,
+        -13.3,
+        -19.83,
+        -24.37,
+        -28.4
+      ],
+      "h1_db": -36.99,
+      "hnr_db": -3.0,
+      "noise_bands_db": {
+        "150-800": -34.28,
+        "800-2.5k": -32.03,
+        "2.5k-6k": -57.31,
+        "6k-12k": -82.82
+      },
+      "am_dip_db": 8.01,
+      "am_6_250": {
+        "pk_hz": 9.1,
+        "pk_amp": 0.1071,
+        "bw_hz": 84.3,
+        "rms": 0.2939
+      },
+      "am_12_45": {
+        "pk_hz": 24.0,
+        "pk_amp": 0.0384,
+        "bw_hz": 18.2,
+        "rms": 0.1563
+      },
+      "am_45_200": {
+        "pk_hz": 52.4,
+        "pk_amp": 0.0323,
+        "bw_hz": 80.7,
+        "rms": 0.1341
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.0148773193359375,
+      "max_d2": 0.005340576171875
+    },
+    "vel-soft.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/vel-soft.wav",
+      "peak_db": -25.31,
+      "rms_db": -31.95,
+      "centroid_hz": 2257.3,
+      "f0_hz": 465.85,
+      "attack_ms": 130.0,
+      "h_rel_db": [
+        0.0,
+        5.87,
+        -4.74,
+        -13.42,
+        -10.66,
+        -16.31,
+        -22.97,
+        -23.33
+      ],
+      "h1_db": -34.27,
+      "hnr_db": 30.52,
+      "noise_bands_db": {
+        "150-800": -64.67,
+        "800-2.5k": -58.71,
+        "2.5k-6k": -70.16,
+        "6k-12k": -87.21
+      },
+      "am_dip_db": 5.24,
+      "am_6_250": {
+        "pk_hz": 6.1,
+        "pk_amp": 0.0181,
+        "bw_hz": 197.7,
+        "rms": 0.0354
+      },
+      "am_12_45": {
+        "pk_hz": 12.2,
+        "pk_amp": 0.0074,
+        "bw_hz": 15.1,
+        "rms": 0.0097
+      },
+      "am_45_200": {
+        "pk_hz": 52.4,
+        "pk_amp": 0.0032,
+        "bw_hz": 103.1,
+        "rms": 0.0117
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.0103607177734375,
+      "max_d2": 0.0036163330078125
+    },
+    "vel-hard.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/vel-hard.wav",
+      "peak_db": -24.42,
+      "rms_db": -31.71,
+      "centroid_hz": 2293.9,
+      "f0_hz": 466.82,
+      "attack_ms": 31.0,
+      "h_rel_db": [
+        0.0,
+        7.39,
+        -2.63,
+        -12.61,
+        -8.58,
+        -15.21,
+        -19.61,
+        -23.38
+      ],
+      "h1_db": -36.27,
+      "hnr_db": 30.09,
+      "noise_bands_db": {
+        "150-800": -64.99,
+        "800-2.5k": -58.93,
+        "2.5k-6k": -70.73,
+        "6k-12k": -87.31
+      },
+      "am_dip_db": 4.47,
+      "am_6_250": {
+        "pk_hz": 8.3,
+        "pk_amp": 0.0171,
+        "bw_hz": 138.0,
+        "rms": 0.0288
+      },
+      "am_12_45": {
+        "pk_hz": 14.2,
+        "pk_amp": 0.0026,
+        "bw_hz": 21.7,
+        "rms": 0.0078
+      },
+      "am_45_200": {
+        "pk_hz": 50.9,
+        "pk_amp": 0.0031,
+        "bw_hz": 96.5,
+        "rms": 0.009
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.010589599609375,
+      "max_d2": 0.0040283203125
+    },
+    "legato-phrase.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/legato-phrase.wav",
+      "peak_db": -19.46,
+      "rms_db": -29.88,
+      "centroid_hz": 2115.8,
+      "f0_hz": 524.17,
+      "attack_ms": 736.0,
+      "h_rel_db": [
+        0.0,
+        1.96,
+        -7.57,
+        -16.31,
+        -21.86,
+        -24.57,
+        -24.44,
+        -25.35
+      ],
+      "h1_db": -28.55,
+      "hnr_db": 10.92,
+      "noise_bands_db": {
+        "150-800": -39.2,
+        "800-2.5k": -37.18,
+        "2.5k-6k": -54.81,
+        "6k-12k": -75.39
+      },
+      "am_dip_db": 7.52,
+      "am_6_250": {
+        "pk_hz": 7.5,
+        "pk_amp": 0.0187,
+        "bw_hz": 100.2,
+        "rms": 0.097
+      },
+      "am_12_45": {
+        "pk_hz": 12.3,
+        "pk_amp": 0.0127,
+        "bw_hz": 22.7,
+        "rms": 0.0423
+      },
+      "am_45_200": {
+        "pk_hz": 120.4,
+        "pk_amp": 0.0134,
+        "bw_hz": 59.2,
+        "rms": 0.0734
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.0161895751953125,
+      "max_d2": 0.0067138671875
+    }
+  },
+  "mutes": {
+    "mute-cc24-100.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/mute-cc24-100.wav",
+      "peak_db": -31.12,
+      "rms_db": -39.09,
+      "centroid_hz": 2121.9,
+      "f0_hz": 466.22,
+      "attack_ms": 34.0,
+      "h_rel_db": [
+        0.0,
+        6.87,
+        -0.97,
+        -10.34,
+        -7.12,
+        -18.01,
+        -26.95,
+        -25.91
+      ],
+      "h1_db": -42.99,
+      "hnr_db": 25.87,
+      "noise_bands_db": {
+        "150-800": -67.71,
+        "800-2.5k": -61.39,
+        "2.5k-6k": -79.5,
+        "6k-12k": -94.8
+      },
+      "am_dip_db": 7.99,
+      "am_6_250": {
+        "pk_hz": 6.8,
+        "pk_amp": 0.0307,
+        "bw_hz": 214.6,
+        "rms": 0.0552
+      },
+      "am_12_45": {
+        "pk_hz": 12.2,
+        "pk_amp": 0.0071,
+        "bw_hz": 20.0,
+        "rms": 0.0124
+      },
+      "am_45_200": {
+        "pk_hz": 177.0,
+        "pk_amp": 0.0055,
+        "bw_hz": 91.9,
+        "rms": 0.0152
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.005279541015625,
+      "max_d2": 0.0015869140625
+    },
+    "mute-cc27-100.wav": {
+      "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn_eb/clean_study/mute-cc27-100.wav",
+      "peak_db": -30.94,
+      "rms_db": -38.66,
+      "centroid_hz": 2489.0,
+      "f0_hz": 465.27,
+      "attack_ms": 32.0,
+      "h_rel_db": [
+        0.0,
+        -4.85,
+        -17.23,
+        -17.77,
+        -21.85,
+        -24.64,
+        -24.33,
+        -28.45
+      ],
+      "h1_db": -34.83,
+      "hnr_db": 32.31,
+      "noise_bands_db": {
+        "150-800": -68.76,
+        "800-2.5k": -69.6,
+        "2.5k-6k": -76.36,
+        "6k-12k": -89.09
+      },
+      "am_dip_db": 6.73,
+      "am_6_250": {
+        "pk_hz": 6.6,
+        "pk_amp": 0.024,
+        "bw_hz": 143.5,
+        "rms": 0.0328
+      },
+      "am_12_45": {
+        "pk_hz": 13.1,
+        "pk_amp": 0.0035,
+        "bw_hz": 27.2,
+        "rms": 0.006
+      },
+      "am_45_200": {
+        "pk_hz": 53.7,
+        "pk_amp": 0.0042,
+        "bw_hz": 78.4,
+        "rms": 0.011
+      },
+      "clicks": 0,
+      "zero_runs": 0,
+      "hard_jumps": 0,
+      "impulse_clicks": 0,
+      "max_d1": 0.003814697265625,
+      "max_d2": 0.0019683837890625
+    }
+  }
+}

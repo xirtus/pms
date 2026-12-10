@@ -1,0 +1,17 @@
+# Rust build artifacts
+/target/
+Cargo.lock
+
+# Rendered audio demos & large local WAV reference archives
+# (Keep all ref/**/*.json quantitative reports tracked in git!)
+/out/
+/ref/**/*.wav
+*.wav
+
+# macOS / editor cruft
+.DS_Store
+*.swp
+*~
+
+__pycache__/
+*.pyc

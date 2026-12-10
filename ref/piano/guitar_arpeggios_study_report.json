@@ -1,0 +1,449 @@
+{
+  "instrument": "Pianoteq 8 PRO \u2014 Guitar Arpeggios",
+  "quality_gate": {
+    "total_clips": 14,
+    "passed_clips": 14,
+    "all_passed": true,
+    "total_clicks": 0,
+    "total_zero_dropouts": 0,
+    "all_tails_below_minus_55_dbfs": true
+  },
+  "baseline_notes_and_vs_classical_guitar": [
+    {
+      "file": "01_note_E2_m40_v90.wav",
+      "note": "E2",
+      "midi": 40,
+      "f0_hz": 82.33,
+      "f0_cents": -1.65,
+      "rms_db": -37.5,
+      "peak_db": -18.44,
+      "attack_centroid_hz": 512.9,
+      "sustain_centroid_hz": 426.8,
+      "decay": {
+        "rms_db": -34.44,
+        "slope_db_per_s": -8.35,
+        "t60_s": 7.18
+      },
+      "stereo": {
+        "stereo_corr": 0.5154,
+        "sm_width_db": -4.94,
+        "lr_balance_db": 0.46
+      },
+      "vs_classical_guitar": {
+        "delta_rms_vs_classical_db": 1.05,
+        "delta_attack_ctrd_vs_classical_hz": -46.5,
+        "delta_sustain_ctrd_vs_classical_hz": -64.0,
+        "delta_t60_vs_classical_s": -0.13,
+        "delta_sm_width_vs_classical_db": 1.81
+      }
+    },
+    {
+      "file": "02_note_D3_m50_v90.wav",
+      "note": "D3",
+      "midi": 50,
+      "f0_hz": 146.75,
+      "f0_cents": -0.94,
+      "rms_db": -39.43,
+      "peak_db": -22.35,
+      "attack_centroid_hz": 564.6,
+      "sustain_centroid_hz": 462.4,
+      "decay": {
+        "rms_db": -36.69,
+        "slope_db_per_s": -11.07,
+        "t60_s": 5.42
+      },
+      "stereo": {
+        "stereo_corr": 0.6201,
+        "sm_width_db": -6.21,
+        "lr_balance_db": 1.26
+      },
+      "vs_classical_guitar": {
+        "delta_rms_vs_classical_db": -0.33,
+        "delta_attack_ctrd_vs_classical_hz": -16.0,
+        "delta_sustain_ctrd_vs_classical_hz": -519.8,
+        "delta_t60_vs_classical_s": -2.25,
+        "delta_sm_width_vs_classical_db": 1.52
+      }
+    },
+    {
+      "file": "03_note_G3_m55_v90.wav",
+      "note": "G3",
+      "midi": 55,
+      "f0_hz": 196.01,
+      "f0_cents": 0.14,
+      "rms_db": -37.17,
+      "peak_db": -21.67,
+      "attack_centroid_hz": 503.2,
+      "sustain_centroid_hz": 372.7,
+      "decay": {
+        "rms_db": -34.51,
+        "slope_db_per_s": -14.18,
+        "t60_s": 4.23
+      },
+      "stereo": {
+        "stereo_corr": 0.8233,
+        "sm_width_db": -8.34,
+        "lr_balance_db": 3.96
+      },
+      "vs_classical_guitar": {
+        "delta_rms_vs_classical_db": 1.72,
+        "delta_attack_ctrd_vs_classical_hz": -222.1,
+        "delta_sustain_ctrd_vs_classical_hz": -139.2,
+        "delta_t60_vs_classical_s": -1.26,
+        "delta_sm_width_vs_classical_db": 3.39
+      }
+    },
+    {
+      "file": "04_note_E4_m64_v90.wav",
+      "note": "E4",
+      "midi": 64,
+      "f0_hz": 329.6,
+      "f0_cents": -0.14,
+      "rms_db": -39.58,
+      "peak_db": -21.32,
+      "attack_centroid_hz": 891.0,
+      "sustain_centroid_hz": 606.4,
+      "decay": {
+        "rms_db": -37.4,
+        "slope_db_per_s": -9.65,
+        "t60_s": 6.22
+      },
+      "stereo": {
+        "stereo_corr": 0.9161,
+        "sm_width_db": -11.75,
+        "lr_balance_db": 2.66
+      },
+      "vs_classical_guitar": {
+        "delta_rms_vs_classical_db": 6.44,
+        "delta_attack_ctrd_vs_classical_hz": -83.9,
+        "delta_sustain_ctrd_vs_classical_hz": -190.4,
+        "delta_t60_vs_classical_s": 1.87,
+        "delta_sm_width_vs_classical_db": -8.39
+      }
+    }
+  ],
+  "velocity_dynamics_G3": {
+    "pp": {
+      "file": "05_vel_G3_v38_pp.wav",
+      "velocity": 38,
+      "active_rms_db": -43.56,
+      "peak_db": -31.31,
+      "attack_centroid_hz": 430.0,
+      "sustain_centroid_hz": 366.4,
+      "stereo": {
+        "stereo_corr": 0.8327,
+        "sm_width_db": -8.54,
+        "lr_balance_db": 3.92
+      }
+    },
+    "ff": {
+      "file": "06_vel_G3_v125_ff.wav",
+      "velocity": 125,
+      "active_rms_db": -26.82,
+      "peak_db": -15.42,
+      "attack_centroid_hz": 733.5,
+      "sustain_centroid_hz": 428.4,
+      "stereo": {
+        "stereo_corr": 0.8326,
+        "sm_width_db": -8.9,
+        "lr_balance_db": 3.43
+      }
+    },
+    "delta_pp_to_ff": {
+      "delta_rms_db": 16.74,
+      "delta_peak_db": 15.89,
+      "delta_attack_centroid_hz": 303.5,
+      "delta_sustain_centroid_hz": 62.0
+    }
+  },
+  "arpeggio_showcase": [
+    {
+      "file": "07_arp_slow_intimate_Em_C_G_B7.wav",
+      "label": "Slow Intimate Classical (Em-C-G-B7)",
+      "duration_s": 10.6,
+      "peak_db": -16.63,
+      "rms_db": -31.4,
+      "active_dynamic_span_db": 17.36,
+      "centroid_hz": 344.7,
+      "stereo": {
+        "stereo_corr": 0.6333,
+        "sm_width_db": -6.28,
+        "lr_balance_db": 1.9
+      }
+    },
+    {
+      "file": "08_arp_fast_spanish_pimami.wav",
+      "label": "Fast Spanish p-i-m-a-m-i (Am-G-F-E7)",
+      "duration_s": 8.6,
+      "peak_db": -13.24,
+      "rms_db": -27.78,
+      "active_dynamic_span_db": 17.16,
+      "centroid_hz": 528.1,
+      "stereo": {
+        "stereo_corr": 0.6538,
+        "sm_width_db": -6.68,
+        "lr_balance_db": 1.29
+      }
+    },
+    {
+      "file": "09_arp_tremolo_recuerdos.wav",
+      "label": "Recuerdos-Style p-a-m-i Tremolo",
+      "duration_s": 9.4,
+      "peak_db": -11.75,
+      "rms_db": -27.58,
+      "active_dynamic_span_db": 27.97,
+      "centroid_hz": 592.0,
+      "stereo": {
+        "stereo_corr": 0.6259,
+        "sm_width_db": -6.3,
+        "lr_balance_db": 1.21
+      }
+    },
+    {
+      "file": "10_arp_travis_picking.wav",
+      "label": "Travis-Picking Alternating Bass",
+      "duration_s": 9.0,
+      "peak_db": -13.89,
+      "rms_db": -28.42,
+      "active_dynamic_span_db": 32.82,
+      "centroid_hz": 523.3,
+      "stereo": {
+        "stereo_corr": 0.7598,
+        "sm_width_db": -8.51,
+        "lr_balance_db": 1.15
+      }
+    },
+    {
+      "file": "11_arp_jazz_maj9_min11.wav",
+      "label": "Jazz Maj9 / Min11 Open Arpeggio",
+      "duration_s": 10.4,
+      "peak_db": -16.39,
+      "rms_db": -31.18,
+      "active_dynamic_span_db": 21.9,
+      "centroid_hz": 507.7,
+      "stereo": {
+        "stereo_corr": 0.7112,
+        "sm_width_db": -7.62,
+        "lr_balance_db": 1.12
+      }
+    },
+    {
+      "file": "12_arp_dynamic_swell_pp_ff_pp.wav",
+      "label": "Dynamic Swell Arpeggio (pp->ff->pp)",
+      "duration_s": 9.2,
+      "peak_db": -10.79,
+      "rms_db": -26.21,
+      "active_dynamic_span_db": 34.18,
+      "centroid_hz": 536.9,
+      "stereo": {
+        "stereo_corr": 0.5984,
+        "sm_width_db": -5.92,
+        "lr_balance_db": 1.19
+      },
+      "early_pp_rms_db": -33.61,
+      "mid_ff_peak_rms_db": -20.02,
+      "late_pp_rms_db": -29.1
+    },
+    {
+      "file": "13_arp_damped_vs_open_ring.wav",
+      "label": "Damped (CC64=0) vs Open Ring (CC64=127)",
+      "duration_s": 9.0,
+      "peak_db": -13.5,
+      "rms_db": -29.0,
+      "active_dynamic_span_db": 28.01,
+      "centroid_hz": 468.0,
+      "stereo": {
+        "stereo_corr": 0.6845,
+        "sm_width_db": -6.87,
+        "lr_balance_db": 2.4
+      },
+      "damped_half_rms_db": -30.55,
+      "open_ring_half_rms_db": -24.69,
+      "delta_open_vs_damped_rms_db": 5.86
+    },
+    {
+      "file": "14_arp_fast_strum_progression.wav",
+      "label": "Fast Down/Up Strummed Progression",
+      "duration_s": 9.4,
+      "peak_db": -11.47,
+      "rms_db": -26.29,
+      "active_dynamic_span_db": 19.54,
+      "centroid_hz": 623.3,
+      "stereo": {
+        "stereo_corr": 0.6438,
+        "sm_width_db": -6.44,
+        "lr_balance_db": 1.83
+      }
+    }
+  ],
+  "clips_summary": [
+    {
+      "file": "01_note_E2_m40_v90.wav",
+      "duration_s": 5.2,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -18.44,
+      "rms_db": -37.5,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.5154,
+      "sm_width_db": -4.94
+    },
+    {
+      "file": "02_note_D3_m50_v90.wav",
+      "duration_s": 5.0,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -22.35,
+      "rms_db": -39.43,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.6201,
+      "sm_width_db": -6.21
+    },
+    {
+      "file": "03_note_G3_m55_v90.wav",
+      "duration_s": 5.0,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -21.67,
+      "rms_db": -37.17,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.8233,
+      "sm_width_db": -8.34
+    },
+    {
+      "file": "04_note_E4_m64_v90.wav",
+      "duration_s": 5.0,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -21.32,
+      "rms_db": -39.58,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.9161,
+      "sm_width_db": -11.75
+    },
+    {
+      "file": "05_vel_G3_v38_pp.wav",
+      "duration_s": 5.0,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -31.31,
+      "rms_db": -47.99,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.8327,
+      "sm_width_db": -8.54
+    },
+    {
+      "file": "06_vel_G3_v125_ff.wav",
+      "duration_s": 5.0,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -15.42,
+      "rms_db": -31.25,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.8326,
+      "sm_width_db": -8.9
+    },
+    {
+      "file": "07_arp_slow_intimate_Em_C_G_B7.wav",
+      "duration_s": 10.6,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -16.63,
+      "rms_db": -31.4,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.6333,
+      "sm_width_db": -6.28
+    },
+    {
+      "file": "08_arp_fast_spanish_pimami.wav",
+      "duration_s": 8.6,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -13.24,
+      "rms_db": -27.78,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.6538,
+      "sm_width_db": -6.68
+    },
+    {
+      "file": "09_arp_tremolo_recuerdos.wav",
+      "duration_s": 9.4,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -11.75,
+      "rms_db": -27.58,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.6259,
+      "sm_width_db": -6.3
+    },
+    {
+      "file": "10_arp_travis_picking.wav",
+      "duration_s": 9.0,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -13.89,
+      "rms_db": -28.42,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.7598,
+      "sm_width_db": -8.51
+    },
+    {
+      "file": "11_arp_jazz_maj9_min11.wav",
+      "duration_s": 10.4,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -16.39,
+      "rms_db": -31.18,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.7112,
+      "sm_width_db": -7.62
+    },
+    {
+      "file": "12_arp_dynamic_swell_pp_ff_pp.wav",
+      "duration_s": 9.2,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -10.79,
+      "rms_db": -26.21,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.5984,
+      "sm_width_db": -5.92
+    },
+    {
+      "file": "13_arp_damped_vs_open_ring.wav",
+      "duration_s": 9.0,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -13.5,
+      "rms_db": -29.0,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.6845,
+      "sm_width_db": -6.87
+    },
+    {
+      "file": "14_arp_fast_strum_progression.wav",
+      "duration_s": 9.4,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -11.47,
+      "rms_db": -26.29,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.6438,
+      "sm_width_db": -6.44
+    }
+  ]
+}
