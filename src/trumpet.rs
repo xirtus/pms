@@ -12,11 +12,13 @@
 //!   - Growl, Flutter Tongue, Half-Valve, Valve-Slur crossfade, Dynamic Pitch, Compression,
 //!     12-note/MAQAM microtuning, and SYMP-ready `TrumpetSynth` MIDI router.
 
+use crate::instrument::{ControlSpec, PmsInstrument};
 use crate::bowed_string::MicroTuningPreset;
 use crate::dsp::{
     midi_to_hz, Allpass1, Biquad, DcBlocker, Decimator2x, DelayLine, OnePole, PinkNoise, TWO_PI,
 };
 use crate::reverb::StageAmbience;
+use crate::wear::Wear;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BrassKind {
@@ -1444,5 +1446,56 @@ fn soft_limit(x: f32) -> f32 {
         x
     } else {
         x.signum() * (0.85 + 0.14 * ((ax - 0.85) / 0.14).tanh())
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Suite interface
+// ---------------------------------------------------------------------------
+
+pub static CONTROLS: &[ControlSpec] = &[];
+
+impl PmsInstrument for TrumpetSynth {
+    fn note_on(&mut self, note: u8, velocity: u8) {
+        TrumpetSynth::note_on(self, note, velocity);
+    }
+    fn note_off(&mut self, note: u8) {
+        TrumpetSynth::note_off(self, note);
+    }
+    fn control_change(&mut self, cc: u8, value: u8) {
+        TrumpetSynth::control_change(self, cc, value);
+    }
+    fn pitch_bend(&mut self, value_14bit: u16) {
+        TrumpetSynth::pitch_bend(self, value_14bit);
+    }
+    fn set_bend_range(&mut self, semitones: f64) {
+        self.pitch_bend_range = semitones;
+    }
+    fn controls(&self) -> &'static [ControlSpec] {
+        CONTROLS
+    }
+    fn set_control(&mut self, _id: &str, _norm: f64) -> bool {
+        false
+    }
+    fn get_control(&self, _id: &str) -> Option<f64> {
+        None
+    }
+    fn set_wear(&mut self, _wear: Wear) {}
+    fn wear(&self) -> Wear {
+        Wear::default()
+    }
+    fn set_tuning_hz(&mut self, a4: f64) {
+        self.params.tuning_hz = a4;
+    }
+    fn set_micro_tuning(&mut self, cents: [f64; 12]) {
+        self.params.micro_tuning_cents = cents;
+    }
+    fn panic(&mut self) {
+        TrumpetSynth::panic(self);
+    }
+    fn render(&mut self, out_l: &mut [f32], out_r: &mut [f32]) {
+        out_l.fill(0.0);
+        out_r.fill(0.0);
+        self.render_stereo(out_l, out_r);
     }
 }

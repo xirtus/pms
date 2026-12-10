@@ -1,0 +1,25 @@
+# Reference bench
+
+`bench.py` plays each engine with the same performance as each reference capture and
+scores it. `bench.py --help` defines every metric.
+
+```bash
+cargo build --release
+python3 tools/bench/bench.py score oboe -v --json /tmp/now.json   # ids or family names
+python3 tools/bench/bench.py compare tools/bench/v1.json /tmp/now.json
+python3 tools/bench/bench.py floor                                # reference vs itself
+```
+
+- **The floor is the finish line.** The references are live, randomized instruments: two
+  takes of one performance differ. Below `floor.json` a lower number is overfitting.
+- `*_ho` columns cover a fixed held-out quarter of the clips. Never fit on them.
+- `manifests/<family>.json` holds the performance (timed MIDI) behind every capture.
+  `kind: "todo"` clips still need transcribing; mark finished ones `"by": "hand"` so
+  `bench.py manifest` keeps them. `_setup` puts an engine in the capture's condition.
+
+## Known defects in the captures
+
+- `sec_violin` G3 and D4, `sec_cello` C2 and G2 are digital silence. Re-capture.
+- The `sec_violin` set is about 31 cents flat throughout.
+- `steinway_d` is Pianoteq's *wornout* preset: 45 to 107 cents flat, uneven by note.
+- `drums/metal_kit/15_tom2` and a few `extreme_kit` toms carry a stick-onset click flag.

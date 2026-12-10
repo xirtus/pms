@@ -21,11 +21,13 @@
 //!     OR resonant Helmholtz A0 / T1 / wood-body modal radiator + direct acoustic
 //!     mic transient path for Studio Upright Bass.
 
+use crate::instrument::{ControlSpec, PmsInstrument};
 use crate::dsp::{
     midi_to_hz, Allpass1, Biquad, DcBlocker, Decimator2x, DelayLine, OnePole, PinkNoise, Rng,
     TWO_PI,
 };
 use crate::reverb::StageAmbience;
+use crate::wear::Wear;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BassKind {
@@ -1542,5 +1544,56 @@ fn soft_limit(x: f32) -> f32 {
         x
     } else {
         x.signum() * (0.85 + 0.14 * ((ax - 0.85) / 0.14).tanh())
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Suite interface
+// ---------------------------------------------------------------------------
+
+pub static CONTROLS: &[ControlSpec] = &[];
+
+impl PmsInstrument for BassSynth {
+    fn note_on(&mut self, note: u8, velocity: u8) {
+        BassSynth::note_on(self, note, velocity);
+    }
+    fn note_off(&mut self, note: u8) {
+        BassSynth::note_off(self, note);
+    }
+    fn control_change(&mut self, cc: u8, value: u8) {
+        BassSynth::control_change(self, cc, value);
+    }
+    fn pitch_bend(&mut self, value_14bit: u16) {
+        BassSynth::pitch_bend(self, value_14bit);
+    }
+    fn set_bend_range(&mut self, semitones: f64) {
+        self.pitch_bend_range = semitones;
+    }
+    fn controls(&self) -> &'static [ControlSpec] {
+        CONTROLS
+    }
+    fn set_control(&mut self, _id: &str, _norm: f64) -> bool {
+        false
+    }
+    fn get_control(&self, _id: &str) -> Option<f64> {
+        None
+    }
+    fn set_wear(&mut self, _wear: Wear) {}
+    fn wear(&self) -> Wear {
+        Wear::default()
+    }
+    fn set_tuning_hz(&mut self, a4: f64) {
+        self.params.tuning_hz = a4;
+    }
+    fn set_micro_tuning(&mut self, cents: [f64; 12]) {
+        let _ = cents;
+    }
+    fn panic(&mut self) {
+        BassSynth::panic(self);
+    }
+    fn render(&mut self, out_l: &mut [f32], out_r: &mut [f32]) {
+        out_l.fill(0.0);
+        out_r.fill(0.0);
+        self.render_stereo(out_l, out_r);
     }
 }
