@@ -503,7 +503,7 @@ pub struct BowedString {
     pub bend_st: f64,
     pub pressure_add: f64,
     pub position_add: f64,
-    pub wear: StringWear,
+    wear: StringWear,
 
     // control-rate targets and their audio-rate smoothed values
     ctrl: u32,
@@ -663,6 +663,13 @@ impl BowedString {
             force_trim: 1.0,
             energy: 0.0,
         }
+    }
+
+    /// Age this string and the hair that plays it.
+    pub fn set_wear(&mut self, w: StringWear) {
+        self.wear = w;
+        // the bridge is not rigid at the main body resonance (wolf)
+        self.wolf.set_coeffs_from(Biquad::bandpass_peak(self.fs_os, self.kind.wolf_hz(), 22.0));
     }
 
     /// A member of a section is voiced against the section reference.
@@ -945,14 +952,8 @@ impl BowedString {
             }
         }
         self.g_b = 10f64.powf(-loss_db / 20.0);
-        let mut d_filt = self.lp_bridge.phase_delay(self.fs_os, f0) + self.disp_nut.phase_delay(self.fs_os, f0);
+        let d_filt = self.lp_bridge.phase_delay(self.fs_os, f0) + self.disp_nut.phase_delay(self.fs_os, f0);
         self.wolf_amt = w.wolf;
-        if w.wolf > 0.0 {
-            // The bridge is not rigid at the main body resonance.
-            let fw = self.kind.wolf_hz();
-            self.wolf = Biquad::bandpass_peak(self.fs_os, fw, 22.0);
-            d_filt += 0.0 * fw;
-        }
         self.target_sum += self.fs_os / f0;
         self.target_n += 1.0;
         self.d_t = (self.fs_os / f0 - d_filt - JUNCTION_LAG - self.lag_trim).max(8.0);
