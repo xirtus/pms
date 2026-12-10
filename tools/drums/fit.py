@@ -113,7 +113,7 @@ def glide_of(m, on, f0):
     late = np.median(fr[t > 0.16]); st = 12 * np.log2(np.maximum(fr, 1) / late)
     if st[0] < 0.15: return 0.0, 0.05
     k = np.flatnonzero(st < st[0] * 0.37); tau = (t[k[0]] - t[0]) if len(k) else 0.08
-    tau = float(np.clip(tau, 0.02, 0.2)); return float(min(st[0] * math.exp(t[0] / tau), 2 * st[0], 4.0)), tau
+    tau = float(np.clip(tau, 0.02, 0.2)); return float(min(st[0] * math.exp(t[0] / tau), 2 * st[0], 8.0)), tau
 
 def mode_bands(modes, u, vel, dur, on, glide):
     """Band tracks of the modes alone (python twin of the engine's mode bank)."""
@@ -239,23 +239,111 @@ def emit(P):
         o.append("    ],\n};\n")
     open(ROOT + "/src/drums_kits.rs", "w").write("\n".join(o))
 
+def has(S, key="field_db"): return S[key][8] > -150
+def f0_of(S): return S["modes"][0][0] if S["modes"] else 100.0
+def avg(xs): return [float(np.mean(v)) for v in zip(*xs)]
+def gavg(xs): return [float(np.exp(np.mean(np.log(np.maximum(v, 1e-3))))) for v in zip(*xs)]
+
+def retune(S, ratio, t60=1.0, db=0.0, tables=False):
+    """Scale a piece: mode frequencies x ratio, decays x t60, level + db (optionally move the field with it)."""
+    S = copy.deepcopy(S)
+    for m in S["modes"]: m[0] *= ratio; m[1] *= t60; m[2] += db
+    for k in ("field_db", "alt_db", "alt2_db"):
+        if tables and has(S, k): S[k] = [float(x) for x in np.interp(np.log(FB / ratio), np.log(FB), S[k])]
+        S[k] = [x + db if x > -150 else x for x in S[k]]
+    for k in ("field_t60", "alt_t60"):
+        if tables: S[k] = [float(x) for x in np.interp(np.log(FB / ratio), np.log(FB), S[k])]
+        S[k] = [x * t60 for x in S[k]]
+    return S
+
+def relate(base, pairs, key="field_db", bkey=None, tkey="field_t60", btkey=None):
+    """base piece + the average (a - b) relation seen in other kits: returns (db table, t60 table)."""
+    bkey = bkey or key; btkey = btkey or tkey
+    d = avg([[x - y for x, y in zip(a[key], b[bkey])] for a, b in pairs]); r = gavg([[x / y for x, y in zip(a[tkey], b[btkey])] for a, b in pairs])
+    return [x + y for x, y in zip(base[bkey], d)], [float(np.clip(x * y, 0.012, 14)) for x, y in zip(base[btkey], r)]
+
 def derive(P):
-    """Fill pieces that have no fit clip; build the rock and jazz kits."""
-    F = copy.deepcopy(P)
+    """Fill pieces that have no fit clip (siblings + the same piece in the other kits); build rock and jazz."""
+    F = copy.deepcopy(P); pcs = {k: F[k]["pieces"] for k in KITS}
     for kit in KITS:
-        pc = F[kit]["pieces"]
-        for p in PIECES:
-            if not pc[p]["modes"] and pc[p]["field_db"][8] < -150 and p != "snare":
-                src = next((q for q in fallback(p) if pc[q]["modes"] or pc[q]["field_db"][8] > -150), None)
+        pc = pcs[kit]; others = [pcs[k] for k in KITS if k != kit]
+        # toms: interpolate the missing sizes between their neighbours
+        notes = [41, 43, 45, 47, 48, 50]; have = [n for n in notes if has(pc[f"tom{n}"]) or pc[f"tom{n}"]["modes"]]
+        for n in notes:
+            if n in have or not have: continue
+            lo = max([h for h in have if h < n], default=None); hi = min([h for h in have if h > n], default=None)
+            if lo is None or hi is None:
+                src = pc[f"tom{hi if lo is None else lo}"]; pc[f"tom{n}"] = retune(src, 2 ** ((n - (hi if lo is None else lo)) * 0.7 / 12)); continue
+            A, Bq = pc[f"tom{lo}"], pc[f"tom{hi}"]; w = (n - lo) / (hi - lo); f0 = f0_of(A) ** (1 - w) * f0_of(Bq) ** w; src = A if w < 0.5 else Bq
+            T = retune(src, f0 / f0_of(src))
+            for k in ("field_db",): T[k] = [(1 - w) * x + w * y for x, y in zip(A[k], Bq[k])]
+            T["field_t60"] = [float(x ** (1 - w) * y ** w) for x, y in zip(A["field_t60"], Bq["field_t60"])]
+            for k in ("pan_db", "room_db", "width", "delay_ms"): T[k] = (1 - w) * A[k] + w * Bq[k]
+            pc[f"tom{n}"] = T
+        # second kick: the same drum relation as in the kits that have both
+        if not has(pc["kick2"]):
+            pr = [(o["kick2"], o["kick"]) for o in others if has(P[KITS[[id(x) for x in pcs.values()].index(id(o))]]["pieces"]["kick2"])]
+            K2 = retune(pc["kick"], 0.94)
+            if pr: K2["field_db"], K2["field_t60"] = relate(pc["kick"], pr)
+            pc["kick2"] = K2
+        def src_kits(name, key="field_db"): return [o for k, o in pcs.items() if k != kit and has(P[k]["pieces"][name], key)]
+        # rimshot / sidestick: hoop excitation relative to the same kit's wire response
+        for q in ("rim", "stick"):
+            if not has(pc[q]):
+                sk = src_kits(q)
+                if sk:
+                    T = retune(sk[0][q], f0_of(pc["snare"]) / f0_of(sk[0]["snare"]))
+                    T["field_db"], T["field_t60"] = relate(pc["snare"], [(o[q], o["snare"]) for o in sk], "field_db", "alt_db", "field_t60", "field_t60")
+                    T["field_t60"] = gavg([o[q]["field_t60"] for o in sk]); off = float(np.mean([x - y for x, y in zip(T["field_db"][10:20], sk[0][q]["field_db"][10:20])]))
+                    for m in T["modes"]: m[2] += off
+                    for k in ("pan_db", "room_db", "width", "delay_ms"): T[k] = pc["snare"][k]
+                    T["aux"] = avg([o[q]["aux"] for o in sk]); pc[q] = T
+        # hi-hat: open state from the closed one plus the open/closed relation of the kits that have both
+        H = pc["hat"]
+        if not has(H, "field_db") and has(H, "alt_db"):
+            sk = src_kits("hat", "field_db")
+            if sk:
+                H["field_db"], H["field_t60"] = relate(H, [(o["hat"], o["hat"]) for o in sk], "field_db", "alt_db", "field_t60", "alt_t60")
+                off = float(np.mean([x - y for x, y in zip(H["alt_db"][12:], sk[0]["hat"]["alt_db"][12:])]))
+                H["modes"] = [[m[0], m[1], m[2] + off, m[3]] for m in sk[0]["hat"]["modes"]]; H["casc"] = list(sk[0]["hat"]["casc"])
+                if not P[kit]["pieces"]["hat"].get("half_fit"): H["aux"][0] = sk[0]["hat"]["aux"][0]
+        if not has(H, "alt2_db") and has(H, "alt_db"):
+            sk = src_kits("hat", "alt2_db")
+            if sk: H["alt2_db"] = relate(H, [(o["hat"], o["hat"]) for o in sk], "alt2_db", "alt_db", "alt_t60", "alt_t60")[0]
+        # cymbals
+        def cym(dst, base, ratio=1.0, use_rel=True):
+            if has(pc[dst]) or not has(pc[base]): return
+            sk = [o for o in src_kits(dst) if has(o[base])] if use_rel else []
+            T = retune(pc[base], ratio)
+            if sk:
+                T["field_db"], T["field_t60"] = relate(pc[base], [(o[dst], o[base]) for o in sk])
+                off = avg([[x - y for x, y in zip(o[dst]["field_db"], o[base]["field_db"])] for o in sk])
+                for m in T["modes"]: m[2] += off[max(0, min(NB - 1, int(np.argmax(EDGE > m[0])) - 1))]
+                T["casc"] = avg([o[dst]["casc"] for o in sk]); T["width"] = float(np.mean([o[dst]["width"] for o in sk])); T["mwidth"] = min(T["width"], 1.5)
+                T["pan_db"] = float(np.mean([o[dst]["pan_db"] for o in sk]))
+            pc[dst] = T
+        cym("crash1", "crash2", 0.93, False); cym("crash2", "crash1", 1.08, False); cym("china", "crash1", 0.95, False); cym("ride", "bell"); cym("bell", "ride")
+        # splash: a 10 inch crash. Bending-wave modes scale as thickness / diameter^2; a small thin plate loses energy faster.
+        if not has(pc["splash"]) and has(pc["crash1"]):
+            T = retune(pc["crash1"], 1.6, t60=0.45, db=-1.0, tables=True); T["casc"] = [T["casc"][0], T["casc"][1] * 0.6, T["casc"][2] * 0.6]; T["pan_db"] = -T["pan_db"]; pc["splash"] = T
+        for p in PIECES:      # anything still empty: nearest sibling
+            if not pc[p]["modes"] and not has(pc[p]) and p != "snare":
+                src = next((q for q in fallback(p) if pc[q]["modes"] or has(pc[q])), None)
                 if src: pc[p] = copy.deepcopy(pc[src])
-        if pc["snare"]["field_db"][8] < -150:
+        if not has(pc["snare"]):
             pc["snare"]["field_db"] = [x - 6 for x in pc["tom50"]["field_db"]]; pc["snare"]["field_t60"] = list(pc["tom50"]["field_t60"])
-    F["rock_kit"] = copy.deepcopy(F["studio_kit"]); F["jazz_kit"] = copy.deepcopy(F["studio_kit"])
+    # rock: bigger, deeper birch shells tuned low, harder beater, livelier room. jazz: small, high, open, felt beater, thin dark cymbals.
+    def variant(src, drum, kick, cymb, room, wires=1.0):
+        K = copy.deepcopy(F[src]); pc = K["pieces"]
+        for p in PIECES:
+            f, t, d = kick if p.startswith("kick") else drum if isdrum(p) else cymb; pc[p] = retune(pc[p], f, t, d)
+        pc["snare"]["aux"][0] *= wires; K["room"][:3] = [x * room for x in K["room"][:3]]; return K
+    F["rock_kit"] = variant("studio_kit", (0.92, 1.15, 1.0), (0.9, 1.1, 2.0), (0.95, 1.1, 0.5), 1.2)
+    F["jazz_kit"] = variant("studio_kit", (1.2, 1.4, -1.0), (1.4, 1.6, -3.0), (0.9, 0.9, -2.0), 0.8, 0.7)
     return {k: F[k] for k in ["studio_kit", "rock_kit", "metal_kit", "jazz_kit", "extreme_kit"]}
 
 def fallback(p):
-    return {"kick2": ["kick"], "tom45": ["tom43", "tom47", "tom41"], "tom48": ["tom50", "tom47"], "tom43": ["tom41", "tom45"], "tom41": ["tom43"], "tom47": ["tom45", "tom50"], "tom50": ["tom47"],
-            "crash2": ["crash1"], "splash": ["crash1", "crash2"], "china": ["crash1", "crash2"], "ride": ["bell"], "bell": ["ride"], "rim": ["stick"], "stick": ["rim"], "crash1": ["crash2"]}.get(p, [])
+    return {"kick2": ["kick"], "crash2": ["crash1"], "splash": ["crash1", "crash2"], "china": ["crash1", "crash2"], "ride": ["bell"], "bell": ["ride"], "rim": ["stick"], "stick": ["rim"], "crash1": ["crash2"]}.get(p, [])
 
 # ------------------------------------------------------------------ closed loop
 EXE = os.path.join(os.environ.get("CARGO_TARGET_DIR", ROOT + "/target"), "release", "pms_bench")
@@ -305,7 +393,7 @@ def iterate(P, verbose=False, gain_k=0.7, do=("band", "room", "stereo", "delay",
                     owner[b] = min(1.0, (10 ** (Mm[k0:k0 + 12, 2 * b:2 * b + 2] / 10)).sum() / max((10 ** (M[k0:k0 + 12, 2 * b:2 * b + 2] / 10)).sum(), 1e-30))
             tail = isdrum(p) or (p == "hat" and tb != "field"); fi = np.arange(n); tot = []; late_d = []
             for b in range(NB):
-                cols = slice(2 * b, 2 * b + 2); v = act & valid[:, cols].any(1) & (fi >= e0 - 1); mb = M[:, cols].max(1); d = D[:, cols].mean(1)
+                cols = slice(2 * b, 2 * b + 2); v = act & valid[:, cols].any(1) & (fi >= e0 - 1); mb = M[:, cols].max(1); d = dB((10 ** (np.maximum(M[:, cols], fl) / 10)).sum(1)) - dB((10 ** (np.maximum(N[:, cols], fl) / 10)).sum(1))
                 if v.sum() < 2: continue
                 ip = max(0, e0 - 1) + int(np.argmax(mb[max(0, e0 - 1):e0 + 40])); bp = mb[ip]
                 if tail:
