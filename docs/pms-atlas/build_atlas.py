@@ -425,6 +425,11 @@ def gather_repo_stats():
 # HTML Template Generation (100% Offline, Dark Studio-Acoustics Aesthetic)
 # ---------------------------------------------------------------------------
 
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).parent))
+import cloning  # chapter 10
+
+
 def render_html(stats, scoreboard, explorer_data):
     data_json = json.dumps({
         "stats": stats,
@@ -726,6 +731,7 @@ canvas.viz {{ width: 100%; height: 220px; display: block; border-radius: 8px; ba
     <li class="nav-item"><a href="#sec-explorer"><span class="nav-num">07</span>Live Wave &amp; Spectrum Lab</a></li>
     <li class="nav-item"><a href="#sec-playbook"><span class="nav-num">08</span>Agent Playbook &amp; Harness</a></li>
     <li class="nav-item"><a href="#sec-suite"><span class="nav-num">09</span>Bench, Wear, MIDI &amp; Ensemble</a></li>
+    <li class="nav-item"><a href="#sec-clone"><span class="nav-num">10</span>Cloning Field Guide</a></li>
   </ul>
   <div class="sidebar-footer">
     <div>Built: {stats['built_at']}</div>
@@ -742,6 +748,7 @@ canvas.viz {{ width: 100%; height: 220px; display: block; border-radius: 8px; ba
 <section id="sec-overview">
   <div class="sec-kicker">01 · Executive Overview</div>
   <h2>Orchestra Physical Modeling Scoreboard</h2>
+  <p style="border-left:3px solid var(--emerald);padding-left:12px">New instrument, or something that sounds synthetic? Start with the <a href="#sec-clone" style="color:var(--cyan)">cloning field guide</a>: what you hear, what to measure, what fixed it.</p>
   <p>
     <strong>pms-education</strong> is our clean-room physical modeling synthesis (PMS) laboratory for <strong>SYMP (for Moan)</strong>.
     Every instrument family is built from first-principles aeroacoustics and waveguide mechanics in zero-dependency Rust DSP,
@@ -1449,6 +1456,8 @@ python3 tools/bench/bench.py score oboe -v        # score against the references
 python3 tools/bench/gate.py oboe -v               # playability
 python3 tools/bench/listen.py out/listen --v1 &lt;v1 pms_bench&gt;   # A/B listening page</code></pre>
 </section>
+{cloning.section()}
+
 
 </main>
 

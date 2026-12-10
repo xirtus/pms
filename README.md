@@ -17,15 +17,16 @@ Zero-dependency Rust library and CLI (`pms-edu`) for clean-room physical modelin
 **Drums** ring through modes measured from the reference hits (`tools/drums/modal.py`, up to 512 per cymbal), struck
 together by one blow; noise only fills what the modes leave over. The table holds mode data, not recordings.
 
-**Voicing.** `src/voicing.rs` is the last stage of the strings, winds, basses and plucked instruments: the body's balance
-per region, note and dynamic, and the small unsteadiness of a real player, both measured against the references
-(`tools/bench/voice.py`). Harps and guitars also take each overtone's level, decay, starting phase and second
-polarization, and the wooden knock, from the references (`tools/plucked/partials.py`).
+**Cloning.** `tools/clone.py` measures what separates an engine from its reference and corrects it stage by stage: every
+single harmonic per note, onset, release, the room, and the small movements of a real player. `clone.py report <id>` shows
+the difference in plain numbers, `clone.py auto <id>` fixes what it can and rolls back what does not help. Strings, winds
+and brass use it through `src/voicing.rs`; harps and guitars have `tools/plucked/partials.py`, drums `tools/drums/modal.py`.
+The method, the edge cases and the dead ends are chapter 10 of the atlas (`docs/pms-atlas/index.html`).
 
-**Known weak spots.** Reeds are the least accurate winds. The concert harp's sustain is no closer than before, only its
-attack and knock. Brass, flutes and pianos have not had a voicing pass. The upright bass lacks finger and string noise.
-The drum groove parts in the bench are transcribed from the audio, since the drivers that played them are not in the
-repository.
+**Known weak spots.** Breath noise is too even inside each cycle of the reeds. Brass and flute attacks are no closer than
+before. Four trumpet and flugelhorn captures are noisy, so those instruments got only the harmonic correction. Pianos have not had this pass.
+The concert harp's sustain is no closer than before, and the upright bass lacks finger and string noise. The drum groove
+parts in the bench are transcribed from the audio, since the drivers that played them are not in the repository.
 
 ```bash
 ./target/release/pms-edu list
