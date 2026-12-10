@@ -140,6 +140,26 @@ pub fn render(
     (l, r)
 }
 
+/// Render a parsed song through one ensemble (all channels merged, drums channel skipped).
+pub fn render_ensemble(song: &[(f64, Vec<u8>)], e: &mut crate::ensemble::Ensemble, fs: f64, tail_s: f64) -> (Vec<f32>, Vec<f32>) {
+    let n = ((song.last().map_or(0.0, |e| e.0) + tail_s) * fs) as usize;
+    let (mut l, mut r) = (vec![0f32; n], vec![0f32; n]);
+    let (mut pos, mut k) = (0, 0);
+    while pos < n {
+        while k < song.len() && (song[k].0 * fs) as usize <= pos {
+            if song[k].1[0] & 15 != 9 {
+                e.midi(&song[k].1);
+            }
+            k += 1;
+        }
+        let next = song.get(k).map_or(n, |e| ((e.0 * fs) as usize).min(n));
+        let end = pos + (next - pos).clamp(1, 64);
+        e.render(&mut l[pos..end], &mut r[pos..end]);
+        pos = end;
+    }
+    (l, r)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

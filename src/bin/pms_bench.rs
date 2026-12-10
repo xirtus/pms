@@ -6,8 +6,10 @@
 //!   <t_seconds> on <note> <vel> | off <note> | cc <n> <v> | pb <0..16383>
 //!   <t_seconds> ap <v> | pp <note> <v> | set <control_id> <0..1>
 //!   <t_seconds> wear <amount> [seed]
+//!   <t_seconds> action <0..7> <0|1>      (ensembles only)
+//! `ensemble:<PresetName>` in place of an instrument id plays an ensemble preset.
 
-use pms_education::{Suite, Wear};
+use pms_education::{Ensemble, Suite, Wear};
 use std::io::{Read, Write};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
@@ -70,20 +72,47 @@ fn apply(s: &mut Suite, e: &[String]) {
     }
 }
 
+enum Player {
+    One(Box<Suite>),
+    Many(Box<Ensemble>),
+}
+
+fn apply_many(s: &mut Ensemble, e: &[String]) {
+    let b = |i: usize| e.get(i).map_or(0, |x| x.parse::<f64>().expect("number").round().clamp(0.0, 127.0) as u8);
+    match e[0].as_str() {
+        "on" => s.midi(&[0x90, b(1), b(2)]),
+        "off" => s.midi(&[0x80, b(1), 64]),
+        "cc" => s.midi(&[0xB0, b(1), b(2)]),
+        "action" => s.engine.set_action(b(1) as usize, b(2) > 0),
+        "wear" => s.set_wear(e[1].parse().expect("number"), 1),
+        other => panic!("{other} does not apply to an ensemble"),
+    }
+}
+
 fn render(c: &Clip) -> Result<f64, String> {
-    let mut s = Suite::new(&c.inst, FS, c.seed).ok_or(format!("unknown instrument {}", c.inst))?;
+    let mut s = match c.inst.strip_prefix("ensemble:") {
+        Some(p) => Player::Many(Box::new(Ensemble::new(Ensemble::find_preset(p).ok_or(format!("unknown preset {p}"))?, FS, c.seed))),
+        None => Player::One(Box::new(Suite::new(&c.inst, FS, c.seed).ok_or(format!("unknown instrument {}", c.inst))?)),
+    };
     let n = (c.dur * FS) as usize;
     let (mut l, mut r) = (vec![0f32; n], vec![0f32; n]);
     let t0 = std::time::Instant::now();
     let (mut pos, mut ei) = (0, 0);
     while pos < n {
         while ei < c.events.len() && c.events[ei].0 <= pos {
-            apply(&mut s, &c.events[ei].1);
+            match &mut s {
+                Player::One(s) => apply(s, &c.events[ei].1),
+                Player::Many(s) => apply_many(s, &c.events[ei].1),
+            }
             ei += 1;
         }
         let next = c.events.get(ei).map_or(n, |e| e.0.min(n));
         let end = (pos + BLOCK).min(next).max(pos + 1);
-        s.render(&mut l[pos..end], &mut r[pos..end]);
+        let (a, b) = (&mut l[pos..end], &mut r[pos..end]);
+        match &mut s {
+            Player::One(s) => s.render(a, b),
+            Player::Many(s) => s.render(a, b),
+        }
         pos = end;
     }
     let cpu = t0.elapsed().as_secs_f64() / c.dur;

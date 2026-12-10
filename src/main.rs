@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use pms_education::{
-    analyze, smf, wav, Articulation, BowLift, BrassKind, BrassSynth, FluteSynth, HarmonicsMode,
+    analyze, smf, wav, Articulation, BowLift, BrassKind, BrassSynth, Ensemble, FluteSynth, HarmonicsMode,
     InstrumentDef, InstrumentKind, MuteType, PipeGesture, PipeModel, ReedKind, ReedSynth, Suite, TrumpetSynth, TubeType,
     ViolinEnsemble, ViolinParams, Wear, CATALOG,
 };
@@ -43,6 +43,7 @@ fn print_usage() {
            pms-edu list                            every instrument id, range and program number\n\
            pms-edu controls <id>                   its controls with CC and NRPN numbers\n\
            pms-edu play song.mid --inst <id>[,<channel>:<id>...] [--wear 0..1] [--seed N] [--tail 4] --out out.wav\n\
+           pms-edu play song.mid --ensemble ChamberStringsMed   (or OrchestralBrassFull, CinematicFlutePad, PastoralLead, MidnightBrass)\n\
            pms-edu analyze file.wav\n\
            pms-edu compare ref.wav cand.wav"
     );
@@ -1033,7 +1034,18 @@ fn cmd_play(args: &[String]) {
     }
     let pick = |ch: u8| map[ch as usize].unwrap_or(if ch == 9 { "studio_kit" } else { all });
     let wear = Wear::new(num("--wear", 0.0), num("--seed", 1.0) as u64);
-    let (mut l, mut r) = smf::render(&song, pick, wear, 48_000.0, num("--tail", 4.0));
+    let (mut l, mut r) = match opt("--ensemble") {
+        Some(name) => {
+            let names: Vec<_> = Ensemble::presets().iter().map(|p| p.name).collect();
+            let p = Ensemble::find_preset(name).unwrap_or_else(|| fail(&format!("unknown ensemble {name}; one of {}", names.join(", "))));
+            let mut e = Ensemble::new(p, 48_000.0, 2026);
+            if !wear.is_mint() {
+                e.set_wear(wear.amount, wear.seed);
+            }
+            smf::render_ensemble(&song, &mut e, 48_000.0, num("--tail", 4.0))
+        }
+        None => smf::render(&song, pick, wear, 48_000.0, num("--tail", 4.0)),
+    };
     let pk = l.iter().chain(&r).fold(0f32, |a, x| a.max(x.abs()));
     if pk > 0.89 {
         l.iter_mut().chain(&mut r).for_each(|x| *x *= 0.89 / pk);

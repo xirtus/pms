@@ -1,5 +1,6 @@
-//! `pms_education` — Clean-room physical modeling bowed-strings library in Rust
-//! (Violin, Viola, Cello, Double Bass) ready for SYMP integration.
+//! `pms_education` — clean-room physical modeling suite: strings, brass, reeds, flutes,
+//! basses, plucked strings, pianos and drums behind one interface ([`Suite`]), and an
+//! ensemble layer that plays them as sections ([`Ensemble`]). No dependencies.
 
 pub mod analyze;
 pub mod bass;
@@ -7,6 +8,8 @@ pub mod body;
 pub mod bowed_string;
 pub mod drums;
 pub mod dsp;
+pub mod ensemble;
+pub mod ensemble_engine;
 pub mod flute;
 pub mod instrument;
 pub mod midi;
@@ -26,6 +29,7 @@ pub use bowed_string::{
     Articulation, BowLift, HarmonicsMode, InstrumentKind, MicroTuningPreset, ViolinParams,
 };
 pub use drums::{BeaterType, DrumKitParams, DrumKitPreset, DrumKitSynth};
+pub use ensemble::{Ensemble, Player};
 pub use flute::{FluteAcoustics, FluteKind, FluteParams, FluteSynth, FluteVoice, TubeType};
 pub use instrument::{ControlGroup, ControlSpec, PmsInstrument};
 pub use midi::{PolyphonyMode, StringsSynth};
