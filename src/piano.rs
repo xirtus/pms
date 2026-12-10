@@ -250,10 +250,10 @@ const GRAND: Scale = Scale {
     dev: 0,
 };
 const HONKY: Scale = Scale {
-    lvl: [0.0, 2.0, 2.0, 0.0, -2.0, -1.2, 0.0, 0.0],
+    lvl: [2.0, 2.0, 2.0, 0.0, -2.0, -1.2, -1.2, -1.2],
     db1: [4.5, 5.0, 4.0, 4.5, 10.0, 16.0, 24.0, 30.0],
     dint: [1.5, 0.3, 1.0, 2.3, 1.8, 3.5, 5.0, 7.0],
-    hard: [5.0, 3.08, 4.52, 5.8, 4.2, 4.2, 5.0, 1.5],
+    hard: [3.08, 3.08, 4.52, 5.8, 4.2, 4.2, 1.5, 1.5],
     beta: [0.115, 0.115, 0.118, 0.118, 0.11, 0.1, 0.09, 0.075],
     mass: [150.0, 50.0, 9.0, 3.6, 1.8, 0.85, 0.42, 0.22],
     hammer: (9.5, 5.0),
@@ -685,6 +685,7 @@ struct Voice {
     ratio: f32,
     q_gain: f32,
     q_dc: f32,
+    q_dc2: f32,
     q_hp: f32,
     long: [f32; 5],
     bloom: f32,
@@ -713,7 +714,7 @@ impl Voice {
             gb: [0.0; KP], ph2: [0.0; KP], ph11: [0.0; KP], sr: [0.0; KP], si: [0.0; KP], xi: [0.0; KP],
             wr: [0.0; 3], we: [0.0; 3], we0: [0.0; 3], inv_ns: 1.0, ham: Hammer::default(), ham_age: 0, adm: 0.0,
             w_hard: 0.0, w_knock: 1.0, leak: 0.0, own: 0.0, g_damp: 0.0, g_over: 0.0, g_last: -1.0, pinch_last: 0.0,
-            damp_slew: 0.1, ratio: 1.0, q_gain: 0.0, q_dc: 0.0, q_hp: 0.01, long: [0.0; 5], bloom: 0.0, bloom_e: 0.0,
+            damp_slew: 0.1, ratio: 1.0, q_gain: 0.0, q_dc: 0.0, q_dc2: 0.0, q_hp: 0.01, long: [0.0; 5], bloom: 0.0, bloom_e: 0.0,
             bloom_c: 0.0, dup: [[0.0; 6]; 3], gdu: 0.0, buzz: 0.0, buzz_thr: 1.0, buzz_prev: 0.0, env: 0.0, tick_n: 0,
             ring: [1.0; 2], ring_c: [0.01; 2],
         }
@@ -730,6 +731,7 @@ impl Voice {
         self.long[4] = 0.0;
         self.own = 0.0;
         self.q_dc = 0.0;
+        self.q_dc2 = 0.0;
         self.buzz_prev = 0.0;
         self.env = 0.0;
         self.g_damp = 0.0;
@@ -891,7 +893,7 @@ impl Voice {
         let gavg = gain0 * 0.08;
         self.q_gain = (p.mul(C::Quadratic, 2.0) * sc.t(65, 1.5) * z * 56.0 / ct * gavg * self.inv_ns as f64) as f32;
         // Only the double-frequency part radiates; the slow tension swell does not.
-        self.q_hp = (1.0 - (-TWO_PI * 1.5 * f1 / fs).exp()) as f32;
+        self.q_hp = (1.0 - (-TWO_PI * 3.0 * f1 / fs).exp()) as f32;
         let fl = (if nstr < 3 { 3000.0 } else { 5000.0 }) / (2.0 * anch(&LEN, n));
         self.long = [0.0; 5];
         if fl < 0.4 * fs {
@@ -1060,10 +1062,11 @@ impl Voice {
             self.ring = [rg[0] + self.ring_c[0] * (1.0 - rg[0]), rg[1] + self.ring_c[1] * (1.0 - rg[1])];
             for i in 0..k {
                 bus += gb[i] * si[i];
-                t2 += ph2[i] * si[i] * si[i];
+                // Sum-frequency parts only (Re z^2, Re z_k z_k+1): no swell, no difference tones.
+                t2 += ph2[i] * (sr[i] * sr[i] - si[i] * si[i]);
             }
             for i in 0..k - 1 {
-                t2 += ph11[i] * si[i] * si[i + 1];
+                t2 += ph11[i] * (sr[i] * sr[i + 1] - si[i] * si[i + 1]);
             }
         }
         {
@@ -1089,8 +1092,12 @@ impl Voice {
             }
         }
         // Phantom partials and the longitudinal mode they ring.
-        let ph = t2 - self.q_dc;
-        self.q_dc += self.q_hp * ph;
+        // Two high-pass stages: the difference tones (f1 and below) are far under the longitudinal
+        // resonance and do not radiate.
+        let p1 = t2 - self.q_dc;
+        self.q_dc += self.q_hp * p1;
+        let ph = p1 - self.q_dc2;
+        self.q_dc2 += self.q_hp * ph;
         let lo = self.long[0] * ph + self.long[1] * self.long[3] - self.long[2] * self.long[4];
         self.long[4] = self.long[3];
         self.long[3] = lo;
