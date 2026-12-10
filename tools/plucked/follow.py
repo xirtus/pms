@@ -130,6 +130,14 @@ def main():
         SG = os.path.join(P.ROOT, "tools", "plucked", "gleaned.json"); G = json.load(open(SG)) if os.path.exists(SG) else {}
         for i in ids if not only else []: G[i] = []; [G.setdefault(q, {}).update({i: v}) for q, v in (("seen", SURE.get(i, {})), ("above", {n: len(T[i][n]) for n in SURE.get(i, {})}), ("base", {}))]
         json.dump(G, open(SG, "w"))  # strings learned from phrases start again from these neighbours
+        if only:  # whole-note pitch of the short strings, where the fundamental is what is heard
+            def tone(x, s, f0): z = x[:, s + 2400:s + 26400]; S = (np.abs(np.fft.rfft(z * np.hanning(z.shape[1]), 1 << 19, axis=1)) ** 2).sum(0); f = np.fft.rfftfreq(1 << 19, 1 / FS); w = (f > f0 * .96) & (f < f0 * 1.04); return f[w][np.argmax(S[w])]
+            for i, m, k, c in J:
+                f0 = 440 * 2 ** ((m - 69) / 12); a, b = [tone(x, begin(x, m), f0) for x in (B.load(os.path.join(B.REF, c["ref"])).T.astype(float), render(i, m, c))]; d = 1200 * np.log2(a / b)
+                if m >= 70 and abs(d) > .7:
+                    print("%s %d pitch %+.1f cents" % (i, m, d))
+                    for w in T[i][str(m)]: w[7] = round(w[7] + float(d), 2)
+            build()
         for r in range(n + 1):
             O = dict(p.map(ours, [(*j, R[(j[0], j[1])][3], {k: q[0] for k, q in R[(j[0], j[1])][0].items()}) for j in J], 1)); P.tables(T) if r == 0 else None
             if r == 0: subprocess.run(["cargo", "build", "--release", "--quiet", "--bin", "pms_bench"], cwd=P.ROOT, check=True); O = dict(p.map(ours, [(*j, R[(j[0], j[1])][3], {k: q[0] for k, q in R[(j[0], j[1])][0].items()}) for j in J], 1))
