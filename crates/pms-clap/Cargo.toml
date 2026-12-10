@@ -1,0 +1,17 @@
+[package]
+name = "pms-clap"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "PMS Physical Modeling Suite — Pure-Rust CLAP 1.2 instrument plugin (73 instruments, zero external crates)"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+pms-education = { path = "../.." }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

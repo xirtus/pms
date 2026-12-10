@@ -1,0 +1,187 @@
+name: Release & GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pms-pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            artifact_name: PMS-macOS-universal
+          - os: windows-latest
+            artifact_name: PMS-Windows-x64
+          - os: ubuntu-latest
+            artifact_name: PMS-Linux-x64
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (macOS universal)
+        if: matrix.os == 'macos-latest'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Install Rust toolchain (Windows)
+        if: matrix.os == 'windows-latest'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install Rust toolchain (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+
+      - name: Run pms-clap unit tests
+        env:
+          RUSTFLAGS: "-D warnings"
+        run: cargo test --manifest-path crates/pms-clap/Cargo.toml --release
+
+      - name: Build & bundle macOS universal (PMS.clap + pms-edu)
+        if: matrix.os == 'macos-latest'
+        env:
+          RUSTFLAGS: "-D warnings"
+        run: |
+          cargo build --manifest-path crates/pms-clap/Cargo.toml --release --target aarch64-apple-darwin
+          cargo build --manifest-path crates/pms-clap/Cargo.toml --release --target x86_64-apple-darwin
+          cargo build --release --bin pms-edu --target aarch64-apple-darwin
+          cargo build --release --bin pms-edu --target x86_64-apple-darwin
+
+          mkdir -p dist/PMS.clap/Contents/MacOS
+          lipo -create \
+            crates/pms-clap/target/aarch64-apple-darwin/release/libpms_clap.dylib \
+            crates/pms-clap/target/x86_64-apple-darwin/release/libpms_clap.dylib \
+            -output dist/PMS.clap/Contents/MacOS/PMS
+
+          cat << 'EOF' > dist/PMS.clap/Contents/Info.plist
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleDevelopmentRegion</key>
+            <string>English</string>
+            <key>CFBundleExecutable</key>
+            <string>PMS</string>
+            <key>CFBundleIdentifier</key>
+            <string>org.xirtus.pms.suite</string>
+            <key>CFBundleName</key>
+            <string>PMS Physical Modeling Suite</string>
+            <key>CFBundlePackageType</key>
+            <string>BNDL</string>
+            <key>CFBundleShortVersionString</key>
+            <string>0.1.0</string>
+            <key>CFBundleSignature</key>
+            <string>????</string>
+            <key>CFBundleVersion</key>
+            <string>0.1.0</string>
+          </dict>
+          </plist>
+          EOF
+          printf 'BNDL????' > dist/PMS.clap/Contents/PkgInfo
+          codesign --force --deep --sign - dist/PMS.clap
+
+          lipo -create \
+            target/aarch64-apple-darwin/release/pms-edu \
+            target/x86_64-apple-darwin/release/pms-edu \
+            -output dist/pms-edu
+          chmod +x dist/pms-edu
+
+          (cd dist && zip -r "../${{ matrix.artifact_name }}.zip" PMS.clap pms-edu)
+
+      - name: Build & bundle Windows x64 (PMS.clap + pms-edu.exe)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        env:
+          RUSTFLAGS: "-D warnings"
+        run: |
+          cargo build --manifest-path crates/pms-clap/Cargo.toml --release --target x86_64-pc-windows-msvc
+          cargo build --release --bin pms-edu --target x86_64-pc-windows-msvc
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item crates/pms-clap/target/x86_64-pc-windows-msvc/release/pms_clap.dll dist/PMS.clap
+          Copy-Item target/x86_64-pc-windows-msvc/release/pms-edu.exe dist/pms-edu.exe
+          Compress-Archive -Path dist/PMS.clap, dist/pms-edu.exe -DestinationPath "${{ matrix.artifact_name }}.zip"
+
+      - name: Build & bundle Linux x64 (PMS.clap + pms-edu)
+        if: matrix.os == 'ubuntu-latest'
+        env:
+          RUSTFLAGS: "-D warnings"
+        run: |
+          cargo build --manifest-path crates/pms-clap/Cargo.toml --release --target x86_64-unknown-linux-gnu
+          cargo build --release --bin pms-edu --target x86_64-unknown-linux-gnu
+          mkdir -p dist
+          cp crates/pms-clap/target/x86_64-unknown-linux-gnu/release/libpms_clap.so dist/PMS.clap
+          cp target/x86_64-unknown-linux-gnu/release/pms-edu dist/pms-edu
+          chmod +x dist/pms-edu
+          tar -czf "${{ matrix.artifact_name }}.tar.gz" -C dist PMS.clap pms-edu
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: |
+            ${{ matrix.artifact_name }}.zip
+            ${{ matrix.artifact_name }}.tar.gz
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [build]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-assets/*
+
+  pages:
+    name: Deploy PMS Studio (73-Instrument WASM Demo) to GitHub Pages
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload PMS Studio artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/pms-studio
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
