@@ -192,7 +192,7 @@ def main():
                             drop = np.array([(q[3][k, 1] - q[3][k, 0]) - (q[4][k, 1] - q[4][k, 0]) for q in Q]); drop = drop[np.isfinite(drop)]
                             if len(drop) and rows[k][1] > 0: rows[k][1] = round(float(np.clip(rows[k][1] - .5 * np.median(drop) / .3, .5 * base[k][1], 2.2 * base[k][1])), 3)
                             c = np.array([1200 * np.log2(q[3][k, 2] / q[4][k, 2]) for q in Q]); c = c[np.isfinite(c)]
-                            if len(c) and abs(np.median(c)) < 25: rows[k][7] = round(float(np.clip(rows[k][7] + .8 * np.median(c), base[k][7] - 25, base[k][7] + 25)), 2)
+                            if len(c) and abs(np.median(c)) < 25 and (k + 1) * f0 > 350: rows[k][7] = round(float(np.clip(rows[k][7] + .8 * np.median(c), base[k][7] - 12, base[k][7] + 12)), 2)
                     new[str(m)] = rows
                 T[i].update(new); one = [q for q in D[i] if solo(q[0])]; treble(T[i], [q for q in R if str(q[1]) not in T0[i]] + one, offs[i], G.setdefault('above', {}).setdefault(i, {}), G.get('seen', {}).get(i, {})); G[i] = sorted(set(G.get(i, [])) | set(new), key=int)
             P.tables(T); json.dump(T, open(P.STORE, "w"), separators=(",", ":")); json.dump(G, open(SG, "w")); subprocess.run(["cargo", "build", "--release", "--quiet", "--bin", "pms_bench"], cwd=P.ROOT, check=True)

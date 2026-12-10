@@ -124,6 +124,7 @@ def main():
                 g, lv, w, sure = Q[k]; o = (old[k - 1] + [0.0] * 8)[:8] if k <= len(old) else [old[-1][0] if old else 0.0, 0, 0, 1.0, 0, 0, 0, 0]
                 if w is None: rows.append([o[0], 3 + 12e-3 * g, 0.0, 1.0, 0.0, o[5], 0.0, cents(g)]); continue
                 s1, s2, f1, f2, A1, A2, e = w; er.append(e); rows.append([round(o[0], 2), round(law(s1), 3), round(float(min(abs(A2) / abs(A1), 1.0)), 3), round(float(s2 / s1), 3), round(float((f2 - f1) / g * 1e4), 2), o[5] if o[5] else round(float(np.angle(A1)), 3), round(float(np.angle(A2 / A1)), 3), cents(g + f1)])
+            if m < 60: rows[0][7] = float(np.clip(rows[0][7], -8, 8)); rows[0][4] = float(np.clip(rows[0][4], -45, 45))  # two slow planes of a low string must not pull its pitch
             rows.append([min(r[0] for r in rows[-6:]) - 25.0, 400.0, 0.0, 1.0, 0.0, 0.0, 0.0, rows[-1][7]]); SURE.setdefault(i, {})[str(m)] = {str(k - 1): 1 for k in Q if Q[k][3] and Q[k][2] is not None}
             T[i][str(m)] = rows; print("%-17s %d  stiffness %.1fe-5, %d overtones, curve error %.0f%%" % (i, m, b * 1e5, len(rows), 100 * np.median(er)), flush=True)
         SG = os.path.join(P.ROOT, "tools", "plucked", "gleaned.json"); G = json.load(open(SG)) if os.path.exists(SG) else {}

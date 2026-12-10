@@ -539,6 +539,27 @@ mod tests {
     }
 
     #[test]
+    fn large_buffers_behave_like_small_ones() {
+        // anything that moves slowly has to keep its own time, whatever the host asks for at once
+        for id in ["alto_sax", "solo_violin", "celtic_harp", "classical_guitar", "flute", "tenor_trombone"] {
+            let level = |block: usize| {
+                let mut s = Suite::new(id, FS, 5).unwrap();
+                s.note_on(64, 90);
+                let (mut e, mut top) = (0.0, 0f32);
+                for _ in 0..(96_000 / block) {
+                    let (mut l, mut r) = (vec![0f32; block], vec![0f32; block]);
+                    s.render(&mut l, &mut r);
+                    e += l.iter().chain(&r).map(|x| (x * x) as f64).sum::<f64>();
+                    top = l.iter().chain(&r).fold(top, |a, x| a.max(x.abs()));
+                }
+                (10.0 * e.log10(), top)
+            };
+            let (a, b) = (level(32), level(4_800));
+            assert!((a.0 - b.0).abs() < 1.5 && (a.1 / b.1 - 1.0).abs() < 0.35, "{id}: {a:?} {b:?}");
+        }
+    }
+
+    #[test]
     fn zero_wear_is_bit_identical_and_wear_survives_program_change() {
         for def in CATALOG {
             let render = |wear: Option<Wear>| {
