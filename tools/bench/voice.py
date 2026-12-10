@@ -106,7 +106,7 @@ def emit(T):
             on = ", ".join("[" + fl(x) + "]" for x in v.get("onset", [[0.0] * 4] * 3)); st = ", ".join('("%s", %.4f)' % z for z in sorted(v.get("set", {}).items()))
             h.write('    Voicing { id: "%s", gain: %s, notes: &[%s], soft: %s, loud: %s, mid: %.1f,\n' % (i, g("gain"), rows("notes"), g("soft"), g("loud"), v.get("mid", 96.0)))
             h.write('        harm: &[%s], harm_soft: %s, harm_loud: %s,\n' % (rows("harm"), g("harm_soft", 32), g("harm_loud", 32)))
-            h.write('        onset: [%s], speaks: %.4f, sway: %s, air: %.3f, set: &[%s] },\n' % (on, v.get("speaks", 0.0), g("sway", 3), v.get("air", 0.0), st))
+            h.write('        onset: [%s], speaks: %.4f, stop: %s, sway: %s, air: %.3f, set: &[%s] },\n' % (on, v.get("speaks", 0.0), g("stop", 8), g("sway", 3), v.get("air", 0.0), st))
         h.write("];\n")
     json.dump(T, open(STORE, "w"), indent=0)
 

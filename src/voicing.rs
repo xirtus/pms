@@ -5,6 +5,7 @@
 //!   body modes), which no smooth curve describes. Per measured note there is a level for each of
 //!   the first harmonics, realised as a minimum-phase filter, so it adds no latency.
 //! - *Onset*: how much faster or slower each part of the spectrum speaks than the engine does.
+//! - *Release*: the same for the end of a note.
 //! - *Air*: a short dispersive path. Straight from a bore or string all harmonics peak together,
 //!   which the ear reads as a sawtooth; radiation from several openings and a room spread them.
 //! - *Sway*: a player is never still, so the weak early reflections slide against the direct sound.
@@ -27,6 +28,9 @@ const STEP: usize = 32;
 /// Onset knots, seconds after the note speaks.
 const KNOTS: [f64; 5] = [0.0, 0.025, 0.055, 0.11, 0.22];
 
+/// Release knots, seconds after the last key is let go.
+const STOPS: [f64; 8] = [0.0, 0.015, 0.03, 0.05, 0.08, 0.12, 0.18, 0.26];
+
 pub struct Voicing {
     pub id: &'static str,
     /// Region gains, dB.
@@ -45,6 +49,9 @@ pub struct Voicing {
     pub onset: [[f32; 4]; 3],
     /// How long the engine takes to speak after note-on, s: the onset gains wait for it.
     pub speaks: f32,
+    /// Release gain, dB, at `STOPS`, back to nothing 0.1 s later: a tongue or a lifted bow ends the
+    /// sound faster than the resonator alone would, and the room goes on by itself.
+    pub stop: [f32; 8],
     /// Reflection level, excursion in ms, rate in Hz.
     pub sway: [f32; 3],
     /// Dispersion 0..0.6.
@@ -59,7 +66,9 @@ fn between<const N: usize>(t: &[(u8, [f32; N])], note: f64, k: usize) -> f64 {
     let j = t.iter().position(|x| x.0 as f64 >= n).unwrap_or(0);
     let (hi, lo) = (&t[j], &t[j.saturating_sub(1)]);
     let x = if hi.0 > lo.0 { (n - lo.0 as f64) / (hi.0 - lo.0) as f64 } else { 1.0 };
-    lo.1[k] as f64 * (1.0 - x) + hi.1[k] as f64 * x
+    // beyond the measured range the correction is a guess: let go of it over a few semitones
+    let far = 1.0 / (1.0 + ((note - n).abs() / 4.0).powi(2));
+    (lo.1[k] as f64 * (1.0 - x) + hi.1[k] as f64 * x) * far
 }
 
 impl Voicing {
@@ -361,6 +370,9 @@ pub struct Voiced {
     held: i32,
     /// Seconds since the last tongued (not slurred) note.
     since: f64,
+    /// Seconds since the last key was let go; negative while one is held.
+    let_go: f64,
+    gain: f32,
     /// Samples until the next step, whatever block size the host uses.
     left: usize,
 }
@@ -396,7 +408,7 @@ impl Voiced {
             }
         }
         let expr = inner.get_control("expression").map_or(v.mid as f64, |x| 127.0 * x);
-        let mut s = Self { v, inner, fs, solve: inv, r, comb: None, air: Air::new(v, fs, seed), note: 60.0, expr, fitted: expr, held: 0, since: 1.0, left: 0 };
+        let mut s = Self { v, inner, fs, solve: inv, r, comb: None, air: Air::new(v, fs, seed), note: 60.0, expr, fitted: expr, held: 0, since: 1.0, let_go: 9.0, gain: 1.0, left: 0 };
         s.aim();
         for x in &mut s.r {
             x.db = x.goal;
@@ -437,6 +449,13 @@ impl Voiced {
         }
     }
 
+    fn lift(&mut self) {
+        self.held = (self.held - 1).max(0);
+        if self.held == 0 && self.let_go < 0.0 {
+            self.let_go = 0.0;
+        }
+    }
+
     /// The dynamic moved: new region gains, and a new filter once it is worth one and the last fade is done.
     fn swell(&mut self, expr: f64) {
         self.expr = expr;
@@ -461,6 +480,9 @@ impl Voiced {
             }
             s.dc = (10f64.powf((s.db + add) / 20.0) - 1.0 - s.c) / STEP as f64;
         }
+        if self.let_go >= 0.0 {
+            self.let_go += STEP as f64 / self.fs;
+        }
         if self.air.level > 0.0 {
             self.air.drift();
         }
@@ -474,6 +496,7 @@ impl PmsInstrument for Voiced {
                 self.since = 0.0;
             }
             self.held += 1;
+            self.let_go = -1.0;
             self.note = note as f64;
             self.aim();
             self.refit();
@@ -481,11 +504,11 @@ impl PmsInstrument for Voiced {
         self.inner.note_on(note, velocity);
     }
     fn note_off(&mut self, note: u8) {
-        self.held = (self.held - 1).max(0);
+        self.lift();
         self.inner.note_off(note);
     }
     fn note_off_velocity(&mut self, note: u8, velocity: u8) {
-        self.held = (self.held - 1).max(0);
+        self.lift();
         self.inner.note_off_velocity(note, velocity);
     }
     fn control_change(&mut self, cc: u8, value: u8) {
@@ -553,6 +576,7 @@ impl PmsInstrument for Voiced {
             s.z = [[0.0; 2]; 2];
         }
         self.held = 0;
+        self.let_go = 9.0;
         if let Some(c) = &mut self.comb {
             c.hist.iter_mut().for_each(|h| h.fill(0.0));
         }
@@ -591,6 +615,24 @@ impl PmsInstrument for Voiced {
             c.run(&mut out_l[..len], &mut out_r[..len]);
         }
         self.air.run(&mut out_l[..len], &mut out_r[..len]);
+        if self.v.stop.iter().any(|&x| x != 0.0) {
+            let t = self.let_go;
+            let db = if t < 0.0 || t >= STOPS[7] + 0.1 {
+                0.0
+            } else if t >= STOPS[7] {
+                self.v.stop[7] as f64 * (1.0 - (t - STOPS[7]) / 0.1)
+            } else {
+                let k = STOPS.iter().rposition(|&s| s <= t).unwrap_or(0);
+                let x = (t - STOPS[k]) / (STOPS[k + 1] - STOPS[k]);
+                self.v.stop[k] as f64 * (1.0 - x) + self.v.stop[k + 1] as f64 * x
+            };
+            let (to, q) = (10f64.powf(db / 20.0) as f32, (1.0 / (0.002 * self.fs)) as f32);
+            for (x, y) in out_l[..len].iter_mut().zip(out_r[..len].iter_mut()) {
+                self.gain += (to - self.gain) * q;
+                *x *= self.gain;
+                *y *= self.gain;
+            }
+        }
         for y in out_l.iter_mut().chain(out_r.iter_mut()) {
             let a = y.abs();
             if a > 0.85 {
