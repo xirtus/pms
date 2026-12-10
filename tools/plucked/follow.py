@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Follows each overtone of the single-note recordings through time and fits the string to the curve.
 
-  follow.py [ID ...] [--rounds N]
+  follow.py [ID ...] [--rounds N]     fit the strings
+  follow.py [ID ...] --levels         only correct levels, e.g. after --width or a new room
+  follow.py [ID ...] --width          then give each overtone its own way to the two microphones
 
 One overtone is isolated by a window of four periods and turned down to 0 Hz. What is left is a slow curve,
 and a string with two planes of vibration can only make one kind: two decays with a small pitch difference.
@@ -75,8 +77,8 @@ def measure(x, note, hold, fit=True, at=None):
     return R, f, b
 
 
-def ref(j):
-    i, note, k, c = j; x = B.load(os.path.join(B.REF, c["ref"])).T.astype(float); on, off = [e[0] for e in c["events"] if e[1] in ("on", "off")][:2]; hold = (c["dur"] - on - .1) if "harp" in i and off - on < .7 else off - on; return (i, note), measure(x, note, hold) + (hold,)
+def ref(j, fit=True):
+    i, note, k, c = j[:4]; fit = fit and len(j) == 4; x = B.load(os.path.join(B.REF, c["ref"])).T.astype(float); on, off = [e[0] for e in c["events"] if e[1] in ("on", "off")][:2]; hold = (c["dur"] - on - .1) if "harp" in i and off - on < .7 else off - on; return (i, note), measure(x, note, hold, fit) + (hold,)
 
 
 def render(i, m, c):
@@ -87,11 +89,35 @@ def ours(j):
     i, note, k, c, hold, at = j; o = f"/tmp/fo_{os.getpid()}.wav"; L = [f"clip {i} {c['dur']} {o} 2026", "0 set humanize 0"] + [" ".join(map(str, e)) for e in c["events"]]; subprocess.run([P.exe()], input="\n".join(L), text=True, check=True, capture_output=True); x = B.load(o).T.astype(float); os.unlink(o); return (i, note), measure(x, note, hold, False, at)
 
 
+def sides(j):
+    """Left-minus-right over left-plus-right for every overtone, as a complex number."""
+    i, note, k, c, hold, at, src = j; x = B.load(os.path.join(B.REF, c["ref"])).T.astype(float) if src else render(i, note, c); s = begin(x, note); f0 = 440 * 2 ** ((note - 69) / 12); R = {}
+    for q, g in at.items():
+        z, t, n = curve(x, s, g, f0, min(hold, .7)); w = t > n / 2 / FS + .006; m, d = (z[0, w] + z[1, w]) / 2, (z[0, w] - z[1, w]) / 2; R[q] = complex((d * m.conj()).sum() / ((np.abs(m) ** 2).sum() + .02 * (np.abs(d) ** 2).sum() + 1e-18))
+    return (i, note), R
+
+
+def width(p, J, R, T, build):
+    """Gives each overtone its own way to the two microphones. The engine's response is found by a small push."""
+    at = {q: {k: v[0] for k, v in R[q][0].items()} for q in R}; go = lambda src: dict(p.map(sides, [(*j, R[(j[0], j[1])][3], at[(j[0], j[1])], src) for j in J], 1)); want = go(True)
+    def put(f):
+        for q in R:
+            for k in R[q][0]: T[q[0]][str(q[1])][k - 1][8:] = f(q, k)
+        build()
+    put(lambda q, k: [0.0, 0.0]); a = go(False); put(lambda q, k: [.1, 0.0]); b = go(False); C = {}
+    for q in R:
+        for k in R[q][0]:
+            h = (b[q][k] - a[q][k]) / .1; c = (want[q][k] - a[q][k]) / h if abs(h) > 1e-4 and R[q][0][k][3] else 0.0; C[q, k] = c / max(1.0, abs(c) * abs(h) / 2.5)
+    put(lambda q, k: [round(C[q, k].real, 4), round(C[q, k].imag, 4)] if C[q, k] else [0.0, 0.0]); z = go(False); e = lambda o: np.mean([min(abs(o[q][k] - want[q][k]), 2) for q in R for k in list(R[q][0])[:12]]); print("left/right paths: off by %.2f before, %.2f after" % (e(a), e(z)), flush=True)
+
+
 def main():
-    a = sys.argv[1:]; ids = [i for i in a if i in P.KINDS] or P.KINDS; J = [j for j in P.clips() if j[0] in ids]; n = int(a[a.index("--rounds") + 1]) if "--rounds" in a else 4; T = {i: {n: v for n, v in t.items() if any(q[0] == i and q[1] == int(n) for q in P.clips())} if i in ids else t for i, t in json.load(open(P.STORE)).items()}; SURE = {}; SHIFT = {}
+    a = sys.argv[1:]; ids = [i for i in a if i in P.KINDS] or P.KINDS; J = [j for j in P.clips() if j[0] in ids]; n = int(a[a.index("--rounds") + 1]) if "--rounds" in a else 4; keep = "--levels" in a; T = {i: {n: v for n, v in t.items() if keep or any(q[0] == i and q[1] == int(n) for q in P.clips())} if i in ids else t for i, t in json.load(open(P.STORE)).items()}; SURE = {}; SHIFT = {}
+    build = lambda: (P.tables(T), json.dump(T, open(P.STORE, "w"), separators=(",", ":")), subprocess.run(["cargo", "build", "--release", "--quiet", "--bin", "pms_bench"], cwd=P.ROOT, check=True))
     with Pool(4) as p:
-        R = dict(p.map(ref, J, 1)); law = lambda r: 8.686 * r
-        for (i, m), (Q, f, b, hold) in R.items():
+        if "--width" in a: T = json.load(open(P.STORE)); return width(p, J, dict(p.map(ref, [(*j, 0) for j in J], 1)), T, build)
+        only = "--levels" in a; R = dict(p.map(ref, [(*j, 0) for j in J] if only else J, 1)); law = lambda r: 8.686 * r
+        for (i, m), (Q, f, b, hold) in R.items() if not only else []:
             old = T[i].get(str(m), []); rows = []; er = []
             cents = lambda g: round(1200 * np.log2(g / (k * 440 * 2 ** ((m - 69) / 12))) - SHIFT.get((i, m), 0.0), 2)
             for k in sorted(Q):
@@ -101,12 +127,12 @@ def main():
             rows.append([min(r[0] for r in rows[-6:]) - 25.0, 400.0, 0.0, 1.0, 0.0, 0.0, 0.0, rows[-1][7]]); SURE.setdefault(i, {})[str(m)] = {str(k - 1): 1 for k in Q if Q[k][3] and Q[k][2] is not None}
             T[i][str(m)] = rows; print("%-17s %d  stiffness %.1fe-5, %d overtones, curve error %.0f%%" % (i, m, b * 1e5, len(rows), 100 * np.median(er)), flush=True)
         SG = os.path.join(P.ROOT, "tools", "plucked", "gleaned.json"); G = json.load(open(SG)) if os.path.exists(SG) else {}
-        for i in ids: G[i] = []; [G.setdefault(q, {}).update({i: v}) for q, v in (("seen", SURE.get(i, {})), ("above", {n: len(T[i][n]) for n in SURE.get(i, {})}), ("base", {}))]
+        for i in ids if not only else []: G[i] = []; [G.setdefault(q, {}).update({i: v}) for q, v in (("seen", SURE.get(i, {})), ("above", {n: len(T[i][n]) for n in SURE.get(i, {})}), ("base", {}))]
         json.dump(G, open(SG, "w"))  # strings learned from phrases start again from these neighbours
         for r in range(n + 1):
             O = dict(p.map(ours, [(*j, R[(j[0], j[1])][3], {k: q[0] for k, q in R[(j[0], j[1])][0].items()}) for j in J], 1)); P.tables(T) if r == 0 else None
             if r == 0: subprocess.run(["cargo", "build", "--release", "--quiet", "--bin", "pms_bench"], cwd=P.ROOT, check=True); O = dict(p.map(ours, [(*j, R[(j[0], j[1])][3], {k: q[0] for k, q in R[(j[0], j[1])][0].items()}) for j in J], 1))
-            if r == 0:
+            if r == 0 and not only:
                 for (i, m), (Q, f, b, _) in R.items():
                     x = render(i, m, next(j[3] for j in J if j[:2] == (i, m))); s = begin(x, m); V = stiff(x, s, 440 * 2 ** ((m - 69) / 12))[2]; d = [1200 * np.log2(V[k] / Q[k][0]) for k in range(1, 9) if k in V and Q[k][3]]; d = float(np.median(d)) if d else 0.0
                     for w in T[i][str(m)]: w[7] = round(w[7] - d, 2)
@@ -122,7 +148,7 @@ def main():
                         d = q[1] - o[1]; ct = 0.0; row = T[i][str(m)][k - 1]; g.append(abs(d)); c.append(abs(ct))
                         if r < n: row[0] = round(float(np.clip(row[0] + .8 * np.clip(d, -20, 20), -110, 60)), 2)
                 print("round %d %-17s level off %.1f dB, makeup %.1f" % (r, i, np.mean(g), off), flush=True)
-            for i in ids:  # an overtone too faint to follow takes after the ones around it
+            for i in ids if not only else []:  # an overtone too faint to follow takes after the ones around it
                 for m in [m for q, m in R if q == i]:
                     L = T[i][str(m)]; ok = [k - 1 for k in R[(i, m)][0] if R[(i, m)][0][k][3] and R[(i, m)][0][k][2] is not None]
                     for k in range(len(L) - 1):
