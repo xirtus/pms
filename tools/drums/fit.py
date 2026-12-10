@@ -162,7 +162,7 @@ def init():
         for (p, tb), v in by.items():
             v = [x for x in v if not any(e[1] == "cc" and e[2] == 1 for e in x[1]["events"])]
             if len({c["vel"] for _, c in v}) < 2: continue
-            E = [(uvel(c), bands(B.load(os.path.join(B.REF, c["ref"])).mean(1)), c) for _, c in v]; E.sort(key=lambda x: x[0])
+            E = [(uvel(c), bands(B.load(os.path.join(B.REF, c["ref"]))), c) for _, c in v]; E.sort(key=lambda x: x[0])
             lv = [dB(e[int(onset(c) * 100):int(onset(c) * 100) + 12].max(0)) for _, e, c in E]; tot = [dB((10 ** (l / 10)).sum()) for l in lv]
             u = np.array([x[0] for x in E]); d = np.array(tot) - tot[-1]
             lm = float(np.interp(0.667, u, d)) if u[0] <= 0.667 else float(d[0] * 0.333 / (1 - u[0]))
@@ -176,7 +176,7 @@ def init():
             f, c = max(v, key=lambda x: x[1]["vel"]); a = B.load(os.path.join(B.REF, c["ref"])); m = a.mean(1); on = onset(c); u = uvel(c)
             S = K["pieces"][p]; S["vel"] = list(laws.get(p, laws.get("kick" if p == "kick2" else "snare" if p in ("rim", "stick") else None, [-20.4, -9.3, 0.02])))
             L = lvl_law(S["vel"], u); tilt = np.clip(1 + S["vel"][2] * np.log2(FB / 500), .3, 2.5)
-            lev, t60 = band_init(bands(m), c); lev = [float(x - L * t) for x, t in zip(lev, tilt)]
+            lev, t60 = band_init(bands(a), c); lev = [float(x - L * t) for x, t in zip(lev, tilt)]
             if tb == "field" or p == "snare":
                 if isdrum(p): md = find_modes(m, on, 25, 1500, 14, 8192, glide=3)
                 else: md = find_modes(m, on, 150, 9000, 56, 4096, rel=-40, prom=8, span=1.0)
@@ -194,7 +194,7 @@ def init():
                         k = int(np.argmin(abs(SHAPES - fq / f0))); sh = k if abs(SHAPES[k] - fq / f0) < 0.07 * SHAPES[k] else 255
                     S["modes"].append([float(fq), float(t6), float(g0 - L * np.clip(1 + S["vel"][2] * math.log2(fq / 500), .3, 2.5)), sh])
             if S["modes"] and (tb == "field" or p == "snare"):
-                Mb = mode_bands(S["modes"], u, S["vel"], c["dur"], on, S["glide"]); i0 = int(on * 100); mp = Mb[i0:i0 + 30].max(0); Eb = bands(m)[max(0, i0 - 3):i0 + 30].max(0)
+                Mb = mode_bands(S["modes"], u, S["vel"], c["dur"], on, S["glide"]); i0 = int(on * 100); mp = Mb[i0:i0 + 30].max(0); Eb = bands(a)[max(0, i0 - 3):i0 + 30].max(0)
                 if isdrum(p):        # low drum bands are modal: trust the band level over the smeared peak estimate
                     for b in range(6):
                         mm = [x for x in S["modes"] if EDGE[b] <= x[0] < EDGE[b + 1]]
