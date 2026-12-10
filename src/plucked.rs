@@ -160,6 +160,8 @@ struct Fit {
     inh: &'static [(f64, f64)],
     /// Tuning stretch of the reference instrument, cents.
     stretch: &'static [(f64, f64)],
+    /// How a softer or harder stroke than velocity 90 tilts the overtones, dB per octave above the fundamental.
+    tilt: &'static [(f64, f64)],
 }
 
 struct Spec {
@@ -195,6 +197,7 @@ static FIT_CONCERT_HARP: Fit = Fit {
     dl: 0.069116, dr: 0.06095, tau: -5.634e-05,
     inh: &[(24.0, 0.00026), (36.0, 5e-05), (48.0, 0.00016), (60.0, 0.00026), (72.0, 0.00019), (91.0, 0.0008)],
     stretch: &[(24.0, -8.7), (36.0, -2.5), (48.0, -0.8), (60.0, -2.3), (72.0, 1.7), (91.0, 8.0)],
+    tilt: &[(38.0, 0.3), (60.0, -0.4), (90.0, 0.0), (125.0, 0.7)],
 };
 static FIT_CELTIC_HARP: Fit = Fit {
     an: &[36.0, 48.0, 60.0, 84.0], beta: &[0.22404, 0.35627, 0.15566, 0.20857], fc: &[5553.9, 1468.4, 303.21, 3364.5], r: &[-12.161, -19.606, -23.264, -9.8946], l0: &[-4.2663, -6.0655, 2.6313, -7.9826],
@@ -203,22 +206,25 @@ static FIT_CELTIC_HARP: Fit = Fit {
     dl: -0.0043149, dr: 0.02007, tau: -6.386e-05,
     inh: &[(36.0, 0.00013), (48.0, 0.00037), (60.0, 0.0003), (84.0, 0.00063)],
     stretch: &[(36.0, -4.1), (48.0, -1.9), (60.0, -1.7), (84.0, 4.3)],
+    tilt: &[(38.0, 1.4), (90.0, 0.0), (125.0, 0.9)],
 };
 static FIT_CLASSICAL_GUITAR: Fit = Fit {
     an: &[40.0, 45.0, 55.0, 59.0, 76.0], beta: &[0.20381, 0.19594, 0.19432, 0.17959, 0.2288], fc: &[1196.7, 6153.4, 579.24, 60.0, 1033.5], r: &[-1.8289, -49.732, -7.2701, -0.44317, -13.615], l0: &[-13.161, -16.156, -9.5402, -18.31, -7.1761],
-    d0: &[9.4728, 7.0499, 11.543, 6.2174, 21.805], df: &[0.165, 0.20399, 7.3543, 7.2859, 7.3266], d1: &[2.6405e-07, 0.24158, 4.1058, 3.3848, 1.6716], d2: 3.2995, c0: 0.57355, ck: 2.4998, pa: &[0.0051431, 0.10267, 0.049832, 0.021323, 0.016034], pl: 0.1306, gam: 1.47, kap: 0.58745, rv: 15.452,
+    d0: &[9.4728, 7.0499, 11.543, 6.2174, 21.805], df: &[0.165, 0.20399, 7.3543, 7.2859, 7.3266], d1: &[2.6405e-07, 0.24158, 4.1058, 3.3848, 1.6716], d2: 3.2995, c0: 0.57355, ck: 2.4998, pa: &[0.0051431, 0.10267, 0.049832, 0.021323, 0.016034], pl: 0.1306, gam: 1.1, kap: 0.58745, rv: 15.452,
     modes: &[[85.41, 7.854, -0.5417, -0.5416, 0.5169], [108.24, 8.915, 0.1187, 0.0920, -0.1376], [155.13, 7.000, 0.1286, 0.1358, 0.0343], [191.04, 7.005, -0.0675, 0.0815, -0.3692], [257.60, 22.172, 0.3504, 0.7616, 0.1759], [305.39, 12.898, 0.8570, 0.8570, -0.1505], [416.09, 30.129, 0.7792, -0.8264, -0.9075], [552.06, 39.999, 0.3599, 0.5949, -0.6287], [756.53, 7.008, -0.1270, -0.1290, -0.2112], [1012.76, 15.524, -0.0561, 0.0811, 0.8127], [1267.71, 29.254, -0.5516, -0.6936, 0.3180], [1783.19, 8.298, -0.1267, -0.4153, -0.2743], [2345.48, 7.912, -0.3844, -0.2114, -0.3973], [3140.19, 11.704, -0.1243, -0.1777, -0.4411], [4138.76, 7.024, -0.1825, -0.4587, 0.0692], [5951.13, 19.263, 0.1195, -0.7761, -0.8417]],
     dl: 0.28852, dr: 0.25984, tau: -0.0002559,
     inh: &[(40.0, 4e-05), (45.0, 8e-06), (55.0, 4e-06), (59.0, 0.00014), (64.0, 0.0001), (76.0, 0.00079)],
     stretch: &[(40.0, -3.7), (45.0, -1.7), (55.0, 0.1), (59.0, -1.4), (76.0, 0.3)],
+    tilt: &[(36.0, -0.9), (65.0, -0.9), (90.0, 0.0), (125.0, 0.5)],
 };
 static FIT_GUITAR_ARPEGGIOS: Fit = Fit {
     an: &[40.0, 45.0, 55.0, 59.0, 76.0], beta: &[0.19679, 0.19594, 0.1903, 0.17059, 0.22626], fc: &[1093.2, 4883.5, 345.31, 60.0, 753.7], r: &[-5.433, -50.0, -11.618, -0.44677, -14.515], l0: &[-9.9228, -13.508, -6.7607, -16.07, -4.8202],
-    d0: &[9.4, 7.0499, 10.261, 7.8352, 22.547], df: &[3.1397e-07, 0.20399, 3.0923, 2.0443, 4.6199], d1: &[2.2469, 0.24158, 8.0645, 6.0597, 2.7774], d2: 1.8473, c0: 0.046518, ck: 2.4999, pa: &[0.064375, 0.10267, 0.053204, 0.038116, 0.023789], pl: 0.10206, gam: 1.4666, kap: 0.38785, rv: 13.531,
+    d0: &[9.4, 7.0499, 10.261, 7.8352, 22.547], df: &[3.1397e-07, 0.20399, 3.0923, 2.0443, 4.6199], d1: &[2.2469, 0.24158, 8.0645, 6.0597, 2.7774], d2: 1.8473, c0: 0.046518, ck: 2.4999, pa: &[0.064375, 0.10267, 0.053204, 0.038116, 0.023789], pl: 0.10206, gam: 1.1, kap: 0.38785, rv: 13.531,
     modes: &[[83.51, 7.963, -0.5190, -0.4569, 0.5647], [108.55, 9.127, 0.0987, 0.1064, -0.1283], [158.90, 7.036, -0.0876, 0.0877, 0.0070], [198.99, 7.437, 0.1221, 0.1221, -0.3052], [271.95, 22.290, 0.5359, 0.5553, 0.3019], [316.77, 13.978, 0.8967, 0.8144, -0.0186], [413.40, 34.121, 0.7790, -0.7440, -0.8508], [520.12, 31.405, 0.3352, 0.8113, -0.7743], [726.22, 8.286, -0.0782, -0.0852, -0.5734], [975.38, 15.870, -0.0848, 0.0439, 0.6429], [1248.42, 28.296, -0.6544, -0.6553, 0.1241], [1732.97, 7.013, -0.1679, -0.3423, -0.3759], [2404.57, 7.073, -0.2890, -0.2117, -0.2118], [3143.49, 9.396, -0.2557, -0.1657, -0.2225], [4254.75, 7.000, -0.2688, -0.3042, 0.0440], [5991.04, 19.680, 0.0435, -0.7139, -0.7667]],
     dl: 0.26595, dr: 0.2303, tau: -0.0002631,
     inh: &[(40.0, 4e-05), (45.0, 8e-06), (55.0, 4e-06), (59.0, 0.00014), (64.0, 0.0001), (76.0, 0.00079)],
     stretch: &[(40.0, -2.5), (55.0, 1.2), (64.0, -0.4)],
+    tilt: &[(38.0, -0.7), (90.0, 0.0), (125.0, 0.5)],
 };
 // END FIT TABLES
 
@@ -461,9 +467,29 @@ struct Pluck {
     buzz: f64,
     /// False string (wear): partial frequencies wander off the stiff-string law.
     falsity: f64,
+    tilt: f64,
+    /// The ordinary pluck (velocity 90, every control at its default): point, flesh cutoff, nail share, force.
+    plain_beta: f64,
+    plain_fc: f64,
+    plain_r: f64,
+    plain_force: f64,
     glide: f64,
     thump: f64,
     seed: u32,
+}
+
+impl Pluck {
+    /// How much of a partial at f the ordinary pluck excites: flesh lets go slowly, the nail at once.
+    fn plain(&self, f: f64) -> f64 {
+        let h = |fc: f64| {
+            let x = f / fc;
+            let m = 1.0 + x * x;
+            ((1.0 - x * x) / (m * m), -2.0 * x / (m * m))
+        };
+        let (a, b) = (h(self.plain_fc), h(15_000.0));
+        let (re, im) = ((1.0 - self.plain_r) * a.0 + self.plain_r * b.0, (1.0 - self.plain_r) * a.1 + self.plain_r * b.1);
+        (re * re + im * im).sqrt().max(1e-3) * self.plain_force
+    }
 }
 
 struct Voice {
@@ -701,12 +727,15 @@ impl Voice {
                 if l > 0.0 {
                     loss *= l / plain.max(0.1);
                 }
-                level = db(g);
+                // the table holds what reaches the bridge; what the ordinary pluck does (its point, its
+                // flesh and nail) is taken out here and put back by the actual one, so hand, strength
+                // and controls still act as physics, and strings between two measured ones stay sane
+                level = db(g) / ((kf * PI * p.plain_beta).sin().abs().max(0.08) * p.plain(fk * 1000.0));
                 if pol {
                     // the two planes meet the bridge differently: own decay, own pitch, and the
                     // beating between them is the shimmer of a real string
                     // (a wide split of the fundamental itself would read as a wrong pitch between measured notes)
-                    ratio *= 1.0 + if k == 1 { pd.clamp(-12.0, 12.0) } else { pd } * 1e-4;
+                    ratio *= 1.0 + if k == 1 { pd.clamp(-60.0, 60.0) } else { pd } * 1e-4;
                     loss *= pl;
                     level *= pg;
                 }
@@ -788,7 +817,7 @@ impl Voice {
         self.u = p.u;
         for e in 0..NPOL + self.nk {
             let (k, pol) = if e < NPOL { (e + 1, true) } else { (e - NPOL + 1, false) };
-            let s = (k as f64 * PI * p.beta).sin();
+            let s = (k as f64 * PI * p.beta).sin() * db(p.tilt * (k as f64).log2().min(5.0));
             self.gin[e] = if self.ratio[e] > 0.0 { if pol { s * p.pol_in } else { s } } else { 0.0 };
         }
         self.ph = Ph::Push;
@@ -1519,6 +1548,17 @@ impl PluckedSynth {
         best.1
     }
 
+    /// Where the hand plucks by default. On the guitar it stays in place while the string gets shorter.
+    fn home_beta(&self, fit: &Fit, hm: f64) -> f64 {
+        if self.kind.is_guitar() {
+            let open = guitar_open(hm);
+            lerp(fit.an, fit.beta, open) * 2f64.powf((hm - open).clamp(0.0, 24.0) / 12.0)
+        } else {
+            lerp(fit.an, fit.beta, hm)
+        }
+        .min(0.5)
+    }
+
     /// Resolve tables, controls and wear into one pluck.
     fn pluck_cfg(&self, note: u8, vel: f64, string: usize, fret: f64) -> Pluck {
         let sp = self.kind.spec();
@@ -1532,7 +1572,10 @@ impl PluckedSynth {
         let harm = if hq < 0.125 { 1.0 } else { (2.0 + ((hq - 0.125) * 4.57).floor()).min(5.0) };
         let hm = m - 12.0 * harm.log2();
         let f0 = self.pitch_hz(m, part);
-        let mut beta = if self.kind.is_guitar() {
+        let mut beta = if self.kind.is_guitar() && c(C::Position) <= 0.0 {
+            // first position: the string this pitch was measured on, whichever is free
+            self.home_beta(fit, hm)
+        } else if self.kind.is_guitar() {
             lerp(fit.an, fit.beta, GUITAR_OPEN[string] as f64) * 2f64.powf(fret.clamp(0.0, 24.0) / 12.0)
         } else {
             lerp(fit.an, fit.beta, hm)
@@ -1626,6 +1669,11 @@ impl PluckedSynth {
             rel_sig: if rel >= 0.98 { 0.0 } else { 6.91 / (0.03 * 2f64.powf(8.0 * rel)) },
             buzz,
             falsity,
+            tilt: lerp_pairs(fit.tilt, 127.0 * vel, false),
+            plain_beta: self.home_beta(fit, hm),
+            plain_fc: lerp(fit.an, fit.fc, hm) * 0.709f64.powf(fit.kap),
+            plain_r: db(lerp(fit.an, fit.r, hm)).min(1.0),
+            plain_force: db(lerp(fit.an, fit.l0, hm) + sp.gain_db),
             glide: 0.0,
             thump: c(C::Thump),
             seed: part,

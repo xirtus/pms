@@ -18,6 +18,13 @@ import partials as P
 B, FS, HOP = P.B, P.FS, 120
 
 
+def begin(x, note):
+    """Onset from the string itself: a nail or a fingertip may click well before the string is let go."""
+    s = P.start(x, note); X = np.fft.rfft(x); f = np.fft.rfftfreq(x.shape[1], 1 / FS); f0 = 440 * 2 ** ((note - 69) / 12); e = (np.fft.irfft(X * ((f > .7 * f0) & (f < max(6.5 * f0, 900))), x.shape[1]) ** 2).sum(0); m = int(max(.006, 1.5 / f0) * FS); e = np.convolve(e, np.ones(m) / m, "full")[m - 1:]
+    if e[s:s + 480].max() > .03 * e[s:s + 9600].max(): return s
+    return s + int(np.argmax(e[s:s + 9600] > .2 * e[s:s + 9600].max()))
+
+
 def stiff(x, s, f0):
     """Pitch and stiffness from the peaks: f_k = k f (1 + b k^2 / 2), robust to missing ones."""
     n = min(x.shape[1] - s - 480, 24000 if f0 > 60 else 60000); F = (np.abs(np.fft.rfft(x[:, s + 480:s + 480 + n] * np.hanning(n), 1 << 18, axis=1)) ** 2).sum(0); fr = FS / (1 << 18); b = 0.0; f = f0; K, V = [], []
@@ -31,24 +38,24 @@ def stiff(x, s, f0):
 
 
 def curve(x, s, f, f0, hold):
-    n = int(min(max(4 / f0, .014), .12) * FS); w = np.hanning(n); w /= w.sum(); m = int((min(hold, 2.6) * FS - n) / HOP); t = np.arange(x.shape[1] - s) / FS
+    n = int(min(max(4 / f0, .014), .12) * FS); w = np.hanning(n); w /= w.sum(); m = int((min(hold, 5.0) * FS - n) / HOP); t = np.arange(x.shape[1] - s) / FS
     y = x[:, s:] * np.exp(-2j * np.pi * f * t); m = min(m, (y.shape[1] - n) // HOP); ix = np.arange(m) * HOP; c = np.concatenate([np.zeros((len(y), 1)), np.cumsum(y, 1)], 1) if False else None
     Y = np.fft.fft(y, 1 << 18, axis=1) * np.conj(np.fft.fft(w, 1 << 18)); return (np.fft.ifft(Y, axis=1)[:, ix]) * 2, ix / FS + n / 2 / FS, n
 
 
-def two(z, t, f, n):
+def two(z, t, f, n, quiet):
     """z(t) = A1 exp(-s1 t) + A2 exp((-s2 + i d) t): returns s1, s2, d and the amplitudes at t = 0."""
-    z = z[np.argmax((np.abs(z) ** 2).sum(1))]; e = np.abs(z); fl = np.median(np.sort(e)[:max(4, len(e) // 8)]); keep = (t > n / 2 / FS + .004) & (e > 2.0 * fl if e.max() > 20 * fl else t < .4); last = np.argmin(keep[8:]) + 8 if not keep[8:].all() else len(keep); keep[max(last, 24):] = False; keep &= e > 0
+    z = z[np.argmax((np.abs(z) ** 2).sum(1))]; e = np.abs(z); keep = (t > n / 2 / FS + .004) & (e > 2.5 * quiet[:len(e)]); last = np.argmin(keep[8:]) + 8 if not keep[8:].all() else len(keep); keep[max(last, 24):] = False; keep &= e > 0
     if keep.sum() < 12: return None
-    z, t, e = z[keep], t[keep], e[keep]; st = max(1, len(z) // 220); z, t = z[::st], t[::st]; sm = np.convolve(np.pad(np.abs(z), 4, mode="edge"), np.ones(9) / 9, "valid"); w = 1 / (sm + .03 * sm.max()) ** .75; lo, hi = np.log(1.0 + 2e-4 * f), np.log(12 + .012 * f); slope = np.clip(-np.polyfit(t, np.log(sm), 1)[0], np.exp(lo) * 1.1, np.exp(hi) * .9); best = None
+    z, t, e = z[keep], t[keep], e[keep]; st = max(1, len(z) // 220); z, t = z[::st], t[::st]; sm = np.convolve(np.pad(np.abs(z), 4, mode="edge"), np.ones(9) / 9, "valid"); w = 1 / (sm + .004 * sm.max()) ** .75; lo, hi = np.log(.22 + 2e-4 * f), np.log(12 + .012 * f); slope = np.clip(-np.polyfit(t, np.log(sm), 1)[0], np.exp(lo) * 1.1, np.exp(hi) * .9); best = None
     def basis(p): return np.array([np.exp((-np.exp(p[0]) + 1j * p[3]) * t), np.exp((-np.exp(p[1]) + 1j * (p[3] + p[2])) * t)]).T
     def amp(p): G = basis(p) * w[:, None]; H = G.conj().T @ G; H += np.eye(2) * 2e-3 * np.trace(H).real / 2; return np.linalg.solve(H, G.conj().T @ (z * w))
     def res(p): A = amp(p); r = (basis(p) @ A - z) * w; return np.r_[r.real, r.imag]
-    md = min(2 * np.pi * max(2.5, .008 * f), 2 * np.pi * 25)
-    for a, c in ((1, 2.5), (.6, 1.6), (1, 1), (.5, 4)):
+    md = 2 * np.pi * float(np.clip(.008 * f, 1.0, 25)); mf = 2 * np.pi * max(.25, .0015 * f)
+    for a, c in ((1, 2.5), (.6, 1.6), (1, 1), (.35, 2), (.3, 6)):
         for d in (0.05, 1, -1, 3, -3):
             p0 = [np.clip(np.log(slope * a), lo + .01, hi - .01), np.clip(np.log(slope * c), lo + .01, hi - .01), np.clip(d * 2 * np.pi, -md * .9, md * .9), 0.0]
-            try: r = least_squares(res, p0, bounds=([lo, lo, -md, -12], [hi, hi, md, 12]), max_nfev=40)
+            try: r = least_squares(res, p0, bounds=([lo, lo, -md, -mf], [hi, hi, md, mf]), max_nfev=40)
             except Exception: continue
             if best is None or r.cost < best[0]: best = (r.cost, r.x)
     p = best[1]; A = amp(p); err = np.sqrt(2 * best[0] / np.sum(np.abs(z * w) ** 2)); s = np.exp(p[:2]); f1 = p[3] / 2 / np.pi; f2 = f1 + p[2] / 2 / np.pi
@@ -57,11 +64,14 @@ def two(z, t, f, n):
 
 
 def measure(x, note, hold, fit=True, at=None):
-    s = P.start(x, note); f0 = 440 * 2 ** ((note - 69) / 12); f, b, V = stiff(x, s, f0); R = {}
+    s = begin(x, note); f0 = 440 * 2 ** ((note - 69) / 12); f, b, V = stiff(x, s, f0); R = {}
     for k in range(1, 97):
         g = at[k] if at else V.get(k, k * f * (1 + b * k * k / 2))
         if g > 10500 or (at and k + 1 not in at): break
-        z, t, n = curve(x, s, g, f0, hold); e = (np.abs(z) ** 2).sum(0); q = (t > n / 2 / FS + .004) & (t < n / 2 / FS + .22); R[k] = [g, 10 * np.log10(e[q].mean() + 1e-13), two(z, t, g, n) if fit else None, k in V]
+        z, t, n = curve(x, s, g, f0, hold); e = (np.abs(z) ** 2).sum(0); q = (t > n / 2 / FS + .004) & (t < n / 2 / FS + .22); 
+        if fit:  # what sits halfway to the next overtones is not this one: below it nothing can be trusted
+            u = sum(np.abs(curve(x, s, g + d * f0, f0, hold)[0]).max(0) for d in (-.5, .5)) / 2; u = np.convolve(np.pad(u, 20, mode='edge'), np.ones(41) / 41, 'valid')
+        R[k] = [g, 10 * np.log10(e[q].mean() + 1e-13), two(z, t, g, n, u) if fit else None, k in V]
     return R, f, b
 
 
@@ -88,7 +98,7 @@ def main():
                 g, lv, w, sure = Q[k]; o = (old[k - 1] + [0.0] * 8)[:8] if k <= len(old) else [old[-1][0] if old else 0.0, 0, 0, 1.0, 0, 0, 0, 0]
                 if w is None: rows.append([o[0], 3 + 12e-3 * g, 0.0, 1.0, 0.0, o[5], 0.0, cents(g)]); continue
                 s1, s2, f1, f2, A1, A2, e = w; er.append(e); rows.append([round(o[0], 2), round(law(s1), 3), round(float(min(abs(A2) / abs(A1), 1.0)), 3), round(float(s2 / s1), 3), round(float((f2 - f1) / g * 1e4), 2), o[5] if o[5] else round(float(np.angle(A1)), 3), round(float(np.angle(A2 / A1)), 3), cents(g + f1)])
-            rows.append([-40.0, 400.0, 0.0, 1.0, 0.0, 0.0, 0.0, rows[-1][7]]); SURE.setdefault(i, {})[str(m)] = {str(k - 1): 1 for k in Q if Q[k][3] and Q[k][2] is not None}
+            rows.append([min(r[0] for r in rows[-6:]) - 25.0, 400.0, 0.0, 1.0, 0.0, 0.0, 0.0, rows[-1][7]]); SURE.setdefault(i, {})[str(m)] = {str(k - 1): 1 for k in Q if Q[k][3] and Q[k][2] is not None}
             T[i][str(m)] = rows; print("%-17s %d  stiffness %.1fe-5, %d overtones, curve error %.0f%%" % (i, m, b * 1e5, len(rows), 100 * np.median(er)), flush=True)
         SG = os.path.join(P.ROOT, "tools", "plucked", "gleaned.json"); G = json.load(open(SG)) if os.path.exists(SG) else {}
         for i in ids: G[i] = []; [G.setdefault(q, {}).update({i: v}) for q, v in (("seen", SURE.get(i, {})), ("above", {n: len(T[i][n]) for n in SURE.get(i, {})}), ("base", {}))]
@@ -98,7 +108,7 @@ def main():
             if r == 0: subprocess.run(["cargo", "build", "--release", "--quiet", "--bin", "pms_bench"], cwd=P.ROOT, check=True); O = dict(p.map(ours, [(*j, R[(j[0], j[1])][3], {k: q[0] for k, q in R[(j[0], j[1])][0].items()}) for j in J], 1))
             if r == 0:
                 for (i, m), (Q, f, b, _) in R.items():
-                    x = render(i, m, next(j[3] for j in J if j[:2] == (i, m))); s = P.start(x, m); V = stiff(x, s, 440 * 2 ** ((m - 69) / 12))[2]; d = [1200 * np.log2(V[k] / Q[k][0]) for k in range(1, 9) if k in V and Q[k][3]]; d = float(np.median(d)) if d else 0.0
+                    x = render(i, m, next(j[3] for j in J if j[:2] == (i, m))); s = begin(x, m); V = stiff(x, s, 440 * 2 ** ((m - 69) / 12))[2]; d = [1200 * np.log2(V[k] / Q[k][0]) for k in range(1, 9) if k in V and Q[k][3]]; d = float(np.median(d)) if d else 0.0
                     for w in T[i][str(m)]: w[7] = round(w[7] - d, 2)
                     SHIFT[(i, m)] = d
                 print("engine tuning taken out, cents:", {k[0][:3] + str(k[1]): round(v, 1) for k, v in SHIFT.items()})
@@ -109,8 +119,8 @@ def main():
                         q, o = R[(i, m)][0][k], O[(i, m)][0].get(k)
                         if not o: continue
                         if not q[3]: continue
-                        d = q[1] - o[1] - off; ct = 0.0; row = T[i][str(m)][k - 1]; g.append(abs(d)); c.append(abs(ct))
-                        if r < n: row[0] = round(float(np.clip(row[0] + .8 * np.clip(d, -14, 14), -46, 26)), 2)
+                        d = q[1] - o[1]; ct = 0.0; row = T[i][str(m)][k - 1]; g.append(abs(d)); c.append(abs(ct))
+                        if r < n: row[0] = round(float(np.clip(row[0] + .8 * np.clip(d, -20, 20), -110, 60)), 2)
                 print("round %d %-17s level off %.1f dB, makeup %.1f" % (r, i, np.mean(g), off), flush=True)
             if r < n: P.tables(T); json.dump(T, open(P.STORE, "w"), separators=(",", ":")); subprocess.run(["cargo", "build", "--release", "--quiet", "--bin", "pms_bench"], cwd=P.ROOT, check=True)
 

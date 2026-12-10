@@ -67,7 +67,7 @@ def job(j):
         t, m = e[0], e[2]
         if t + WIN + .05 > min(x.shape[1], y.shape[1]) / FS: continue
         by = lambda a, b: [hz(q[2]) * h for q in on if q is not e and a < q[0] - t < b for h in range(1, 33)]
-        al = not any(0 < abs(q[0] - t) < .26 for q in on if q[0] > t) and sum(abs(q[0] - t) < .03 for q in on) == 1; g = (by(-.05, WIN), by(WIN - .01, .5)); A, O = look(x, t, hz(m), g), look(y, t, hz(m), g); ok = A[:, 3] > 6; A[~ok] = np.nan; R.append([k, m, e[3], A, O, t, hit(x, t) - hit(y, t), [p - q for p, q in zip(upper(x, t, al), upper(y, t, al))]])
+        al = not any(0 < abs(q[0] - t) < .26 for q in on if q[0] > t) and sum(abs(q[0] - t) < .03 for q in on) == 1; g = (by(-.05, WIN), by(WIN - .01, .5)); A, O = look(x, t, hz(m), g), look(y, t, hz(m), g); ok = A[:, 3] > 6; ok[3:] &= sum(abs(q[0] - t) < WIN for q in on if abs(q[0] - t) > .03) < 3; A[~ok] = np.nan; R.append([k, m, e[3], A, O, t, hit(x, t) - hit(y, t), [(p - q) * (np.nan if any(0.02 < q_[0] - t < .075 for q_ in on) else 1) for p, q in zip(upper(x, t, al), upper(y, t, al))]])
     return i, R
 
 
@@ -128,7 +128,7 @@ def restrike(D):
 
 def settle(r, f):
     """Losses a nylon or gut string can have at f: guards strings nobody recorded alone against freak fits."""
-    lo, hi = 3 + 9e-3 * f, 25 + .06 * f; r = list(r); r[1] = float(np.clip(r[1] or lo, lo, hi)); r[3] = float(np.clip(r[3], .7, 3)); return r
+    lo, hi = 2 + 6e-3 * f, 25 + .06 * f; r = list(r); r[1] = float(np.clip(r[1] or lo, lo, hi)); r[3] = float(np.clip(r[3], .15, 6)); return r
 
 
 def treble(T, R, off, make, seen):
@@ -137,14 +137,14 @@ def treble(T, R, off, make, seen):
         n = str(m)
         if n not in T: continue
         Q = [q for q in R if q[1] == m]; st = np.array([SLOPE * 2 * (q[6] - q[2]) / .8 if not solo(q[0]) else 0.0 for q in Q]); U = np.array([[a - off - z, b - a] for (a, b), z in ((q[-1], z) for q, z in zip(Q, st))]); f0 = 440 * 2 ** ((m - 69) / 12); rows = T[n]; top = min(96, int(11500 / f0)); k0 = make.get(n, 24 if len(rows) >= 24 else len(rows)); make[n] = k0
-        if len(rows) < top and rows[-1][0] <= -40: rows.pop()
+        if len(rows) < top and rows[-1][1] == 400.0: rows.pop()
         while len(rows) < top: rows.append([min(rows[-1][0], float(np.median([r[0] for r in rows[-6:]]))) - .3, round(settle([0, 0, 0, 1.0], (len(rows) + 1) * f0)[1], 2), 0.0, 1.0, 0.0, round(float(np.random.default_rng(len(rows) * 131 + m).uniform(-3.1, 3.1)), 3), 0.0, round(rows[-1][7] * ((len(rows) + 1) / len(rows)) ** 2, 2)])
-        if rows[-1][0] > -40: rows.append([-40.0, 400.0, 0.0, 1.0, 0.0, 0.0, 0.0, rows[-1][7]])
+        if rows[-1][1] != 400.0: rows.append([min(r[0] for r in rows[-6:]) - 25.0, 400.0, 0.0, 1.0, 0.0, 0.0, 0.0, rows[-1][7]])
         for h in range(len(EDGES) - 1):
             K = [k for k in range(len(rows) - 1) if (k >= k0 or (n in seen and str(k) not in seen[n])) and EDGES[h] <= (k + 1) * f0 < EDGES[h + 1]]; d = U[:, 0, h]; e = U[:, 1, h]; d, e = d[np.isfinite(d)], e[np.isfinite(e)]
             if not K or not len(d): continue
             for k in K:
-                rows[k][0] = round(float(np.clip(rows[k][0] + .7 * np.clip(np.median(d), -12, 12), -46, 18)), 2)
+                rows[k][0] = round(float(np.clip(rows[k][0] + .7 * np.clip(np.median(d), -12, 12), -110, 60)), 2)
                 if len(e): f = (k + 1) * f0; rows[k][1] = round(float(np.clip((rows[k][1] or 60.0) - .5 * np.median(e) / .155, 3 + 9e-3 * f, 60 + .08 * f)), 2)
 
 
@@ -163,7 +163,7 @@ def main():
         for r in range(int(opt("--rounds", 4)) + 1):
             D = gather(p, ids); report(D, hold, T0, "round %d" % r)
             if "--check" in a or r == int(opt("--rounds", 4)): break
-            offs = {i: np.nanmedian([q[3][:6, 0] - q[4][:6, 0] for q in D[i]]) for i in ids}; F = {i: [q for q in D[i] if not solo(q[0])] for i in ids}; strengths(F, T0, offs); restrike(F)
+            offs = {i: 0.0 for i in ids}; F = {i: [q for q in D[i] if not solo(q[0])] for i in ids}; strengths(F, T0, offs); restrike(F)
             for i in ids:
                 R = [q for q in F[i] if not (hold and re.search(hold, q[0]))]; new = {}
                 for m in sorted({q[1] for q in R}):
@@ -175,7 +175,7 @@ def main():
                     if np.isfinite(lev).sum() < 3: continue
                     for k in range(min(KT, len(rows))):
                         if np.isfinite(lev[k]):
-                            rows[k][0] = round(float(np.clip(rows[k][0] + gain * np.clip(lev[k], -14, 14), base[k][0] - 18, base[k][0] + 18)), 2); G.setdefault('seen', {}).setdefault(i, {}).setdefault(str(m), {})[str(k)] = 1
+                            rows[k][0] = round(float(np.clip(rows[k][0] + gain * np.clip(lev[k], -14, 14), base[k][0] - 16, base[k][0] + 16)), 2); G.setdefault('seen', {}).setdefault(i, {}).setdefault(str(m), {})[str(k)] = 1
                             # ring: how much further the reference fell in the next 0.3 s
                             drop = np.array([(q[3][k, 1] - q[3][k, 0]) - (q[4][k, 1] - q[4][k, 0]) for q in Q]); drop = drop[np.isfinite(drop)]
                             if len(drop) and rows[k][1] > 0: rows[k][1] = round(float(np.clip(rows[k][1] - .5 * np.median(drop) / .3, .5 * base[k][1], 2.2 * base[k][1])), 3)
