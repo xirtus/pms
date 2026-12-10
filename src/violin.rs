@@ -3,7 +3,7 @@
 //!   -> stage (desks, distance, angle, microphones) -> room.
 
 use crate::body::{body_table, BodyWear, SympatheticStrings, ViolinBody};
-use crate::bowed_string::{dbg, string_for, Articulation, BowedString, InstrumentKind, StringWear, ViolinParams, Voicing};
+use crate::bowed_string::{string_for, Articulation, BowedString, InstrumentKind, StringWear, ViolinParams, Voicing};
 use crate::dsp::{Biquad, DelayLine, OnePole, Rng, TWO_PI};
 use crate::wear::{Wear, WearDomain};
 
@@ -493,7 +493,7 @@ impl ViolinEnsemble {
         self.smooth_params(n);
         let p = self.cur;
         let section = self.players.len() > 1;
-        let raw = p.raw_bridge || dbg(40, 0.0) > 0.5;
+        let raw = p.raw_bridge;
         let mut bus = [[0.0f64; CHUNK]; 2];
         let symp_gain = 2.0 * self.stage.symp * p.sympathetic;
         for pl in &mut self.players {
