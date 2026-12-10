@@ -122,6 +122,13 @@ struct Fit {
     d0: &'static [f64],
     d1: &'static [f64],
     d2: f64,
+    /// Loss into the bridge, dB/s per unit of body admittance at C4, and its growth per octave
+    /// (shorter strings: more reflections per second at the same tension).
+    c0: f64,
+    ck: f64,
+    /// Second polarization: level into the bridge and loss relative to the string's own.
+    pa: f64,
+    pl: f64,
     /// Velocity laws: force exponent, cutoff exponent, nail dB per unit velocity.
     gam: f64,
     kap: f64,
@@ -145,9 +152,7 @@ struct Spec {
     gain_db: f64,
     /// Finger push time, ms (lengthened for strings whose period is longer).
     push_ms: f64,
-    /// Second polarization: level into the bridge, loss relative to the first, detune.
-    pol_amp: f64,
-    pol_loss: f64,
+    /// Second polarization detune.
     pol_det: f64,
     /// Sympathetic coupling (bridge force into each free string).
     symp: f64,
@@ -155,49 +160,51 @@ struct Spec {
     release: f64,
     /// Tension modulation: cents sharp at full velocity for C2, scaled by 1/f0.
     tm_cents: f64,
-    /// CC67 at 127: level, dB.
+    /// CC67 at 127: level (dB), flesh cutoff factor, nail share (dB).
     soft_db: f64,
+    soft_fc: f64,
+    soft_r: f64,
 }
 
 // BEGIN FIT TABLES (generated from the reference fit; do not hand-edit)
 static FIT_CONCERT_HARP: Fit = Fit {
-    an: &[24.0, 36.0, 48.0, 60.0, 72.0, 91.0], beta: &[0.11309, 0.48054, 0.28097, 0.12994, 0.47348, 0.46545], fc: &[3172.7, 487.07, 1615.2, 370.68, 454.78, 710.01], r: &[-18.687, -3.9703, -20.291, -16.029, -25.186, -9.9049], l0: &[-15.122, -14.183, -17.41, -13.252, 0.063925, -15.841],
-    d0: &[10.006, 4.7429, 10.029, 11.515, 24.105, 40.128], d1: &[5.6319, 11.028, 18.391, 9.0471, 6.877, 1.2983e-05], d2: 1.9538, gam: 1.5483, kap: 0.15751, rv: 17.154,
-    modes: &[[51.68, 26.250, 1.0713, -0.0644, -0.1787], [98.92, 39.592, -0.1260, 0.3476, 0.1568], [129.14, 29.023, 0.6143, 1.0933, 0.8969], [163.11, 20.911, 0.2668, 0.1585, -0.0398], [243.79, 18.944, 1.6652, 0.1875, -0.0402], [334.37, 7.024, 1.4288, -0.7465, -0.7753], [387.48, 37.086, -0.9566, 0.1789, -0.6905], [591.14, 13.934, 0.7330, -0.4384, 0.4470], [908.27, 39.836, 0.3007, 0.7141, -0.6561], [1050.97, 9.541, -0.0639, 0.2196, -0.4084], [1816.90, 34.936, -1.9889, -0.5876, 0.9675], [1939.64, 7.011, 0.2645, -0.8412, 0.5380], [2418.72, 8.101, -1.1229, -0.2200, 0.3982], [4336.67, 36.414, 0.4239, -1.1387, -0.5934]],
-    dl: 0.022965, dr: 0.010278, tau: 0.0001338,
+    an: &[24.0, 36.0, 48.0, 60.0, 72.0, 91.0], beta: &[0.22009, 0.48043, 0.28066, 0.37042, 0.10194, 0.47745], fc: &[1180.6, 460.09, 1538.8, 916.23, 305.57, 60.15], r: &[-16.476, -10.303, -17.232, -4.3432, -31.343, -6.3217], l0: &[-16.256, -12.972, -18.991, -25.325, 9.6215, -7.3241],
+    d0: &[7.9382, 6.4085, 5.9457, 11.139, 6.7693, 26.026], d1: &[2.3838, 1.9465, 14.396, 0.023663, 22.023, 17.89], d2: 4.38, c0: 46.765, ck: 1.2782, pa: 0.093793, pl: 0.31386, gam: 1.6979, kap: 0.067917, rv: 15.107,
+    modes: &[[64.09, 7.066, -0.1449, -0.1137, 0.4414], [97.45, 32.492, -0.1453, -0.2688, 0.0416], [134.89, 12.041, -1.0245, -1.4374, 0.8959], [162.88, 39.061, -1.7046, -0.7527, 0.3208], [234.18, 35.923, 0.5006, -0.4767, -0.7611], [327.03, 7.000, 0.6799, 0.4732, -0.1715], [444.75, 38.173, 0.4408, 1.0624, -0.9999], [683.79, 40.000, 1.0083, 1.2054, 0.3971], [942.77, 39.993, -1.0697, -0.9207, -0.5519], [1104.50, 7.003, -0.3963, -0.3765, -1.0000], [1814.53, 39.989, 0.5213, 0.6689, -0.9932], [2211.36, 7.932, 0.9324, 0.7077, -0.5257], [2818.11, 17.294, -0.9092, 0.4716, -0.1030], [4481.92, 38.351, -1.4187, -1.4924, -0.9745]],
+    dl: 0.072791, dr: 0.06742, tau: -0.0001674,
     inh: &[(24.0, 0.00026), (36.0, 5e-05), (48.0, 0.00016), (60.0, 0.00026), (72.0, 0.00019), (91.0, 0.0008)],
     stretch: &[(24.0, -8.7), (36.0, -2.5), (48.0, -0.8), (60.0, -2.3), (72.0, 1.7), (91.0, 8.0)],
 };
 static FIT_CELTIC_HARP: Fit = Fit {
-    an: &[36.0, 48.0, 60.0, 84.0], beta: &[0.46467, 0.21871, 0.38159, 0.081], fc: &[1258.3, 1159.6, 804.7, 60.0], r: &[-15.022, -21.039, -10.575, -0.85781], l0: &[3.951, -1.3094, -10.306, 3.3776],
-    d0: &[0.50009, 7.9785, 0.98479, 53.16], d1: &[33.102, 26.247, 22.729, 0.6541], d2: 0.37609, gam: 0.8, kap: 1.2491, rv: 64.101,
-    modes: &[[109.78, 18.422, 0.1449, 0.0737, 0.0912], [123.31, 19.642, -0.1446, -0.1111, 0.0137], [201.46, 14.239, 0.1899, 0.0895, 0.3072], [240.34, 8.366, -0.4790, -0.4725, 0.3685], [443.13, 10.129, 0.2104, 0.6767, 0.4558], [523.57, 24.897, 0.4450, 0.1172, 0.4060], [714.13, 9.298, -0.8131, -1.0549, 0.5936], [1146.02, 18.423, -0.2869, -1.2337, 0.6274], [1305.80, 10.627, 0.3394, 1.1645, 0.0029], [1887.82, 7.006, 0.4633, 0.4234, -0.9999], [2683.11, 28.214, 0.2230, 0.2541, -0.4568], [4521.76, 21.084, 0.0001, 0.0025, -0.0007]],
-    dl: 0.0020931, dr: -0.0039435, tau: 0.000349,
+    an: &[36.0, 48.0, 60.0, 84.0], beta: &[0.22912, 0.44905, 0.38292, 0.2735], fc: &[3496.9, 1525.0, 816.95, 900.36], r: &[-20.163, -19.712, -9.7918, -2.493], l0: &[4.3989, 1.2761, -5.5197, 4.5308],
+    d0: &[0.5, 4.4775, 7.2805, 60.0], d1: &[25.608, 24.568, 13.125, 0.49981], d2: 3.455, c0: 1.9809, ck: 2.3362, pa: 0.068289, pl: 0.28538, gam: 0.80928, kap: 1.4003, rv: 63.951,
+    modes: &[[106.17, 16.579, -0.0871, -0.3506, 0.9599], [132.32, 21.319, -0.0135, -0.0060, 0.0061], [210.17, 12.523, 0.2946, -0.0409, 0.3800], [258.95, 32.620, -0.2811, -0.2598, -0.1954], [327.02, 7.572, 0.0570, 0.1261, -0.8270], [549.91, 12.924, -0.1670, -0.0851, -0.1204], [828.78, 7.000, -0.3212, -0.4731, 0.2702], [1204.88, 20.430, -0.3272, -1.0837, 0.5558], [1478.82, 40.000, -0.2936, 0.6929, 0.6976], [1799.82, 40.000, 0.3562, 0.5160, 0.7324], [2827.06, 7.000, 0.0849, 0.1365, -0.3884], [3517.49, 21.013, 0.3067, -0.1854, -0.2874]],
+    dl: 0.0023414, dr: -0.00013783, tau: 0.0004043,
     inh: &[(36.0, 0.00013), (48.0, 0.00037), (60.0, 0.0003), (84.0, 0.00063)],
     stretch: &[(36.0, -4.1), (48.0, -1.9), (60.0, -1.7), (84.0, 4.3)],
 };
 static FIT_CLASSICAL_GUITAR: Fit = Fit {
-    an: &[40.0, 45.0, 55.0, 59.0, 76.0], beta: &[0.19647, 0.40413, 0.19555, 0.084804, 0.4557], fc: &[718.38, 749.01, 876.09, 334.9, 719.55], r: &[-11.547, -9.5828, -4.8122, -27.153, -21.726], l0: &[-1.0315, -4.6167, -10.631, 10.0, 3.3657],
-    d0: &[9.75, 5.9675, 11.782, 13.606, 25.93], d1: &[2.6633, 5.3933, 9.199, 1.9747, 7.6268e-08], d2: 1.891, gam: 1.405, kap: 0.49916, rv: 19.559,
-    modes: &[[81.99, 23.143, -0.2067, -0.0748, 0.1805], [110.07, 20.834, -0.0796, -0.0072, 0.0224], [174.77, 8.633, -0.8227, 0.1111, 0.5774], [190.51, 16.267, 0.4956, -0.6287, -0.2792], [319.17, 7.077, -0.4095, 0.1580, -0.0378], [404.25, 24.266, 0.4516, -0.8567, -0.0205], [549.42, 15.935, -1.0917, -0.6980, 0.1814], [566.82, 22.048, 0.6633, 1.1251, 0.4276], [954.40, 39.865, 0.2415, 0.9533, -0.0138], [1163.54, 15.697, 0.1968, 0.7013, 0.0504], [1474.90, 8.654, 0.0938, -0.3724, -0.4660], [1830.24, 7.000, 0.0439, 0.2264, -0.2959], [2999.80, 40.000, -0.5786, 0.5951, 0.9999], [3961.07, 33.147, -0.0392, -0.1746, -1.0000]],
-    dl: 0.14608, dr: 0.053615, tau: 0.001098,
+    an: &[40.0, 45.0, 55.0, 59.0, 76.0], beta: &[0.19631, 0.19685, 0.19592, 0.085482, 0.44231], fc: &[549.04, 132.27, 509.22, 386.38, 862.99], r: &[-0.53708, -11.656, -4.7276, -20.644, -18.061], l0: &[-6.6384, 4.1981, -2.803, 9.9962, 4.7704],
+    d0: &[9.4526, 7.1527, 10.531, 11.969, 24.986], d1: &[6.5318e-09, 1.0854, 5.9744, 1.6964e-09, 0.0013692], d2: 3.3056, c0: 34.23, ck: 1.3236, pa: 0.04472, pl: 0.2091, gam: 1.3451, kap: 0.011314, rv: 19.861,
+    modes: &[[84.85, 27.967, -0.1444, -0.2289, -0.1214], [93.52, 21.112, 0.3062, 0.7070, -0.0075], [154.38, 9.629, 1.4465, 1.9751, 0.8184], [168.82, 7.000, -0.9614, -0.6944, 0.8004], [272.93, 9.297, 0.3432, -0.2406, -1.0000], [383.02, 7.012, -0.1764, 0.1115, -0.2117], [412.96, 21.488, -0.3699, 0.4286, -0.7384], [551.57, 35.214, 0.3464, 0.4476, -1.0000], [928.76, 19.674, -0.2207, 0.2134, -0.1256], [1168.82, 29.510, 0.1161, 0.0832, -0.6545], [1493.65, 7.828, 0.0146, 0.0695, -1.0000], [2165.43, 7.000, -0.0309, -0.1009, -0.4001], [2961.84, 40.000, -0.1969, 0.0941, 1.0000], [4559.39, 25.913, -0.0515, -0.1515, 0.9949]],
+    dl: 0.073568, dr: 0.040579, tau: 0.001484,
     inh: &[(40.0, 4e-05), (45.0, 8e-06), (55.0, 4e-06), (59.0, 0.00014), (64.0, 0.0001), (76.0, 0.00079)],
     stretch: &[(40.0, -3.7), (45.0, -1.7), (55.0, 0.1), (59.0, -1.4), (76.0, 0.3)],
 };
 static FIT_GUITAR_ARPEGGIOS: Fit = Fit {
-    an: &[40.0, 55.0, 64.0], beta: &[0.1947, 0.39198, 0.18991], fc: &[2917.5, 2098.3, 82.641], r: &[-17.071, -17.6, -6.9886], l0: &[-7.1725, -11.599, -8.1753],
-    d0: &[8.7368, 8.4334, 13.122], d1: &[5.5167, 11.436, 8.1226], d2: 0.73572, gam: 2.299, kap: 0.7054, rv: 38.316,
-    modes: &[[82.02, 9.222, -0.0848, -0.1042, 0.1238], [167.47, 13.096, 0.1806, 0.3269, 0.5828], [292.88, 7.000, -1.4339, 0.8603, 0.2803], [407.28, 13.849, -0.7497, 0.3336, 0.3121], [700.42, 7.362, 0.1959, -0.2725, -0.1680], [1515.50, 10.615, 0.5510, 0.0917, 0.6044], [2047.40, 9.247, -0.0900, -0.0680, 0.1406], [3930.75, 15.921, -0.5282, -0.0929, -0.6810]],
-    dl: 0.10174, dr: 0.11554, tau: 0.001013,
+    an: &[40.0, 55.0, 64.0], beta: &[0.19502, 0.11556, 0.18942], fc: &[2830.2, 5032.6, 888.53], r: &[-14.526, -14.342, -11.203], l0: &[-3.6294, -13.571, -3.0808],
+    d0: &[7.5596, 8.2365, 12.853], d1: &[6.8523, 12.636, 9.6751], d2: 0.0091325, c0: 6.8863, ck: 1.4074, pa: 0.034222, pl: 0.10649, gam: 2.4786, kap: 0.36383, rv: 51.664,
+    modes: &[[81.52, 21.530, -0.1527, -0.0917, 0.2428], [167.48, 7.004, 0.9686, 1.7217, 0.9573], [248.76, 7.316, -1.4174, -0.1759, 0.8744], [367.53, 7.007, -0.6247, 0.3920, -0.3344], [895.58, 31.236, -0.0117, -0.1361, -0.9269], [1522.86, 26.442, 0.4937, 1.4024, 0.8668], [2046.51, 7.143, -0.1595, -0.0992, 0.6498], [3955.69, 14.433, -0.4339, -0.0889, -0.6479]],
+    dl: 0.075593, dr: 0.065344, tau: 0.0009763,
     inh: &[(40.0, 4e-05), (45.0, 8e-06), (55.0, 4e-06), (59.0, 0.00014), (64.0, 0.0001), (76.0, 0.00079)],
     stretch: &[(40.0, -2.5), (55.0, 1.2), (64.0, -0.4)],
 };
 // END FIT TABLES
 
-static CONCERT: Spec = Spec { fit: &FIT_CONCERT_HARP, lo: 23, hi: 103, gain_db: 12.0, push_ms: 18.0, pol_amp: 0.07, pol_loss: 0.3, pol_det: 4e-4, symp: 1.0, release: 1.0, tm_cents: 9.0, soft_db: -3.9 };
-static CELTIC: Spec = Spec { fit: &FIT_CELTIC_HARP, lo: 36, hi: 93, gain_db: 4.0, push_ms: 18.0, pol_amp: 0.07, pol_loss: 0.3, pol_det: 4e-4, symp: 1.0, release: 1.0, tm_cents: 6.0, soft_db: -2.4 };
-static CLASSICAL: Spec = Spec { fit: &FIT_CLASSICAL_GUITAR, lo: 40, hi: 83, gain_db: 6.0, push_ms: 18.0, pol_amp: 0.07, pol_loss: 0.3, pol_det: 5e-4, symp: 1.0, release: 0.36, tm_cents: 5.0, soft_db: -0.3 };
-static ARPEGGIO: Spec = Spec { fit: &FIT_GUITAR_ARPEGGIOS, lo: 40, hi: 83, gain_db: 6.0, push_ms: 18.0, pol_amp: 0.07, pol_loss: 0.3, pol_det: 5e-4, symp: 1.0, release: 0.36, tm_cents: 5.0, soft_db: -0.3 };
+static CONCERT: Spec = Spec { fit: &FIT_CONCERT_HARP, lo: 23, hi: 103, gain_db: 12.0, push_ms: 18.0, pol_det: 4e-4, symp: 1.0, release: 1.0, tm_cents: 9.0, soft_db: -3.9, soft_fc: 0.7, soft_r: -6.0 };
+static CELTIC: Spec = Spec { fit: &FIT_CELTIC_HARP, lo: 36, hi: 93, gain_db: 4.0, push_ms: 18.0, pol_det: 4e-4, symp: 1.0, release: 1.0, tm_cents: 6.0, soft_db: -2.4, soft_fc: 0.7, soft_r: -6.0 };
+static CLASSICAL: Spec = Spec { fit: &FIT_CLASSICAL_GUITAR, lo: 40, hi: 83, gain_db: 6.0, push_ms: 18.0, pol_det: 5e-4, symp: 1.0, release: 0.36, tm_cents: 5.0, soft_db: -0.3, soft_fc: 0.93, soft_r: -1.5 };
+static ARPEGGIO: Spec = Spec { fit: &FIT_GUITAR_ARPEGGIOS, lo: 40, hi: 83, gain_db: 6.0, push_ms: 18.0, pol_det: 5e-4, symp: 1.0, release: 0.36, tm_cents: 5.0, soft_db: -0.3, soft_fc: 0.93, soft_r: -1.5 };
 
 const GUITAR_OPEN: [u8; 6] = [40, 45, 50, 55, 59, 64];
 
@@ -270,8 +277,9 @@ enum C {
     Legato,
     Squeak,
     PedalKey,
+    Voicing,
 }
-const NC: usize = 28;
+const NC: usize = 29;
 
 use ControlGroup::{Excitation, Mechanics, Performance, Resonator, Space};
 const fn cs(id: &'static str, name: &'static str, g: ControlGroup, cc: u8) -> ControlSpec {
@@ -282,9 +290,9 @@ const fn bi(id: &'static str, name: &'static str, g: ControlGroup, cc: u8) -> Co
 }
 
 /// Shared head of both tables: (which, spec). CCs 64/67/70/72/73/74/75 follow Pianoteq.
-const COMMON: [(C, ControlSpec); 22] = [
+const COMMON: [(C, ControlSpec); 23] = [
     (C::PluckPos, bi("pluck_position", "Pluck position (bridge .. middle)", Excitation, 16)),
-    (C::Hardness, bi("finger_hardness", "Finger hardness (flesh .. hard)", Excitation, 70)),
+    (C::Hardness, bi("finger_hardness", "Finger hardness (flesh .. hard)", Excitation, 71)),
     (C::Nail, bi("nail", "Nail share of the release", Excitation, 17)),
     (C::Angle, bi("pluck_angle", "Pluck angle (into the top .. along it)", Excitation, 18)),
     (C::Attack, bi("attack", "Finger push time", Excitation, 73)),
@@ -305,6 +313,7 @@ const COMMON: [(C, ControlSpec); 22] = [
     (C::Room, cs("room", "Room", Space, 91)),
     (C::Volume, cs("volume", "Volume", Space, 7)),
     (C::Buzz, cs("buzz", "Buzz (pedal disc, lever or fret)", Mechanics, 28)),
+    (C::Voicing, bi("voicing", "Voicing: how long the upper partials sing", Resonator, 70)),
 ];
 
 const fn build<const N: usize, const X: usize>(extra: [(C, ControlSpec); X]) -> ([C; N], [ControlSpec; N]) {
@@ -312,7 +321,7 @@ const fn build<const N: usize, const X: usize>(extra: [(C, ControlSpec); X]) -> 
     let mut s = [COMMON[0].1; N];
     let mut i = 0;
     while i < N {
-        let e = if i < 22 { COMMON[i] } else { extra[i - 22] };
+        let e = if i < 23 { COMMON[i] } else { extra[i - 23] };
         w[i] = e.0;
         s[i] = e.1;
         i += 1;
@@ -320,8 +329,8 @@ const fn build<const N: usize, const X: usize>(extra: [(C, ControlSpec); X]) -> 
     (w, s)
 }
 
-const HARP_T: ([C; 23], [ControlSpec; 23]) = build([(C::PedalKey, bi("pedal_key", "Pedals / levers: key (7 flats .. 7 sharps)", Mechanics, 29))]);
-const GUITAR_T: ([C; 27], [ControlSpec; 27]) = build([
+const HARP_T: ([C; 24], [ControlSpec; 24]) = build([(C::PedalKey, bi("pedal_key", "Pedals / levers: key (7 flats .. 7 sharps)", Mechanics, 29))]);
+const GUITAR_T: ([C; 28], [ControlSpec; 28]) = build([
     (C::Sustain, cs("sustain", "Let ring", Performance, 64)),
     (C::Stroke, cs("stroke", "Free stroke .. rest stroke", Excitation, 30)),
     (C::Position, cs("position", "Left-hand position (nut .. 12th fret)", Performance, 31)),
@@ -381,6 +390,10 @@ struct Pluck {
     pol_out: f64,
     pol_loss: f64,
     pol_det: f64,
+    couple: f64,
+    voi: f64,
+    voi_add: f64,
+    fit: &'static Fit,
     u: f64,
     noise: f64,
     tm: f64,
@@ -577,6 +590,17 @@ impl Voice {
             if pol {
                 ratio *= 1.0 + p.pol_det;
                 loss *= p.pol_loss;
+            } else {
+                // The in-plane polarization also loses energy through the bridge, most where
+                // the body admittance peaks: strongly radiated partials die first.
+                let f = fk * 1000.0;
+                let mut y = 0.0;
+                for md in p.fit.modes {
+                    let (fm, q, sh) = (md[0], md[1], 1.0 + md[4] * p.u);
+                    let g = f * fm / q;
+                    y += 0.5 * (md[2] * md[2] + md[3] * md[3]) * sh * sh * g * g / ((fm * fm - f * f).powi(2) + g * g);
+                }
+                loss += p.couple * y * if k == 1 { 1.0 } else { p.voi } + p.voi_add * (1.0 - 1.0 / kf);
             }
             self.ratio[e] = ratio;
             self.rad[e] = (-loss / (8.685_889_6 * self.fs)).exp();
@@ -1306,12 +1330,14 @@ impl PluckedSynth {
         let mut fc = lerp(fit.an, fit.fc, hm)
             * vel.powf(fit.kap)
             * 2f64.powf((c(C::Hardness) - 0.5) * 3.0 + (c(C::Bright) - 0.5) + (0.5 - pr.finger_softness) * 2.0)
-            * (1.0 - 0.3 * soft)
+            * (1.0 - (1.0 - sp.soft_fc) * soft)
             * (1.0 - 0.15 * stroke);
-        let mut r_db = lerp(fit.an, fit.r, hm) + fit.rv * (vel - 0.7) + (c(C::Hardness) - 0.5) * 16.0 + (c(C::Nail) - 0.5) * 30.0 - 6.0 * soft - 10.0 * age;
+        let mut r_db = lerp(fit.an, fit.r, hm) + fit.rv * (vel - 0.7) + (c(C::Hardness) - 0.5) * 16.0 + (c(C::Nail) - 0.5) * 30.0 + sp.soft_r * soft - 10.0 * age;
         let mut f_db = lerp(fit.an, fit.l0, hm) + fit.gam * 20.0 * (vel / 0.7).log10() + sp.soft_db * soft + sp.gain_db + 1.5 * stroke - 4.0 * (harm - 1.0).min(1.0);
         let dec = 2f64.powf((0.5 - c(C::Decay)) * 3.0);
-        let br = 2f64.powf((0.5 - c(C::Bright)) * 3.0) * (1.0 + 5.0 * age);
+        // Voicing (Pianoteq CC70): damping of everything above the fundamental, 3.5x either way.
+        let voi = 3.5f64.powf((0.5 - c(C::Voicing)) * 2.0);
+        let br = 2f64.powf((0.5 - c(C::Bright)) * 2.0) * (1.0 + 5.0 * age) * voi;
         let mut d0 = lerp(fit.an, fit.d0, hm) * dec * (1.0 + 0.6 * age);
         let mut d1 = lerp(fit.an, fit.d1, hm) * dec * br;
         let mut d2 = fit.d2 * dec * br;
@@ -1362,9 +1388,13 @@ impl PluckedSynth {
             d1,
             d2,
             pol_in: 2f64.powf((c(C::Angle) - 0.5) * 5.0) * (1.0 - 0.6 * stroke),
-            pol_out: sp.pol_amp,
-            pol_loss: sp.pol_loss,
+            pol_out: fit.pa,
+            pol_loss: fit.pl,
             pol_det: sp.pol_det,
+            couple: fit.c0 * 2f64.powf(fit.ck * (hm - 60.0) / 12.0) * dec,
+            voi,
+            voi_add: 14.0 * (voi - 1.0).max(0.0) * dec,
+            fit,
             u,
             noise,
             tm: (sp.tm_cents * vel * vel * 65.4 / f0).min(15.0),
