@@ -22,7 +22,7 @@ Metrics (lower is better unless noted):
   *_ho    the same over the held-out quarter of clips (never fit on these)
   corr    stereo correlation error;  sm  side/mid error, dB;  clk  clicks (count)
 """
-import argparse, glob, hashlib, json, math, os, re, subprocess, sys, tempfile, wave
+import argparse, glob, hashlib, json, math, os, re, shutil, subprocess, sys, tempfile, time
 from multiprocessing import Pool
 import numpy as np
 
@@ -508,12 +508,19 @@ def select(man, ids, pat):
     return out
 
 
+def scratch():
+    """Fresh render folder; also clears ones left behind by runs that were killed."""
+    for d in glob.glob(os.path.join(tempfile.gettempdir(), "pms_render_*")):
+        if time.time() - os.path.getmtime(d) > 600: shutil.rmtree(d, ignore_errors=True)
+    return tempfile.mkdtemp(prefix="pms_render_")
+
+
 def run(ids=(), pat=None, binary=None, jobs=4, seed=2026, wear=None, sets=(), fit_only=False):
     """Render and score. Importable: returns {instrument: {"summary":…, "clips":…}}."""
     man = manifests(); sel = select(man, ids, pat)
     HO = {i: held_out(i, {f: c for f, c in man[i].items() if f != "_setup" and c["events"]}) for i in sel}
     if fit_only: sel = {i: {f: c for f, c in cs.items() if f not in HO[i]} for i, cs in sel.items()}
-    tmp = tempfile.mkdtemp(prefix="pms_"); lines, order = [], []
+    tmp = scratch(); lines, order = [], []
     for i, cs in sel.items():
         for f, c in cs.items():
             o = f"{tmp}/{len(order)}.wav"; lines.append(f"clip {i} {c['dur']} {o} {seed}")
