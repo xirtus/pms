@@ -1,48 +1,79 @@
-//! Last stage of every instrument: body voicing and the player's unsteadiness.
+//! Last stage of every instrument: how its body, its player and the air around it reach the microphone.
 //!
-//! *Voicing* is the instrument's average radiation, corrected region by region against the
-//! reference study (`tools/bench/voice.py`): thirteen resonant regions from 63 Hz to 15 kHz, each
-//! a constant-Q band in series. *Life* is what a held note never loses on a real instrument: lip,
-//! throat, reed and bow contact drift by tiny amounts, so each region of the spectrum breathes
-//! on its own, a few times a second, by a fraction of a decibel to a few. Both are measured
-//! numbers per instrument (`voicing_tables.rs`), deterministic per seed.
+//! - *Regions*: the average radiation, thirteen constant-Q bands that follow note and dynamic.
+//! - *Harmonics*: every fingering radiates each single harmonic differently (tone holes, bell,
+//!   body modes), which no smooth curve describes. Per measured note there is a level for each of
+//!   the first harmonics, realised as a minimum-phase filter, so it adds no latency.
+//! - *Onset*: how much faster or slower each part of the spectrum speaks than the engine does.
+//! - *Air*: a short dispersive path. Straight from a bore or string all harmonics peak together,
+//!   which the ear reads as a sawtooth; radiation from several openings and a room spread them.
+//! - *Sway*: a player is never still, so the weak early reflections slide against the direct sound.
+//!   Every harmonic meets them in its own phase and wavers by itself while the pitch stays put.
+//!
+//! All of it is measured per instrument (`tools/clone.py`, `voicing_tables.rs`) and deterministic per seed.
 use crate::instrument::{ControlSpec, PmsInstrument};
 use crate::wear::Wear;
+use std::f64::consts::{LN_10, PI, TAU};
 
 #[path = "voicing_tables.rs"]
 mod tables;
 
 pub const REGIONS: usize = 13;
+/// Harmonics described one by one.
+pub const HARMONICS: usize = 32;
 const HZ: [f64; REGIONS] = [63.0, 100.0, 158.0, 250.0, 397.0, 632.0, 1000.0, 1581.0, 2510.0, 3969.0, 6325.0, 10_000.0, 15_000.0];
 const Q: f64 = 1.75;
 const STEP: usize = 32;
+/// Onset knots, seconds after the note.
+const KNOTS: [f64; 5] = [0.0, 0.015, 0.035, 0.07, 0.14];
 
-/// Region gains in dB, unsteadiness in dB (below 500 Hz, 0.5-2 kHz, above) and its rate in Hz.
 pub struct Voicing {
     pub id: &'static str,
+    /// Region gains, dB.
     pub gain: [f32; REGIONS],
-    pub life: [f32; 3],
     /// What each fingering, string or slide position adds: (MIDI note, region gains dB), interpolated between.
     pub notes: &'static [(u8, [f32; REGIONS])],
     /// What playing as softly / as loudly as possible adds, re the expression `mid` (MIDI 0..127).
     pub soft: [f32; REGIONS],
     pub loud: [f32; REGIONS],
     pub mid: f32,
+    /// Level of harmonics 1..32 at each measured note, dB, and what soft and loud playing add.
+    pub harm: &'static [(u8, [f32; HARMONICS])],
+    pub harm_soft: [f32; HARMONICS],
+    pub harm_loud: [f32; HARMONICS],
+    /// Onset gain, dB, at `KNOTS` (then nothing): below 700 Hz, 0.7-2.6 kHz, above.
+    pub onset: [[f32; 4]; 3],
+    /// Reflection level, excursion in ms, rate in Hz.
+    pub sway: [f32; 3],
+    /// Dispersion 0..0.6.
+    pub air: f32,
+    /// Control settings that match the reference (its room, its attack, its slurs).
+    pub set: &'static [(&'static str, f32)],
+}
+
+fn between<const N: usize>(t: &[(u8, [f32; N])], note: f64, k: usize) -> f64 {
+    let (Some(a), Some(b)) = (t.first(), t.last()) else { return 0.0 };
+    let n = note.clamp(a.0 as f64, b.0 as f64);
+    let j = t.iter().position(|x| x.0 as f64 >= n).unwrap_or(0);
+    let (hi, lo) = (&t[j], &t[j.saturating_sub(1)]);
+    let x = if hi.0 > lo.0 { (n - lo.0 as f64) / (hi.0 - lo.0) as f64 } else { 1.0 };
+    lo.1[k] as f64 * (1.0 - x) + hi.1[k] as f64 * x
 }
 
 impl Voicing {
-    fn at(&self, note: f64, expr: f64, k: usize) -> f64 {
-        let mut g = self.gain[k] as f64;
-        if let (Some(a), Some(b)) = (self.notes.first(), self.notes.last()) {
-            let n = note.clamp(a.0 as f64, b.0 as f64);
-            let j = self.notes.iter().position(|x| x.0 as f64 >= n).unwrap_or(0);
-            let (hi, lo) = (&self.notes[j], &self.notes[j.saturating_sub(1)]);
-            let x = if hi.0 > lo.0 { (n - lo.0 as f64) / (hi.0 - lo.0) as f64 } else { 1.0 };
-            g += lo.1[k] as f64 * (1.0 - x) + hi.1[k] as f64 * x;
-        }
+    fn dynamic(&self, expr: f64, soft: f32, loud: f32) -> f64 {
         let mid = self.mid as f64;
-        let d = if expr < mid { (mid - expr) / (mid - 30.0).max(10.0) } else { (expr - mid) / (127.0 - mid).max(10.0) };
-        (g + d.min(1.2) * if expr < mid { self.soft[k] } else { self.loud[k] } as f64).clamp(-15.0, 15.0)
+        if expr < mid {
+            ((mid - expr) / (mid - 30.0).max(10.0)).min(1.2) * soft as f64
+        } else {
+            ((expr - mid) / (127.0 - mid).max(10.0)).min(1.2) * loud as f64
+        }
+    }
+    fn region(&self, note: f64, expr: f64, k: usize) -> f64 {
+        (self.gain[k] as f64 + between(self.notes, note, k) + self.dynamic(expr, self.soft[k], self.loud[k])).clamp(-15.0, 15.0)
+    }
+    fn harmonic(&self, note: f64, expr: f64, k: usize) -> f64 {
+        (between(self.harm, note, k) + self.dynamic(expr, self.harm_soft[k], self.harm_loud[k])).clamp(-18.0, 15.0)
     }
 }
 
@@ -64,22 +95,19 @@ struct Region {
     z: [[f64; 2]; 2],
     db: f64,
     goal: f64,
-    life: f64,
-    /// Two-stage smoothed noise: the drift of this region.
-    w: [f64; 2],
     c: f64,
     dc: f64,
 }
 
 impl Region {
     fn new(hz: f64, fs: f64) -> Self {
-        let w = std::f64::consts::TAU * hz / fs;
+        let w = TAU * hz / fs;
         let al = w.sin() / (2.0 * Q);
         Self { b: al / (1.0 + al), a1: -2.0 * w.cos() / (1.0 + al), a2: (1.0 - al) / (1.0 + al), ..Self::default() }
     }
     /// Level at frequency f of `1 + (g - 1) band(f)`, dB.
     fn response(&self, f: f64, fs: f64, db: f64) -> f64 {
-        let w = std::f64::consts::TAU * f / fs;
+        let w = TAU * f / fs;
         let (c1, s1, c2, s2) = (w.cos(), -w.sin(), (2.0 * w).cos(), -(2.0 * w).sin());
         let (nr, ni) = (self.b * (1.0 - c2), -self.b * s2);
         let (dr, di) = (1.0 + self.a1 * c1 + self.a2 * c2, self.a1 * s1 + self.a2 * s2);
@@ -90,25 +118,257 @@ impl Region {
     }
 }
 
+/// Radix-2 FFT, in place.
+fn fft(re: &mut [f64], im: &mut [f64], inverse: bool) {
+    let n = re.len();
+    let mut j = 0;
+    for i in 1..n {
+        let mut bit = n >> 1;
+        while j & bit != 0 {
+            j ^= bit;
+            bit >>= 1;
+        }
+        j |= bit;
+        if i < j {
+            re.swap(i, j);
+            im.swap(i, j);
+        }
+    }
+    let mut len = 2;
+    while len <= n {
+        let a = TAU / len as f64 * if inverse { 1.0 } else { -1.0 };
+        for k in 0..len / 2 {
+            let (s, c) = (a * k as f64).sin_cos();
+            for i in (k..n).step_by(len) {
+                let h = i + len / 2;
+                let (x, y) = (re[h] * c - im[h] * s, re[h] * s + im[h] * c);
+                (re[h], im[h]) = (re[i] - x, im[i] - y);
+                re[i] += x;
+                im[i] += y;
+            }
+        }
+        len <<= 1;
+    }
+    if inverse {
+        re.iter_mut().chain(im.iter_mut()).for_each(|x| *x /= n as f64);
+    }
+}
+
+const TAPS: usize = 1024;
+const NFFT: usize = 4096;
+
+/// Minimum-phase filter with the given levels (dB) at multiples of f0, flat below the first; time-reversed.
+fn harmonic_filter(db: &[f64; HARMONICS], f0: f64, fs: f64) -> Vec<f32> {
+    let (mut re, mut im) = (vec![0.0; NFFT], vec![0.0; NFFT]);
+    for i in 0..=NFFT / 2 {
+        let h = i as f64 * fs / NFFT as f64 / f0 - 1.0;
+        let k = h.floor().max(0.0) as usize;
+        let l = if h <= 0.0 {
+            db[0]
+        } else if k + 1 < HARMONICS {
+            let x = h - k as f64;
+            let x = x * x * (3.0 - 2.0 * x);
+            db[k] * (1.0 - x) + db[k + 1] * x
+        } else {
+            db[HARMONICS - 1] * (1.0 - (h - HARMONICS as f64 + 1.0) / 16.0).clamp(0.0, 1.0)
+        };
+        re[i] = l * LN_10 / 20.0;
+        re[(NFFT - i) % NFFT] = re[i];
+    }
+    // folding the cepstrum turns the log magnitude into its minimum-phase response
+    fft(&mut re, &mut im, true);
+    for i in 1..NFFT / 2 {
+        re[i] *= 2.0;
+        re[NFFT - i] = 0.0;
+    }
+    im.fill(0.0);
+    fft(&mut re, &mut im, false);
+    for (r, i) in re.iter_mut().zip(&mut im) {
+        let m = r.exp();
+        (*r, *i) = (m * i.cos(), m * i.sin());
+    }
+    fft(&mut re, &mut im, true);
+    let from = TAPS * 3 / 4;
+    (0..TAPS).map(|i| (re[i] * if i < from { 1.0 } else { 0.5 + 0.5 * (PI * (i - from) as f64 / (TAPS / 4) as f64).cos() }) as f32).rev().collect()
+}
+
+/// The harmonic filter in use and the one fading out.
+struct Comb {
+    now: Vec<f32>,
+    old: Vec<f32>,
+    mix: f32,
+    step: f32,
+    hist: [Vec<f32>; 2],
+    at: usize,
+}
+
+impl Comb {
+    fn dot(h: &[f32], x: &[f32]) -> f32 {
+        let mut a = [0f32; 16];
+        for (p, q) in h.chunks_exact(16).zip(x.chunks_exact(16)) {
+            for j in 0..16 {
+                a[j] += p[j] * q[j];
+            }
+        }
+        a.iter().sum()
+    }
+    fn run(&mut self, l: &mut [f32], r: &mut [f32]) {
+        for (x, y) in l.iter_mut().zip(r.iter_mut()) {
+            // the history is written twice, so a filter always sees one straight run of samples
+            for (h, v) in self.hist.iter_mut().zip([*x, *y]) {
+                h[self.at] = v;
+                h[self.at + TAPS] = v;
+            }
+            let s = self.at + 1;
+            let (a, b) = (&self.hist[0][s..s + TAPS], &self.hist[1][s..s + TAPS]);
+            (*x, *y) = (Self::dot(&self.now, a), Self::dot(&self.now, b));
+            if self.mix < 1.0 {
+                let (p, q) = (Self::dot(&self.old, a), Self::dot(&self.old, b));
+                *x = p + (*x - p) * self.mix;
+                *y = q + (*y - q) * self.mix;
+                self.mix = (self.mix + self.step).min(1.0);
+            }
+            self.at = (self.at + 1) & (TAPS - 1);
+        }
+    }
+}
+
+const LINE: usize = 8192;
+/// Early reflections, ms, left and right.
+const REFLECT: [[f64; 4]; 2] = [[2.9, 6.3, 11.9, 19.1], [3.7, 7.9, 10.3, 22.7]];
+const SIGN: [[f32; 4]; 2] = [[1.0, -0.8, 0.7, -0.6], [-1.0, 0.8, 0.7, -0.6]];
+const SPREAD: [f64; 3] = [31.0, 73.0, 127.0];
+
+/// Dispersion and slowly moving early reflections.
+struct Air {
+    g: f32,
+    ap: [[Vec<f32>; 3]; 2],
+    ap_at: [usize; 3],
+    level: f32,
+    reach: f64,
+    line: [Vec<f32>; 2],
+    at: usize,
+    w: [[[f64; 2]; 4]; 2],
+    base: [[f64; 4]; 2],
+    d: [[f64; 4]; 2],
+    dd: [[f64; 4]; 2],
+    pole: f64,
+    norm: f64,
+    rng: u64,
+}
+
+impl Air {
+    /// The reflections drift as twice-smoothed noise of unit variance with this corner frequency.
+    fn rate(&mut self, hz: f64, fs: f64) {
+        let p = (-TAU * hz.max(0.1) * STEP as f64 / fs).exp();
+        self.pole = p;
+        self.norm = ((1.0 - p * p).powi(3) / (1.0 + p * p)).sqrt() / (1.0 - p).powi(2);
+    }
+
+    fn new(v: &Voicing, fs: f64, seed: u64) -> Self {
+        let base = REFLECT.map(|c| c.map(|ms| (ms * 1e-3 * fs).min(LINE as f64 - 400.0)));
+        let mut air = Self {
+            g: v.air,
+            ap: std::array::from_fn(|_| std::array::from_fn(|i| vec![0f32; ((SPREAD[i] * fs / 48_000.0) as usize).max(1)])),
+            ap_at: [0; 3],
+            level: v.sway[0] * 0.5,
+            reach: (v.sway[1] as f64 * 1e-3 * fs).min(120.0),
+            line: [vec![0.0; LINE], vec![0.0; LINE]],
+            at: 0,
+            w: [[[0.0; 2]; 4]; 2],
+            base,
+            d: base,
+            dd: [[0.0; 4]; 2],
+            pole: 0.0,
+            norm: 1.0,
+            rng: seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1,
+        };
+        air.rate(v.sway[2] as f64, fs);
+        air
+    }
+
+    fn drift(&mut self) {
+        let (p, q) = (self.pole, 1.0 - self.pole);
+        for c in 0..2 {
+            for j in 0..4 {
+                let mut z = self.rng;
+                z ^= z << 13;
+                z ^= z >> 7;
+                z ^= z << 17;
+                self.rng = z;
+                let x = ((z >> 11) as f64 / (1u64 << 53) as f64 - 0.5) * 12f64.sqrt();
+                let w = &mut self.w[c][j];
+                w[0] = p * w[0] + q * x;
+                w[1] = p * w[1] + q * w[0];
+                let to = self.base[c][j] + self.reach * (w[1] * self.norm).clamp(-2.5, 2.5);
+                self.dd[c][j] = (to.max(2.0) - self.d[c][j]) / STEP as f64;
+            }
+        }
+    }
+
+    fn run(&mut self, l: &mut [f32], r: &mut [f32]) {
+        for (x, y) in l.iter_mut().zip(r.iter_mut()) {
+            let mut v = [*x, *y];
+            if self.g > 0.0 {
+                for i in 0..3 {
+                    let k = self.ap_at[i];
+                    for c in 0..2 {
+                        let z = self.ap[c][i][k];
+                        let w = v[c] + self.g * z;
+                        self.ap[c][i][k] = w + 1e-20;
+                        v[c] = z - self.g * w;
+                    }
+                    self.ap_at[i] = if k + 1 == self.ap[0][i].len() { 0 } else { k + 1 };
+                }
+            }
+            if self.level > 0.0 {
+                for c in 0..2 {
+                    self.line[c][self.at] = v[c];
+                    let mut e = 0.0;
+                    for j in 0..4 {
+                        let d = self.d[c][j];
+                        self.d[c][j] += self.dd[c][j];
+                        let i = d as usize;
+                        let f = (d - i as f64) as f32;
+                        let (a, b) = (self.line[c][(self.at + LINE - i) & (LINE - 1)], self.line[c][(self.at + LINE - i - 1) & (LINE - 1)]);
+                        e += SIGN[c][j] * (a + (b - a) * f);
+                    }
+                    v[c] += self.level * e;
+                }
+                self.at = (self.at + 1) & (LINE - 1);
+            }
+            (*x, *y) = (v[0], v[1]);
+        }
+    }
+}
+
 /// Any engine, heard through its voicing.
 pub struct Voiced {
     v: &'static Voicing,
+    inner: Box<dyn PmsInstrument>,
+    fs: f64,
     /// Section gains per dB of wanted curve (the regions overlap).
     solve: [[f64; REGIONS]; REGIONS],
+    r: Vec<Region>,
+    comb: Option<Comb>,
+    air: Air,
     note: f64,
     expr: f64,
-    inner: Box<dyn PmsInstrument>,
-    r: Vec<Region>,
-    rng: u64,
-    pole: f64,
-    norm: f64,
-    /// Samples until the drift takes its next step, whatever block size the host uses.
+    /// Dynamic the current harmonic filter was made for.
+    fitted: f64,
+    held: i32,
+    /// Seconds since the last tongued (not slurred) note.
+    since: f64,
+    /// Samples until the next step, whatever block size the host uses.
     left: usize,
 }
 
 impl Voiced {
-    pub fn wrap(inner: Box<dyn PmsInstrument>, v: &'static Voicing, fs: f64, seed: u64) -> Self {
-        let mut r: Vec<Region> = HZ.iter().filter(|&&h| h < 0.4 * fs).map(|&h| Region::new(h, fs)).collect();
+    pub fn wrap(mut inner: Box<dyn PmsInstrument>, v: &'static Voicing, fs: f64, seed: u64) -> Self {
+        for (id, x) in v.set {
+            inner.set_control(id, *x as f64);
+        }
+        let r: Vec<Region> = HZ.iter().filter(|&&h| h < 0.4 * fs).map(|&h| Region::new(h, fs)).collect();
         // invert the overlap matrix (measured at 3 dB) by Gauss-Jordan; it is strongly diagonal
         let n = r.len();
         let mut m = [[0.0; REGIONS]; REGIONS];
@@ -133,14 +393,8 @@ impl Voiced {
                 }
             }
         }
-        for (k, s) in r.iter_mut().enumerate() {
-            s.life = v.life[if HZ[k] < 500.0 { 0 } else if HZ[k] < 2000.0 { 1 } else { 2 }] as f64;
-        }
-        // drift with a corner near 7 Hz, unit variance after two poles
         let expr = inner.get_control("expression").map_or(v.mid as f64, |x| 127.0 * x);
-        let p = (-std::f64::consts::TAU * 7.0 * STEP as f64 / fs).exp();
-        let norm = ((1.0 - p * p).powi(3) / (1.0 + p * p)).sqrt() / (1.0 - p).powi(2);
-        let mut s = Self { v, solve: inv, note: 60.0, expr, inner, r, rng: seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1, pole: p, norm, left: 0 };
+        let mut s = Self { v, inner, fs, solve: inv, r, comb: None, air: Air::new(v, fs, seed), note: 60.0, expr, fitted: expr, held: 0, since: 1.0, left: 0 };
         s.aim();
         for x in &mut s.r {
             x.db = x.goal;
@@ -152,29 +406,60 @@ impl Voiced {
     /// Section gains for the current note and dynamic.
     fn aim(&mut self) {
         let n = self.r.len();
-        let want: [f64; REGIONS] = std::array::from_fn(|k| if k < n { self.v.at(self.note, self.expr, k) } else { 0.0 });
+        let want: [f64; REGIONS] = std::array::from_fn(|k| if k < n { self.v.region(self.note, self.expr, k) } else { 0.0 });
         for (s, row) in self.r.iter_mut().zip(&self.solve) {
             s.goal = row.iter().zip(&want).map(|(a, b)| a * b).sum::<f64>().clamp(-20.0, 20.0);
         }
     }
 
-    fn drift(&mut self) {
-        let (p, q) = (self.pole, 1.0 - self.pole);
-        for s in &mut self.r {
+    /// Fade to the harmonic filter of the current note.
+    fn refit(&mut self) {
+        if self.v.harm.is_empty() {
+            return;
+        }
+        self.fitted = self.expr;
+        let db: [f64; HARMONICS] = std::array::from_fn(|k| self.v.harmonic(self.note, self.expr, k));
+        let h = harmonic_filter(&db, 440.0 * 2f64.powf((self.note - 69.0) / 12.0), self.fs);
+        match &mut self.comb {
+            Some(c) => {
+                if c.mix >= 0.5 {
+                    std::mem::swap(&mut c.old, &mut c.now);
+                }
+                c.now = h;
+                c.mix = 0.0;
+            }
+            None => {
+                let hist = [vec![0.0; 2 * TAPS], vec![0.0; 2 * TAPS]];
+                self.comb = Some(Comb { old: h.clone(), now: h, mix: 1.0, step: (1.0 / (0.02 * self.fs)) as f32, hist, at: 0 });
+            }
+        }
+    }
+
+    /// The dynamic moved: new region gains, and a new filter once it is worth one and the last fade is done.
+    fn swell(&mut self, expr: f64) {
+        self.expr = expr;
+        self.aim();
+        if (self.expr - self.fitted).abs() > 6.0 && self.comb.as_ref().is_some_and(|c| c.mix >= 1.0) {
+            self.refit();
+        }
+    }
+
+    fn step(&mut self) {
+        self.since += STEP as f64 / self.fs;
+        let k = KNOTS.iter().rposition(|&t| t <= self.since).unwrap_or(0);
+        for (i, s) in self.r.iter_mut().enumerate() {
             // a new fingering settles in about 12 ms
             s.db += (s.goal - s.db) * 0.055;
-            if s.life > 0.0 {
-                let mut z = self.rng;
-                z ^= z << 13;
-                z ^= z >> 7;
-                z ^= z << 17;
-                self.rng = z;
-                let x = ((z >> 11) as f64 / (1u64 << 53) as f64 - 0.5) * 12f64.sqrt();
-                s.w[0] = p * s.w[0] + q * x;
-                s.w[1] = p * s.w[1] + q * s.w[0];
+            let mut add = 0.0;
+            if k + 1 < KNOTS.len() {
+                let t = &self.v.onset[if HZ[i] < 700.0 { 0 } else if HZ[i] < 2600.0 { 1 } else { 2 }];
+                let x = (self.since - KNOTS[k]) / (KNOTS[k + 1] - KNOTS[k]);
+                add = t[k] as f64 * (1.0 - x) + t.get(k + 1).map_or(0.0, |&v| v as f64) * x;
             }
-            let to = 10f64.powf((s.db + s.life * (s.w[1] * self.norm).clamp(-3.0, 3.0)) / 20.0) - 1.0;
-            s.dc = (to - s.c) / STEP as f64;
+            s.dc = (10f64.powf((s.db + add) / 20.0) - 1.0 - s.c) / STEP as f64;
+        }
+        if self.air.level > 0.0 {
+            self.air.drift();
         }
     }
 }
@@ -182,22 +467,28 @@ impl Voiced {
 impl PmsInstrument for Voiced {
     fn note_on(&mut self, note: u8, velocity: u8) {
         if velocity > 0 {
+            if self.held == 0 {
+                self.since = 0.0;
+            }
+            self.held += 1;
             self.note = note as f64;
             self.aim();
+            self.refit();
         }
         self.inner.note_on(note, velocity);
     }
     fn note_off(&mut self, note: u8) {
+        self.held = (self.held - 1).max(0);
         self.inner.note_off(note);
     }
     fn note_off_velocity(&mut self, note: u8, velocity: u8) {
+        self.held = (self.held - 1).max(0);
         self.inner.note_off_velocity(note, velocity);
     }
     fn control_change(&mut self, cc: u8, value: u8) {
         self.inner.control_change(cc, value);
         if cc == 11 {
-            self.expr = value as f64;
-            self.aim();
+            self.swell(value as f64);
         }
     }
     fn pitch_bend(&mut self, value_14bit: u16) {
@@ -222,9 +513,19 @@ impl PmsInstrument for Voiced {
         self.inner.controls()
     }
     fn set_control(&mut self, id: &str, norm: f64) -> bool {
+        // calibration hooks for tools/clone.py: v.air, v.sway, v.reach, v.rate
+        if let Some(h) = id.strip_prefix("v.") {
+            match h {
+                "air" => self.air.g = norm as f32,
+                "sway" => self.air.level = norm as f32 * 0.5,
+                "reach" => self.air.reach = (norm * 1e-3 * self.fs).min(120.0),
+                "rate" => self.air.rate(norm, self.fs),
+                _ => return false,
+            }
+            return true;
+        }
         if id == "expression" {
-            self.expr = 127.0 * norm;
-            self.aim();
+            self.swell(127.0 * norm);
         }
         self.inner.set_control(id, norm)
     }
@@ -248,6 +549,11 @@ impl PmsInstrument for Voiced {
         for s in &mut self.r {
             s.z = [[0.0; 2]; 2];
         }
+        self.held = 0;
+        if let Some(c) = &mut self.comb {
+            c.hist.iter_mut().for_each(|h| h.fill(0.0));
+        }
+        self.air.line.iter_mut().chain(self.air.ap.iter_mut().flatten()).for_each(|h| h.fill(0.0));
     }
     fn render(&mut self, out_l: &mut [f32], out_r: &mut [f32]) {
         self.inner.render(out_l, out_r);
@@ -255,7 +561,7 @@ impl PmsInstrument for Voiced {
         let mut at = 0;
         while at < len {
             if self.left == 0 {
-                self.drift();
+                self.step();
                 self.left = STEP;
             }
             let n = (len - at).min(self.left);
@@ -278,6 +584,10 @@ impl PmsInstrument for Voiced {
             }
             at += n;
         }
+        if let Some(c) = &mut self.comb {
+            c.run(&mut out_l[..len], &mut out_r[..len]);
+        }
+        self.air.run(&mut out_l[..len], &mut out_r[..len]);
         for y in out_l.iter_mut().chain(out_r.iter_mut()) {
             let a = y.abs();
             if a > 0.85 {
