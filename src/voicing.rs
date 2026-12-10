@@ -24,8 +24,8 @@ pub const HARMONICS: usize = 32;
 const HZ: [f64; REGIONS] = [63.0, 100.0, 158.0, 250.0, 397.0, 632.0, 1000.0, 1581.0, 2510.0, 3969.0, 6325.0, 10_000.0, 15_000.0];
 const Q: f64 = 1.75;
 const STEP: usize = 32;
-/// Onset knots, seconds after the note.
-const KNOTS: [f64; 5] = [0.0, 0.015, 0.035, 0.07, 0.14];
+/// Onset knots, seconds after the note speaks.
+const KNOTS: [f64; 5] = [0.0, 0.025, 0.055, 0.11, 0.22];
 
 pub struct Voicing {
     pub id: &'static str,
@@ -43,6 +43,8 @@ pub struct Voicing {
     pub harm_loud: [f32; HARMONICS],
     /// Onset gain, dB, at `KNOTS` (then nothing): below 700 Hz, 0.7-2.6 kHz, above.
     pub onset: [[f32; 4]; 3],
+    /// How long the engine takes to speak after note-on, s: the onset gains wait for it.
+    pub speaks: f32,
     /// Reflection level, excursion in ms, rate in Hz.
     pub sway: [f32; 3],
     /// Dispersion 0..0.6.
@@ -446,14 +448,15 @@ impl Voiced {
 
     fn step(&mut self) {
         self.since += STEP as f64 / self.fs;
-        let k = KNOTS.iter().rposition(|&t| t <= self.since).unwrap_or(0);
+        let since = (self.since - self.v.speaks as f64).max(0.0);
+        let k = KNOTS.iter().rposition(|&t| t <= since).unwrap_or(0);
         for (i, s) in self.r.iter_mut().enumerate() {
             // a new fingering settles in about 12 ms
             s.db += (s.goal - s.db) * 0.055;
             let mut add = 0.0;
             if k + 1 < KNOTS.len() {
                 let t = &self.v.onset[if HZ[i] < 700.0 { 0 } else if HZ[i] < 2600.0 { 1 } else { 2 }];
-                let x = (self.since - KNOTS[k]) / (KNOTS[k + 1] - KNOTS[k]);
+                let x = (since - KNOTS[k]) / (KNOTS[k + 1] - KNOTS[k]);
                 add = t[k] as f64 * (1.0 - x) + t.get(k + 1).map_or(0.0, |&v| v as f64) * x;
             }
             s.dc = (10f64.powf((s.db + add) / 20.0) - 1.0 - s.c) / STEP as f64;

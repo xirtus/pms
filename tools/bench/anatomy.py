@@ -6,6 +6,7 @@ tone that decide whether it sounds alive, and prints reference | ours.
 
   harm    error of each single harmonic, dB (1-6, 7-12, 13-24): regions can be right while neighbours are wrong
   flut    flutter: how much harmonics waver at 2-6, 6-15, 15-40 Hz, dB rms; common = all together
+  slow    waver below 2 Hz, dB: too much of it is dizzying
   pitch   the same for pitch, cents
   crest   peak of one averaged cycle against its rms, dB: the phase relations that make "punch"
   pulse   breath and bow noise inside the cycle: how strongly it comes in bursts, 0..1
@@ -41,6 +42,7 @@ def anatomy(a, c, f0):
     x = m[s:e]; f0, z, L = track(x, f0); A = 20 * np.log10(np.abs(z) + 1e-9); lv = np.median(A, 1); good = lv > lv.max() - 45
     r["lev"] = lv - 10 * np.log10((10 ** (lv / 10)).sum()); gd = np.where(good)[0][:20]; com = np.average(A[gd], axis=0, weights=10 ** (lv[gd] / 20)); ind = A[gd] - com
     B3 = ((2, 6), (6, 15), (15, 40)); r["flut"] = [float(np.median(bandrms(ind, *b))) for b in B3]; r["common"] = [float(bandrms(com, *b)) for b in B3]
+    t = np.arange(A.shape[1]); slow = A[gd] - np.array([np.polyval(np.polyfit(t, q, 1), t) for q in A[gd]]); r["slow"] = float(np.median(bandrms(slow, .3, 2)))
     ph = np.unwrap(np.angle(z[int(np.argmax(lv[:4]))])); k0 = int(np.argmax(lv[:4])) + 1; fi = np.diff(ph) * 200 / 2 / np.pi / k0; r["pitch"] = [float(1731 * bandrms(fi[None], *b)[0] / f0) for b in B3]
     th = np.angle(z * np.exp(-1j * np.arange(1, len(z) + 1)[:, None] * np.angle(z[0]))); amp = 10 ** (lv / 20); t = np.arange(512) / 512; mid = np.angle(np.exp(1j * th).mean(1)); cyc = (amp[:, None] * np.cos(2 * np.pi * np.arange(1, len(z) + 1)[:, None] * t + mid[:, None])).sum(0)
     r["crest"] = float(20 * np.log10(np.abs(cyc).max() / np.sqrt((cyc ** 2).mean()))); r["skew"] = float((cyc ** 3).mean() / (cyc ** 2).mean() ** 1.5)
@@ -78,7 +80,7 @@ def slur(a, c):
             u = 0
             for h in (1, 2, 3): v = np.concatenate([[0], np.cumsum(m[s] * np.exp(-2j * np.pi * h * q / FS * k[s]))]); L = int(max(960, 2 * FS / q)); u = u + np.abs(v[L:] - v[:-L])[::48] ** 2
             lv.append(u)
-        r = lv[1] / (lv[0] + lv[1] + 1e-20); p, q = np.argmax(r > .25), np.argmax(r > .75); T.append(q - p if q > p else 0)
+        n = min(map(len, lv)); lv = [z[:n] for z in lv]; r = lv[1] / (lv[0] + lv[1] + 1e-20); p, q = np.argmax(r > .25), np.argmax(r > .75); T.append(q - p if q > p else 0)
     return dict(dip=float(np.median(D)), travel=float(np.median(T))) if D else None
 
 
@@ -103,10 +105,10 @@ def main():
             E = []
             for p, q in N: n = min(len(p["lev"]), len(q["lev"])); w = p["lev"][:n] > -45; e = np.where(w, np.abs(p["lev"][:n] - q["lev"][:n]), np.nan); E.append([np.nanmean(e[u:v]) if np.isfinite(e[u:v]).any() else np.nan for u, v in ((0, 6), (6, 12), (12, 24))])
             o["harm"] = md(E).tolist()
-            for m in ("flut", "common", "pitch", "crest", "pulse", "t60ms", "rt", "rise"): o[m] = [md([p[m] for p, q in N if m in p and m in q]).tolist(), md([q[m] for p, q in N if m in p and m in q]).tolist()]
+            for m in ("flut", "common", "slow", "pitch", "crest", "pulse", "t60ms", "rt", "rise"): o[m] = [md([p[m] for p, q in N if m in p and m in q]).tolist(), md([q[m] for p, q in N if m in p and m in q]).tolist()]
         if P: o["slur"] = [md([[p["dip"], p["travel"]] for p, q in P]).tolist(), md([[q["dip"], q["travel"]] for p, q in P]).tolist()]
         s = "%-16s harm %s" % (i, o.get("harm"))
-        for m in ("flut", "common", "pitch", "crest", "pulse", "rt", "t60ms", "rise", "slur"):
+        for m in ("flut", "common", "slow", "pitch", "crest", "pulse", "rt", "t60ms", "rise", "slur"):
             if m in o: s += f" | {m} {o[m][0]}~{o[m][1]}"
         print(s.replace(", ", " "))
     if "--json" in sys.argv: json.dump(out, open(sys.argv[-1], "w"))
