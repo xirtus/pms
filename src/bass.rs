@@ -147,6 +147,8 @@ pub struct BassParams {
     /// 0 = normal, otherwise a finger rests on node 1/(n+1): 1 = octave .. 4.
     pub harmonic_node: u8,
     pub let_ring: bool,
+    /// Pitch wheel slides the left hand along the neck (MODO) instead of bending the string.
+    pub wheel_slide: bool,
     pub legato_slide: bool,
     pub hopo: bool,
     pub hardness: f64,
@@ -189,6 +191,7 @@ impl BassParams {
             slide_time: 0.3,
             harmonic_node: 0,
             let_ring: false,
+            wheel_slide: false,
             legato_slide: false,
             hopo: false,
             hardness: 0.5,
@@ -446,6 +449,7 @@ struct Ctx {
     a4: f64,
     micro: [f64; 12],
     bend_st: f64,
+    slide_st: f64,
     vib_depth: f64,
     vib_rate: f64,
     mute: f64,
@@ -547,6 +551,8 @@ pub struct BassVoice {
     peak: f32,
     quiet: u32,
     bridge: bool,
+    slide_speed: f64,
+    last_pos: f64,
     tens: f64,
     bend: f64,
     age: u64,
@@ -607,6 +613,8 @@ impl BassVoice {
             peak: 0.0,
             quiet: 0,
             bridge: false,
+            slide_speed: 0.0,
+            last_pos: 0.0,
             tens: 0.0,
             bend: 0.0,
             age: 0,
@@ -639,12 +647,16 @@ impl BassVoice {
         self.quiet = 0;
     }
 
-    fn sounding_fret(&self, m: &Model) -> f64 {
-        if m.fretless || (self.fret_cur - self.fret_target).abs() < 1e-9 {
-            self.fret_cur
-        } else {
+    /// Where the string is stopped. The wheel in slide mode moves the hand along the neck.
+    fn sounding_fret(&self, m: &Model, cx: &Ctx) -> f64 {
+        let p = (self.fret_cur + cx.slide_st).max(0.0);
+        if m.fretless {
+            p
+        } else if (self.fret_cur - self.fret_target).abs() > 1e-9 {
             // a stopped string sounds from the last fret the finger has passed
-            if self.fret_target > self.fret_cur { self.fret_cur.floor() } else { self.fret_cur.ceil() }
+            if self.fret_target > self.fret_cur { p.floor() } else { p.ceil() }
+        } else {
+            p.round()
         }
     }
 
@@ -659,6 +671,8 @@ impl BassVoice {
         self.held = true;
         self.fret_cur = fret;
         self.fret_target = fret;
+        self.last_pos = cx.slide_st;
+        self.slide_speed = 0.0;
         self.node = node;
         self.ghost = ghost;
         self.touch = if node > 0 { 1.0 } else { 0.0 };
@@ -776,8 +790,13 @@ impl BassVoice {
         if self.vib_phase > TWO_PI {
             self.vib_phase -= TWO_PI;
         }
+        // a hand shifted along the neck (wheel slide) relaxes its grip and rubs energy out of the
+        // string; a deliberate legato slide keeps the finger pressed and loses next to nothing
+        let pos = cx.slide_st;
+        self.slide_speed = ((pos - self.last_pos).abs() / dt).min(60.0);
+        self.last_pos = pos;
         let pitch = self.pitch(m, cx);
-        if (pitch - self.last_pitch).abs() > 1e-7 {
+        if (pitch - self.last_pitch).abs() > 1e-7 || self.slide_speed > 0.0 {
             dirty = true;
         }
         self.dirty = dirty;
@@ -798,7 +817,7 @@ impl BassVoice {
     }
 
     fn pitch(&self, m: &Model, cx: &Ctx) -> f64 {
-        let fret = self.sounding_fret(m);
+        let fret = self.sounding_fret(m, cx);
         let vib = cx.vib_depth * self.vib_phase.sin();
         let key = self.open_midi as f64 + fret;
         let pc = (key.round() as i64).rem_euclid(12) as usize;
@@ -811,7 +830,7 @@ impl BassVoice {
         let pitch = self.pitch(m, cx);
         self.last_pitch = pitch;
         let f0 = cx.a4 * ((pitch - 69.0) / 12.0).exp2();
-        let fret = self.sounding_fret(m);
+        let fret = self.sounding_fret(m, cx);
         let rho = 0.5f64.powf(fret / 12.0);
         let b = m.b[self.idx] * cx.b_scale / (rho * rho);
         let l = if fret > 0.01 { m.loss_stop[self.idx] } else { m.loss[self.idx] };
@@ -869,7 +888,7 @@ impl BassVoice {
             if self.ghost {
                 s += 450.0 + 500.0 * fk;
             }
-            s += dead_fret * (30.0 + 200.0 * fk);
+            s += dead_fret * (30.0 + 200.0 * fk) + 1.5 * self.slide_speed;
             let r = (-s * k_db).exp();
             let w = TWO_PI * f / cx.fs;
             self.cr[i] = (r * w.cos()) as f32;
@@ -1046,7 +1065,15 @@ pub struct BassSynth {
 impl BassSynth {
     pub fn new(kind: BassKind, fs: f64, seed: u64) -> Self {
         let params = BassParams::for_kind(kind);
-        let model = Model::for_kind(kind);
+        #[allow(unused_mut)]
+        let mut model = Model::for_kind(kind);
+        if let Ok(t) = std::env::var("PMS_BASS_TUNE") {
+            for kv in t.split(',').filter(|s| !s.is_empty()) {
+                if let Some((k, v)) = kv.split_once('=') {
+                    model.tune(k, v.parse().expect("PMS_BASS_TUNE value"));
+                }
+            }
+        }
         let mut strings: [BassVoice; 6] = std::array::from_fn(|i| BassVoice::new(fs, i, model.open[i], seed ^ (0x11 * (i as u64 + 1))));
         for s in &mut strings {
             s.bridge = model.upright;
@@ -1056,6 +1083,7 @@ impl BassSynth {
             a4: 440.0,
             micro: [0.0; 12],
             bend_st: 0.0,
+            slide_st: 0.0,
             vib_depth: 0.0,
             vib_rate: 5.5,
             mute: 0.0,
@@ -1140,7 +1168,8 @@ impl BassSynth {
             fs: self.fs,
             a4: p.tuning_hz,
             micro: self.micro,
-            bend_st: p.bend * 4.0 + self.wheel * self.pitch_bend_range,
+            bend_st: p.bend * 4.0 + if p.wheel_slide { 0.0 } else { self.wheel * self.pitch_bend_range },
+            slide_st: if p.wheel_slide { self.wheel * self.pitch_bend_range } else { 0.0 },
             vib_depth: (p.vibrato_depth + self.pressure).min(1.0) * 0.46,
             vib_rate: 4.1 * 4f64.powf(p.vibrato_rate - 0.5),
             mute: if p.articulation == BassArticulation::PalmMute { p.palm_mute.max(0.85) } else { p.palm_mute },
@@ -1173,6 +1202,7 @@ impl BassSynth {
         };
         go(&mut c.a4, t.a4);
         go(&mut c.bend_st, t.bend_st);
+        go(&mut c.slide_st, t.slide_st);
         go(&mut c.vib_depth, t.vib_depth);
         go(&mut c.vib_rate, t.vib_rate);
         go(&mut c.clear, t.clear);
@@ -1283,10 +1313,14 @@ impl BassSynth {
                 };
             }
             // upright: slap of the hand on the fingerboard, and a hand stopping all strings
-            25 if on && self.model.upright => self.hand_slap(),
+            25 if on && self.model.upright => self.hand_slap(0.7),
             27 if on && self.model.upright => {
-                for s in &mut self.strings {
-                    s.release();
+                // the flat hand lands on all strings: they stop, with a soft thud
+                let ringing: [bool; 6] = std::array::from_fn(|i| self.strings[i].active);
+                self.hand_slap(0.12);
+                for (s, r) in self.strings.iter_mut().zip(ringing) {
+                    s.ghost = !r;
+                    s.rel = 1.0;
                 }
             }
             _ => return note < 20 || self.model.upright,
@@ -1361,6 +1395,11 @@ impl BassSynth {
     pub fn control_change(&mut self, cc: u8, value: u8) {
         if cc == 120 || cc == 123 {
             self.panic();
+            return;
+        }
+        if cc == 85 {
+            // wheel mode: off = string bend, on = slide along the frets
+            self.params.wheel_slide = value >= 64;
             return;
         }
         if let Some(c) = controls_for(self.params.kind).iter().find(|c| c.cc == Some(cc)) {
@@ -1513,9 +1552,9 @@ fn soft_limit(x: f32) -> f32 {
 
 impl BassSynth {
     /// Upright: the open hand slapping strings against the fingerboard (percussive, unpitched).
-    fn hand_slap(&mut self) {
+    fn hand_slap(&mut self, gain: f64) {
         let (m, cx) = (self.model, self.cx);
-        let e = Exc { beta: 0.42, gain: 0.7, ..m.slap };
+        let e = Exc { beta: 0.42, gain, throw: 0.0, ..m.slap };
         for i in 0..m.n_str {
             self.strings[i].pluck(&m, &cx, 0, 0.0, 0.8, &e, 0.42, 1.0, (1.0, 0.0), 0, true, 0.0);
             self.strings[i].key = None;
