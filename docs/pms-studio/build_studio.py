@@ -118,7 +118,7 @@ HTML = r"""<!DOCTYPE html>
   /* === MAIN VST3 HARDWARE CHASSIS WITH WALNUT/CARBON SIDE CHEEKS === */
   .vst-chassis {
     width: 100%;
-    max-width: 1480px;
+    max-width: 1600px;
     display: flex;
     border-radius: 16px;
     overflow: hidden;
@@ -337,82 +337,362 @@ HTML = r"""<!DOCTYPE html>
     background: rgba(239, 68, 68, 0.22);
     color: #fecaca;
   }
+  .chip-btn.sidebar-btn {
+    border-color: rgba(var(--accent-rgb), 0.45);
+    background: rgba(var(--accent-rgb), 0.12);
+    color: #f8fafc;
+  }
+  .chip-btn.sidebar-btn.active {
+    background: rgba(var(--accent-rgb), 0.26);
+    border-color: var(--accent);
+    box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.3);
+  }
+  .chip-btn.midi-btn {
+    border-color: rgba(56, 189, 248, 0.35);
+    color: #bae6fd;
+  }
+  .chip-btn.midi-btn .midi-led {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #475569; display: inline-block;
+    transition: all 0.12s;
+  }
+  .chip-btn.midi-btn.connected .midi-led {
+    background: #10b981; box-shadow: 0 0 8px #10b981;
+  }
+  .chip-btn.midi-btn.activity .midi-led {
+    background: #38bdf8; box-shadow: 0 0 12px #38bdf8;
+    transform: scale(1.25);
+  }
+  .chip-btn.midi-btn.learning {
+    border-color: #f59e0b;
+    background: rgba(245, 158, 11, 0.24);
+    color: #fef3c7;
+    animation: midiPulse 1.1s infinite ease-in-out;
+  }
+  @keyframes midiPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+    50% { box-shadow: 0 0 16px 2px rgba(245, 158, 11, 0.65); }
+  }
+  .rel-knob-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px 3px 7px;
+    border-radius: 7px;
+    background: rgba(9, 13, 21, 0.8);
+    border: 1px solid var(--border);
+    font-size: 10.5px; font-family: var(--font-mono); color: var(--muted);
+  }
+  .rel-knob-svg {
+    width: 24px; height: 24px; cursor: ns-resize; overflow: visible;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
+  }
 
-  /* === EXACT 3-COLUMN VST3 MAIN BODY === */
+  /* === WORKSPACE SHELL: COLLAPSIBLE 61-INSTRUMENT SIDEBAR + STAGE === */
+  .vst-workspace-shell {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+    flex: 1;
+  }
+  .inst-sidebar {
+    width: 236px;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, rgba(11,15,24,0.96), rgba(7,10,16,0.98));
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    max-height: 760px;
+  }
+  .vst-workspace-shell.sidebar-collapsed .inst-sidebar {
+    width: 0;
+    border-right-color: transparent;
+    opacity: 0;
+    pointer-events: none;
+  }
+  @media (max-width: 1120px) {
+    .inst-sidebar { width: 208px; }
+  }
+  .sidebar-head {
+    padding: 10px 10px 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    background: rgba(6,9,15,0.6);
+  }
+  .sidebar-search {
+    width: 100%;
+    background: rgba(5,7,12,0.9);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 9px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    outline: none;
+  }
+  .sidebar-search:focus { border-color: var(--accent); box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.22); }
+  .sidebar-fams {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .sfam-pill {
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 5px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    text-transform: capitalize;
+    transition: all 0.14s;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .sfam-pill:hover { color: #fff; border-color: var(--border-hi); }
+  .sfam-pill.active {
+    background: rgba(var(--accent-rgb), 0.22);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .sfam-dot {
+    width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+  }
+  .sidebar-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px 7px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .sidebar-list::-webkit-scrollbar { width: 5px; }
+  .sidebar-list::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 4px; }
+  .sidebar-fam-hdr {
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    padding: 7px 6px 3px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .sinst-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #cbd5e1;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.13s;
+    width: 100%;
+  }
+  .sinst-row:hover {
+    background: rgba(255,255,255,0.055);
+    border-color: rgba(255,255,255,0.08);
+    color: #fff;
+  }
+  .sinst-row.active {
+    background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.24), rgba(var(--accent-rgb), 0.08));
+    border-color: rgba(var(--accent-rgb), 0.65);
+    color: #fff;
+    box-shadow: inset 2.5px 0 0 var(--accent), 0 2px 10px rgba(0,0,0,0.35);
+  }
+  .sinst-ico {
+    width: 22px; height: 22px;
+    flex-shrink: 0;
+    display: grid; place-items: center;
+    border-radius: 5px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .sinst-row.active .sinst-ico {
+    background: rgba(var(--accent-rgb), 0.18);
+    border-color: rgba(var(--accent-rgb), 0.5);
+  }
+  .sinst-info {
+    min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px;
+  }
+  .sinst-name {
+    font-size: 11.5px; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sinst-range {
+    font-size: 8.5px; font-family: var(--font-mono); color: var(--muted);
+  }
+  .sinst-row.active .sinst-range { color: var(--accent2); }
+
+  .vst-stage-shell {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* === MAIN STUDIO BODY (CENTER WORKSPACE + RIGHT ROOM/VU RACK) === */
   .vst-main-grid {
     display: grid;
-    grid-template-columns: 196px 1fr 196px;
+    grid-template-columns: 1fr 194px;
     gap: 14px;
     padding: 14px 16px 12px;
     align-items: stretch;
   }
   @media (max-width: 1160px) {
-    .vst-main-grid { grid-template-columns: 176px 1fr 176px; gap: 10px; }
+    .vst-main-grid { grid-template-columns: 1fr 176px; gap: 10px; }
   }
   @media (max-width: 960px) {
     .vst-main-grid { grid-template-columns: 1fr; }
   }
 
-  /* === LEFT COLUMN: 5-TAB GLASSMORPHIC NAVIGATION DRAWER === */
-  .left-nav {
-    background: linear-gradient(180deg, rgba(16,22,34,0.88), rgba(10,14,22,0.92));
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 10px 8px;
+  /* === MIDI LEARN HIGHLIGHTING === */
+  body.midi-learn-active [data-midi-learn] {
+    outline: 1.5px dashed rgba(245, 158, 11, 0.65);
+    outline-offset: 2px;
+    border-radius: 8px;
+    cursor: crosshair !important;
+  }
+  body.midi-learn-active [data-midi-learn].midi-armed {
+    outline: 2px solid #fbbf24;
+    background: rgba(245, 158, 11, 0.18) !important;
+    box-shadow: 0 0 18px rgba(245, 158, 11, 0.45);
+  }
+
+  /* === ADDITIVE PRO STUDIO DECK (AUDIO-DAMAGE CONTINUA INSPIRED) === */
+  .pro-studio-deck {
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+    padding: 0 16px 14px;
+    animation: proDeckReveal 0.24s ease-out;
+  }
+  body[data-mode="pro"] .pro-studio-deck {
+    display: flex;
+  }
+  @keyframes proDeckReveal {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .pro-deck-shell {
+    background: linear-gradient(180deg, #121722 0%, #0b0f17 100%);
+    border: 1px solid var(--border-hi);
+    border-radius: 13px;
+    padding: 12px 14px 14px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 14px 30px rgba(0,0,0,0.45);
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 8px 20px rgba(0,0,0,0.35);
-  }
-  .nav-tab {
-    flex: 1;
-    display: flex;
-    align-items: center;
     gap: 12px;
-    padding: 14px 13px;
-    border-radius: 9px;
-    border: 1px solid transparent;
-    background: rgba(255,255,255,0.015);
-    color: var(--muted);
-    cursor: pointer;
-    text-align: left;
-    transition: all 0.18s ease;
-    position: relative;
   }
-  .nav-tab:hover {
-    background: rgba(255,255,255,0.045);
-    color: var(--text);
-    border-color: rgba(255,255,255,0.08);
+  .pro-deck-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
   }
-  .nav-tab.active {
-    background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.22) 0%, rgba(var(--accent-rgb), 0.07) 100%);
+  .pro-deck-title {
+    display: flex; align-items: center; gap: 9px;
+    font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #f8fafc;
+  }
+  .pro-deck-tabs {
+    display: flex; gap: 4px; flex-wrap: wrap;
+    background: rgba(5,8,13,0.8);
+    padding: 3px; border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .pro-deck-tab {
+    background: transparent; border: none; color: var(--muted);
+    font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: 6px;
+    cursor: pointer; transition: all 0.15s; letter-spacing: 0.02em;
+  }
+  .pro-deck-tab:hover { color: #fff; }
+  .pro-deck-tab.active {
+    background: rgba(var(--accent-rgb), 0.28);
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.6);
+  }
+  .pro-subview { display: none; flex-direction: column; gap: 10px; }
+  .pro-subview.active { display: flex; }
+
+  /* Continua-Style Dark Matte Arc Knob Grid */
+  .continua-knob-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 10px;
+    max-height: 290px;
+    overflow-y: auto;
+    padding: 2px 4px 4px 2px;
+  }
+  .continua-knob-grid::-webkit-scrollbar { width: 5px; }
+  .continua-knob-grid::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 4px; }
+  .c-knob-card {
+    background: linear-gradient(180deg, rgba(20,26,38,0.85), rgba(11,15,23,0.92));
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 6px 7px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    transition: border-color 0.14s, background 0.14s;
+  }
+  .c-knob-card:hover {
     border-color: rgba(var(--accent-rgb), 0.55);
-    color: #ffffff;
-    box-shadow: inset 3px 0 0 var(--accent), 0 4px 16px rgba(0,0,0,0.35);
+    background: linear-gradient(180deg, rgba(26,34,50,0.92), rgba(13,18,28,0.96));
   }
-  .nav-tab-ico {
-    width: 22px; height: 22px;
-    flex-shrink: 0;
-    display: grid; place-items: center;
-    color: var(--muted);
-    transition: color 0.18s;
+  .c-knob-svg {
+    width: 50px; height: 50px; cursor: ns-resize; overflow: visible;
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,0.65));
   }
-  .nav-tab.active .nav-tab-ico {
-    color: var(--accent);
-    filter: drop-shadow(0 0 8px rgba(var(--accent-rgb), 0.65));
+  .c-knob-name {
+    font-size: 9.8px; font-weight: 700; color: #e2e8f0; text-align: center;
+    max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .nav-tab-text {
-    display: flex; flex-direction: column; gap: 2px; min-width: 0;
+  .c-knob-val {
+    font-size: 9.5px; font-family: var(--font-mono); color: var(--accent2);
   }
-  .nav-tab-title {
-    font-size: 13px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.15;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  .c-knob-badges {
+    display: flex; gap: 3px; justify-content: center; flex-wrap: wrap; margin-top: 1px;
   }
-  .nav-tab-sub {
-    font-size: 9.5px; color: var(--muted); letter-spacing: 0.03em; opacity: 0.8;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+
+  /* Interactive Multi-Node ADSR / Filter / LFO Curve Editor */
+  .curves-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
   }
-  .nav-tab.active .nav-tab-sub { color: var(--accent2); opacity: 0.92; }
+  @media (max-width: 960px) { .curves-grid { grid-template-columns: 1fr; } }
+  .curve-box {
+    background: #070a11;
+    border: 1px solid var(--border-hi);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .curve-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #cbd5e1;
+  }
+  .curve-head span:last-child {
+    font-family: var(--font-mono); font-size: 9px; color: var(--accent2);
+  }
+  .curve-canvas {
+    width: 100%; height: 128px; display: block; cursor: crosshair;
+    border-radius: 6px;
+    background: radial-gradient(ellipse at 50% 0%, rgba(var(--accent-rgb), 0.1), #05070c 72%);
+  }
 
   /* === CENTER COLUMN: FLUID HERO WORKSPACE === */
   .center-col {
@@ -495,73 +775,120 @@ HTML = r"""<!DOCTYPE html>
   .center-view { display: none; flex-direction: column; gap: 12px; flex: 1; }
   .center-view.active { display: flex; }
 
-  /* === MIDDLE HERO STAGE (FLANKING SEGMENTED METERS + DEEP STUDIO ALCOVE) === */
+  /* === MIDDLE HERO STAGE (CHUNKY TACTILE PERFORMANCE FADERS + DEEP STUDIO ALCOVE) === */
   .stage-row {
     display: grid;
-    grid-template-columns: 98px 1fr 98px;
+    grid-template-columns: 112px 1fr 112px;
     gap: 12px;
     align-items: stretch;
-    min-height: 282px;
+    min-height: 326px;
   }
   @media (max-width: 780px) { .stage-row { grid-template-columns: 1fr; } }
 
   .meter-col {
-    background: linear-gradient(180deg, rgba(14,19,30,0.88), rgba(9,13,20,0.92));
+    background: linear-gradient(180deg, rgba(14,19,30,0.92), rgba(8,12,19,0.96));
     border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 12px 8px 10px;
+    padding: 10px 6px 9px;
     display: flex;
     justify-content: space-around;
     align-items: stretch;
-    gap: 6px;
+    gap: 4px;
     box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
   }
   .v-meter {
-    display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1;
+    display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1;
+    padding: 2px 1px;
   }
-  .v-meter-track-wrap {
+  .tactile-fader-hit {
     flex: 1;
-    min-height: 196px;
+    width: 38px;
+    min-height: 204px;
     display: flex;
     align-items: stretch;
+    justify-content: center;
     gap: 3px;
+    cursor: ns-resize;
+    touch-action: none;
+    position: relative;
+    padding: 6px 0;
   }
   .v-meter-ticks {
     width: 5px;
     background: repeating-linear-gradient(
       180deg,
-      rgba(255,255,255,0.22) 0px, rgba(255,255,255,0.22) 1px,
-      transparent 1px, transparent 8px
+      rgba(255,255,255,0.24) 0px, rgba(255,255,255,0.24) 1px,
+      transparent 1px, transparent 10px
     );
-    opacity: 0.7;
+    opacity: 0.72;
+    pointer-events: none;
   }
   .v-meter-track {
-    width: 12px;
-    background: #06090f;
+    width: 14px;
+    background: #04060b;
     border: 1px solid var(--border-hi);
-    border-radius: 6px;
+    border-radius: 7px;
     position: relative;
-    overflow: hidden;
-    cursor: ns-resize;
-    box-shadow: inset 0 2px 8px rgba(0,0,0,0.9);
+    overflow: visible;
+    box-shadow: inset 0 2px 10px rgba(0,0,0,0.95);
+    pointer-events: none;
+  }
+  .v-meter-center-mark {
+    position: absolute;
+    left: -5px; right: -5px; top: 50%;
+    height: 1.5px;
+    background: rgba(255,255,255,0.45);
+    transform: translateY(-50%);
+    pointer-events: none;
   }
   .v-meter-fill {
     position: absolute; left: 1px; right: 1px; bottom: 1px;
-    border-radius: 4px;
+    border-radius: 5px;
     background:
-      repeating-linear-gradient(0deg, rgba(6,9,15,0.58) 0px, rgba(6,9,15,0.58) 1.5px, transparent 1.5px, transparent 5px),
-      linear-gradient(0deg, rgba(var(--accent-rgb), 0.5), var(--accent) 55%, var(--accent2) 100%);
+      repeating-linear-gradient(0deg, rgba(6,9,15,0.52) 0px, rgba(6,9,15,0.52) 1.5px, transparent 1.5px, transparent 5px),
+      linear-gradient(0deg, rgba(var(--accent-rgb), 0.55), var(--accent) 55%, var(--accent2) 100%);
     box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.65);
     pointer-events: none;
-    transition: height 0.04s linear;
+  }
+  .tactile-fader-cap {
+    position: absolute;
+    left: 50%;
+    width: 30px;
+    height: 18px;
+    transform: translate(-50%, -50%);
+    border-radius: 4px;
+    background: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 38%, #334155 52%, #64748b 78%, #cbd5e1 100%);
+    border: 1px solid #090d14;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.88), inset 0 1px 0 rgba(255,255,255,0.85);
+    pointer-events: none;
+    z-index: 3;
+  }
+  .tactile-fader-cap::after {
+    content: "";
+    position: absolute;
+    left: 4px; right: 4px; top: 50%;
+    height: 2px;
+    transform: translateY(-50%);
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+    border-radius: 1px;
   }
   .v-meter-lbl {
-    font-size: 9.5px; color: var(--muted);
-    text-align: center; line-height: 1.15; font-weight: 600;
+    font-size: 9px; color: #cbd5e1;
+    text-align: center; line-height: 1.1; font-weight: 700;
     letter-spacing: 0.02em;
   }
   .v-meter-val {
     font-size: 9px; font-family: var(--font-mono); color: var(--accent2);
+    font-weight: 700;
+  }
+  .fader-cc-tag {
+    font-size: 8px; font-family: var(--font-mono);
+    padding: 1px 4px; border-radius: 3px;
+    background: rgba(var(--accent2-rgb), 0.12);
+    border: 1px solid rgba(var(--accent2-rgb), 0.28);
+    color: var(--accent2);
+    line-height: 1.15;
   }
 
   /* Deep Studio-Lit Center Instrument Alcove */
@@ -628,14 +955,91 @@ HTML = r"""<!DOCTYPE html>
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 0 10px;
+    padding: 0 8px;
+    overflow: hidden;
+  }
+  .stage-plate-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .stage-svg-wrap.has-plate .stage-plate-layer {
+    opacity: 1;
+  }
+  .stage-plate-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    filter: contrast(1.06) saturate(1.08);
+  }
+  .stage-plate-vignette {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 76% 72% at 50% 50%, transparent 44%, rgba(7,10,16,0.72) 84%, rgba(5,7,12,0.96) 100%),
+      linear-gradient(180deg, rgba(7,10,16,0.52) 0%, transparent 18%, transparent 82%, rgba(5,7,12,0.75) 100%);
+    pointer-events: none;
   }
   .stage-svg-wrap svg {
+    position: relative;
+    z-index: 2;
     width: 100%;
-    max-width: 760px;
-    height: 232px;
+    max-width: 820px;
+    height: 256px;
     overflow: visible;
-    filter: drop-shadow(0 16px 26px rgba(0,0,0,0.82));
+    filter: drop-shadow(0 18px 28px rgba(0,0,0,0.88));
+  }
+  .stage-svg-wrap.has-plate svg .vec-instrument-body {
+    opacity: 0;
+  }
+  .stage-svg-wrap.has-plate svg .vec-studio-backdrop {
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* SWAM-Style Horizontal Bore / String Pressure Visualizer Bar */
+  .pressure-bar-wrap {
+    position: relative;
+    height: 22px;
+    margin: 0 10px 6px;
+    border-radius: 6px;
+    background: rgba(5, 8, 14, 0.88);
+    border: 1px solid rgba(var(--accent-rgb), 0.28);
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.9);
+    overflow: hidden;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+  }
+  .pressure-bar-wrap canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .pressure-bar-lbl {
+    position: absolute;
+    left: 8px;
+    font-size: 8.5px;
+    font-family: var(--font-mono);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: rgba(255,255,255,0.72);
+    text-shadow: 0 1px 4px #000;
+    pointer-events: none;
+  }
+  .pressure-bar-val {
+    position: absolute;
+    right: 8px;
+    font-size: 8.5px;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--accent2);
+    text-shadow: 0 1px 4px #000;
+    pointer-events: none;
   }
   .stage-spec-strip {
     display: flex; justify-content: space-between; align-items: center; gap: 10px;
@@ -646,6 +1050,18 @@ HTML = r"""<!DOCTYPE html>
     letter-spacing: 0.05em; z-index: 3;
   }
   .stage-spec-strip strong { color: var(--accent); font-weight: 700; }
+
+  .knob-cc-badge {
+    font-size: 8px;
+    font-family: var(--font-mono);
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: rgba(var(--accent2-rgb), 0.12);
+    border: 1px solid rgba(var(--accent2-rgb), 0.28);
+    color: var(--accent2);
+    letter-spacing: 0.03em;
+    line-height: 1.2;
+  }
 
   /* === LOWER CONTROL DECK (METALLIC KNOBS + ILLUMINATED ARTICULATION PADS) === */
   .lower-deck {
@@ -936,6 +1352,7 @@ HTML = r"""<!DOCTYPE html>
   .ensemble-section { display: none; flex-direction: column; gap: 12px; padding: 14px 16px 12px; }
   body[data-mode="ensemble"] .ensemble-section { display: flex; }
   body[data-mode="ensemble"] .vst-main-grid { display: none !important; }
+  body[data-mode="ensemble"] .pro-studio-deck { display: none !important; }
 
   .ens-top-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 12px; }
   @media (max-width: 1120px) { .ens-top-grid { grid-template-columns: 1fr; } }
@@ -1197,22 +1614,29 @@ HTML = r"""<!DOCTYPE html>
   <div class="vst-inner">
     <!-- === TOP VST3 HEADER BAR === -->
     <header class="topbar">
-      <div class="brand">
-        <div class="brand-icon">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M2 12h3l2-6 3 12 3-10 2 7 2-3h5"/>
-          </svg>
-        </div>
-        <div class="brand-text">
-          <span class="brand-pms">PMS</span>
-          <span class="brand-sub">· PHYSICAL MODELING SYNTH</span>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="chip chip-btn sidebar-btn active" id="sidebarToggleBtn" title="Toggle 61-Instrument Library Sidebar">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg>
+          <span>Library</span>
+          <span style="font-family:var(--font-mono);font-size:9.5px;color:var(--accent2);">61</span>
+        </button>
+        <div class="brand">
+          <div class="brand-icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 12h3l2-6 3 12 3-10 2 7 2-3h5"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-pms">PMS</span>
+            <span class="brand-sub">· PHYSICAL MODELING SYNTH</span>
+          </div>
         </div>
       </div>
 
       <!-- Center Preset Selector Bar (< Solo Violin · Physical >) -->
       <div class="preset-bar">
         <button class="preset-arrow" id="prevInstBtn" title="Previous Instrument">‹</button>
-        <button class="preset-center" id="browserToggle" title="Open 61-Instrument Library">
+        <button class="preset-center" id="browserToggle" title="Open Full-Screen 61-Instrument Modal">
           <span class="preset-dot"></span>
           <span class="preset-name" id="topInstName">Solo Violin</span>
           <span class="preset-sep">·</span>
@@ -1228,13 +1652,31 @@ HTML = r"""<!DOCTYPE html>
         <button class="mode-btn" data-mode="ensemble">Ensemble</button>
       </div>
 
-      <!-- Right Controls: Rel, SHIFT Sustain, Reset, Panic, Live Status -->
+      <!-- Right Controls: MIDI Learn, Rel Knob, SHIFT Sustain, Reset, Panic, Live Status -->
       <div class="top-actions">
-        <label class="chip" style="cursor:pointer;" title="Note Release Tail (seconds)">
+        <button class="chip chip-btn midi-btn" id="midiLearnBtn" title="Web MIDI Status &amp; Click to toggle MIDI Learn (click any knob/fader then move hardware CC)">
+          <span class="midi-led" id="midiLed"></span>
+          <span id="midiBtnLabel">MIDI · 0</span>
+        </button>
+        <div class="rel-knob-chip" title="Note Release Tail (drag vertically, scroll, or double-click to reset)">
           <span>Rel</span>
-          <input type="range" id="releaseSlider" min="0.05" max="2.5" step="0.05" value="0.55" style="width:58px;accent-color:var(--accent);" />
+          <svg class="rel-knob-svg" id="releaseKnobSvg" viewBox="0 0 32 32">
+            <defs>
+              <radialGradient id="relKnobGrad" cx="35%" cy="28%" r="72%">
+                <stop offset="0%" stop-color="#94a3b8"/>
+                <stop offset="50%" stop-color="#334155"/>
+                <stop offset="100%" stop-color="#0f172a"/>
+              </radialGradient>
+            </defs>
+            <circle cx="16" cy="16" r="12.5" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="2.4" stroke-dasharray="59 24" transform="rotate(135 16 16)"/>
+            <path id="relKnobArc" d="" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="16" cy="16" r="9.2" fill="url(#relKnobGrad)" stroke="rgba(255,255,255,0.28)" stroke-width="0.9"/>
+            <g id="relKnobPtr" transform="rotate(-76 16 16)">
+              <line x1="16" y1="15" x2="16" y2="8.2" stroke="var(--accent2)" stroke-width="1.9" stroke-linecap="round"/>
+            </g>
+          </svg>
           <span id="releaseVal" style="min-width:30px;text-align:right;color:var(--accent2);">0.55s</span>
-        </label>
+        </div>
         <span class="chip" id="shiftSustainBadge" title="Hold Shift while playing to sustain notes (damper pedal)">SHIFT: Sustain</span>
         <button class="chip chip-btn" id="resetBtn" title="Reset Instrument Parameters">Reset</button>
         <button class="chip chip-btn panic" id="panicBtn" title="All Notes Off">Panic</button>
@@ -1242,289 +1684,288 @@ HTML = r"""<!DOCTYPE html>
       </div>
     </header>
 
-    <!-- === EXACT 3-COLUMN VST3 STUDIO BODY (EASY & PRO STUDIO) === -->
-    <section class="vst-main-grid">
-      <!-- LEFT COLUMN (~196px): 5-TAB GLASSMORPHIC NAVIGATION DRAWER -->
-      <nav class="left-nav" id="leftNav">
-        <button class="nav-tab active" data-tab="expressivity">
-          <span class="nav-tab-ico">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M2 12c2-5 4-5 6 0s4 5 6 0 4-5 6 0"/>
-              <circle cx="8" cy="12" r="2" fill="currentColor"/>
-              <circle cx="16" cy="12" r="2" fill="currentColor"/>
-            </svg>
-          </span>
-          <span class="nav-tab-text">
-            <span class="nav-tab-title">Expressivity</span>
-            <span class="nav-tab-sub">Diegetic Stage</span>
-          </span>
-        </button>
+    <!-- === WORKSPACE SHELL: COLLAPSIBLE 61-INSTRUMENT SIDEBAR + HERO STAGE + ADDITIVE PRO DECK === -->
+    <div class="vst-workspace-shell" id="workspaceShell">
+      <!-- COLLAPSIBLE SYMBOL-BASED 61-INSTRUMENT SIDEBAR -->
+      <aside class="inst-sidebar" id="instSidebar" aria-label="61-Instrument Library">
+        <div class="sidebar-head">
+          <input class="sidebar-search" id="sidebarSearch" type="text" placeholder="Quick filter 61 instruments..." />
+          <div class="sidebar-fams" id="sidebarFamFilters"></div>
+        </div>
+        <div class="sidebar-list" id="sidebarInstList"></div>
+      </aside>
 
-        <button class="nav-tab" data-tab="exciter">
-          <span class="nav-tab-ico">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 20L20 4"/>
-              <path d="M14 4h6v6"/>
-              <path d="M6 12l6 6"/>
-            </svg>
-          </span>
-          <span class="nav-tab-text">
-            <span class="nav-tab-title" id="navExciterTitle">Bow &amp; Exciter</span>
-            <span class="nav-tab-sub">Pro Matrix · NRPN</span>
-          </span>
-        </button>
+      <div class="vst-stage-shell">
+        <!-- === FRONT STAGE (ALWAYS VISIBLE IN EASY & PRO STUDIO) === -->
+        <section class="vst-main-grid">
+          <!-- CENTER COLUMN: FLUID HERO WORKSPACE -->
+          <div class="center-col">
+            <!-- TOP FULL-WIDTH DARK-GLASS PHYSICS VIEWPORT (~158px) -->
+            <section class="physics-viewport">
+              <div class="vp-hud-top">
+                <div class="vp-tabs">
+                  <button class="vp-tab active" data-vp="wave">Live Wave &amp; Bezier</button>
+                  <button class="vp-tab" data-vp="harmonics">H1–H16 Partials</button>
+                  <button class="vp-tab" data-vp="eq">7-Band Studio EQ</button>
+                </div>
+                <div class="vp-readout">
+                  <span id="scopeReadout">f0 = 440.0 Hz · THD 18%</span>
+                  <span>|</span>
+                  <strong id="scopeNoteTag">A4</strong>
+                </div>
+              </div>
+              <canvas id="physicsCanvas"></canvas>
+              <div class="vp-presets" id="vpPresets">
+                <button class="mini-btn" data-hpreset="natural">Natural</button>
+                <button class="mini-btn" data-hpreset="odd">Odd</button>
+                <button class="mini-btn" data-hpreset="bright">Bright</button>
+                <button class="mini-btn" data-hpreset="bell">Bell</button>
+              </div>
+            </section>
 
-        <button class="nav-tab" data-tab="body">
-          <span class="nav-tab-ico">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 17l4-8 4 5 4-9 6 12"/>
-              <circle cx="7" cy="9" r="1.5" fill="currentColor"/>
-              <circle cx="15" cy="5" r="1.5" fill="currentColor"/>
-            </svg>
-          </span>
-          <span class="nav-tab-text">
-            <span class="nav-tab-title">Body &amp; Timbre</span>
-            <span class="nav-tab-sub">EQ · H1–H16</span>
-          </span>
-        </button>
+            <!-- HERO DIEGETIC STAGE + CHUNKY TACTILE PERFORMANCE FADERS -->
+            <section class="stage-row">
+              <!-- Left Tactile Faders: Spring-Return Pitch Bend & Continuous Vibrato (CC1) -->
+              <div class="meter-col">
+                <div class="v-meter" data-midi-learn="meter:pitch" title="Pitch Bend (-2..+2 st, springs back to 0.0 on release, double-click to center)">
+                  <span class="v-meter-val" id="mValPitch">0.0</span>
+                  <div class="tactile-fader-hit" data-meter="pitch" data-bipolar="1" data-default="0.5">
+                    <div class="v-meter-ticks"></div>
+                    <div class="v-meter-track">
+                      <div class="v-meter-center-mark"></div>
+                      <div class="v-meter-fill" id="mFillPitch" style="bottom:50%;height:0%"></div>
+                      <div class="tactile-fader-cap" id="mCapPitch" style="top:50%"></div>
+                    </div>
+                    <div class="v-meter-ticks"></div>
+                  </div>
+                  <span class="v-meter-lbl">Pitch Bend</span>
+                  <span class="fader-cc-tag" id="faderTagPitch">PB 14b</span>
+                </div>
+                <div class="v-meter" data-midi-learn="meter:vibrato" title="Vibrato Depth (CC 1 — drag, scroll, or double-click to reset)">
+                  <span class="v-meter-val" id="mValVib">18%</span>
+                  <div class="tactile-fader-hit" data-meter="vibrato" data-default="0.18">
+                    <div class="v-meter-ticks"></div>
+                    <div class="v-meter-track">
+                      <div class="v-meter-fill" id="mFillVib" style="height:18%"></div>
+                      <div class="tactile-fader-cap" id="mCapVib" style="top:82%"></div>
+                    </div>
+                    <div class="v-meter-ticks"></div>
+                  </div>
+                  <span class="v-meter-lbl">Vibrato</span>
+                  <span class="fader-cc-tag" id="faderTagVib">CC 1</span>
+                </div>
+              </div>
 
-        <button class="nav-tab" data-tab="wear">
-          <span class="nav-tab-ico">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
-            </svg>
-          </span>
-          <span class="nav-tab-text">
-            <span class="nav-tab-title">Physical Wear</span>
-            <span class="nav-tab-sub">5-Domain Aging</span>
-          </span>
-        </button>
+              <!-- Center Studio-Lit Photorealistic Instrument Alcove (Studio Plate + Luminous Vector Diegetic HUD) -->
+              <div class="diegetic-stage" id="diegeticStage">
+                <div class="stage-hud-top">
+                  <div class="stage-inst-title">
+                    <span id="stageInstTitle">Solo Violin</span>
+                    <span class="stage-tag" id="stageFamilyTag">STRINGS</span>
+                  </div>
+                  <div class="stage-controls-bar" id="stageQuickControls"></div>
+                </div>
+                <div class="stage-svg-wrap" id="stageSvgWrap">
+                  <div class="stage-plate-layer" id="stagePlateLayer">
+                    <img class="stage-plate-img" id="stagePlateImg" alt="" />
+                    <div class="stage-plate-vignette"></div>
+                  </div>
+                  <div id="stageSvgContainer" style="position:relative;z-index:2;width:100%;display:flex;justify-content:center;"></div>
+                </div>
+                <!-- SWAM-Style Horizontal Bore / String Pressure Visualizer Bar -->
+                <div class="pressure-bar-wrap" id="pressureBarWrap" title="Live Physical Bore / String Excitation Pressure">
+                  <canvas id="pressureCanvas"></canvas>
+                  <span class="pressure-bar-lbl" id="pressureBarLbl">BOW ENERGY</span>
+                  <span class="pressure-bar-val" id="pressureBarVal">75%</span>
+                </div>
+                <div class="stage-spec-strip" id="stageSpecStrip">
+                  <span><strong>MODEL:</strong> CREMONA SOLO VIOLIN</span>
+                  <span>SPRUCE ARCHTOP · FLAMED MAPLE · 4 STRINGS</span>
+                </div>
+              </div>
 
-        <button class="nav-tab" data-tab="stage">
-          <span class="nav-tab-ico">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="3"/>
-              <circle cx="12" cy="12" r="3" fill="currentColor"/>
-              <path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>
-            </svg>
-          </span>
-          <span class="nav-tab-text">
-            <span class="nav-tab-title">Stage &amp; Morph</span>
-            <span class="nav-tab-sub">X/Y Hybrid Pad</span>
-          </span>
-        </button>
-      </nav>
+              <!-- Right Tactile Faders: Velocity & Continuous Expression (CC11) -->
+              <div class="meter-col">
+                <div class="v-meter" data-midi-learn="meter:velocity" title="Note Attack Velocity (drag, scroll, or double-click to reset)">
+                  <span class="v-meter-val" id="mValVel">82%</span>
+                  <div class="tactile-fader-hit" data-meter="velocity" data-default="0.82">
+                    <div class="v-meter-ticks"></div>
+                    <div class="v-meter-track">
+                      <div class="v-meter-fill" id="mFillVel" style="height:82%"></div>
+                      <div class="tactile-fader-cap" id="mCapVel" style="top:18%"></div>
+                    </div>
+                    <div class="v-meter-ticks"></div>
+                  </div>
+                  <span class="v-meter-lbl">Velocity</span>
+                  <span class="fader-cc-tag" id="faderTagVel">VEL</span>
+                </div>
+                <div class="v-meter" data-midi-learn="meter:expression" title="Continuous Expression / Breath / Bow Pressure (CC 11 — live to Rust WASM)">
+                  <span class="v-meter-val" id="mValExpr">75%</span>
+                  <div class="tactile-fader-hit" data-meter="expression" data-default="0.75">
+                    <div class="v-meter-ticks"></div>
+                    <div class="v-meter-track">
+                      <div class="v-meter-fill" id="mFillExpr" style="height:75%"></div>
+                      <div class="tactile-fader-cap" id="mCapExpr" style="top:25%"></div>
+                    </div>
+                    <div class="v-meter-ticks"></div>
+                  </div>
+                  <span class="v-meter-lbl">Expression</span>
+                  <span class="fader-cc-tag" id="faderTagExpr">CC 11</span>
+                </div>
+              </div>
+            </section>
 
-      <!-- CENTER COLUMN: FLUID HERO WORKSPACE -->
-      <div class="center-col">
-        <!-- TOP FULL-WIDTH DARK-GLASS PHYSICS VIEWPORT (~158px) -->
-        <section class="physics-viewport">
-          <div class="vp-hud-top">
-            <div class="vp-tabs">
-              <button class="vp-tab active" data-vp="wave">Live Wave &amp; Bezier</button>
-              <button class="vp-tab" data-vp="harmonics">H1–H16 Partials</button>
-              <button class="vp-tab" data-vp="eq">7-Band Studio EQ</button>
-            </div>
-            <div class="vp-readout">
-              <span id="scopeReadout">f0 = 440.0 Hz · THD 18%</span>
-              <span>|</span>
-              <strong id="scopeNoteTag">A4</strong>
-            </div>
+            <!-- Lower Control Deck: 4 Metallic Knobs (with CC/NRPN Badges) + Tactile Articulation Pads -->
+            <section class="lower-deck">
+              <div class="knobs-row" id="easyKnobsGrid"></div>
+              <div class="artic-pads" id="articPads"></div>
+            </section>
           </div>
-          <canvas id="physicsCanvas"></canvas>
-          <div class="vp-presets" id="vpPresets">
-            <button class="mini-btn" data-hpreset="natural">Natural</button>
-            <button class="mini-btn" data-hpreset="odd">Odd</button>
-            <button class="mini-btn" data-hpreset="bright">Bright</button>
-            <button class="mini-btn" data-hpreset="bell">Bell</button>
+
+          <!-- RIGHT COLUMN (~194px): 2D ROOM & POSITION PAD + MASTER VOLUME & DUAL VU -->
+          <aside class="right-rack">
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div class="rack-sec-title">
+                <span>Room &amp; Position</span>
+                <span id="micReadout">0° · 1.4m</span>
+              </div>
+              <div class="mic-pad-box">
+                <canvas id="micPadCanvas"></canvas>
+              </div>
+            </div>
+
+            <div class="master-section">
+              <div class="rack-sec-title">
+                <span>Master Volume</span>
+                <span id="masterDbReadout">0.0 dB</span>
+              </div>
+              <div class="vu-wrap">
+                <div class="fader-col">
+                  <div class="fader-scale"></div>
+                  <div class="master-fader-track" id="masterFader">
+                    <div class="master-fader-thumb" id="masterThumb" style="top:36px;"></div>
+                  </div>
+                  <div class="fader-scale"></div>
+                </div>
+                <div class="vu-bars">
+                  <div class="vu-ch"><div class="vu-lvl" id="vuL"></div></div>
+                  <div class="vu-ch"><div class="vu-lvl" id="vuR"></div></div>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        <!-- === ADDITIVE PRO STUDIO DECK (EXPANDS BELOW HERO STAGE — NEVER HIDES INSTRUMENT!) === -->
+        <section class="pro-studio-deck" id="proStudioDeck">
+          <div class="pro-deck-shell">
+            <div class="pro-deck-header">
+              <div class="pro-deck-title">
+                <span class="preset-dot"></span>
+                <span>Pro Physics Deck</span>
+                <span class="stage-tag" id="proDeckInstTag">30 PARAMS · NRPN / CC</span>
+              </div>
+              <div class="pro-deck-tabs" role="tablist">
+                <button class="pro-deck-tab active" data-protab="matrix">Physics Knobs (<span id="proCount">30</span>)</button>
+                <button class="pro-deck-tab" data-protab="curves">ADSR · Filter · LFO Curves</button>
+                <button class="pro-deck-tab" data-protab="wear">5-Domain Wear Rack</button>
+                <button class="pro-deck-tab" data-protab="morph">4-Corner X/Y Morph</button>
+                <button class="pro-deck-tab" data-protab="eq">7-Band Body EQ</button>
+              </div>
+            </div>
+
+            <!-- SUBVIEW 1: AUDIO-DAMAGE-CONTINUA-STYLE CIRCULAR ARC KNOBS MATRIX -->
+            <div class="pro-subview active" id="proview-matrix">
+              <div class="deck-head">
+                <span id="navExciterTitle">Bow &amp; Exciter · Deep Physical Parameters</span>
+                <div class="pro-group-tabs" id="proGroupTabs"></div>
+              </div>
+              <div class="continua-knob-grid" id="proParamList"></div>
+            </div>
+
+            <!-- SUBVIEW 2: INTERACTIVE MULTI-NODE ADSR / FILTER / LFO BEZIER CURVES -->
+            <div class="pro-subview" id="proview-curves">
+              <div class="curves-grid">
+                <div class="curve-box">
+                  <div class="curve-head">
+                    <span>ADSR Amp Envelope</span>
+                    <span id="curveAdsrReadout">A 140ms · D 220ms · S 78%</span>
+                  </div>
+                  <canvas class="curve-canvas" id="curveAdsrCanvas"></canvas>
+                </div>
+                <div class="curve-box">
+                  <div class="curve-head">
+                    <span>Resonant Filter Contour</span>
+                    <span id="curveFilterReadout">Cut 74% · Q 38% · Env +45%</span>
+                  </div>
+                  <canvas class="curve-canvas" id="curveFilterCanvas"></canvas>
+                </div>
+                <div class="curve-box">
+                  <div class="curve-head">
+                    <span>Vibrato / Exciter LFO</span>
+                    <span id="curveLfoReadout">5.4 Hz · Skew 50% · Depth 18%</span>
+                  </div>
+                  <canvas class="curve-canvas" id="curveLfoCanvas"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUBVIEW 3: 5-DOMAIN PHYSICAL WEAR RACK -->
+            <div class="pro-subview" id="proview-wear">
+              <div class="deck-head">
+                <span>5-Domain Physical Wear &amp; Environmental Aging Rack</span>
+                <div style="display:flex;gap:5px;">
+                  <button class="mini-btn" data-wear="mint">Mint Factory</button>
+                  <button class="mini-btn" data-wear="vintage">1968 Vintage</button>
+                  <button class="mini-btn" data-wear="worn">Road-Worn</button>
+                </div>
+              </div>
+              <div class="wear-grid" id="wearRack"></div>
+            </div>
+
+            <!-- SUBVIEW 4: 4-CORNER X/Y HYBRID MORPH PAD -->
+            <div class="pro-subview" id="proview-morph">
+              <div class="deck-head">
+                <span>4-Corner X/Y Physical Resonator Morph Pad</span>
+                <span id="morphReadout" style="font-family:var(--font-mono);color:var(--accent2);">X 50% · Y 50%</span>
+              </div>
+              <div class="morph-grid">
+                <div class="morph-pad-wrap">
+                  <canvas id="morphCanvas"></canvas>
+                  <span class="morph-corner mc-tl">Warm Acoustic</span>
+                  <span class="morph-corner mc-tr">Harmonic Glass</span>
+                  <span class="morph-corner mc-bl">Sub-Resonant</span>
+                  <span class="morph-corner mc-br">Bowed Metal</span>
+                </div>
+                <div style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+                  <div style="font-size:12px;color:var(--muted);line-height:1.55;">
+                    Drag the glowing resonator node to continuously morph the physical harmonic distribution between four acoustic archetypes in real time.
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;" id="morphWeights"></div>
+                  <button class="diegetic-pill active" id="jumpEnsembleBtn" style="padding:9px 12px;text-align:center;">
+                    Open Full PolySWAM Concert Hall &amp; SYMP Rack →
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUBVIEW 5: 7-BAND BODY EQ -->
+            <div class="pro-subview" id="proview-eq">
+              <div class="deck-head">
+                <span>Body Resonance · 7-Band Studio EQ &amp; Harmonic Shaping</span>
+                <div style="display:flex;gap:5px;">
+                  <button class="mini-btn" id="openEqVpBtn">Focus 7-Band EQ</button>
+                  <button class="mini-btn" id="openHarmVpBtn">Focus H1–H16</button>
+                  <button class="mini-btn" id="flatEqBtn">Flatten EQ</button>
+                </div>
+              </div>
+              <div class="pro-param-list" id="bodyEqSliders"></div>
+            </div>
           </div>
         </section>
 
-        <!-- VIEW 1: EXPRESSIVITY (DIEGETIC STAGE + FLANKING METERS + LOWER DECK) -->
-        <div class="center-view active" id="view-expressivity">
-          <section class="stage-row">
-            <!-- Left Segmented LED Meters: Pitch Bend & Vibrato -->
-            <div class="meter-col">
-              <div class="v-meter">
-                <span class="v-meter-val" id="mValPitch">0.0</span>
-                <div class="v-meter-track-wrap">
-                  <div class="v-meter-ticks"></div>
-                  <div class="v-meter-track" data-meter="pitch" data-bipolar="1">
-                    <div class="v-meter-fill" id="mFillPitch" style="height:50%"></div>
-                  </div>
-                  <div class="v-meter-ticks"></div>
-                </div>
-                <span class="v-meter-lbl">Pitch Bend</span>
-              </div>
-              <div class="v-meter">
-                <span class="v-meter-val" id="mValVib">18%</span>
-                <div class="v-meter-track-wrap">
-                  <div class="v-meter-ticks"></div>
-                  <div class="v-meter-track" data-meter="vibrato">
-                    <div class="v-meter-fill" id="mFillVib" style="height:18%"></div>
-                  </div>
-                  <div class="v-meter-ticks"></div>
-                </div>
-                <span class="v-meter-lbl">Vibrato</span>
-              </div>
-            </div>
-
-            <!-- Center Studio-Lit Photorealistic Vector Instrument Alcove -->
-            <div class="diegetic-stage" id="diegeticStage">
-              <div class="stage-hud-top">
-                <div class="stage-inst-title">
-                  <span id="stageInstTitle">Solo Violin</span>
-                  <span class="stage-tag" id="stageFamilyTag">STRINGS</span>
-                </div>
-                <div class="stage-controls-bar" id="stageQuickControls"></div>
-              </div>
-              <div class="stage-svg-wrap" id="stageSvgWrap"></div>
-              <div class="stage-spec-strip" id="stageSpecStrip">
-                <span><strong>MODEL:</strong> CREMONA SOLO VIOLIN</span>
-                <span>SPRUCE ARCHTOP · FLAMED MAPLE · 4 STRINGS</span>
-              </div>
-            </div>
-
-            <!-- Right Segmented LED Meters: Velocity & Expression -->
-            <div class="meter-col">
-              <div class="v-meter">
-                <span class="v-meter-val" id="mValVel">82%</span>
-                <div class="v-meter-track-wrap">
-                  <div class="v-meter-ticks"></div>
-                  <div class="v-meter-track" data-meter="velocity">
-                    <div class="v-meter-fill" id="mFillVel" style="height:82%"></div>
-                  </div>
-                  <div class="v-meter-ticks"></div>
-                </div>
-                <span class="v-meter-lbl">Velocity</span>
-              </div>
-              <div class="v-meter">
-                <span class="v-meter-val" id="mValExpr">75%</span>
-                <div class="v-meter-track-wrap">
-                  <div class="v-meter-ticks"></div>
-                  <div class="v-meter-track" data-meter="expression">
-                    <div class="v-meter-fill" id="mFillExpr" style="height:75%"></div>
-                  </div>
-                  <div class="v-meter-ticks"></div>
-                </div>
-                <span class="v-meter-lbl">Expression</span>
-              </div>
-            </div>
-          </section>
-
-          <!-- Lower Control Deck: 4 Metallic Knobs + Tactile Articulation Pads -->
-          <section class="lower-deck">
-            <div class="knobs-row" id="easyKnobsGrid"></div>
-            <div class="artic-pads" id="articPads"></div>
-          </section>
-        </div>
-
-        <!-- VIEW 2: EXCITER / BOW / BORE (PRO STUDIO MATRIX) -->
-        <div class="center-view" id="view-exciter">
-          <div class="deck-card" style="flex:1;">
-            <div class="deck-head">
-              <span>Pro Physics Parameter Matrix (<span id="proCount">30</span> Params · NRPN / CC)</span>
-              <div class="pro-group-tabs" id="proGroupTabs"></div>
-            </div>
-            <div class="pro-param-list" id="proParamList"></div>
-          </div>
-        </div>
-
-        <!-- VIEW 3: BODY & TIMBRE (7-BAND EQ + H1-H16 PARTIALS + BODY PARAMS) -->
-        <div class="center-view" id="view-body">
-          <div class="deck-card" style="flex:1;">
-            <div class="deck-head">
-              <span>Body Resonance · 7-Band Studio EQ &amp; Harmonic Shaping</span>
-              <div style="display:flex;gap:5px;">
-                <button class="mini-btn" id="openEqVpBtn">Focus 7-Band EQ</button>
-                <button class="mini-btn" id="openHarmVpBtn">Focus H1–H16</button>
-                <button class="mini-btn" id="flatEqBtn">Flatten EQ</button>
-              </div>
-            </div>
-            <div class="pro-param-list" id="bodyEqSliders"></div>
-          </div>
-        </div>
-
-        <!-- VIEW 4: PHYSICAL WEAR (5-DOMAIN AGING RACK) -->
-        <div class="center-view" id="view-wear">
-          <div class="deck-card" style="flex:1;">
-            <div class="deck-head">
-              <span>5-Domain Physical Wear &amp; Environmental Aging Rack</span>
-              <div style="display:flex;gap:5px;">
-                <button class="mini-btn" data-wear="mint">Mint Factory</button>
-                <button class="mini-btn" data-wear="vintage">1968 Vintage</button>
-                <button class="mini-btn" data-wear="worn">Road-Worn</button>
-              </div>
-            </div>
-            <div class="wear-grid" id="wearRack"></div>
-          </div>
-        </div>
-
-        <!-- VIEW 5: STAGE & MORPH (4-CORNER X/Y HYBRID MORPH PAD) -->
-        <div class="center-view" id="view-stage">
-          <div class="deck-card" style="flex:1;">
-            <div class="deck-head">
-              <span>4-Corner X/Y Physical Resonator Morph Pad</span>
-              <span id="morphReadout" style="font-family:var(--font-mono);color:var(--accent2);">X 50% · Y 50%</span>
-            </div>
-            <div class="morph-grid">
-              <div class="morph-pad-wrap">
-                <canvas id="morphCanvas"></canvas>
-                <span class="morph-corner mc-tl">Warm Acoustic</span>
-                <span class="morph-corner mc-tr">Harmonic Glass</span>
-                <span class="morph-corner mc-bl">Sub-Resonant</span>
-                <span class="morph-corner mc-br">Bowed Metal</span>
-              </div>
-              <div style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
-                <div style="font-size:12px;color:var(--muted);line-height:1.55;">
-                  Drag the glowing resonator node to continuously morph the physical harmonic distribution between four acoustic archetypes in real time.
-                </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;" id="morphWeights"></div>
-                <button class="diegetic-pill active" id="jumpEnsembleBtn" style="padding:9px 12px;text-align:center;">
-                  Open Full PolySWAM Concert Hall &amp; SYMP Rack →
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- RIGHT COLUMN (~196px): 2D ROOM & POSITION PAD + MASTER VOLUME & DUAL VU -->
-      <aside class="right-rack">
-        <div style="display:flex;flex-direction:column;gap:8px;">
-          <div class="rack-sec-title">
-            <span>Room &amp; Position</span>
-            <span id="micReadout">0° · 1.4m</span>
-          </div>
-          <div class="mic-pad-box">
-            <canvas id="micPadCanvas"></canvas>
-          </div>
-        </div>
-
-        <div class="master-section">
-          <div class="rack-sec-title">
-            <span>Master Volume</span>
-            <span id="masterDbReadout">0.0 dB</span>
-          </div>
-          <div class="vu-wrap">
-            <div class="fader-col">
-              <div class="fader-scale"></div>
-              <div class="master-fader-track" id="masterFader">
-                <div class="master-fader-thumb" id="masterThumb" style="top:36px;"></div>
-              </div>
-              <div class="fader-scale"></div>
-            </div>
-            <div class="vu-bars">
-              <div class="vu-ch"><div class="vu-lvl" id="vuL"></div></div>
-              <div class="vu-ch"><div class="vu-lvl" id="vuR"></div></div>
-            </div>
-          </div>
-        </div>
-      </aside>
-    </section>
-
-    <!-- === ENSEMBLE MODE: POLYSWAM CONCERT HALL & SYMP MULTI-INSTANCE RACK === -->
-    <section class="ensemble-section">
+        <!-- === ENSEMBLE MODE: POLYSWAM CONCERT HALL & SYMP MULTI-INSTANCE RACK === -->
+        <section class="ensemble-section">
       <div class="ens-top-grid">
         <div class="deck-card">
           <div class="deck-head">
@@ -1574,6 +2015,8 @@ HTML = r"""<!DOCTYPE html>
         </div>
       </div>
     </section>
+      </div><!-- /.vst-stage-shell -->
+    </div><!-- /.vst-workspace-shell -->
 
     <!-- === FULL-WIDTH 88-KEY PLAYABLE KEYBOARD DECK === -->
     <section class="kbd-dock">
@@ -1686,9 +2129,11 @@ const FAMILY_META = {
 const state = {
   inst: SCHEMA[0],
   mode: "easy",
-  navTab: "expressivity",
+  proDeckTab: "matrix",
   vpTab: "wave",
   famFilter: "all",
+  sidebarFam: "all",
+  sidebarSearch: "",
   search: "",
   proGroup: "All",
   articIdx: 0,
@@ -1704,6 +2149,8 @@ const state = {
     { name: "Air", hz: "14k", gain: 0.8 }
   ],
   env: { ...FAMILY_META.strings.env },
+  filterCurve: { cutoff: 0.74, q: 0.38, envAmt: 0.45 },
+  lfoCurve: { rate: 0.42, skew: 0.50, depth: 0.18 },
   meters: { pitch: 0.5, vibrato: 0.18, velocity: 0.82, expression: 0.75 },
   mic: { x: 0.5, y: 0.46 },
   masterGain: 0.78,
@@ -1713,6 +2160,12 @@ const state = {
   transpose: 0,
   activeNote: 69,
   activeNotes: new Set(),
+  // Web MIDI & MIDI Learn state
+  midiLearnMode: false,
+  midiLearnTarget: null,
+  midiMap: {}, // cc -> "param:<id>" or "meter:<key>"
+  midiDevices: 0,
+  aftertouch: 0,
   // Diegetic extra states
   brassValves: [false, false, false],
   brassMute: 0,
@@ -2123,12 +2576,12 @@ function noteOn(rawMidi, vel = state.meters.velocity) {
   activeVoices.set(midi, { osc, lfo, envGain, freq });
 }
 
-function noteOff(rawMidi) {
+function noteOff(rawMidi, relVel = 64) {
   const midi = clamp(rawMidi + state.transpose, 21, 108);
   state.activeNotes.delete(midi);
   highlightKey(midi, false);
   if (wasmWorkletReady) {
-    sendWasmMsg({ type: "noteOff", note: midi, releaseVelocity: 64 });
+    sendWasmMsg({ type: "noteOff", note: midi, releaseVelocity: clamp(relVel | 0, 0, 127) });
     return;
   }
   if (rustBridgeOnline) releaseRustVoice(midi);
@@ -2153,6 +2606,143 @@ function panicAll() {
   document.querySelectorAll(".key-w.active, .key-b.active").forEach(k => k.classList.remove("active"));
 }
 
+// === STUDIO PLATE PROBE (plates/<id>.jpg -> plates/<family>.jpg -> fallback vector) ===
+const plateCache = new Map();
+function probeImageUrl(url) {
+  if (plateCache.has(url)) return plateCache.get(url);
+  const p = new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve(url);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+  plateCache.set(url, p);
+  return p;
+}
+
+let plateReqToken = 0;
+async function updateStagePlate(inst) {
+  const wrap = document.getElementById("stageSvgWrap");
+  const img = document.getElementById("stagePlateImg");
+  if (!wrap || !img) return;
+  const tok = ++plateReqToken;
+  const idUrl = `plates/${inst.id}.jpg`;
+  const famUrl = `plates/${inst.family}.jpg`;
+  let hit = await probeImageUrl(idUrl);
+  if (!hit) hit = await probeImageUrl(famUrl);
+  if (tok !== plateReqToken) return;
+  if (hit) {
+    img.src = hit;
+    wrap.classList.add("has-plate");
+  } else {
+    img.removeAttribute("src");
+    wrap.classList.remove("has-plate");
+  }
+}
+
+// === FAMILY-COLORED MINI INSTRUMENT SILHOUETTE SVG ICONS (FOR ALL 61 INSTRUMENTS) ===
+function getMiniInstIcon(inst) {
+  const fm = FAMILY_META[inst.family] || FAMILY_META.strings;
+  const col = fm.accent;
+  const id = inst.id;
+  const fam = inst.family;
+  let paths = "";
+
+  if (fam === "strings") {
+    const isCelloBass = id.includes("cello") || id.includes("bass");
+    paths = isCelloBass
+      ? `<path d="M12 2v5M10 4h4M12 7c-3 0-4 2.2-3.2 4.2.4 1-.2 1.6-1 2.4-1.3 1.3-1.2 4.2 1.2 4.8h6c2.4-.6 2.5-3.5 1.2-4.8-.8-.8-1.4-1.4-1-2.4C16 9.2 15 7 12 7z" fill="${col}" fill-opacity="0.24" stroke="${col}" stroke-width="1.5" stroke-linejoin="round"/><line x1="12" y1="18.4" x2="12" y2="22.5" stroke="${col}" stroke-width="1.6" stroke-linecap="round"/>`
+      : `<path d="M12 2.5v4.8M10.4 4h3.2M12 7.3c-2.6 0-3.4 1.8-2.7 3.6.3.8-.2 1.4-.9 2-1.1 1-1 3.7 1.1 4.3h5c2.1-.6 2.2-3.3 1.1-4.3-.7-.6-1.2-1.2-.9-2 .7-1.8-.1-3.6-2.7-3.6z" fill="${col}" fill-opacity="0.24" stroke="${col}" stroke-width="1.5" stroke-linejoin="round"/><line x1="6" y1="16" x2="18" y2="9.5" stroke="${col}" stroke-width="1.2" stroke-linecap="round"/>`;
+  } else if (fam === "brass") {
+    if (id.includes("trombone")) {
+      paths = `<path d="M3 10h13l4-3v6l-4-3M6 10v5h12c1.5 0 1.5-2.5 0-2.5H8" fill="none" stroke="${col}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+    } else if (id.includes("horn")) {
+      paths = `<circle cx="11.5" cy="12" r="5.5" fill="${col}" fill-opacity="0.18" stroke="${col}" stroke-width="1.7"/><circle cx="11.5" cy="12" r="2.2" fill="none" stroke="${col}" stroke-width="1.2"/><path d="M16 14.5l4.5 2.5v-5z" fill="${col}" stroke="${col}" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.5 9L3.5 7" stroke="${col}" stroke-width="1.6" stroke-linecap="round"/>`;
+    } else if (id.includes("tuba") || id.includes("euphonium")) {
+      paths = `<ellipse cx="11.5" cy="14" rx="5.5" ry="5.5" fill="${col}" fill-opacity="0.2" stroke="${col}" stroke-width="1.7"/><path d="M10 8.5L7.5 3.5h9L14 8.5" fill="${col}" fill-opacity="0.3" stroke="${col}" stroke-width="1.5" stroke-linejoin="round"/><line x1="10" y1="12" x2="10" y2="16" stroke="${col}" stroke-width="1.5"/>`;
+    } else {
+      paths = `<path d="M3 11.5h13l4.5-3.5v7L16 11.5M8 11.5v4h6v-4" fill="none" stroke="${col}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><line x1="10" y1="8.2" x2="10" y2="11.5" stroke="${col}" stroke-width="1.4"/><line x1="12.5" y1="8.2" x2="12.5" y2="11.5" stroke="${col}" stroke-width="1.4"/>`;
+    }
+  } else if (fam === "flutes") {
+    paths = id.includes("piccolo")
+      ? `<line x1="5" y1="15" x2="19" y2="9" stroke="${col}" stroke-width="2.4" stroke-linecap="round"/><circle cx="8.5" cy="13.5" r="1.1" fill="#070a10"/><circle cx="12" cy="12" r="1.1" fill="#070a10"/><circle cx="15.5" cy="10.5" r="1.1" fill="#070a10"/>`
+      : `<line x1="2.5" y1="14.5" x2="21.5" y2="9.5" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><circle cx="7" cy="13.3" r="1" fill="#070a10"/><circle cx="11" cy="12.2" r="1" fill="#070a10"/><circle cx="14.5" cy="11.3" r="1" fill="#070a10"/><circle cx="18" cy="10.4" r="1" fill="#070a10"/>`;
+  } else if (fam === "reeds") {
+    if (id.includes("sax")) {
+      paths = `<path d="M6 5c2.5 0 3.5 1.5 4 4l1 8c.3 2 2.2 3 4 2.2 1.6-.7 2.5-2.6 2.5-5.2l1.8-1.5" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="18.2" cy="12.5" rx="2.3" ry="1.4" transform="rotate(-35 18.2 12.5)" fill="${col}"/>`;
+    } else if (id.includes("bassoon")) {
+      paths = `<line x1="9.5" y1="4" x2="9.5" y2="20" stroke="${col}" stroke-width="2.2" stroke-linecap="round"/><line x1="13" y1="6.5" x2="13" y2="19" stroke="${col}" stroke-width="2" stroke-linecap="round"/><path d="M9.5 19.5c0 1.4 3.5 1.4 3.5 0M13 6.5c1.5-2 3.2-2 4-1" fill="none" stroke="${col}" stroke-width="1.4" stroke-linecap="round"/>`;
+    } else {
+      paths = `<line x1="12" y1="3" x2="12" y2="18.5" stroke="${col}" stroke-width="2.2" stroke-linecap="round"/><path d="M10.5 18.5h3l1.5 3h-6z" fill="${col}"/><circle cx="12" cy="9" r="1" fill="#070a10"/><circle cx="12" cy="12.5" r="1" fill="#070a10"/><circle cx="12" cy="15.5" r="1" fill="#070a10"/>`;
+    }
+  } else if (fam === "pianos") {
+    const isGrand = id === "concert_grand" || id === "fortepiano";
+    paths = isGrand
+      ? `<path d="M4 15V7c0-2 2-3.5 4.5-3.5 2.8 0 3.5 2.5 6 3.5 2.5 1 5.5 1.5 5.5 4.5V15H4z" fill="${col}" fill-opacity="0.25" stroke="${col}" stroke-width="1.5" stroke-linejoin="round"/><rect x="4" y="15" width="16" height="4" rx="1" fill="${col}" fill-opacity="0.65"/><line x1="7.5" y1="15" x2="7.5" y2="17.5" stroke="#070a10" stroke-width="1.1"/><line x1="11" y1="15" x2="11" y2="17.5" stroke="#070a10" stroke-width="1.1"/><line x1="14.5" y1="15" x2="14.5" y2="17.5" stroke="#070a10" stroke-width="1.1"/>`
+      : `<rect x="3.5" y="6" width="17" height="12" rx="2" fill="${col}" fill-opacity="0.22" stroke="${col}" stroke-width="1.5"/><rect x="5" y="12.5" width="14" height="4.2" rx="0.8" fill="${col}" fill-opacity="0.7"/><line x1="8" y1="12.5" x2="8" y2="15" stroke="#070a10" stroke-width="1.2"/><line x1="11.5" y1="12.5" x2="11.5" y2="15" stroke="#070a10" stroke-width="1.2"/><line x1="15" y1="12.5" x2="15" y2="15" stroke="#070a10" stroke-width="1.2"/>`;
+  } else if (fam === "drums") {
+    paths = `<circle cx="12" cy="14" r="5" fill="${col}" fill-opacity="0.25" stroke="${col}" stroke-width="1.6"/><circle cx="7" cy="8.5" r="2.6" fill="${col}" fill-opacity="0.2" stroke="${col}" stroke-width="1.3"/><circle cx="17" cy="8.5" r="2.6" fill="${col}" fill-opacity="0.2" stroke="${col}" stroke-width="1.3"/><line x1="4" y1="6" x2="9.5" y2="6" stroke="${col}" stroke-width="1.4" stroke-linecap="round"/><line x1="14.5" y1="6" x2="20" y2="6" stroke="${col}" stroke-width="1.4" stroke-linecap="round"/>`;
+  } else if (fam === "basses") {
+    paths = id === "upright"
+      ? `<path d="M12 2v5M12 7c-3.2 0-4.2 2.4-3.3 4.4.4 1-.2 1.7-1.1 2.5-1.3 1.3-1.1 4.2 1.4 4.8h6c2.5-.6 2.7-3.5 1.4-4.8-.9-.8-1.5-1.5-1.1-2.5C16.2 9.4 15.2 7 12 7z" fill="${col}" fill-opacity="0.24" stroke="${col}" stroke-width="1.5"/><line x1="12" y1="18.8" x2="12" y2="22.5" stroke="${col}" stroke-width="1.6"/>`
+      : `<path d="M16.5 3.5l-6 6M9 10c-2.5-.5-4.5 1-5 3.5-.5 2.8 1.5 5.5 4.2 5.8 2.8.3 5-1.5 5.2-4 .2-1.5-.8-2.3-.4-3.3.3-.8 1.4-1.3 1.4-2.2 0-.8-.8-1-1.5-.6-.9.5-1.8 1.2-3.9.8z" fill="${col}" fill-opacity="0.24" stroke="${col}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  } else {
+    paths = id.includes("harp")
+      ? `<path d="M6.5 20V5c4.5-1 8 2 11.5 1L6.5 20z" fill="${col}" fill-opacity="0.2" stroke="${col}" stroke-width="1.6" stroke-linejoin="round"/><line x1="9.5" y1="6" x2="9.5" y2="16.5" stroke="${col}" stroke-width="1"/><line x1="12.5" y1="6.5" x2="12.5" y2="13.2" stroke="${col}" stroke-width="1"/>`
+      : `<path d="M17.5 3.5l-5.5 5.5M10.5 9.2c-2.2-.8-4.2.5-4.6 2.5-.3 1.2.4 2.1.2 2.8-.2.8-1.5 1.5-1.5 3.2 0 2 1.8 3.5 4.1 3.3 2.5-.2 4.3-2 4.3-4.3 0-1.4-.7-2.2-.5-3 .2-.7 1.3-1.4 1.3-2.7 0-1.4-1.3-2.5-3.3-1.8z" fill="${col}" fill-opacity="0.24" stroke="${col}" stroke-width="1.5" stroke-linecap="round"/><circle cx="9.2" cy="15.2" r="1.4" fill="#070a10"/>`;
+  }
+  return `<svg viewBox="0 0 24 24" width="16" height="16">${paths}</svg>`;
+}
+
+// === COLLAPSIBLE 61-INSTRUMENT SIDEBAR RENDERER ===
+function renderSidebarFamFilters() {
+  const fams = ["all", "strings", "brass", "flutes", "reeds", "pianos", "drums", "basses", "plucked"];
+  const wrap = document.getElementById("sidebarFamFilters");
+  if (!wrap) return;
+  wrap.innerHTML = "";
+  fams.forEach(f => {
+    const b = document.createElement("button");
+    b.className = "sfam-pill" + (state.sidebarFam === f ? " active" : "");
+    const dotCol = f === "all" ? "#e2e8f0" : (FAMILY_META[f]?.accent || "#f59e0b");
+    b.innerHTML = `<span class="sfam-dot" style="background:${dotCol}"></span><span>${f === "all" ? "All" : f}</span>`;
+    b.onclick = () => { state.sidebarFam = f; renderSidebarFamFilters(); renderSidebarList(); };
+    wrap.appendChild(b);
+  });
+}
+
+function renderSidebarList() {
+  const list = document.getElementById("sidebarInstList");
+  if (!list) return;
+  const q = state.sidebarSearch.trim().toLowerCase();
+  const filtered = SCHEMA.filter(x =>
+    (state.sidebarFam === "all" || x.family === state.sidebarFam) &&
+    (!q || x.name.toLowerCase().includes(q) || x.family.includes(q))
+  );
+  list.innerHTML = "";
+  const famsOrder = ["strings", "brass", "flutes", "reeds", "pianos", "drums", "basses", "plucked"];
+  famsOrder.forEach(fam => {
+    const items = filtered.filter(x => x.family === fam);
+    if (!items.length) return;
+    const fm = FAMILY_META[fam] || FAMILY_META.strings;
+    const hdr = document.createElement("div");
+    hdr.className = "sidebar-fam-hdr";
+    hdr.innerHTML = `<span style="color:${fm.accent}">${fm.label}</span><span>${items.length}</span>`;
+    list.appendChild(hdr);
+    items.forEach(inst => {
+      const btn = document.createElement("button");
+      btn.className = "sinst-row" + (inst.id === state.inst.id ? " active" : "");
+      btn.innerHTML = `
+        <span class="sinst-ico">${getMiniInstIcon(inst)}</span>
+        <span class="sinst-info">
+          <span class="sinst-name">${inst.name}</span>
+          <span class="sinst-range">${midiToName(inst.range[0])}–${midiToName(inst.range[1])}</span>
+        </span>`;
+      btn.onclick = () => selectInstrument(inst);
+      list.appendChild(btn);
+    });
+  });
+}
+
 // === SELECT INSTRUMENT & APPLY ADAPTIVE THEME ===
 function selectInstrument(inst) {
   state.inst = inst;
@@ -2168,13 +2758,33 @@ function selectInstrument(inst) {
   const rangeStr = `${midiToName(inst.range[0])}–${midiToName(inst.range[1])}`;
   document.getElementById("topInstName").textContent = inst.name;
   document.getElementById("topInstSub").textContent = fm.sub;
-  document.getElementById("navExciterTitle").textContent = fm.exciterTab;
+  const navExc = document.getElementById("navExciterTitle");
+  if (navExc) navExc.textContent = `${fm.exciterTab} · Deep Physical Parameters`;
+  const proTag = document.getElementById("proDeckInstTag");
+  if (proTag) proTag.textContent = `${inst.pro.length} PARAMS · NRPN / CC`;
   document.getElementById("stageInstTitle").textContent = inst.name;
   document.getElementById("stageFamilyTag").textContent = inst.family.toUpperCase();
   document.getElementById("activeRangeReadout").textContent = `Playable Range: ${rangeStr}`;
 
+  const pLbl = document.getElementById("pressureBarLbl");
+  if (pLbl) {
+    const pLabels = {
+      strings: "BOW ENERGY · RESONANCE",
+      brass: "BORE AIR PRESSURE",
+      flutes: "AIR-JET VELOCITY",
+      reeds: "REED BORE PRESSURE",
+      pianos: "HAMMER IMPULSE",
+      drums: "SHELL TRANSIENT ENERGY",
+      basses: "STRING MAGNETIC FLUX",
+      plucked: "PLUCK WAVE ENERGY"
+    };
+    pLbl.textContent = pLabels[inst.family] || "PHYSICAL ENERGY";
+  }
+
+  renderSidebarList();
   renderBrowserList();
   renderDiegeticStage();
+  updateStagePlate(inst);
   renderEasyKnobs();
   renderArticPads();
   renderProMatrix();
@@ -2184,6 +2794,7 @@ function selectInstrument(inst) {
   updateAudioGlobals();
   drawMicPad();
   drawMorphPad();
+  drawProCurves();
 }
 
 // === 61-INSTRUMENT SEARCHABLE BROWSER MODAL ===
@@ -2420,15 +3031,15 @@ function studioDefs(accent, accent2, extra = "") {
       <line x1="0" y1="6.0" x2="28" y2="6.0" stroke="rgba(0,0,0,0.10)" stroke-width="0.6"/>
     </pattern>
     <linearGradient id="varnishSheen" x1="0.12" y1="0" x2="0.78" y2="1">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
-      <stop offset="22%" stop-color="#fff7ed" stop-opacity="0.12"/>
-      <stop offset="48%" stop-color="#ffffff" stop-opacity="0"/>
-      <stop offset="82%" stop-color="#000000" stop-opacity="0.22"/>
-      <stop offset="100%" stop-color="#000000" stop-opacity="0.48"/>
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.44"/>
+      <stop offset="20%" stop-color="#fff7ed" stop-opacity="0.16"/>
+      <stop offset="46%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="80%" stop-color="#000000" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.58"/>
     </linearGradient>
     <linearGradient id="softboxStreak" x1="0" y1="0" x2="1" y2="0.6">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.42"/>
-      <stop offset="45%" stop-color="#fffbeb" stop-opacity="0.14"/>
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.56"/>
+      <stop offset="45%" stop-color="#fffbeb" stop-opacity="0.20"/>
       <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
     </linearGradient>
 
@@ -2502,18 +3113,18 @@ function studioDefs(accent, accent2, extra = "") {
 }
 
 function studioBackdrop() {
-  return `
+  return `<g class="vec-studio-backdrop" pointer-events="none">
     <!-- Architectural Studio Alcove Walls, Overhead Softbox Cone & Hardwood Floor -->
-    <polygon points="180,-10 580,-10 760,235 0,235" fill="url(#glassBezel)" pointer-events="none"/>
-    <path d="M0,186 L760,186 L760,235 L0,235 Z" fill="url(#studioFloor)" pointer-events="none"/>
-    <line x1="0" y1="186" x2="760" y2="186" stroke="rgba(255,255,255,0.08)" stroke-width="1" pointer-events="none"/>
-    <ellipse cx="380" cy="204" rx="325" ry="18" fill="url(#floorShadow)" pointer-events="none"/>
-  `;
+    <polygon points="180,-10 580,-10 760,235 0,235" fill="url(#glassBezel)"/>
+    <path d="M0,186 L760,186 L760,235 L0,235 Z" fill="url(#studioFloor)"/>
+    <line x1="0" y1="186" x2="760" y2="186" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+    <ellipse cx="380" cy="204" rx="325" ry="18" fill="url(#floorShadow)"/>
+  </g>`;
 }
 
-// === DIEGETIC SVG INSTRUMENT STAGE (ALL 61 UNIQUE INSTRUMENT MODELS) ===
+// === DIEGETIC SVG INSTRUMENT STAGE (STUDIO PLATE LAYER + 61 PHOTOREALISTIC VECTOR MODELS) ===
 function renderDiegeticStage() {
-  const wrap = document.getElementById("stageSvgWrap");
+  const wrap = document.getElementById("stageSvgContainer") || document.getElementById("stageSvgWrap");
   const quick = document.getElementById("stageQuickControls");
   const specStrip = document.getElementById("stageSpecStrip");
   const inst = state.inst;
@@ -2568,8 +3179,8 @@ function renderDiegeticStage() {
           </linearGradient>
         `)}
         ${studioBackdrop()}
-        ${ghostLayers}
-        <g filter="url(#softStudioShadow)">
+        <g class="vec-instrument-body">${ghostLayers}</g>
+        <g class="vec-instrument-body" filter="url(#softStudioShadow)">
           ${hasEndpin ? `
             <rect x="708" y="108" width="12" height="14" rx="2" fill="url(#woodEbony)" stroke="#475569" stroke-width="1"/>
             <line x1="718" y1="115" x2="754" y2="115" stroke="url(#silverChrome)" stroke-width="4.4" stroke-linecap="round"/>
@@ -2614,14 +3225,15 @@ function renderDiegeticStage() {
           <line x1="102" y1="113" x2="576" y2="112" stroke="${accent}" stroke-width="${isSloped ? 3.2 : 2.2}" filter="url(#stringGlow)"/>
           <line x1="102" y1="117" x2="576" y2="118" stroke="${accent2}" stroke-width="${isSloped ? 2.7 : 1.8}" opacity="0.94"/>
           <line x1="102" y1="121" x2="576" y2="124" stroke="#94a3b8" stroke-width="${isSloped ? 2.3 : 1.35}" opacity="0.82"/>
-          <!-- Carved Maple Bridge (Click to toggle Sordino) -->
-          <g id="svgBridge" style="cursor:pointer;">
-            <rect x="526" y="88" width="14" height="54" rx="3" fill="${sordino ? accent : 'url(#woodMaple)'}" stroke="${sordino ? '#fff' : '#6e4f28'}" stroke-width="1.4" ${sordino ? 'filter="url(#glow)"' : ''}/>
-            <circle cx="533" cy="103" r="2.3" fill="#291205" opacity="0.65"/>
-            <circle cx="533" cy="127" r="2.3" fill="#291205" opacity="0.65"/>
-            ${sordino ? `<rect x="523" y="96" width="20" height="38" rx="4" fill="#18181b" stroke="${accent}" stroke-width="1.8" opacity="0.92"/>` : ""}
-            <text x="533" y="159" text-anchor="middle" fill="${sordino ? accent2 : '#94a3b8'}" font-size="8.8" font-family="monospace" font-weight="bold">${sordino ? 'SORDINO ON' : 'BRIDGE'}</text>
-          </g>
+          <!-- Carved Maple Bridge (Vector Body Part) -->
+          <rect x="526" y="88" width="14" height="54" rx="3" fill="${sordino ? accent : 'url(#woodMaple)'}" stroke="${sordino ? '#fff' : '#6e4f28'}" stroke-width="1.4"/>
+          <circle cx="533" cy="103" r="2.3" fill="#291205" opacity="0.65"/>
+          <circle cx="533" cy="127" r="2.3" fill="#291205" opacity="0.65"/>
+        </g>
+        <!-- Diegetic Bridge / Sordino Interactive HUD Overlay (Always Visible Over Plate & Vector) -->
+        <g id="svgBridge" style="cursor:pointer;">
+          <rect x="522" y="86" width="22" height="58" rx="4" fill="${sordino ? 'rgba(245,158,11,0.28)' : 'transparent'}" stroke="${sordino ? accent : 'rgba(255,255,255,0.28)'}" stroke-width="${sordino ? 2 : 1}" stroke-dasharray="${sordino ? '' : '3 2'}" ${sordino ? 'filter="url(#glow)"' : ''}/>
+          <text x="533" y="160" text-anchor="middle" fill="${sordino ? accent2 : '#cbd5e1'}" font-size="8.8" font-family="monospace" font-weight="bold">${sordino ? 'SORDINO ON' : 'SORDINO'}</text>
         </g>
         <!-- Diegetic Bow Track Guide (Sul Tasto ↔ Sul Ponticello) -->
         <rect x="358" y="15" width="170" height="12" rx="6" fill="rgba(7,10,16,0.75)" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
@@ -2767,7 +3379,7 @@ function renderDiegeticStage() {
           <circle cx="${airX}" cy="${airY}" r="${ringR}" fill="rgba(var(--accent-rgb),0.14)" stroke="${accent}" stroke-width="2.4" stroke-dasharray="6 4" filter="url(#glow)"/>
           <text x="${airX}" y="${airY + 56}" text-anchor="middle" fill="${accent2}" font-size="8.8" font-family="monospace" font-weight="bold">AIRFLOW ${Math.round(expr*100)}%</text>
         </g>
-        <g filter="url(#softStudioShadow)">${bodySvg}</g>
+        <g class="vec-instrument-body" filter="url(#softStudioShadow)">${bodySvg}</g>
         <g id="svgBellMute" style="cursor:pointer;">
           <path d="M${bellX+22},${bellY-56} A62,62 0 0,1 ${bellX+22},${bellY+56}" fill="none" stroke="${muteColors[state.brassMute]}" stroke-width="3.2" stroke-linecap="round" filter="url(#glow)"/>
           ${state.brassMute > 0 ? `<polygon points="${bellX-12},${bellY} ${bellX+26},${bellY-18} ${bellX+26},${bellY+18}" fill="${muteColors[state.brassMute]}" opacity="0.78" stroke="#fff" stroke-width="1.2"/>` : ''}
@@ -2820,7 +3432,7 @@ function renderDiegeticStage() {
       <svg viewBox="0 0 760 232" id="diegeticSvg">
         ${studioDefs(accent, accent2)}
         ${studioBackdrop()}
-        <g filter="url(#softStudioShadow)">
+        <g class="vec-instrument-body" filter="url(#softStudioShadow)">
         ${isPanpipe ? `
           ${Array.from({length: 10}, (_, i) => {
             const px = 210 + i * 36;
@@ -2958,7 +3570,7 @@ function renderDiegeticStage() {
       <svg viewBox="0 0 760 232" id="diegeticSvg">
         ${studioDefs(accent, accent2)}
         ${studioBackdrop()}
-        <g filter="url(#softStudioShadow)">${reedBody}</g>
+        <g class="vec-instrument-body" filter="url(#softStudioShadow)">${reedBody}</g>
         <g id="svgReedMouth" style="cursor:ns-resize;">
           <rect x="${mX-18}" y="${mY-7}" width="36" height="14" rx="4" fill="url(#woodEbony)" stroke="#94a3b8" stroke-width="1.2"/>
           <rect x="${mX-4}" y="${mY-7}" width="9" height="14" rx="1" fill="url(#brassPolished)" opacity="0.88"/>
@@ -3009,7 +3621,7 @@ function renderDiegeticStage() {
         ${Array.from({length: 14}, (_, i) => `<line x1="${222 + i*24}" y1="42" x2="${238 + i*22}" y2="140" stroke="${i<5 ? '#f59e0b' : '#e2e8f0'}" stroke-width="${i<5 ? 1.6 : 1.0}" opacity="0.8"/>`).join("")}
         ${isHonky
           ? Array.from({length: 14}, (_, i) => `<rect x="${220 + i*23}" y="${84 + (i%2)*4}" width="12" height="19" rx="2" fill="#f5f5f4" stroke="#92400e"/><circle cx="${226 + i*23}" cy="${90 + (i%2)*4}" r="2.7" fill="url(#brassPolished)"/>`).join("")
-          : `<rect x="210" y="${46 + (1-state.pianoLid)*42}" width="340" height="22" rx="3" fill="#f5f5f4" opacity="0.94" stroke="${accent}" stroke-width="1.8" filter="url(#glow)"/><text x="380" y="${61 + (1-state.pianoLid)*42}" text-anchor="middle" fill="#1c1917" font-size="8.8" font-family="monospace" font-weight="bold">STUDIO MUFFLER FELT RAIL</text>`}
+          : `<rect x="210" y="${46 + (1-state.pianoLid)*42}" width="340" height="20" rx="3" fill="#f5f5f4" opacity="0.92" stroke="${accent}" stroke-width="1.6" filter="url(#glow)"/>`}
         <rect x="194" y="148" width="372" height="25" rx="2" fill="#f8fafc" stroke="#18181b" stroke-width="1.2"/>
         ${Array.from({length: 16}, (_, i) => i%7!==2 && i%7!==6 ? `<rect x="${206 + i*22}" y="148" width="10" height="14" rx="1" fill="#09090b"/>` : "").join("")}
         <g id="svgPianoLid" style="cursor:ns-resize;">
@@ -3026,10 +3638,8 @@ function renderDiegeticStage() {
           <rect x="162" y="65" width="114" height="44" rx="4" fill="#09090b" stroke="#52525b" stroke-dasharray="3 2"/>
           <rect x="484" y="65" width="114" height="44" rx="4" fill="#09090b" stroke="#52525b" stroke-dasharray="3 2"/>
           ${Array.from({length: 10}, (_, i) => `<line x1="${296 + i*18}" y1="69" x2="${296 + i*18}" y2="103" stroke="${accent}" stroke-width="2.6" filter="url(#stringGlow)"/>`).join("")}
-          <text x="380" y="114" text-anchor="middle" fill="#fde68a" font-size="8.4" font-family="monospace">VIBRATING STEEL REEDS · 200A</text>
         ` : `
           ${Array.from({length: 16}, (_, i) => `<line x1="${168 + i*27.5}" y1="66" x2="${168 + i*27.5}" y2="${108 - i*1.1}" stroke="${accent}" stroke-width="2.3" filter="url(#stringGlow)"/><circle cx="${168 + i*27.5}" cy="110" r="3.3" fill="url(#gunmetal)" stroke="#f8fafc" stroke-width="0.9"/>`).join("")}
-          <text x="380" y="64" text-anchor="middle" fill="#0f172a" font-size="8.5" font-family="monospace" font-weight="bold">RHODES TUNED TINE HARP · MAGNETIC PICKUPS</text>
         `}
         <rect x="156" y="128" width="448" height="36" rx="3" fill="#f8fafc" stroke="#18181b" stroke-width="1.2"/>
         ${Array.from({length: 18}, (_, i) => i%7!==2 && i%7!==6 ? `<rect x="${170 + i*23.5}" y="128" width="11" height="21" rx="1" fill="#09090b"/>` : "").join("")}
@@ -3065,7 +3675,7 @@ function renderDiegeticStage() {
       <svg viewBox="0 0 760 232" id="diegeticSvg">
         ${studioDefs(accent, accent2)}
         ${studioBackdrop()}
-        <g filter="url(#softStudioShadow)">${pianoBody}</g>
+        <g class="vec-instrument-body" filter="url(#softStudioShadow)">${pianoBody}</g>
         ${[
           { id: "una_corda", lbl: "UNA CORDA", x: 292, on: una },
           { id: "sostenuto_pedal", lbl: "SOSTENUTO", x: 380, on: sos },
@@ -3118,14 +3728,14 @@ function renderDiegeticStage() {
       <svg viewBox="0 0 760 232" id="diegeticSvg">
         ${studioDefs(accent, accent2)}
         ${studioBackdrop()}
-        <g stroke="url(#silverChrome)" stroke-width="3.4" stroke-linecap="round" opacity="0.58">
+        <g class="vec-instrument-body" stroke="url(#silverChrome)" stroke-width="3.4" stroke-linecap="round" opacity="0.58">
           <line x1="166" y1="144" x2="124" y2="204"/>
           <line x1="220" y1="58" x2="176" y2="128"/>
           <line x1="590" y1="92" x2="648" y2="196"/>
           <line x1="328" y1="72" x2="380" y2="86"/>
           ${!spec.jazz ? `<line x1="436" y1="72" x2="380" y2="86"/>` : ""}
         </g>
-        <g filter="url(#softStudioShadow)">
+        <g class="vec-instrument-body" filter="url(#softStudioShadow)">
         ${pieces.map(pc => {
           const isCym = ["hihat","crash","ride"].includes(pc.id);
           const active = sel === pc.id;
@@ -3198,7 +3808,7 @@ function renderDiegeticStage() {
           <linearGradient id="tortoiseGuard" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7c2d12"/><stop offset="48%" stop-color="#450a0a"/><stop offset="100%" stop-color="#1c0604"/></linearGradient>
         `)}
         ${studioBackdrop()}
-        <g filter="url(#softStudioShadow)">
+        <g class="vec-instrument-body" filter="url(#softStudioShadow)">
           ${isUpright ? `<line x1="710" y1="115" x2="754" y2="115" stroke="url(#silverChrome)" stroke-width="4.4" stroke-linecap="round"/>` : ""}
           <path d="${bodyPath}" fill="${fillGrad}" stroke="${bShape === 'musicman' ? '#7dd3fc' : '#ea580c'}" stroke-width="2.2"/>
           <path d="${bodyPath}" fill="url(#woodGrainPattern)" opacity="${bShape === 'musicman' ? 0.2 : 0.72}"/>
@@ -3265,7 +3875,7 @@ function renderDiegeticStage() {
       <svg viewBox="0 0 760 232" id="diegeticSvg">
         ${studioDefs(accent, accent2)}
         ${studioBackdrop()}
-        <g filter="url(#softStudioShadow)">
+        <g class="vec-instrument-body" filter="url(#softStudioShadow)">
         ${isCeltic ? `
           <path d="M206,44 C295,20 415,58 548,48" fill="none" stroke="url(#woodMahogany)" stroke-width="15" stroke-linecap="round"/>
           <path d="M212,44 C188,106 188,154 212,202" fill="none" stroke="url(#woodMahogany)" stroke-width="15" stroke-linecap="round"/>
@@ -3304,7 +3914,7 @@ function renderDiegeticStage() {
           </linearGradient>
         `)}
         ${studioBackdrop()}
-        <g filter="url(#softStudioShadow)">
+        <g class="vec-instrument-body" filter="url(#softStudioShadow)">
           <path d="${isCutaway
             ? 'M310,115 C310,50 378,26 446,48 C476,58 494,72 522,56 C588,20 702,38 702,115 C702,192 588,210 522,174 C494,158 474,166 446,170 C416,174 410,142 378,142 C346,142 326,130 310,115 Z'
             : 'M306,115 C306,50 378,26 446,48 C476,58 494,72 522,56 C588,20 702,38 702,115 C702,192 588,210 522,174 C494,158 476,172 446,182 C378,204 306,180 306,115 Z'}"
@@ -3379,8 +3989,26 @@ function bindSvgVerticalDrag(svgId, handleId, minY, maxY, onVal) {
   });
 }
 
-// === LOWER DECK: 4 BRUSHED METALLIC ROTARY KNOBS + ILLUMINATED ARTICULATION PADS ===
-function createKnobMarkup(id, label, val) {
+// === LOWER DECK: 4 BRUSHED METALLIC ROTARY KNOBS (WITH CC/NRPN BADGES) + ARTICULATION PADS ===
+const DEFAULT_CC_HINTS = {
+  flutter_tongue: "CC 20", breath_noise: "CC 21", growl: "CC 22", mute: "CC 26",
+  expression: "CC 11", dynamics: "CC 11", vibrato_depth: "CC 1", sustain_pedal: "CC 64",
+  bow_position: "CC 16", bow_pressure: "CC 17", sordino: "CC 26", formant_shift: "CC 23"
+};
+
+function getParamMidiBadge(id) {
+  for (const [cc, target] of Object.entries(state.midiMap || {})) {
+    if (target === "param:" + id) return `CC ${cc} ★`;
+  }
+  const spec = (state.inst.pro || []).find(p => p.id === id);
+  if (spec) {
+    if (spec.cc !== null && spec.cc !== undefined) return `CC ${spec.cc}`;
+    if (spec.nrpn !== undefined) return `NRPN ${spec.nrpn}`;
+  }
+  return DEFAULT_CC_HINTS[id] || "NRPN";
+}
+
+function createKnobMarkup(id, label, val, badgeText = "") {
   const angle = -135 + val * 270;
   const r = 22, cx = 29, cy = 29;
   const startRad = (-225) * Math.PI / 180;
@@ -3408,7 +4036,8 @@ function createKnobMarkup(id, label, val) {
       </g>
     </svg>
     <span class="knob-label" title="${label}">${label}</span>
-    <span class="knob-val" data-knob-val="${id}">${Math.round(val * 100)}%</span>`;
+    <span class="knob-val" data-knob-val="${id}">${Math.round(val * 100)}%</span>
+    ${badgeText ? `<span class="knob-cc-badge" data-knob-badge="${id}">${badgeText}</span>` : ""}`;
 }
 
 function getDeckKnobs() {
@@ -3431,10 +4060,19 @@ function renderEasyKnobs() {
     const val = state.params[item.id] !== undefined ? state.params[item.id] : item.default;
     const div = document.createElement("div");
     div.className = "knob-unit";
-    div.innerHTML = createKnobMarkup(item.id, item.label, val);
+    div.dataset.midiLearn = "param:" + item.id;
+    div.innerHTML = createKnobMarkup(item.id, item.label, val, getParamMidiBadge(item.id));
     const svg = div.querySelector(".knob-svg");
+    div.addEventListener("click", e => {
+      if (state.midiLearnMode) {
+        e.preventDefault(); e.stopPropagation();
+        armMidiLearn("param:" + item.id, div);
+      }
+    });
     svg.addEventListener("pointerdown", e => {
+      if (state.midiLearnMode) return;
       e.preventDefault();
+      try { svg.setPointerCapture(e.pointerId); } catch (_) {}
       const startY = e.clientY;
       const startVal = state.params[item.id] ?? item.default;
       const move = ev => setParam(item.id, clamp(startVal + (startY - ev.clientY) / 130, 0, 1));
@@ -3442,6 +4080,11 @@ function renderEasyKnobs() {
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", up);
     });
+    svg.addEventListener("wheel", e => {
+      e.preventDefault();
+      const cur = state.params[item.id] ?? item.default;
+      setParam(item.id, clamp(cur + (e.deltaY < 0 ? 0.025 : -0.025), 0, 1));
+    }, { passive: false });
     svg.addEventListener("dblclick", () => setParam(item.id, item.default));
     grid.appendChild(div);
   });
@@ -3485,46 +4128,183 @@ function renderArticPads() {
         state.env = { ...fm.env };
       }
       renderArticPads();
+      drawProCurves();
     };
     wrap.appendChild(b);
   });
 }
 
-// === FLANKING VERTICAL SEGMENTED LED METERS ===
-function updateMetersUI() {
-  const m = state.meters;
-  document.getElementById("mFillPitch").style.height = `${Math.round(m.pitch * 100)}%`;
-  document.getElementById("mValPitch").textContent = `${((m.pitch - 0.5) * 4).toFixed(1)}`;
-  document.getElementById("mFillVib").style.height = `${Math.round(m.vibrato * 100)}%`;
-  document.getElementById("mValVib").textContent = `${Math.round(m.vibrato * 100)}%`;
-  document.getElementById("mFillVel").style.height = `${Math.round(m.velocity * 100)}%`;
-  document.getElementById("mValVel").textContent = `${Math.round(m.velocity * 100)}%`;
-  document.getElementById("mFillExpr").style.height = `${Math.round(m.expression * 100)}%`;
-  document.getElementById("mValExpr").textContent = `${Math.round(m.expression * 100)}%`;
+// === MUSICIAN-GRADE CHUNKY TACTILE PERFORMANCE FADERS (SPRING-RETURN PITCH BEND + LIVE CC1/CC11) ===
+let pitchSpringRaf = null;
+
+function sendLivePitchBend(normVal) {
+  const v14 = clamp(Math.round(normVal * 16383), 0, 16383);
+  if (wasmWorkletReady) sendWasmMsg({ type: "pitchBend", value: v14 });
+  if (audioCtx) {
+    const semi = (normVal - 0.5) * 4;
+    const t = audioCtx.currentTime;
+    activeVoices.forEach(v => {
+      const targetF = v.freq * Math.pow(2, semi / 12);
+      v.osc.frequency.setTargetAtTime(targetF, t, 0.015);
+    });
+  }
 }
 
-document.querySelectorAll(".v-meter-track").forEach(track => {
-  const key = track.dataset.meter;
-  const setFromEvent = e => {
-    const rect = track.getBoundingClientRect();
-    const v = clamp(1 - (e.clientY - rect.top) / rect.height, 0, 1);
-    state.meters[key] = v;
-    if (key === "vibrato") setParam("vibrato_depth", v, true);
-    else if (key === "expression") setParam("expression", v, true);
-    else updateMetersUI();
+function updateMetersUI() {
+  const m = state.meters;
+  // Bipolar Pitch Bend fill from 50% center detent
+  const pFill = document.getElementById("mFillPitch");
+  const pCap = document.getElementById("mCapPitch");
+  if (pFill) {
+    if (m.pitch >= 0.5) {
+      pFill.style.bottom = "50%";
+      pFill.style.height = `${Math.round((m.pitch - 0.5) * 100)}%`;
+    } else {
+      pFill.style.bottom = `${Math.round(m.pitch * 100)}%`;
+      pFill.style.height = `${Math.round((0.5 - m.pitch) * 100)}%`;
+    }
+  }
+  if (pCap) pCap.style.top = `${Math.round((1 - m.pitch) * 100)}%`;
+  const st = (m.pitch - 0.5) * 4;
+  document.getElementById("mValPitch").textContent = `${st > 0.05 ? "+" : ""}${st.toFixed(1)}`;
+
+  const syncUni = (fillId, capId, valId, val) => {
+    const f = document.getElementById(fillId), c = document.getElementById(capId), v = document.getElementById(valId);
+    if (f) f.style.height = `${Math.round(val * 100)}%`;
+    if (c) c.style.top = `${Math.round((1 - val) * 100)}%`;
+    if (v) v.textContent = `${Math.round(val * 100)}%`;
   };
-  track.addEventListener("pointerdown", e => {
+  syncUni("mFillVib", "mCapVib", "mValVib", m.vibrato);
+  syncUni("mFillVel", "mCapVel", "mValVel", m.velocity);
+  syncUni("mFillExpr", "mCapExpr", "mValExpr", m.expression);
+}
+
+function applyFaderValue(key, v) {
+  v = clamp(v, 0, 1);
+  state.meters[key] = v;
+  if (key === "pitch") {
+    sendLivePitchBend(v);
+    updateMetersUI();
+  } else if (key === "vibrato") {
+    if (wasmWorkletReady) sendWasmMsg({ type: "cc", cc: 1, value: Math.round(v * 127) });
+    state.lfoCurve.depth = v;
+    setParam("vibrato_depth", v, true);
+    drawProCurves();
+  } else if (key === "expression") {
+    if (wasmWorkletReady) sendWasmMsg({ type: "cc", cc: 11, value: Math.round(v * 127) });
+    setParam("expression", v, true);
+  } else {
+    updateMetersUI();
+  }
+}
+
+document.querySelectorAll(".tactile-fader-hit").forEach(hit => {
+  const key = hit.dataset.meter;
+  const defVal = parseFloat(hit.dataset.default || "0.5");
+  const meterBox = hit.closest(".v-meter");
+
+  if (meterBox) {
+    meterBox.addEventListener("click", e => {
+      if (state.midiLearnMode) {
+        e.preventDefault(); e.stopPropagation();
+        armMidiLearn("meter:" + key, meterBox);
+      }
+    });
+  }
+
+  const setFromEvent = e => {
+    const rect = hit.getBoundingClientRect();
+    const pad = 8;
+    const v = clamp(1 - (e.clientY - (rect.top + pad)) / Math.max(20, rect.height - pad * 2), 0, 1);
+    applyFaderValue(key, v);
+  };
+
+  hit.addEventListener("pointerdown", e => {
+    if (state.midiLearnMode) return;
     e.preventDefault();
+    if (key === "pitch" && pitchSpringRaf) { cancelAnimationFrame(pitchSpringRaf); pitchSpringRaf = null; }
+    try { hit.setPointerCapture(e.pointerId); } catch (_) {}
     setFromEvent(e);
     const up = () => {
-      if (key === "pitch") { state.meters.pitch = 0.5; updateMetersUI(); }
       window.removeEventListener("pointermove", setFromEvent);
       window.removeEventListener("pointerup", up);
+      if (key === "pitch") {
+        // Smooth spring-return back to 0.5 (8192 center)
+        const stepSpring = () => {
+          const diff = 0.5 - state.meters.pitch;
+          if (Math.abs(diff) < 0.004) {
+            applyFaderValue("pitch", 0.5);
+            pitchSpringRaf = null;
+            return;
+          }
+          applyFaderValue("pitch", state.meters.pitch + diff * 0.28);
+          pitchSpringRaf = requestAnimationFrame(stepSpring);
+        };
+        pitchSpringRaf = requestAnimationFrame(stepSpring);
+      }
     };
     window.addEventListener("pointermove", setFromEvent);
     window.addEventListener("pointerup", up);
   });
+
+  hit.addEventListener("wheel", e => {
+    e.preventDefault();
+    if (key === "pitch" && pitchSpringRaf) { cancelAnimationFrame(pitchSpringRaf); pitchSpringRaf = null; }
+    applyFaderValue(key, clamp(state.meters[key] + (e.deltaY < 0 ? 0.025 : -0.025), 0, 1));
+  }, { passive: false });
+
+  hit.addEventListener("dblclick", e => {
+    e.preventDefault();
+    applyFaderValue(key, defVal);
+  });
 });
+
+// === SWAM-STYLE HORIZONTAL BORE / STRING PRESSURE VISUALIZER ===
+function drawPressureBar() {
+  const c = document.getElementById("pressureCanvas");
+  if (!c || state.mode === "ensemble") return;
+  const { ctx, w, h } = sizeCanvas(c);
+  const accent = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#f59e0b";
+  const accent2 = getComputedStyle(document.body).getPropertyValue("--accent2").trim() || "#fbbf24";
+  ctx.clearRect(0, 0, w, h);
+
+  const activeBoost = state.activeNotes.size > 0 ? 0.24 : 0;
+  const energy = clamp(state.meters.expression * 0.72 + state.meters.velocity * 0.16 + state.stringExcite * 0.28 + activeBoost + state.aftertouch * 0.2, 0.04, 1.0);
+  const pulse = 1 + Math.sin(state.wavePhase * 2.4) * (0.04 + state.meters.vibrato * 0.06);
+  const barW = clamp(w * energy * pulse, 10, w);
+
+  // Dynamic glowing air-column / bow-energy cone
+  const grad = ctx.createLinearGradient(0, 0, barW, 0);
+  grad.addColorStop(0, "rgba(255,255,255,0.12)");
+  grad.addColorStop(0.35, accent);
+  grad.addColorStop(0.85, accent2);
+  grad.addColorStop(1, "#ffffff");
+
+  const midY = h * 0.5;
+  const halfH = Math.max(2.5, (h * 0.42) * (0.38 + energy * 0.62));
+  ctx.beginPath();
+  ctx.moveTo(0, midY - halfH * 0.45);
+  ctx.quadraticCurveTo(barW * 0.55, midY - halfH, barW, midY);
+  ctx.quadraticCurveTo(barW * 0.55, midY + halfH, 0, midY + halfH * 0.45);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.globalAlpha = 0.85;
+  ctx.shadowColor = accent;
+  ctx.shadowBlur = 12;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.globalAlpha = 1;
+
+  // Subtle vertical acoustic pressure ticks
+  ctx.strokeStyle = "rgba(5,8,14,0.45)";
+  ctx.lineWidth = 1;
+  for (let x = 14; x < w; x += 14) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+  }
+
+  const valEl = document.getElementById("pressureBarVal");
+  if (valEl) valEl.textContent = `${Math.round(energy * 100)}%`;
+}
 
 // === TOP FULL-WIDTH DARK-GLASS PHYSICS VIEWPORT (LIVE WAVE & BEZIER / H1-H16 / 7-BAND EQ) ===
 function sizeCanvas(c) {
@@ -3681,6 +4461,7 @@ function drawPhysicsViewport() {
 
 function drawWaveLoop() {
   drawPhysicsViewport();
+  drawPressureBar();
   state.wavePhase += 0.045 + state.stringExcite * 0.04;
   state.stringExcite *= 0.94;
   state.vuLevel = Math.max(0.06, state.vuLevel * 0.93 + (state.activeNotes.size > 0 ? 0.06 : 0));
@@ -3823,7 +4604,33 @@ function drawMicPad() {
   setTimeout(syncThumb, 50);
 })();
 
-// === PRO STUDIO MATRIX, BODY EQ SLIDERS, 5-DOMAIN WEAR RACK & 4-CORNER MORPH PAD ===
+// === AUDIO-DAMAGE-CONTINUA-STYLE PRO PHYSICS KNOB MATRIX ===
+function createContinuaKnobSvg(id, val, bipolar) {
+  const angle = -135 + val * 270;
+  const r = 20, cx = 26, cy = 26;
+  const startDeg = bipolar ? -90 : -225;
+  const endDeg = -225 + val * 270;
+  const sRad = startDeg * Math.PI / 180;
+  const eRad = endDeg * Math.PI / 180;
+  const x1 = cx + r * Math.cos(sRad), y1 = cy + r * Math.sin(sRad);
+  const x2 = cx + r * Math.cos(eRad), y2 = cy + r * Math.sin(eRad);
+  const sweep = endDeg >= startDeg ? 1 : 0;
+  const large = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
+  const arcD = Math.abs(endDeg - startDeg) > 1.5
+    ? `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 ${large} ${sweep} ${x2.toFixed(1)} ${y2.toFixed(1)}`
+    : "";
+  return `
+    <svg class="c-knob-svg" viewBox="0 0 52 52" data-pro-knob="${id}" data-bipolar="${bipolar ? 1 : 0}">
+      <circle cx="26" cy="26" r="20" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="3.2" stroke-dasharray="94.5 36" transform="rotate(135 26 26)"/>
+      <path class="ck-arc" d="${arcD}" fill="none" stroke="var(--accent)" stroke-width="3.2" stroke-linecap="round"/>
+      <circle cx="26" cy="26" r="14.5" fill="#111622" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>
+      <circle cx="26" cy="26" r="11.5" fill="#0b0f18" stroke="rgba(0,0,0,0.6)" stroke-width="1"/>
+      <g class="ck-ptr" transform="rotate(${angle} 26 26)">
+        <line x1="26" y1="24" x2="26" y2="13" stroke="var(--accent2)" stroke-width="2.4" stroke-linecap="round"/>
+      </g>
+    </svg>`;
+}
+
 function renderProMatrix() {
   const inst = state.inst;
   document.getElementById("proCount").textContent = inst.pro.length;
@@ -3842,33 +4649,217 @@ function renderProMatrix() {
   list.innerHTML = "";
   const shown = state.proGroup === "All" ? inst.pro : inst.pro.filter(p => p.group === state.proGroup);
   shown.forEach(pr => {
-    const val = state.params[pr.id] !== undefined ? state.params[pr.id] : (pr.bipolar ? 0.5 : 0.35);
-    const row = document.createElement("div");
-    row.className = "param-row";
-    row.innerHTML = `
-      <div class="param-top">
-        <span class="param-name" title="${pr.name}">${pr.name}</span>
-        <span class="param-badges">
-          <span class="nrpn-badge">NRPN ${pr.nrpn}</span>
-          ${pr.cc !== null ? `<span class="cc-badge">CC ${pr.cc}</span>` : ""}
-        </span>
-      </div>
-      <div class="param-slider-wrap">
-        <input class="param-slider" type="range" min="0" max="1" step="0.01" value="${val.toFixed(2)}" data-pro-id="${pr.id}" />
-        <span class="param-num" data-pro-num="${pr.id}">${pr.bipolar ? ((val - 0.5) * 200).toFixed(0) + "%" : Math.round(val * 100) + "%"}</span>
+    const defVal = pr.bipolar ? 0.5 : 0.35;
+    const val = state.params[pr.id] !== undefined ? state.params[pr.id] : defVal;
+    const card = document.createElement("div");
+    card.className = "c-knob-card";
+    card.dataset.midiLearn = "param:" + pr.id;
+    let learnedCc = null;
+    for (const [cc, tgt] of Object.entries(state.midiMap || {})) {
+      if (tgt === "param:" + pr.id) { learnedCc = cc; break; }
+    }
+    card.innerHTML = `
+      ${createContinuaKnobSvg(pr.id, val, pr.bipolar)}
+      <span class="c-knob-name" title="${pr.name}">${pr.name}</span>
+      <span class="c-knob-val" data-pro-num="${pr.id}">${pr.bipolar ? ((val - 0.5) * 200).toFixed(0) + "%" : Math.round(val * 100) + "%"}</span>
+      <div class="c-knob-badges">
+        <span class="nrpn-badge">NRPN ${pr.nrpn}</span>
+        ${learnedCc !== null ? `<span class="cc-badge">CC ${learnedCc} ★</span>` : (pr.cc !== null ? `<span class="cc-badge">CC ${pr.cc}</span>` : "")}
       </div>`;
-    const inp = row.querySelector("input");
-    inp.oninput = e => setParam(pr.id, +e.target.value);
-    list.appendChild(row);
+    card.addEventListener("click", e => {
+      if (state.midiLearnMode) {
+        e.preventDefault(); e.stopPropagation();
+        armMidiLearn("param:" + pr.id, card);
+      }
+    });
+    const svg = card.querySelector(".c-knob-svg");
+    svg.addEventListener("pointerdown", e => {
+      if (state.midiLearnMode) return;
+      e.preventDefault();
+      try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+      const startY = e.clientY;
+      const startVal = state.params[pr.id] ?? defVal;
+      const move = ev => setParam(pr.id, clamp(startVal + (startY - ev.clientY) / 130, 0, 1));
+      const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+    });
+    svg.addEventListener("wheel", e => {
+      e.preventDefault();
+      const cur = state.params[pr.id] ?? defVal;
+      setParam(pr.id, clamp(cur + (e.deltaY < 0 ? 0.025 : -0.025), 0, 1));
+    }, { passive: false });
+    svg.addEventListener("dblclick", () => setParam(pr.id, defVal));
+    list.appendChild(card);
   });
 }
 
 function updateProSliderVisual(id, val) {
-  const inp = document.querySelector(`input[data-pro-id="${id}"]`);
+  const svg = document.querySelector(`.c-knob-svg[data-pro-knob="${id}"]`);
   const num = document.querySelector(`[data-pro-num="${id}"]`);
-  if (inp) inp.value = val.toFixed(2);
-  if (num) num.textContent = `${Math.round(val * 100)}%`;
+  if (svg) {
+    const bipolar = svg.dataset.bipolar === "1";
+    const angle = -135 + val * 270;
+    const r = 20, cx = 26, cy = 26;
+    const startDeg = bipolar ? -90 : -225;
+    const endDeg = -225 + val * 270;
+    const sRad = startDeg * Math.PI / 180;
+    const eRad = endDeg * Math.PI / 180;
+    const x1 = cx + r * Math.cos(sRad), y1 = cy + r * Math.sin(sRad);
+    const x2 = cx + r * Math.cos(eRad), y2 = cy + r * Math.sin(eRad);
+    const sweep = endDeg >= startDeg ? 1 : 0;
+    const large = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
+    const arcD = Math.abs(endDeg - startDeg) > 1.5
+      ? `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 ${large} ${sweep} ${x2.toFixed(1)} ${y2.toFixed(1)}`
+      : "";
+    svg.querySelector(".ck-arc").setAttribute("d", arcD);
+    svg.querySelector(".ck-ptr").setAttribute("transform", `rotate(${angle} 26 26)`);
+    if (num) num.textContent = bipolar ? `${((val - 0.5) * 200).toFixed(0)}%` : `${Math.round(val * 100)}%`;
+  } else if (num) {
+    num.textContent = `${Math.round(val * 100)}%`;
+  }
 }
+
+// === INTERACTIVE MULTI-NODE ADSR / FILTER / LFO BEZIER CURVES ===
+function drawProCurves() {
+  const accent = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#f59e0b";
+  const accent2 = getComputedStyle(document.body).getPropertyValue("--accent2").trim() || "#fbbf24";
+
+  // 1. ADSR Envelope Curve
+  const c1 = document.getElementById("curveAdsrCanvas");
+  if (c1 && c1.clientWidth > 0) {
+    const { ctx, w, h } = sizeCanvas(c1);
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(255,255,255,0.06)";
+    for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(0, (h*i)/4); ctx.lineTo(w, (h*i)/4); ctx.stroke(); }
+    const p0 = [12, h - 14];
+    const p1 = [12 + state.env.a * (w * 0.28), 18];
+    const p2 = [p1[0] + state.env.d * (w * 0.30), 18 + (1 - state.env.s) * (h - 32)];
+    const p3 = [Math.min(w - 18, p2[0] + w * 0.16), p2[1]];
+    const p4 = [Math.min(w - 10, p3[0] + state.env.r * (w * 0.22)), h - 14];
+
+    ctx.beginPath();
+    ctx.moveTo(p0[0], p0[1]);
+    ctx.quadraticCurveTo(p0[0] + (p1[0]-p0[0])*0.4, p0[1] - (p0[1]-p1[1])*state.env.curve, p1[0], p1[1]);
+    ctx.quadraticCurveTo(p1[0] + (p2[0]-p1[0])*0.35, p2[1], p2[0], p2[1]);
+    ctx.lineTo(p3[0], p3[1]);
+    ctx.quadraticCurveTo(p3[0] + (p4[0]-p3[0])*0.35, p4[1], p4[0], p4[1]);
+    ctx.strokeStyle = accent; ctx.lineWidth = 2.4; ctx.shadowColor = accent; ctx.shadowBlur = 10; ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    [p1, p2, p4].forEach(([nx, ny]) => {
+      ctx.beginPath(); ctx.arc(nx, ny, 5, 0, Math.PI * 2);
+      ctx.fillStyle = accent2; ctx.fill(); ctx.strokeStyle = "#06090f"; ctx.lineWidth = 1.6; ctx.stroke();
+    });
+    const rEl = document.getElementById("curveAdsrReadout");
+    if (rEl) rEl.textContent = `A ${Math.round(state.env.a*800)}ms · D ${Math.round(state.env.d*1100)}ms · S ${Math.round(state.env.s*100)}%`;
+  }
+
+  // 2. Resonant Filter Contour
+  const c2 = document.getElementById("curveFilterCanvas");
+  if (c2 && c2.clientWidth > 0) {
+    const { ctx, w, h } = sizeCanvas(c2);
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(255,255,255,0.06)";
+    for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(0, (h*i)/4); ctx.lineTo(w, (h*i)/4); ctx.stroke(); }
+    const fc = state.filterCurve;
+    const cutX = 24 + fc.cutoff * (w - 48);
+    const peakY = clamp(h * 0.45 - fc.q * (h * 0.34), 14, h * 0.48);
+
+    ctx.beginPath();
+    ctx.moveTo(8, h * 0.46);
+    ctx.lineTo(Math.max(12, cutX - 38), h * 0.46);
+    ctx.quadraticCurveTo(cutX - 12, h * 0.46, cutX, peakY);
+    ctx.quadraticCurveTo(cutX + 18, h * 0.56, Math.min(w - 8, cutX + 58), h - 12);
+    ctx.lineTo(w - 8, h - 12);
+    ctx.strokeStyle = accent2; ctx.lineWidth = 2.4; ctx.shadowColor = accent2; ctx.shadowBlur = 10; ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.beginPath(); ctx.arc(cutX, peakY, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = accent; ctx.fill(); ctx.strokeStyle = "#06090f"; ctx.lineWidth = 1.6; ctx.stroke();
+    const fEl = document.getElementById("curveFilterReadout");
+    if (fEl) fEl.textContent = `Cut ${Math.round(fc.cutoff*100)}% · Q ${Math.round(fc.q*100)}%`;
+  }
+
+  // 3. Vibrato / Exciter LFO Wave
+  const c3 = document.getElementById("curveLfoCanvas");
+  if (c3 && c3.clientWidth > 0) {
+    const { ctx, w, h } = sizeCanvas(c3);
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(255,255,255,0.08)";
+    ctx.beginPath(); ctx.moveTo(0, h * 0.5); ctx.lineTo(w, h * 0.5); ctx.stroke();
+    const lc = state.lfoCurve;
+    const cycles = 1.5 + lc.rate * 4.5;
+    const amp = (h * 0.36) * (0.25 + lc.depth * 0.75);
+    ctx.beginPath();
+    for (let x = 8; x <= w - 8; x += 2) {
+      const nx = (x - 8) / (w - 16);
+      const ph = Math.pow(nx, 0.55 + lc.skew * 0.9) * cycles * Math.PI * 2;
+      const y = h * 0.5 - Math.sin(ph) * amp;
+      if (x === 8) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = accent; ctx.lineWidth = 2.3; ctx.shadowColor = accent; ctx.shadowBlur = 10; ctx.stroke();
+    ctx.shadowBlur = 0;
+    const nxNode = 16 + lc.rate * (w - 32), nyNode = h * 0.5 - amp;
+    ctx.beginPath(); ctx.arc(nxNode, nyNode, 5.2, 0, Math.PI * 2);
+    ctx.fillStyle = accent2; ctx.fill(); ctx.strokeStyle = "#06090f"; ctx.lineWidth = 1.6; ctx.stroke();
+    const lEl = document.getElementById("curveLfoReadout");
+    if (lEl) lEl.textContent = `${(1.8 + lc.rate * 7.2).toFixed(1)} Hz · Depth ${Math.round(lc.depth*100)}%`;
+  }
+}
+
+(function bindProCurves() {
+  const c1 = document.getElementById("curveAdsrCanvas");
+  if (c1) {
+    const mv = e => {
+      const r = c1.getBoundingClientRect();
+      const nx = clamp((e.clientX - r.left) / r.width, 0, 1);
+      const ny = clamp(1 - (e.clientY - r.top) / r.height, 0, 1);
+      if (nx < 0.35) { state.env.a = clamp(nx * 2.4, 0.01, 1); state.env.curve = clamp(ny, 0.15, 0.95); }
+      else if (nx < 0.72) { state.env.d = clamp((nx - 0.25) * 1.8, 0.04, 1); state.env.s = clamp(ny, 0.05, 1); }
+      else { state.env.r = clamp((nx - 0.65) * 2.5, 0.04, 1); releaseSec = clamp(state.env.r * 2.5, 0.05, 2.5); updateReleaseKnobUI(); }
+      drawProCurves();
+    };
+    c1.addEventListener("pointerdown", e => {
+      e.preventDefault(); mv(e);
+      const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); };
+      window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+    });
+  }
+  const c2 = document.getElementById("curveFilterCanvas");
+  if (c2) {
+    const mv = e => {
+      const r = c2.getBoundingClientRect();
+      state.filterCurve.cutoff = clamp((e.clientX - r.left) / r.width, 0.06, 0.96);
+      state.filterCurve.q = clamp(1 - (e.clientY - r.top) / r.height, 0.05, 0.95);
+      if (sordinoFilter && audioCtx) {
+        sordinoFilter.frequency.setTargetAtTime(600 + state.filterCurve.cutoff * 15400, audioCtx.currentTime, 0.03);
+        sordinoFilter.Q.setTargetAtTime(0.6 + state.filterCurve.q * 7.5, audioCtx.currentTime, 0.03);
+      }
+      drawProCurves();
+    };
+    c2.addEventListener("pointerdown", e => {
+      e.preventDefault(); mv(e);
+      const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); };
+      window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+    });
+  }
+  const c3 = document.getElementById("curveLfoCanvas");
+  if (c3) {
+    const mv = e => {
+      const r = c3.getBoundingClientRect();
+      state.lfoCurve.rate = clamp((e.clientX - r.left) / r.width, 0.05, 0.98);
+      state.lfoCurve.depth = clamp(1 - (e.clientY - r.top) / r.height, 0, 1);
+      applyFaderValue("vibrato", state.lfoCurve.depth);
+      drawProCurves();
+    };
+    c3.addEventListener("pointerdown", e => {
+      e.preventDefault(); mv(e);
+      const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); };
+      window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+    });
+  }
+})();
 
 function renderBodyEqSliders() {
   const wrap = document.getElementById("bodyEqSliders");
@@ -4222,13 +5213,206 @@ window.addEventListener("keyup", e => {
   }
 });
 
+// === LIVE WEB MIDI API + MIDI LEARN (DIRECT TO RUST WASM AUDIOWORKLET) ===
+let midiAccessObj = null;
+let midiFlashTimer = null;
+
+function flashMidiActivity() {
+  const btn = document.getElementById("midiLearnBtn");
+  if (!btn) return;
+  btn.classList.add("activity");
+  if (midiFlashTimer) clearTimeout(midiFlashTimer);
+  midiFlashTimer = setTimeout(() => btn.classList.remove("activity"), 120);
+}
+
+function updateMidiButtonUI() {
+  const btn = document.getElementById("midiLearnBtn");
+  const lbl = document.getElementById("midiBtnLabel");
+  if (!btn || !lbl) return;
+  btn.classList.toggle("connected", state.midiDevices > 0);
+  btn.classList.toggle("learning", state.midiLearnMode);
+  if (state.midiLearnMode) {
+    lbl.textContent = state.midiLearnTarget ? "MOVE HW CC..." : "MIDI LEARN";
+  } else {
+    lbl.textContent = `MIDI · ${state.midiDevices}`;
+  }
+}
+
+function toggleMidiLearn() {
+  state.midiLearnMode = !state.midiLearnMode;
+  state.midiLearnTarget = null;
+  document.body.classList.toggle("midi-learn-active", state.midiLearnMode);
+  document.querySelectorAll(".midi-armed").forEach(el => el.classList.remove("midi-armed"));
+  updateMidiButtonUI();
+  if (!midiAccessObj) initWebMidi();
+}
+
+function armMidiLearn(targetKey, el) {
+  document.querySelectorAll(".midi-armed").forEach(x => x.classList.remove("midi-armed"));
+  state.midiLearnTarget = targetKey;
+  if (el) el.classList.add("midi-armed");
+  updateMidiButtonUI();
+}
+
+function handleMidiMessage(ev) {
+  const data = ev.data;
+  if (!data || data.length < 2) return;
+  flashMidiActivity();
+  const status = data[0] & 0xF0;
+  const d1 = data[1] & 0x7F;
+  const d2 = data.length > 2 ? (data[2] & 0x7F) : 0;
+
+  if (status === 0x90 && d2 > 0) {
+    // Note On
+    noteOn(d1, d2 / 127);
+  } else if (status === 0x80 || (status === 0x90 && d2 === 0)) {
+    // Note Off with real hardware release velocity
+    noteOff(d1, d2 || 64);
+  } else if (status === 0xE0) {
+    // 14-bit Pitch Bend
+    const val14 = (d2 << 7) | d1;
+    state.meters.pitch = val14 / 16383;
+    sendLivePitchBend(state.meters.pitch);
+    updateMetersUI();
+  } else if (status === 0xD0) {
+    // Channel Aftertouch -> live bore/bow pressure & expression
+    const norm = d1 / 127;
+    state.aftertouch = norm;
+    if (wasmWorkletReady) sendWasmMsg({ type: "cc", cc: 11, value: d1 });
+    state.meters.expression = clamp(0.25 + norm * 0.75, 0, 1);
+    updateMetersUI();
+  } else if (status === 0xB0) {
+    // Control Change
+    const cc = d1, val = d2, norm = val / 127;
+    if (state.midiLearnMode && state.midiLearnTarget) {
+      state.midiMap[cc] = state.midiLearnTarget;
+      const boundTarget = state.midiLearnTarget;
+      state.midiLearnTarget = null;
+      document.querySelectorAll(".midi-armed").forEach(el => el.classList.remove("midi-armed"));
+      if (boundTarget.startsWith("meter:")) {
+        const mk = boundTarget.slice(6);
+        const tagMap = { pitch: "faderTagPitch", vibrato: "faderTagVib", velocity: "faderTagVel", expression: "faderTagExpr" };
+        const tEl = document.getElementById(tagMap[mk]);
+        if (tEl) tEl.textContent = `CC ${cc} ★`;
+      } else {
+        renderEasyKnobs();
+        renderProMatrix();
+      }
+      updateMidiButtonUI();
+    }
+
+    // Apply learned CC mapping first
+    const mapped = state.midiMap[cc];
+    if (mapped) {
+      if (mapped.startsWith("meter:")) applyFaderValue(mapped.slice(6), norm);
+      else if (mapped.startsWith("param:")) setParam(mapped.slice(6), norm);
+    }
+
+    // Standard hardware CC routing
+    if (cc === 1) {
+      applyFaderValue("vibrato", norm);
+    } else if (cc === 11) {
+      applyFaderValue("expression", norm);
+    } else if (cc === 64) {
+      const down = val >= 64;
+      shiftSustainDown = down;
+      if (wasmWorkletReady) sendWasmMsg({ type: "cc", cc: 64, value: val });
+      const b = document.getElementById("shiftSustainBadge");
+      if (b) {
+        b.style.borderColor = down ? "var(--accent)" : "";
+        b.style.color = down ? "var(--accent2)" : "";
+        b.textContent = down ? "SUSTAIN: ON" : "SHIFT: Sustain";
+      }
+      if (!down) {
+        [...sustainedRustNotes].forEach(m => { if (!state.activeNotes.has(m)) releaseRustVoice(m); });
+        sustainedRustNotes.clear();
+      }
+    } else if (cc === 20) {
+      setParam("flutter_tongue", norm);
+    } else if (cc === 22) {
+      setParam("growl", norm);
+    } else if (cc === 26) {
+      setParam("mute", norm);
+    } else {
+      const spec = (state.inst.pro || []).find(p => p.cc === cc);
+      if (spec) setParam(spec.id, norm);
+      else if (wasmWorkletReady) sendWasmMsg({ type: "cc", cc, value: val });
+    }
+  }
+}
+
+async function initWebMidi() {
+  if (!navigator.requestMIDIAccess) return;
+  try {
+    midiAccessObj = await navigator.requestMIDIAccess({ sysex: false });
+    const bindInputs = () => {
+      let count = 0;
+      midiAccessObj.inputs.forEach(inp => {
+        inp.onmidimessage = handleMidiMessage;
+        count++;
+      });
+      state.midiDevices = count;
+      updateMidiButtonUI();
+    };
+    bindInputs();
+    midiAccessObj.onstatechange = bindInputs;
+  } catch (err) {
+    console.warn("Web MIDI unavailable:", err);
+  }
+}
+
+// === CUSTOM BRUSHED-METAL RELEASE MINI ROTARY KNOB ===
+function updateReleaseKnobUI() {
+  const norm = clamp((releaseSec - 0.05) / 2.45, 0, 1);
+  const angle = -135 + norm * 270;
+  const r = 12.5, cx = 16, cy = 16;
+  const sRad = (-225) * Math.PI / 180;
+  const eRad = (-225 + norm * 270) * Math.PI / 180;
+  const x1 = cx + r * Math.cos(sRad), y1 = cy + r * Math.sin(sRad);
+  const x2 = cx + r * Math.cos(eRad), y2 = cy + r * Math.sin(eRad);
+  const large = norm * 270 > 180 ? 1 : 0;
+  const arc = document.getElementById("relKnobArc");
+  const ptr = document.getElementById("relKnobPtr");
+  const valEl = document.getElementById("releaseVal");
+  if (arc) arc.setAttribute("d", norm > 0.01 ? `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}` : "");
+  if (ptr) ptr.setAttribute("transform", `rotate(${angle.toFixed(1)} 16 16)`);
+  if (valEl) valEl.textContent = releaseSec.toFixed(2) + "s";
+}
+
+(function bindReleaseKnob() {
+  const svg = document.getElementById("releaseKnobSvg");
+  if (!svg) return;
+  const setRel = sec => {
+    releaseSec = clamp(sec, 0.05, 2.5);
+    state.env.r = clamp(releaseSec / 2.5, 0.02, 1.0);
+    updateReleaseKnobUI();
+    drawProCurves();
+  };
+  svg.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+    const sy = e.clientY, sRel = releaseSec;
+    const mv = ev => setRel(sRel + (sy - ev.clientY) / 70);
+    const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); };
+    window.addEventListener("pointermove", mv);
+    window.addEventListener("pointerup", up);
+  });
+  svg.addEventListener("wheel", e => {
+    e.preventDefault();
+    setRel(releaseSec + (e.deltaY < 0 ? 0.06 : -0.06));
+  }, { passive: false });
+  svg.addEventListener("dblclick", () => setRel(0.55));
+  updateReleaseKnobUI();
+})();
+
 // === NAVIGATION & UI EVENT WIRING ===
-function setNavTab(tab) {
-  state.navTab = tab;
-  document.querySelectorAll(".nav-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-  document.querySelectorAll(".center-view").forEach(v => v.classList.toggle("active", v.id === "view-" + tab));
-  if (tab === "body") setVpTab("eq");
-  if (tab === "stage") setTimeout(drawMorphPad, 20);
+function setProDeckTab(tab) {
+  state.proDeckTab = tab;
+  document.querySelectorAll(".pro-deck-tab").forEach(b => b.classList.toggle("active", b.dataset.protab === tab));
+  document.querySelectorAll(".pro-subview").forEach(v => v.classList.toggle("active", v.id === "proview-" + tab));
+  if (tab === "curves") setTimeout(drawProCurves, 20);
+  if (tab === "morph") setTimeout(drawMorphPad, 20);
+  if (tab === "eq") setVpTab("eq");
 }
 
 function setVpTab(vp) {
@@ -4241,16 +5425,11 @@ function setMode(mode) {
   state.mode = mode;
   document.body.setAttribute("data-mode", mode);
   document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
-  if (mode === "easy") setNavTab("expressivity");
-  else if (mode === "pro" && state.navTab === "expressivity") setNavTab("exciter");
-  setTimeout(() => { drawMicPad(); drawMorphPad(); drawHallStage(); }, 30);
+  setTimeout(() => { drawMicPad(); drawMorphPad(); drawHallStage(); drawProCurves(); }, 30);
 }
 
-document.querySelectorAll(".nav-tab").forEach(btn => {
-  btn.onclick = () => {
-    if (state.mode === "ensemble") setMode("pro");
-    setNavTab(btn.dataset.tab);
-  };
+document.querySelectorAll(".pro-deck-tab").forEach(btn => {
+  btn.onclick = () => setProDeckTab(btn.dataset.protab);
 });
 
 document.querySelectorAll(".vp-tab").forEach(btn => {
@@ -4260,6 +5439,29 @@ document.querySelectorAll(".vp-tab").forEach(btn => {
 document.querySelectorAll(".mode-btn").forEach(btn => {
   btn.onclick = () => setMode(btn.dataset.mode);
 });
+
+// Collapsible Sidebar Toggle & Quick Search
+const sidebarBtn = document.getElementById("sidebarToggleBtn");
+const workspaceShell = document.getElementById("workspaceShell");
+if (sidebarBtn && workspaceShell) {
+  if (window.innerWidth < 1080) {
+    workspaceShell.classList.add("sidebar-collapsed");
+    sidebarBtn.classList.remove("active");
+  }
+  sidebarBtn.onclick = () => {
+    const collapsed = workspaceShell.classList.toggle("sidebar-collapsed");
+    sidebarBtn.classList.toggle("active", !collapsed);
+    setTimeout(() => { drawMicPad(); drawMorphPad(); drawProCurves(); }, 260);
+  };
+}
+const sbSearch = document.getElementById("sidebarSearch");
+if (sbSearch) {
+  sbSearch.oninput = e => { state.sidebarSearch = e.target.value; renderSidebarList(); };
+}
+
+// MIDI Learn Button
+const midiBtn = document.getElementById("midiLearnBtn");
+if (midiBtn) midiBtn.onclick = toggleMidiLearn;
 
 // Preset Bar Prev / Next / Modal Open
 document.getElementById("browserToggle").onclick = () => {
@@ -4280,19 +5482,13 @@ document.getElementById("nextInstBtn").onclick = () => {
 };
 document.getElementById("instSearch").oninput = e => { state.search = e.target.value; renderBrowserList(); };
 
-// Rel, Reset, Panic, Transpose, Audition
-const relSlider = document.getElementById("releaseSlider");
-if (relSlider) {
-  relSlider.oninput = e => {
-    releaseSec = parseFloat(e.target.value) || 0.55;
-    state.env.r = clamp(releaseSec / 2.5, 0.02, 1.0);
-    document.getElementById("releaseVal").textContent = releaseSec.toFixed(2) + "s";
-  };
-}
+// Reset, Panic, Transpose, Audition
 document.getElementById("resetBtn").onclick = () => {
   state.eqBands.forEach(b => b.gain = 0);
   state.wear = { age: 0.15, mech: 0.12, humidity: 0.45, fatigue: 0.10, thermal: 0.15 };
   state.transpose = 0;
+  releaseSec = 0.55;
+  updateReleaseKnobUI();
   document.getElementById("transVal").textContent = "0";
   renderWearRack();
   selectInstrument(state.inst);
@@ -4356,15 +5552,18 @@ document.getElementById("resolveMoanBtn").onclick = () => {
   logMoan(`Moan Default Resolver: Verified ${state.sympSlots.length} instances · 0 CC conflicts · CC11->Expr bound`, "ok");
 };
 
-window.addEventListener("resize", () => { drawMicPad(); drawMorphPad(); drawHallStage(); });
+window.addEventListener("resize", () => { drawMicPad(); drawMorphPad(); drawHallStage(); drawProCurves(); });
 
 // === BOOT ===
+renderSidebarFamFilters();
 renderFamilyFilters();
 renderWearRack();
 renderEnsemblePanels();
 selectInstrument(SCHEMA[0]);
 drawMorphPad();
 drawHallStage();
+drawProCurves();
+initWebMidi();
 logMoan("SYMP Multi-Instance Rack online · 4 concert sections mounted", "ok");
 logMoan("Moan Default Resolver: Auto-mapped CC11 Expression, CC1 Vibrato, CC64 Sustain", "warn");
 requestAnimationFrame(drawWaveLoop);
