@@ -337,7 +337,7 @@ pub struct StringWear {
 /// reference clips; see `Voicing` for the meaning and units of each column).
 // VOICING-TABLE-BEGIN
 const VOICINGS: [[f64; 14]; 8] = [
-    [0.025, 0.06, 0.85, 3.4, 0.0, 14.0, 0.07, 3.0, 0.7, 2.6, 0.7, 0.25, 0.004, 0.0], // solo_violin
+    [0.025, 0.06, 0.85, 3.4, 0.02, 14.0, 0.07, 3.0, 0.7, 2.6, 0.7, 0.25, 0.004, 0.0], // solo_violin
     [0.04, 0.03, 0.5, 2.5, 0.03, 14.0, 0.15, 1.0, 0.7, 2.2, 0.7, 0.35, 0.004, 1.0], // solo_viola
     [0.04, 0.04, 0.8, 3.0, 0.03, 14.0, 0.03, 0.3, 0.7, 1.25, 0.7, 0.35, 0.004, 0.0], // solo_cello
     [0.025, 0.07, 0.5, 4.0, 0.03, 14.0, 0.03, 0.3, 0.3, 1.25, 0.7, 0.35, 0.004, 8.0], // solo_bass
@@ -504,6 +504,7 @@ pub struct BowedString {
     pub pressure_add: f64,
     pub position_add: f64,
     wear: StringWear,
+    habit: f64,
 
     // control-rate targets and their audio-rate smoothed values
     ctrl: u32,
@@ -634,6 +635,7 @@ impl BowedString {
             pressure_add: 0.0,
             position_add: 0.0,
             wear: StringWear::default(),
+            habit: 1.0,
             ctrl: 0,
             d_t: fs_os / 440.0,
             d: fs_os / 440.0,
@@ -681,6 +683,8 @@ impl BowedString {
     /// A member of a section is voiced against the section reference.
     pub(crate) fn set_section(&mut self, section: bool) {
         self.voicing = Voicing::of(self.kind, section);
+        // many players average their habits out
+        self.habit = if section { 0.5 } else { 1.0 };
     }
 
     pub fn is_active(&self) -> bool {
@@ -920,7 +924,7 @@ impl BowedString {
             + p.micro_tuning_cents[pc]
             + self.drift_depth_cents * self.drift_phase.sin()
             + vib_depth * self.vib_env * vib_sin
-            + self.kind.intonation_cents(self.note)
+            + self.habit * self.kind.intonation_cents(self.note)
             + w.detune[self.string]
             + w.falseness * 9.0 * (arm_x + 0.6 * (self.vib_wander_phase * 3.1).sin());
         let harm_mult = p.harmonics.multiple();
