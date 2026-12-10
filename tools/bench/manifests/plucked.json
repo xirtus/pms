@@ -1,9 +1,9 @@
 {
  "concert_harp": {
   "01_grid_C1_m24_v90": {"ref": "piano/concert_harp/01_grid_C1_m24_v90.wav", "dur": 7.4, "note": 24, "kind": "note", "events": [[0.138, "on", 24, 90], [7.1, "off", 24]], "hit": null, "vel": 90},
-  "02_grid_C2_m36_v90": {"ref": "piano/concert_harp/02_grid_C2_m36_v90.wav", "dur": 7.0, "note": 36, "kind": "note", "events": [[0.016, "on", 36, 90], [6.7, "off", 36]], "hit": null, "vel": 90},
-  "03_grid_C3_m48_v90": {"ref": "piano/concert_harp/03_grid_C3_m48_v90.wav", "dur": 6.2, "note": 48, "kind": "note", "events": [[0.016, "on", 48, 90], [5.9, "off", 48]], "hit": null, "vel": 90},
-  "04_grid_C4_m60_v90": {"ref": "piano/concert_harp/04_grid_C4_m60_v90.wav", "dur": 5.4, "note": 60, "kind": "note", "events": [[0.018, "on", 60, 90], [3.976, "off", 60]], "hit": null, "vel": 90},
+  "02_grid_C2_m36_v90": {"ref": "piano/concert_harp/02_grid_C2_m36_v90.wav", "dur": 7.0, "note": 36, "kind": "note", "events": [[0.144, "on", 36, 90], [6.7, "off", 36]], "hit": null, "vel": 90, "by": "hand", "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"},
+  "03_grid_C3_m48_v90": {"ref": "piano/concert_harp/03_grid_C3_m48_v90.wav", "dur": 6.2, "note": 48, "kind": "note", "events": [[0.144, "on", 48, 90], [5.9, "off", 48]], "hit": null, "vel": 90, "by": "hand", "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"},
+  "04_grid_C4_m60_v90": {"ref": "piano/concert_harp/04_grid_C4_m60_v90.wav", "dur": 5.4, "note": 60, "kind": "note", "events": [[0.118, "on", 60, 90], [3.976, "off", 60]], "hit": null, "vel": 90, "by": "hand", "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"},
   "05_grid_C5_m72_v90": {"ref": "piano/concert_harp/05_grid_C5_m72_v90.wav", "dur": 4.8, "note": 72, "kind": "note", "events": [[0.132, "on", 72, 90], [4.5, "off", 72]], "hit": null, "vel": 90},
   "06_grid_C6_m84_v90": {"ref": "piano/concert_harp/06_grid_C6_m84_v90.wav", "dur": 4.4, "note": 84, "kind": "note", "events": [[0.146, "on", 84, 90], [3.128, "off", 84]], "hit": null, "vel": 90},
   "07_grid_G6_m91_v90": {"ref": "piano/concert_harp/07_grid_G6_m91_v90.wav", "dur": 4.2, "note": 91, "kind": "note", "events": [[0.12, "on", 91, 90], [0.424, "off", 91]], "hit": null, "vel": 90},
@@ -13,18 +13,18 @@
   "11_vel_C4_v125_ff": {"ref": "piano/concert_harp/11_vel_C4_v125_ff.wav", "dur": 5.8, "note": 60, "kind": "note", "events": [[0.124, "on", 60, 125], [0.538, "off", 60]], "hit": null, "vel": 125},
   "12_vel_C2_v38_pp": {"ref": "piano/concert_harp/12_vel_C2_v38_pp.wav", "dur": 6.2, "note": 36, "kind": "note", "events": [[0.17, "on", 36, 38], [5.9, "off", 36]], "hit": null, "vel": 38},
   "13_vel_C2_v125_ff": {"ref": "piano/concert_harp/13_vel_C2_v125_ff.wav", "dur": 8.0, "note": 36, "kind": "note", "events": [[0.15, "on", 36, 125], [7.7, "off", 36]], "hit": null, "vel": 125},
-  "14_pedal_C4_cc64_127": {"ref": "piano/concert_harp/14_pedal_C4_cc64_127.wav", "dur": 5.8, "note": 60, "kind": "note", "events": [[0.0, "cc", 64, 127], [0.016, "on", 60, 90], [0.774, "off", 60]], "hit": null, "vel": 90},
+  "14_pedal_C4_cc64_127": {"ref": "piano/concert_harp/14_pedal_C4_cc64_127.wav", "dur": 5.8, "note": 60, "kind": "note", "events": [[0.0, "cc", 64, 127], [0.138, "on", 60, 90], [0.774, "off", 60]], "hit": null, "vel": 90, "by": "hand", "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"},
   "15_pedal_C4_cc64_0": {"ref": "piano/concert_harp/15_pedal_C4_cc64_0.wav", "dur": 5.4, "note": 60, "kind": "note", "events": [[0.0, "cc", 64, 0], [0.136, "on", 60, 90], [3.028, "off", 60]], "hit": null, "vel": 90},
-  "16_pedal_C4_cc67_127": {"ref": "piano/concert_harp/16_pedal_C4_cc67_127.wav", "dur": 5.4, "note": 60, "kind": "note", "events": [[0.0, "cc", 67, 127], [0.016, "on", 60, 90], [1.07, "off", 60]], "hit": null, "vel": 90},
+  "16_pedal_C4_cc67_127": {"ref": "piano/concert_harp/16_pedal_C4_cc67_127.wav", "dur": 5.4, "note": 60, "kind": "note", "events": [[0.0, "cc", 67, 127], [0.146, "on", 60, 90], [1.07, "off", 60]], "hit": null, "vel": 90, "by": "hand", "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"},
   "17_phrase_glissando_C3_C6_up_down": {"ref": "piano/concert_harp/17_phrase_glissando_C3_C6_up_down.wav", "dur": 8.8, "note": null, "kind": "todo", "events": null},
   "18_phrase_arp_open_Cmaj9": {"ref": "piano/concert_harp/18_phrase_arp_open_Cmaj9.wav", "dur": 8.8, "note": null, "kind": "todo", "events": null},
   "19_phrase_melodic_plucked": {"ref": "piano/concert_harp/19_phrase_melodic_plucked.wav", "dur": 8.2, "note": null, "kind": "todo", "events": null},
-  "20_voicing_C4_cc70_0": {"ref": "piano/concert_harp/20_voicing_C4_cc70_0.wav", "dur": 5.4, "note": 60, "kind": "note", "events": [[0.0, "cc", 70, 0], [0.016, "on", 60, 90], [2.576, "off", 60]], "hit": null, "vel": 90},
+  "20_voicing_C4_cc70_0": {"ref": "piano/concert_harp/20_voicing_C4_cc70_0.wav", "dur": 5.4, "note": 60, "kind": "note", "events": [[0.0, "cc", 70, 0], [0.154, "on", 60, 90], [2.576, "off", 60]], "hit": null, "vel": 90, "by": "hand", "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"},
   "21_voicing_C4_cc70_127": {"ref": "piano/concert_harp/21_voicing_C4_cc70_127.wav", "dur": 5.4, "note": 60, "kind": "note", "events": [[0.0, "cc", 70, 127], [0.13, "on", 60, 90], [4.86, "off", 60]], "hit": null, "vel": 90}
  },
  "celtic_harp": {
   "01_grid_C2_m36_v90": {"ref": "piano/celtic_harp/01_grid_C2_m36_v90.wav", "dur": 7.6, "note": 36, "kind": "note", "events": [[0.15, "on", 36, 90], [7.3, "off", 36]], "hit": null, "vel": 90},
-  "02_grid_C3_m48_v90": {"ref": "piano/celtic_harp/02_grid_C3_m48_v90.wav", "dur": 6.6, "note": 48, "kind": "note", "events": [[0.016, "on", 48, 90], [6.3, "off", 48]], "hit": null, "vel": 90},
+  "02_grid_C3_m48_v90": {"ref": "piano/celtic_harp/02_grid_C3_m48_v90.wav", "dur": 6.6, "note": 48, "kind": "note", "events": [[0.144, "on", 48, 90], [6.3, "off", 48]], "hit": null, "vel": 90, "by": "hand", "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"},
   "03_grid_C4_m60_v90": {"ref": "piano/celtic_harp/03_grid_C4_m60_v90.wav", "dur": 5.8, "note": 60, "kind": "note", "events": [[0.152, "on", 60, 90], [5.5, "off", 60]], "hit": null, "vel": 90},
   "04_grid_C5_m72_v90": {"ref": "piano/celtic_harp/04_grid_C5_m72_v90.wav", "dur": 5.0, "note": 72, "kind": "note", "events": [[0.158, "on", 72, 90], [3.132, "off", 72]], "hit": null, "vel": 90},
   "05_grid_C6_m84_v90": {"ref": "piano/celtic_harp/05_grid_C6_m84_v90.wav", "dur": 4.4, "note": 84, "kind": "note", "events": [[0.156, "on", 84, 90], [0.522, "off", 84]], "hit": null, "vel": 90},
@@ -35,7 +35,7 @@
   "10_phrase_celtic_dorian_arpeggio": {"ref": "piano/celtic_harp/10_phrase_celtic_dorian_arpeggio.wav", "dur": 9.6, "note": null, "kind": "todo", "events": null},
   "11_phrase_celtic_pentatonic_gliss": {"ref": "piano/celtic_harp/11_phrase_celtic_pentatonic_gliss.wav", "dur": 9.2, "note": null, "kind": "todo", "events": null},
   "12_phrase_drone_fifth_folk_melody": {"ref": "piano/celtic_harp/12_phrase_drone_fifth_folk_melody.wav", "dur": 12.2, "note": null, "kind": "todo", "events": null},
-  "13_voicing_C4_cc70_0": {"ref": "piano/celtic_harp/13_voicing_C4_cc70_0.wav", "dur": 5.8, "note": 60, "kind": "note", "events": [[0.0, "cc", 70, 0], [0.016, "on", 60, 90], [5.5, "off", 60]], "hit": null, "vel": 90},
+  "13_voicing_C4_cc70_0": {"ref": "piano/celtic_harp/13_voicing_C4_cc70_0.wav", "dur": 5.8, "note": 60, "kind": "note", "events": [[0.0, "cc", 70, 0], [0.168, "on", 60, 90], [5.5, "off", 60]], "hit": null, "vel": 90, "by": "hand", "onset_fixed": "capture starts on the previous note's ring; onset re-detected from the steepest rise"},
   "14_voicing_C4_cc70_127": {"ref": "piano/celtic_harp/14_voicing_C4_cc70_127.wav", "dur": 5.8, "note": 60, "kind": "note", "events": [[0.0, "cc", 70, 127], [0.158, "on", 60, 90], [5.5, "off", 60]], "hit": null, "vel": 90}
  },
  "classical_guitar": {
