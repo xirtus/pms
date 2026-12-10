@@ -616,7 +616,7 @@ impl BassVoice {
 
     /// Start a stroke. `fret` may be fractional (fretless intonation is the player's).
     #[allow(clippy::too_many_arguments)]
-    fn pluck(&mut self, m: &Model, cx: &Ctx, key: u8, fret: f64, vel: f64, e: &Exc, beta: f64, hard: f64, width: f64, node: u8, ghost: bool, pol: f64) {
+    fn pluck(&mut self, m: &Model, cx: &Ctx, key: u8, fret: f64, vel: f64, e: &Exc, beta: f64, hard: f64, width: (f64, f64), node: u8, ghost: bool, pol: f64) {
         if !self.active {
             self.silence();
         }
@@ -649,7 +649,7 @@ impl BassVoice {
         self.beta_e = (b / rho).min(0.5 + 0.45 * (b / rho - 0.5).tanh().max(0.0)).clamp(0.02, 0.95);
         for i in 0..NM {
             let n = (i + 1) as f64;
-            let w = (-0.5 * (std::f64::consts::PI * n * e.w * width / rho).powi(2)).exp();
+            let w = (-0.5 * (std::f64::consts::PI * n * (e.w * width.0 + width.1) / rho).powi(2)).exp();
             self.gin[i] = ((n * std::f64::consts::PI * self.beta_e).sin() * w) as f32;
         }
         let amp = m.gain * vel.powf(m.vel_exp) * e.gain * 10f64.powf(m.trim[self.idx] / 20.0);
@@ -983,7 +983,8 @@ pub struct BassSynth {
     vol_s: f64,
     drive_s: f64,
     cab_s: f64,
-    last_elec: [f64; 6],
+    elec: [f64; 8],
+    amb_on: bool,
     // upright body
     body: [Biquad; 8],
     body_hp: Biquad,
@@ -1073,7 +1074,8 @@ impl BassSynth {
             vol_s: 1.0,
             drive_s: 0.0,
             cab_s: 0.0,
-            last_elec: [-1.0; 6],
+            elec: [-1.0; 8],
+            amb_on: false,
             body: std::array::from_fn(|i| Biquad::bandpass_peak(fs, UPRIGHT_MODES[i].0, UPRIGHT_MODES[i].1)),
             body_hp: Biquad::highpass(fs, 52.0, 0.8),
             ambience: StageAmbience::new(fs),
@@ -1097,7 +1099,7 @@ impl BassSynth {
             rel_vel: 0.5,
         };
         s.target_ctx(true);
-        s.update_electronics();
+        s.update_electronics(true);
         s
     }
 
@@ -1174,29 +1176,44 @@ impl BassSynth {
         }
     }
 
-    fn update_electronics(&mut self) {
-        let p = &self.params;
-        let cur = [p.tone, p.cable, p.eq[0], p.eq[1], p.eq[2], p.body[0] + 10.0 * p.body[1]];
-        if cur == self.last_elec {
-            return;
-        }
-        self.last_elec = cur;
-        let m = &self.model;
-        // cable capacitance pulls the coil resonance down and sharpens it
-        let f_res = m.coil[0] * 6.5f64.powf(0.5 - p.cable);
-        let q = m.coil[1] * 2.5f64.powf(p.cable - 0.5) * (0.35 + 0.65 * p.tone);
-        self.coil.set_coeffs_from(Biquad::lowpass(self.fs, f_res.min(0.45 * self.fs), q));
-        self.tone_lp.set_cutoff(self.fs, 300.0 * (20_000.0f64 / 300.0).powf(p.tone));
-        if m.upright {
-            for (k, f) in self.body.iter_mut().enumerate() {
-                let (hz, q, ..) = UPRIGHT_MODES[k];
-                f.set_coeffs_from(Biquad::bandpass_peak(self.fs, hz * 1.6f64.powf(0.5 - p.body[0]), q * 4f64.powf(0.5 - p.body[1])));
+    /// Filters follow the knobs through a short slew, so turning them never steps.
+    fn update_electronics(&mut self, snap: bool) {
+        let p = self.params;
+        let target = [p.tone, p.cable, p.eq[0], p.eq[1], p.eq[2], p.ambience, p.body[0], p.body[1]];
+        let k = if snap { 1.0 } else { 1.0 - (-(CTL as f64) / (0.03 * self.fs)).exp() };
+        let mut moved = snap;
+        for (x, t) in self.elec.iter_mut().zip(target) {
+            if (*x - t).abs() > 1e-9 {
+                *x = if (*x - t).abs() < 1e-4 { t } else { *x + k * (t - *x) };
+                moved = true;
             }
         }
-        self.eq_on = p.eq != [0.5; 3];
-        self.eq[0].set_coeffs_from(Biquad::peaking(self.fs, 70.0, 0.6, 30.0 * (p.eq[0] - 0.5)));
-        self.eq[1].set_coeffs_from(Biquad::peaking(self.fs, 500.0, 0.7, 30.0 * (p.eq[1] - 0.5)));
-        self.eq[2].set_coeffs_from(Biquad::high_shelf(self.fs, 2200.0, 0.8, 30.0 * (p.eq[2] - 0.5)));
+        if !moved {
+            return;
+        }
+        let [tone, cable, eb, em, et, amb, size, damp] = self.elec;
+        let m = &self.model;
+        // cable capacitance pulls the coil resonance down and sharpens it
+        let f_res = m.coil[0] * 6.5f64.powf(0.5 - cable);
+        let q = m.coil[1] * 2.5f64.powf(cable - 0.5) * (0.35 + 0.65 * tone);
+        self.coil.set_coeffs_from(Biquad::lowpass(self.fs, f_res.min(0.45 * self.fs), q));
+        self.tone_lp.set_cutoff(self.fs, 300.0 * (20_000.0f64 / 300.0).powf(tone));
+        if m.upright {
+            for (i, f) in self.body.iter_mut().enumerate() {
+                let (hz, q, ..) = UPRIGHT_MODES[i];
+                f.set_coeffs_from(Biquad::bandpass_peak(self.fs, hz * 1.6f64.powf(0.5 - size), q * 4f64.powf(0.5 - damp)));
+            }
+        }
+        self.eq_on = [eb, em, et] != [0.5; 3];
+        self.eq[0].set_coeffs_from(Biquad::peaking(self.fs, 70.0, 0.6, 24.0 * (eb - 0.5)));
+        self.eq[1].set_coeffs_from(Biquad::peaking(self.fs, 500.0, 0.7, 24.0 * (em - 0.5)));
+        self.eq[2].set_coeffs_from(Biquad::peaking(self.fs, 3200.0, 0.5, 24.0 * (et - 0.5)));
+        self.amb_on = amb > 0.0;
+        if self.amb_on {
+            self.ambience.amount = amb;
+            self.ambience.room_size = if m.upright { 0.85 } else { 0.55 };
+            self.ambience.update();
+        }
     }
 
     /// The string and fret a note is played at: nearest the left-hand position.
@@ -1294,7 +1311,7 @@ impl BassSynth {
         let hard = 4f64.powf(0.5 - p.hardness) * (1.0 + sc * 0.06 * self.rng.next_bipolar()) * (1.0 + 0.8 * wex);
         self.cx.w_seed = self.wear.seed;
         let (m, cx) = (self.model, self.cx);
-        self.strings[idx].pluck(&m, &cx, note, fret, vel, &e, beta, hard, 4f64.powf(p.width - 0.5), node, ghost, p.pluck_angle);
+        self.strings[idx].pluck(&m, &cx, note, fret, vel, &e, beta, hard, (8f64.powf(p.width - 0.5), 0.03 * (p.width - 0.5).max(0.0)), node, ghost, p.pluck_angle);
         self.last_voice = idx;
         if self.wfx.on && m.upright {
             self.squeak = self.wfx.structure * vel;
@@ -1335,20 +1352,14 @@ impl BassSynth {
 
     pub fn render_stereo(&mut self, out_l: &mut [f32], out_r: &mut [f32]) {
         let len = out_l.len().min(out_r.len());
-        self.update_electronics();
         let p = self.params;
         let upright = self.model.upright;
-        let amb = p.ambience > 0.0;
-        if amb {
-            self.ambience.amount = p.ambience;
-            self.ambience.room_size = if upright { 0.85 } else { 0.55 };
-            self.ambience.update();
-        }
         let vol_t = (p.volume * 1.27).powi(2);
         let ks = 1.0 - (-1.0 / (0.01 * self.fs)).exp();
         let wfx = self.wfx;
         for i in 0..len {
             if self.ctl_phase == 0 {
+                self.update_electronics(false);
                 self.target_ctx(false);
                 let (m, cx) = (self.model, self.cx);
                 for st in &mut self.strings {
@@ -1423,7 +1434,7 @@ impl BassSynth {
             }
             l *= self.vol_s;
             r *= self.vol_s;
-            if amb {
+            if self.amb_on {
                 (l, r) = self.ambience.process_stereo(l, r);
             }
             out_l[i] = soft_limit(l as f32);
@@ -1481,7 +1492,7 @@ impl BassSynth {
         let (m, cx) = (self.model, self.cx);
         let e = Exc { beta: 0.42, gain: 0.7, ..m.slap };
         for i in 0..m.n_str {
-            self.strings[i].pluck(&m, &cx, 0, 0.0, 0.8, &e, 0.42, 1.0, 1.0, 0, true, 0.0);
+            self.strings[i].pluck(&m, &cx, 0, 0.0, 0.8, &e, 0.42, 1.0, (1.0, 0.0), 0, true, 0.0);
             self.strings[i].key = None;
             self.strings[i].held = false;
         }
@@ -1719,5 +1730,164 @@ impl PmsInstrument for BassSynth {
     }
     fn render(&mut self, out_l: &mut [f32], out_r: &mut [f32]) {
         self.render_stereo(out_l, out_r);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FS: f64 = 48_000.0;
+    const KINDS: [BassKind; 7] = [
+        BassKind::PBass,
+        BassKind::JBass,
+        BassKind::MusicMan,
+        BassKind::Fretless,
+        BassKind::Upright,
+        BassKind::ViolinBass,
+        BassKind::Imperial6,
+    ];
+
+    fn render(b: &mut BassSynth, n: usize) -> Vec<f32> {
+        let (mut l, mut r) = (vec![0f32; n], vec![0f32; n]);
+        b.render_stereo(&mut l, &mut r);
+        l
+    }
+
+    /// Frequency of the strongest of the first four partials, divided by its index.
+    fn f0_of(x: &[f32], f_nom: f64, b: f64) -> f64 {
+        let n = x.len();
+        let amp = |f: f64| {
+            let (mut re, mut im) = (0.0, 0.0);
+            for (i, v) in x.iter().enumerate() {
+                let w = 0.5 - 0.5 * (TWO_PI * i as f64 / n as f64).cos();
+                let ph = TWO_PI * f * i as f64 / FS;
+                re += w * *v as f64 * ph.cos();
+                im += w * *v as f64 * ph.sin();
+            }
+            re * re + im * im
+        };
+        let (mut best, mut bk) = (0.0, 1.0);
+        for k in 1..=4 {
+            let a = amp(k as f64 * f_nom);
+            if a > best {
+                best = a;
+                bk = k as f64;
+            }
+        }
+        let stretch = (1.0 + b * bk * bk).sqrt();
+        let (mut lo, mut hi) = (bk * f_nom * 0.985, bk * f_nom * 1.015);
+        for _ in 0..40 {
+            let (a, c) = (lo + (hi - lo) / 3.0, hi - (hi - lo) / 3.0);
+            if amp(a) < amp(c) { lo = a } else { hi = c }
+        }
+        0.5 * (lo + hi) / bk / stretch
+    }
+
+    #[test]
+    fn every_note_speaks_in_tune_at_all_dynamics() {
+        for kind in KINDS {
+            let (lo, hi) = if kind == BassKind::Imperial6 { (23u8, 72u8) } else { (28, 67) };
+            for note in lo..=hi {
+                for vel in [20u8, 80, 127] {
+                    let mut b = BassSynth::new(kind, FS, 7);
+                    b.note_on(note, vel);
+                    let x = render(&mut b, 24_000);
+                    assert!(x.iter().all(|v| v.is_finite() && v.abs() < 0.999), "{kind:?} {note} v{vel}: runaway");
+                    let rms = (x[4800..].iter().map(|v| (v * v) as f64).sum::<f64>() / 19_200.0).sqrt();
+                    assert!(rms > 1e-4, "{kind:?} {note} v{vel}: silent ({rms})");
+                    let st = &b.strings[b.last_voice];
+                    let fret = note as f64 - st.open_midi as f64;
+                    let binh = b.model.b[st.idx] * 4f64.powf(fret / 12.0);
+                    let sharp = if fret > 0.0 { b.model.stop_sharp } else { 0.0 };
+                    let f_nom = 440.0 * ((note as f64 - 69.0) / 12.0).exp2();
+                    let cents = 1200.0 * (f0_of(&x[4800..], f_nom, binh) / f_nom).log2() - sharp;
+                    assert!(cents.abs() < 5.0, "{kind:?} {note} v{vel}: {cents:.1} cents");
+                    let jump = x.windows(2).map(|w| (w[1] - w[0]).abs()).fold(0f32, f32::max);
+                    assert!(jump < 0.25, "{kind:?} {note} v{vel}: click {jump}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn default_fingering_follows_the_left_hand() {
+        let b = BassSynth::new(BassKind::JBass, FS, 1);
+        // hand at the 5th fret: E1 open (nothing else), A1 on the E string, C3 and G3 on the G string
+        assert_eq!(b.choose_string(28), (0, 0.0));
+        assert_eq!(b.choose_string(33), (0, 5.0));
+        assert_eq!(b.choose_string(48), (3, 5.0));
+        assert_eq!(b.choose_string(55), (3, 12.0));
+        let b6 = BassSynth::new(BassKind::Imperial6, FS, 1);
+        assert_eq!(b6.choose_string(28), (0, 5.0));
+        assert_eq!(b6.choose_string(55), (5, 7.0));
+    }
+
+    #[test]
+    fn controls_round_trip_and_defaults_are_neutral() {
+        for kind in KINDS {
+            let mut a = BassSynth::new(kind, FS, 3);
+            let mut b = BassSynth::new(kind, FS, 3);
+            for c in b.controls() {
+                let v = b.get_control(c.id).unwrap();
+                assert!(b.set_control(c.id, v), "{}", c.id);
+                assert!((b.get_control(c.id).unwrap() - v).abs() < 1e-9, "{}", c.id);
+            }
+            a.note_on(40, 100);
+            b.note_on(40, 100);
+            assert!(render(&mut a, 9600) == render(&mut b, 9600), "{kind:?}: set(get) changed the sound");
+        }
+    }
+
+    #[test]
+    fn wear_zero_is_identical_and_wear_is_deterministic() {
+        for kind in KINDS {
+            let go = |w: Option<Wear>| {
+                let mut b = BassSynth::new(kind, FS, 5);
+                if let Some(w) = w {
+                    b.set_wear(w);
+                }
+                b.note_on(41, 110);
+                render(&mut b, 14_400)
+            };
+            let mint = go(None);
+            assert!(mint == go(Some(Wear::new(0.0, 4))), "{kind:?}");
+            let worn = go(Some(Wear::new(0.8, 4)));
+            assert!(worn != mint && worn == go(Some(Wear::new(0.8, 4))), "{kind:?}");
+            assert!(worn != go(Some(Wear::new(0.8, 5))), "{kind:?}: seed ignored");
+            assert!(worn.iter().all(|v| v.is_finite()));
+        }
+    }
+
+    #[test]
+    fn articulations_and_keyswitches() {
+        let energy = |x: &[f32]| x.iter().map(|v| (v * v) as f64).sum::<f64>();
+        let mut b = BassSynth::new(BassKind::PBass, FS, 2);
+        b.note_on(33, 100);
+        let open = render(&mut b, 24_000);
+        // ghost keyswitch (MODO A#-1, an octave down here): a dead thump
+        let mut g = BassSynth::new(BassKind::PBass, FS, 2);
+        g.note_on(10, 100);
+        g.note_on(33, 100);
+        let dead = render(&mut g, 24_000);
+        assert!(energy(&dead[9600..]) < 1e-3 * energy(&open[9600..]));
+        // let ring holds the note after note-off
+        let mut r = BassSynth::new(BassKind::PBass, FS, 2);
+        r.control_change(64, 127);
+        r.note_on(33, 100);
+        r.note_off(33);
+        let ring = render(&mut r, 24_000);
+        b.note_off(33);
+        let stopped = render(&mut b, 24_000);
+        assert!(energy(&ring[12_000..]) > 100.0 * energy(&stopped[12_000..]));
+        // legato slide (CC65) moves the sounding note without a new pluck
+        let mut s = BassSynth::new(BassKind::Fretless, FS, 2);
+        s.control_change(65, 127);
+        s.note_on(28, 100);
+        render(&mut s, 9600);
+        s.note_on(33, 100);
+        let x = render(&mut s, 24_000);
+        let f = f0_of(&x[12_000..], 55.0, 0.0);
+        assert!((1200.0 * (f / 55.0).log2()).abs() < 15.0, "slide landed at {f} Hz");
     }
 }
