@@ -1059,10 +1059,10 @@ impl BowedString {
             if steady {
                 if per_period > dbg(36, 1.25) {
                     // surface sound: lean in
-                    self.force_trim = (self.force_trim * 1.06).min(2.2);
+                    self.force_trim = (self.force_trim * 1.12).min(2.2);
                 } else if jitter > 0.03 || per_period < 0.8 {
                     // crushed, aperiodic: let up
-                    self.force_trim = (self.force_trim * 0.95).max(0.4);
+                    self.force_trim = (self.force_trim * 0.89).max(0.4);
                 } else {
                     self.force_trim = 1.0 + (self.force_trim - 1.0) * 0.998;
                 }

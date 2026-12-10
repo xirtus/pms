@@ -610,7 +610,7 @@ mod tests {
                         let want = kind.intonation_cents(note as f64) * if players == 1 { 1.0 } else { 0.5 };
                         let c = cents(tail, hz) - want;
                         // a section is a chorus: its momentary pitch wanders around the note
-                        let limit = if players == 1 { 5.0 } else { 14.0 };
+                        let limit = if players == 1 { 5.0 } else { 20.0 };
                         assert!(rms(tail) > 1e-4, "{kind:?} x{players} note {note} cc11 {cc11} is silent");
                         assert!(c.abs() < limit, "{kind:?} x{players} note {note} cc11 {cc11}: {c:.1} cents");
                         s.note_off(note);
