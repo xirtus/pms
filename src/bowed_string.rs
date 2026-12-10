@@ -2,12 +2,6 @@
 //! hysteretic stick-slip junction (McIntyre, Schumacher & Woodhouse 1983), a
 //! torsional admittance at the bow and per-period string losses, at 2x oversampling.
 
-pub fn dbg(i: usize, default: f64) -> f64 {
-    static D: std::sync::OnceLock<Vec<f64>> = std::sync::OnceLock::new();
-    let v = D.get_or_init(|| std::env::var("PMS_DBG").map(|s| s.split(',').map(|x| x.parse().unwrap_or(f64::NAN)).collect()).unwrap_or_default());
-    match v.get(i) { Some(x) if x.is_finite() => *x, _ => default }
-}
-
 use crate::dsp::{midi_to_hz, Allpass1, Biquad, Decimator2x, DelayLine, OnePole, PinkNoise, Rng, TWO_PI};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -380,7 +374,7 @@ pub(crate) struct Voicing {
 impl Voicing {
     pub fn of(kind: InstrumentKind, section: bool) -> Self {
         let row = VOICINGS[kind as usize + if section { 4 } else { 0 }];
-        let v = |i: usize, k: usize| dbg(k, row[i]);
+        let v = |i: usize, _slot: usize| row[i];
         Self {
             atk_tau: v(0, 20),
             rel_tau: v(1, 21),
@@ -974,7 +968,7 @@ impl BowedString {
         // The bow keeps its distance from the bridge while the finger shortens the
         // string, so the relative bow position grows up the fingerboard (players
         // stop following at about a sixth of the sounding length).
-        let rel = (2f64.powf(stopped * dbg(28, 1.0))).min(dbg(29, 1.2));
+        let rel = (2f64.powf(stopped * 1.0)).min(1.2);
         let beta_raw = (p.bow_position * rel + self.pos_offset + self.position_add + 0.012 * unsteady * arm_x) * harm_beta;
         self.beta_t = beta_raw.clamp(3.2 / self.d_t, 0.40).max(0.025);
 
@@ -1057,7 +1051,7 @@ impl BowedString {
                 }
             }
             if steady {
-                if per_period > dbg(36, 1.25) {
+                if per_period > 1.25 {
                     // surface sound: lean in
                     self.force_trim = (self.force_trim * 1.12).min(2.2);
                 } else if jitter > 0.03 || per_period < 0.8 {
@@ -1076,7 +1070,7 @@ impl BowedString {
         }
         // Bow force rides the Schelleng wedge, F ~ v / beta; the pressure control
         // moves it from the lower edge (surface sound) to the upper edge (crushed).
-        let kappa = dbg(0, KAPPA) * self.force_trim * 3f64.powf(2.0 * pres - 1.0) * if p.harmonics == HarmonicsMode::Off { 1.0 } else { 0.55 } * grip;
+        let kappa = KAPPA * self.force_trim * 3f64.powf(2.0 * pres - 1.0) * if p.harmonics == HarmonicsMode::Off { 1.0 } else { 0.55 } * grip;
         let lead = vo.bite * 4f64.powf(p.attack.clamp(0.0, 1.0) - 0.5) * self.velocity * v_full * (1.0 - self.bow_env).powi(4);
         self.fb_t = if arco { kappa / (self.beta_t * (MU_S - MU_D)) * (self.vb_t.abs() + lead) * self.pres_env * thrown.sqrt() } else { 0.0 };
         let kc = vo.corner * thick * 4f64.powf(bright - 0.5) * (1.0 - 0.12 * stopped) * (1.0 - 0.7 * w.dead)
