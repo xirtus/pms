@@ -221,7 +221,7 @@ impl BrassKind {
         let b = base_x();
         let a = |open_note: f64, valve_steps: u8, slide: f64, attach: &'static [f64], note_min: f64, note_max: f64, x: [f64; NX]| {
             let tb = self.is_trombone();
-            BrassAcoustics { open_note, valve_steps, slide, attach, note_min, note_max, flutter_hz: if tb { 24.2 } else { 30.0 }, growl_hz: if tb { 43.9 } else { 78.0 }, x }
+            BrassAcoustics { open_note, valve_steps, slide, attach, note_min, note_max, flutter_hz: if tb { 24.2 } else { 33.5 }, growl_hz: if tb { 43.9 } else { 78.0 }, x }
         };
         match self {
             Self::BbTrumpet => a(46.0, 6, 0.0, NO_ATTACH, 40.0, 94.0, with(b, X_BB_TRUMPET)),
@@ -619,6 +619,9 @@ pub struct TrumpetVoice {
     dc_r: f64,
     loop_g: f64,
     steep: f64,
+    hv_t: f64,
+    hv_a: f64,
+    hv_lp: f64,
     dent_g: f64,
     dent_d: f64,
     leak: f64,
@@ -782,6 +785,9 @@ impl TrumpetVoice {
             dc_r: 0.999,
             loop_g: 0.95,
             steep: 0.0,
+            hv_t: 1.0,
+            hv_a: 1.0,
+            hv_lp: 0.0,
             dent_g: 0.0,
             dent_d: 8.0,
             leak: 0.0,
@@ -1190,12 +1196,12 @@ impl TrumpetVoice {
         if growl > 0.0 {
             let fg = if p.growl_freq > 20.0 { p.growl_freq } else { self.spec.growl_hz };
             self.growl_lp += 0.02 * (self.w_rng.next_bipolar() - self.growl_lp);
-            self.growl_phase += TWO_PI * fg * (1.0 + 2.5 * self.growl_lp) * dt;
+            self.growl_phase += TWO_PI * fg * (1.0 + 0.8 * self.growl_lp) * dt;
             if self.growl_phase >= TWO_PI {
                 self.growl_phase -= TWO_PI;
             }
-            let g = self.growl_phase.sin() + 0.5 * (2.0 * self.growl_phase + 0.7).sin();
-            gmod *= 1.0 + growl * (0.42 * g + 3.0 * self.growl_lp);
+            let g = self.growl_phase.sin() + 0.2 * (2.0 * self.growl_phase + 0.7).sin();
+            gmod *= 1.0 + growl * 0.26 * g;
         }
         self.gam_mod = gmod.clamp(0.0, 3.0);
         let stacc = p.staccato.clamp(0.0, 1.0);
@@ -1218,7 +1224,7 @@ impl TrumpetVoice {
                 self.flutter_jit = 1.0 + 0.10 * self.w_rng.next_bipolar();
             }
             let c = (TWO_PI * self.flutter_phase).cos();
-            let tgt = 1.0 - fl * 0.62 * (0.5 - 0.5 * c).powf(2.5);
+            let tgt = 1.0 - fl.powf(1.4) * 0.6 * (0.5 - 0.5 * c).powf(2.5);
             self.fl_gate += 0.35 * (tgt - self.fl_gate);
         } else {
             self.fl_gate += 0.35 * (1.0 - self.fl_gate);
@@ -1259,7 +1265,7 @@ impl TrumpetVoice {
         let hv = p.half_valve.clamp(0.0, 1.0);
         let form = 2f64.powf(1.0 * (p.formant.clamp(0.0, 1.0) - 0.5));
         let f_tube = tune * hz(self.tube + semis);
-        let bell_fc = (x[X_BELL_FC] * form * (f0 / 233.0).powf(x[X_BELL_TRK]) * (1.0 - 0.22 * mute_in) * (1.0 - 0.45 * stop) * (1.0 - 0.3 * hand) * (1.0 - 0.5 * hv))
+        let bell_fc = (x[X_BELL_FC] * form * (f0 / 233.0).powf(x[X_BELL_TRK]) * (1.0 - 0.22 * mute_in) * (1.0 - 0.45 * stop) * (1.0 - 0.3 * hand))
             .clamp(1.7 * f_tube.min(f0), 0.2 * self.fs_os);
         self.bell_g = (PI * bell_fc / self.fs_os).tan();
         self.bell_k = 1.0 / x[X_BELL_Q].max(0.3);
@@ -1276,7 +1282,10 @@ impl TrumpetVoice {
         }
         let leak = w_loss * (0.03 + 0.10 * self.wear.fault(combo, 41, WearDomain::Loss, 0.6) + 0.10 * self.gurgle * (w_loss - 0.25).max(0.0));
         self.leak = leak;
-        self.loop_g = x[X_LOOP_G] * (1.0 - leak) * (1.0 - 0.28 * hv) * (1.0 - 0.04 * mute_in) * (1.0 - 0.10 * stop);
+        self.loop_g = x[X_LOOP_G] * (1.0 - leak) * (1.0 - 0.04 * mute_in) * (1.0 - 0.10 * stop);
+        // a half-pressed valve constricts the bore: less gets through to the bell, the top goes first
+        self.hv_t = 1.0 - 0.30 * hv;
+        self.hv_a = 1.0 - (-TWO_PI * (12000.0 * 0.03f64.powf(hv)).max(2.5 * f0) / self.fs_os).exp();
         let br = p.brassiness.clamp(0.0, 1.0);
         // Below the default the bore is "widened"; above it the player also pushes harder into the shock regime.
         self.steep = (x[X_STEEP] * 2f64.powf(x[X_STEEP_REG] * reg) * (br / 0.55).min(1.0) + 14.0 * (br - 0.55).max(0.0)) * (1.0 + 1.2 * stop);
@@ -1284,7 +1293,8 @@ impl TrumpetVoice {
 
         // --- turbulence ------------------------------------------------------
         let bn = p.breath_noise.clamp(0.0, 1.0);
-let bn_gain = (4f64.powf(2.0 * bn - 1.0) - 0.25) / 0.75 * (1.0 + 5.0 * w_exc + 3.0 * hv + 2.0 * fl);
+// the reference instruments move only a few dB over the whole breath-noise travel
+        let bn_gain = (0.6 + 0.8 * bn) * (1.0 + 5.0 * w_exc + 3.0 * hv + 1.5 * fl + 1.0 * growl);
         self.noise_amp = x[X_NOISE] * bn_gain + 0.3 * leak;
         self.jit_amp = (x[X_JIT] * bn_gain).min(0.9);
         self.jit_a = 1.0 - (-TWO_PI * x[X_JIT_BW] / self.fs_os).exp();
@@ -1388,6 +1398,10 @@ let bn_gain = (4f64.powf(2.0 * bn - 1.0) - 0.25) / 0.75 * (1.0 + 5.0 * w_exc + 3
             pf += self.xf * (self.fwd.lin(self.d_f2 + 1.0 - adv.min(0.6 * self.d_f2)) - pf);
         }
 
+        if self.hv_t < 1.0 {
+            self.hv_lp += self.hv_a * (pf - self.hv_lp);
+            pf = self.hv_t * (self.hv_lp + (pf - self.hv_lp) * (2.0 * self.hv_t - 1.0).max(0.0));
+        }
         // bell: low band reflects, high band radiates
         let (b_lp, _, b_hp) = self.bell.tick(pf, self.bell_g, self.bell_k);
         self.visc += self.visc_a * (b_lp - self.visc);
