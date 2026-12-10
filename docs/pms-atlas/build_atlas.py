@@ -13,6 +13,8 @@ import glob
 import json
 import math
 import os
+import re
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -366,62 +368,43 @@ def count_wavs(rel_dir: str) -> int:
     return len(list(p.glob("*.wav")))
 
 
+NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
+ENGINES = {"strings": "bowed_string.rs", "brass": "trumpet.rs", "reeds": "reed.rs", "flutes": "flute.rs",
+           "basses": "bass.rs", "plucked": "plucked.rs", "pianos": "piano.rs", "drums": "drums.rs"}
+
+
 def build_orchestra_scoreboard():
-    """Build the 36-instrument master scoreboard combining live ref/ counts and calibration metadata."""
-    rows = [
-        # Solo Strings (4)
-        ("Solo Violin", "Strings (Solo)", "G3 – E6", "0 st", count_wavs("ref/strings_clean/solo_violin"), "0-click HAL", "2.81 dB MAE (28-mode LSQ)", "src/bowed_string.rs"),
-        ("Solo Viola", "Strings (Solo)", "C3 – A5", "0 st", count_wavs("ref/strings_clean/solo_viola"), "0-click HAL", "4.72 dB MAE (28-mode LSQ)", "src/bowed_string.rs"),
-        ("Solo Cello", "Strings (Solo)", "C2 – A4", "0 st", count_wavs("ref/strings_clean/solo_cello"), "0-click HAL", "4.22 dB MAE (28-mode LSQ)", "src/bowed_string.rs"),
-        ("Solo Double Bass", "Strings (Solo)", "E1 – C3", "-12 st", count_wavs("ref/strings_clean/solo_bass"), "0-click HAL", "7.16 dB MAE (28-mode LSQ)", "src/bowed_string.rs"),
-        # String Sections (4)
-        ("Violin Section (8p)", "Strings (Section)", "G3 – E6", "0 st", count_wavs("ref/strings_clean/sec_violin"), "0-click HAL", "Corr 0.74 · S/M -8.1 dB", "src/violin.rs"),
-        ("Viola Section (6p)", "Strings (Section)", "C3 – A5", "0 st", count_wavs("ref/strings_clean/sec_viola"), "0-click HAL", "Corr 0.76 · S/M -7.9 dB", "src/violin.rs"),
-        ("Cello Section (5p)", "Strings (Section)", "C2 – A4", "-12 st", count_wavs("ref/strings_clean/sec_cello"), "0-click HAL", "Corr 0.71 · S/M -7.5 dB", "src/violin.rs"),
-        ("Double Bass Section (4p)", "Strings (Section)", "E1 – C3", "-12 st", count_wavs("ref/strings_clean/sec_bass"), "0-click HAL", "Corr 0.79 · S/M -8.6 dB", "src/violin.rs"),
-        # Trumpets & Flugelhorns (5)
-        ("Bb Trumpet", "Brass (Trumpet)", "E3 – C6", "0 st", count_wavs("ref/trumpet/bb"), "Engine Ready", "bell_fc 1420 Hz · 6 mutes", "src/trumpet.rs"),
-        ("C Trumpet", "Brass (Trumpet)", "F#3 – D6", "0 st", count_wavs("ref/trumpet/c"), "Engine Ready", "bell_fc 1540 Hz · 6 mutes", "src/trumpet.rs"),
-        ("Piccolo Trumpet", "Brass (Trumpet)", "D4 – A6", "0 st", count_wavs("ref/trumpet/piccolo"), "Engine Ready", "bell_fc 1880 Hz · 6 mutes", "src/trumpet.rs"),
-        ("Bb Flugelhorn", "Brass (Trumpet)", "E3 – Bb5", "0 st", count_wavs("ref/trumpet/flugelhorn"), "Engine Ready", "bell_fc 1020 Hz · Conical", "src/trumpet.rs"),
-        ("Eb Flugelhorn", "Brass (Trumpet)", "A2 – C6", "0 st", count_wavs("ref/trumpet/flugelhorn_eb/clean_study") + count_wavs("ref/trumpet/flugelhorn_eb/full_features"), "0-click HAL", "38/38 0-click · Calibrated", "src/trumpet.rs"),
-        # Trombones (5)
-        ("Alto Trombone", "Brass (Trombone)", "A2 – Bb4", "0 st", count_wavs("ref/trombone/alto"), "0-click HAL", "bell_fc 840 Hz · Slide", "src/trumpet.rs"),
-        ("Tenor Trombone", "Brass (Trombone)", "E2 – F4", "0 st", count_wavs("ref/trombone/tenor"), "0-click HAL", "bell_fc 680 Hz · Slide", "src/trumpet.rs"),
-        ("Tenor Bass Trombone", "Brass (Trombone)", "C2 – D4", "0 st", count_wavs("ref/trombone/tenor_bass"), "0-click HAL", "F-Rotor · bell_fc 630 Hz", "src/trumpet.rs"),
-        ("Bass Trombone", "Brass (Trombone)", "B1 – Bb3", "0 st", count_wavs("ref/trombone/bass"), "0-click HAL", "Dual Rotor · CC 20-30", "src/trumpet.rs"),
-        ("Double Bass Trombone", "Brass (Trombone)", "F1 – Bb3", "0 st", count_wavs("ref/trombone/double_bass"), "0-click HAL", "Contrabass · bell_fc 500 Hz", "src/trumpet.rs"),
-        # French Horns, Euphonium & Tubas (5)
-        ("French Horn F", "Brass (Horn/Tuba)", "B1 – Bb4", "-7 st", count_wavs("ref/horns_tubas/horn_f"), "0-click HAL", "5.1 dB MAE · Bouché + Rip", "src/trumpet.rs"),
-        ("French Horn Bb", "Brass (Horn/Tuba)", "F2 – Bb4", "-2 st", count_wavs("ref/horns_tubas/horn_bb"), "0-click HAL", "6.1 dB MAE · Bright Horn", "src/trumpet.rs"),
-        ("Euphonium", "Brass (Horn/Tuba)", "Bb1 – Bb3", "0 st", count_wavs("ref/horns_tubas/euphonium"), "0-click HAL", "Conical Tenor Tuba", "src/trumpet.rs"),
-        ("Eb Tuba", "Brass (Horn/Tuba)", "Eb1 – Bb2", "0 st", count_wavs("ref/horns_tubas/tuba_eb"), "0-click HAL", "y0 Lip-Notch Fix", "src/trumpet.rs"),
-        ("Bass / Contrabass Tuba", "Brass (Horn/Tuba)", "C1 – C3", "0 st", count_wavs("ref/horns_tubas/bass_tuba"), "0-click HAL", "32.7 Hz C1 · y0 Fix", "src/trumpet.rs"),
-        # Clarinets (3)
-        ("Bb Clarinet", "Woodwinds (Clarinet)", "D3 – G5", "0 st", count_wavs("ref/woodwinds/clarinet"), "0-click HAL", "2.3-3.8 dB MAE · 3 Regs", "src/reed.rs"),
-        ("Eb Clarinet", "Woodwinds (Clarinet)", "G3 – C6", "+3 st", 0, "Engine Ready", "Cylindrical · break D5", "src/reed.rs"),
-        ("Bass Clarinet", "Woodwinds (Clarinet)", "Bb1 – G4", "-12 st", count_wavs("ref/woodwinds/bass_clarinet"), "0-click HAL", "25/25 0-click · CC 20-30", "src/reed.rs"),
-        # Saxophones (4)
-        ("Soprano Saxophone", "Woodwinds (Sax)", "Ab3 – Ab5", "0 st", count_wavs("ref/woodwinds/soprano_sax"), "0-click HAL", "±0.8 c · Conical cone_hp", "src/reed.rs"),
-        ("Alto Saxophone", "Woodwinds (Sax)", "Bb2 – D6", "-12 st", count_wavs("ref/woodwinds/alto_sax"), "0-click HAL", "29/29 0-click · +1209 Hz pp→ff", "src/reed.rs"),
-        ("Tenor Saxophone", "Woodwinds (Sax)", "Ab2 – Bb4", "-12 st", count_wavs("ref/woodwinds/tenor_sax"), "0-click HAL", "±1.2 c · Warm Subtone", "src/reed.rs"),
-        ("Baritone Saxophone", "Woodwinds (Sax)", "C2 – Ab4", "-12 st", count_wavs("ref/woodwinds/baritone_sax"), "0-click HAL", "±2.1 c · Deep Conical", "src/reed.rs"),
-        # Double Reeds (4)
-        ("Oboe", "Woodwinds (Double Reed)", "Bb3 – G6", "0 st", count_wavs("ref/woodwinds/oboe"), "Engine Ready", "R_v=0.52 · F1 1350 / F2 2850 Hz", "src/reed.rs"),
-        ("English Horn (Cor Anglais)", "Woodwinds (Double Reed)", "E3 – C6", "-7 st", count_wavs("ref/woodwinds/english_horn"), "Engine Ready", "Pear-bell Conical Double Reed", "src/reed.rs"),
-        ("Bassoon", "Woodwinds (Double Reed)", "Bb1 – Eb5", "0 st", count_wavs("ref/woodwinds/bassoon"), "Engine Ready", "Long Conical · 480 Hz Formant", "src/reed.rs"),
-        ("Contrabassoon", "Woodwinds (Double Reed)", "Bb0 – Bb3", "-12 st", count_wavs("ref/woodwinds/contrabassoon"), "Engine Ready", "Sub-contrabass Double Reed", "src/reed.rs"),
-        # Flutes (6)
-        ("Concert Flute (Boehm)", "Flutes (Air-Jet)", "C4 – C7", "0 st", count_wavs("ref/variflute"), "SYMP-Ready", "2.2-4.1 dB MAE · ZDF Vortex", "src/flute.rs"),
-        ("Piccolo / Alto / Bass / Panpipe / Traverso", "Flutes (Air-Jet)", "C3 – C8", "Var", 0, "SYMP-Ready", "3 Bore Geometries (Open/Closed/Cone)", "src/flute.rs"),
-    ]
-    return [
-        {
-            "name": r[0], "family": r[1], "range": r[2], "offset": r[3],
-            "wavs": r[4], "status": r[5], "metrics": r[6], "engine": r[7],
-        }
-        for r in rows
-    ]
+    """One row per catalog instrument, with measured v1 and current scores from tools/bench."""
+    def load(name):
+        p = REPO_ROOT / "tools" / "bench" / name
+        return json.loads(p.read_text()) if p.exists() else {}
+    v1, v2, floor = load("v1.json"), load("v2.json"), load("floor.json")
+    note = lambda n: f"{NOTE_NAMES[n % 12]}{n // 12 - 1}"
+    rows = []
+    src = (REPO_ROOT / "src" / "suite.rs").read_text()
+    for i, name, fam, lo, hi in re.findall(r'd\("(\w+)", "([^"]+)", "(\w+)", (\d+), (\d+), Make', src):
+        s = {k: (d.get(i) or {}).get("summary", {}) for k, d in (("v1", v1), ("v2", v2), ("floor", floor))}
+        pair = lambda m: [s["v1"].get(m), s["v2"].get(m)] if m in s["v2"] else None
+        rows.append({"id": i, "name": name, "family": fam.capitalize(), "range": f"{note(int(lo))} – {note(int(hi))}",
+                     "wavs": len((v2.get(i) or {}).get("clips", {})), "harm": pair("harm"), "spec": pair("spec"), "atk": pair("atk"),
+                     "floor": s["floor"].get("harm"), "controls": CONTROL_COUNTS.get(i), "engine": "src/" + ENGINES[fam]})
+    return rows
+
+
+def control_counts():
+    """Controls per instrument, from the CLI when it has been built."""
+    exe = Path(os.environ.get("CARGO_TARGET_DIR", REPO_ROOT / "target")) / "release" / "pms-edu"
+    cache = REPO_ROOT / "docs" / "pms-atlas" / "controls.json"
+    try:
+        ids = [l.split()[1] for l in subprocess.run([str(exe), "list"], capture_output=True, text=True, check=True).stdout.splitlines()]
+        out = {i: len(subprocess.run([str(exe), "controls", i], capture_output=True, text=True, check=True).stdout.splitlines()) - 1 for i in ids}
+        cache.write_text(json.dumps(out))
+        return out
+    except (OSError, subprocess.CalledProcessError):
+        return json.loads(cache.read_text()) if cache.exists() else {}
+
+
+CONTROL_COUNTS = control_counts()
 
 
 def gather_repo_stats():
@@ -742,6 +725,7 @@ canvas.viz {{ width: 100%; height: 220px; display: block; border-radius: 8px; ba
     <li class="nav-item"><a href="#sec-flutes"><span class="nav-num">06</span>Flutes &amp; Air-Jet Physics</a></li>
     <li class="nav-item"><a href="#sec-explorer"><span class="nav-num">07</span>Live Wave &amp; Spectrum Lab</a></li>
     <li class="nav-item"><a href="#sec-playbook"><span class="nav-num">08</span>Agent Playbook &amp; Harness</a></li>
+    <li class="nav-item"><a href="#sec-suite"><span class="nav-num">09</span>Bench, Wear, MIDI &amp; Ensemble</a></li>
   </ul>
   <div class="sidebar-footer">
     <div>Built: {stats['built_at']}</div>
@@ -760,15 +744,15 @@ canvas.viz {{ width: 100%; height: 220px; display: block; border-radius: 8px; ba
   <h2>Orchestra Physical Modeling Scoreboard</h2>
   <p>
     <strong>pms-education</strong> is our clean-room physical modeling synthesis (PMS) laboratory for <strong>SYMP (for Moan)</strong>.
-    Every instrument family is built from first-principles aeroacoustics and waveguide mechanics in zero-dependency, 96 kHz oversampled Rust DSP,
+    Every instrument family is built from first-principles aeroacoustics and waveguide mechanics in zero-dependency Rust DSP,
     calibrated via bit-exact CoreAudio HAL black-box reference captures (<code>0 clicks</code>, <code>0 dropouts</code>, <code>≥ 1.55 s</code> release tails).
   </p>
 
   <div class="stats-grid">
     <div class="stat-card">
       <div class="stat-label">Instruments Modeled</div>
-      <div class="stat-val">36+</div>
-      <div class="stat-sub">Strings, Brass, Reeds, Flutes</div>
+      <div class="stat-val">{len(scoreboard)}</div>
+      <div class="stat-sub">8 families, one shared interface</div>
     </div>
     <div class="stat-card">
       <div class="stat-label">Reference Archive</div>
@@ -781,9 +765,9 @@ canvas.viz {{ width: 100%; height: 220px; display: block; border-radius: 8px; ba
       <div class="stat-sub">{stats['rust_files']} modules · 0 external crates</div>
     </div>
     <div class="stat-card">
-      <div class="stat-label">Internal DSP Rate</div>
-      <div class="stat-val">96 kHz</div>
-      <div class="stat-sub">2× oversampled → 48 kHz stereo</div>
+      <div class="stat-label">Controls</div>
+      <div class="stat-val">{sum(CONTROL_COUNTS.values()):,}</div>
+      <div class="stat-sub">across the suite, all by CC or NRPN</div>
     </div>
   </div>
 
@@ -861,12 +845,19 @@ canvas.viz {{ width: 100%; height: 220px; display: block; border-radius: 8px; ba
   </div>
 
   <h3>Complete Orchestra Scoreboard</h3>
+  <p>Every number comes from <code>tools/bench/bench.py</code>, which plays each engine with the same performance as each capture. Lower is better.
+  "Reference vs itself" is how far two takes of the same performance differ in the reference app: below that, a lower score would only be copying one take.
+  Rows with no scores have no reference captures.</p>
   <div class="filter-bar" id="sb-filters">
     <button class="filter-btn active" data-fam="ALL">All Families</button>
     <button class="filter-btn" data-fam="Strings">Strings</button>
     <button class="filter-btn" data-fam="Brass">Brass</button>
-    <button class="filter-btn" data-fam="Woodwinds">Woodwinds</button>
+    <button class="filter-btn" data-fam="Reeds">Reeds</button>
     <button class="filter-btn" data-fam="Flutes">Flutes</button>
+    <button class="filter-btn" data-fam="Basses">Basses</button>
+    <button class="filter-btn" data-fam="Plucked">Plucked</button>
+    <button class="filter-btn" data-fam="Pianos">Pianos</button>
+    <button class="filter-btn" data-fam="Drums">Drums</button>
     <input type="text" class="search-input" id="sb-search" placeholder="Filter instrument, range, engine...">
   </div>
   <div class="table-wrap">
@@ -876,11 +867,13 @@ canvas.viz {{ width: 100%; height: 220px; display: block; border-radius: 8px; ba
           <th>Instrument</th>
           <th>Family</th>
           <th>Sounding Range</th>
-          <th>MIDI Offset</th>
-          <th>Ref WAVs</th>
-          <th>Status</th>
-          <th>Key Acoustic Metrics</th>
-          <th>Rust Engine</th>
+          <th>Scored clips</th>
+          <th>Harmonics, dB<br>v1 → now</th>
+          <th>Reference vs itself</th>
+          <th>Spectrum, dB<br>v1 → now</th>
+          <th>First 80 ms, dB<br>v1 → now</th>
+          <th>Controls</th>
+          <th>Engine</th>
         </tr>
       </thead>
       <tbody id="sb-tbody"></tbody>
@@ -962,6 +955,7 @@ canvas.viz {{ width: 100%; height: 220px; display: block; border-radius: 8px; ba
 <section id="sec-strings">
   <div class="sec-kicker">03 · Bowed Strings &amp; String Sections</div>
   <h2>Helmholtz Stick-Slip, 28-Mode Body &amp; Ensemble Decorrelation</h2>
+  <p style="border-left:3px solid var(--amber);padding-left:12px;color:var(--text-dim)">This section documents the v1 engine. v2 rewrote it: the module docs at the top of <code>src/bowed_string.rs</code> and <code>src/violin.rs</code> describe the current physics, and the scoreboard has current scores.</p>
   <p>
     Implemented in <code>src/bowed_string.rs</code>, <code>src/body.rs</code>, and <code>src/violin.rs</code>.
     Each player owns <strong>two physical strings</strong> (<code>strings: [BowedString; 2]</code>) so legato string-crossings (e.g., D4 → A4)
@@ -986,7 +980,7 @@ canvas.viz {{ width: 100%; height: 220px; display: block; border-radius: 8px; ba
         • <strong>A0 Air Mode:</strong> 272 Hz (Violin) · 175 Hz HP (Viola) · 68 Hz (Cello) · 40 Hz (Bass)<br>
         • <strong>Wood Modes:</strong> CBR (405 Hz), B1− (462 Hz), B1+ (524 Hz)<br>
         • <strong>Bridge Hill:</strong> 2.04 – 3.45 kHz<br>
-        • <strong>Achieved MAE:</strong> Violin <strong>2.81 dB</strong>, Cello <strong>4.22 dB</strong>, Viola <strong>4.72 dB</strong>.
+        • Current scores: see the scoreboard.
       </p>
     </div>
 
@@ -1021,6 +1015,7 @@ canvas.viz {{ width: 100%; height: 220px; display: block; border-radius: 8px; ba
 <section id="sec-brass">
   <div class="sec-kicker">04 · Brass Aeroacoustics</div>
   <h2>Lip-Reed ODE, ZDF Bernoulli Flow &amp; Burgers Shock Steepening</h2>
+  <p style="border-left:3px solid var(--amber);padding-left:12px;color:var(--text-dim)">This section documents the v1 engine. v2 rewrote it: the module docs at the top of <code>src/trumpet.rs</code> describe the current physics, and the scoreboard has current scores.</p>
   <p>
     Implemented in <code>src/trumpet.rs</code> (<code>BrassSynth</code> covering all 15 instruments: 5 Trumpets/Flugelhorns, 5 Trombones, 2 French Horns, Euphonium, and 2 Tubas).
     Runs at 96 kHz internal precision with exact phase-delay compensation for ±1 cent pitch accuracy across the entire brass range (down to Bass Tuba C1 at 32.7 Hz).
@@ -1064,6 +1059,7 @@ canvas.viz {{ width: 100%; height: 220px; display: block; border-radius: 8px; ba
 <section id="sec-reeds">
   <div class="sec-kicker">05 · Single &amp; Double Reed Woodwinds</div>
   <h2>Cylindrical Clarinets vs. Conical Saxophones &amp; Double Reeds</h2>
+  <p style="border-left:3px solid var(--amber);padding-left:12px;color:var(--text-dim)">This section documents the v1 engine. v2 rewrote it: the module docs at the top of <code>src/reed.rs</code> describe the current physics, and the scoreboard has current scores.</p>
   <p>
     Implemented in <code>src/reed.rs</code> (<code>ReedSynth</code> covering 3 Clarinets, 4 Saxophones, and 4 Double Reeds).
     Uses a 2-pass Tustin inward-striking cane reed ODE coupled to a cancellation-free <strong>Citardauq ZDF Bernoulli solver</strong> with double-reed staple vortex resistance <code>R_v</code>.
@@ -1085,7 +1081,7 @@ canvas.viz {{ width: 100%; height: 220px; display: block; border-radius: 8px; ba
       <p>
         • <strong>Lip-Damped <code>reed_q</code> (~1.18–1.25):</strong> Prevents harsh ultrasonic reed squawk.<br>
         • <strong>2nd-Order Reed Phase-Delay <code>d_reed</code>:</strong> Compensates reed compliance lag across registers.<br>
-        • <strong>Chalumeau Closed-Tonehole <code>bell_fc</code>:</strong> Achieved <strong>2.3–3.8 dB MAE</strong> across all 3 Bb Clarinet registers!
+        • <strong>Chalumeau Closed-Tonehole <code>bell_fc</code>:</strong> Shapes the closed-hole register.
       </p>
     </div>
 
@@ -1109,6 +1105,7 @@ canvas.viz {{ width: 100%; height: 220px; display: block; border-radius: 8px; ba
 <section id="sec-flutes">
   <div class="sec-kicker">06 · Flutes &amp; Air-Jet Aeroacoustics</div>
   <h2>Rayleigh Instability, Labium Vortex Sink &amp; Mode Locking</h2>
+  <p style="border-left:3px solid var(--amber);padding-left:12px;color:var(--text-dim)">This section documents the v1 engine. v2 rewrote it: the module docs at the top of <code>src/flute.rs</code> describe the current physics, and the scoreboard has current scores.</p>
   <p>
     Implemented in <code>src/flute.rs</code> (<code>FluteSynth</code>: Concert Flute, Piccolo, Alto, Bass, Panpipe, Traverso across <code>OpenCylinder</code>, <code>ClosedCylinder</code>, and <code>Conical</code> bore geometries; <strong>2.2–4.1 dB MAE</strong>).
   </p>
@@ -1209,7 +1206,7 @@ canvas.viz {{ width: 100%; height: 220px; display: block; border-radius: 8px; ba
   <div class="sec-kicker">08 · Distilled Multi-Agent Engineering Process</div>
   <h2>How Our Agents Work, Hall of Bugs Solved &amp; Reusable Harness</h2>
   <p>
-    Building 36+ physically modeled instruments to 2–5 dB harmonic parity requires a disciplined, repeatable <strong>6-stage multi-agent assembly line</strong>.
+    Building 61 physically modeled instruments against their references requires a disciplined, repeatable <strong>6-stage multi-agent assembly line</strong>.
     Below is the distilled essence of how each agent role operates, the exact order they tackle every instrument family, and the reusable CLI harness that ties it together.
   </p>
 
@@ -1364,6 +1361,26 @@ canvas.viz {{ width: 100%; height: 220px; display: block; border-radius: 8px; ba
       <p>Resetting CC 20–30 to <code>0</code> pushed bipolar controls (e.g., Bow Position) to an extreme instead of center.</p>
       <div class="bug-fix"><strong>Fix:</strong> 3-point probe (<code>0, 64, 115</code> vs. baseline) in <code>pms_harness.py probe</code> auto-detects bipolar neutrals.</div>
     </div>
+    <div class="bug-card">
+      <h4>9. Fitting to a broken reference</h4>
+      <p>The violin and cello section captures sound an octave below their labels (strong partials at half the nominal pitch), which also pushed their lowest notes out of range: four files are digital silence. The Steinway set is Pianoteq's <em>wornout</em> preset, up to 107 cents flat.</p>
+      <div class="bug-fix"><strong>Fix:</strong> check pitch, octave and level of every capture before fitting. Condition is now a <code>wear</code> setting, not a piano.</div>
+    </div>
+    <div class="bug-card">
+      <h4>10. Scoring a mono sum</h4>
+      <p>Summing wide stereo to mono cancels partials at random, adding about 1 dB of harmonic error that no model change could remove.</p>
+      <div class="bug-fix"><strong>Fix:</strong> average the <em>power</em> of both channels.</div>
+    </div>
+    <div class="bug-card">
+      <h4>11. Treble hammer chatter</h4>
+      <p>Above C5 felt is so stiff against so light a string that four contact substeps chattered, ringing partials at 12–20 kHz. Squared phantom partials also folded back from above Nyquist.</p>
+      <div class="bug-fix"><strong>Fix:</strong> substeps grow with register (4 to 48); phantoms above Nyquist are dropped.</div>
+    </div>
+    <div class="bug-card">
+      <h4>12. The bass is not played on open strings</h4>
+      <p>MODO BASS plays around the 5th fret by default, which moves every pluck and pickup comb. Harmonic errors of 8–12 dB came from modelling open strings.</p>
+      <div class="bug-fix"><strong>Fix:</strong> identify string and fret from measured inharmonicity before fitting anything else.</div>
+    </div>
   </div>
 
   <h3>Reusable Harness CLI Recipes (<code>tools/pms_harness.py</code>)</h3>
@@ -1378,6 +1395,59 @@ python3 tools/pms_harness.py compare ref/woodwinds/clarinet/c4.wav /tmp/rust_cla
 
 # 4. Regenerate this entire HTML Knowledge Atlas after adding new captures or JSON reports
 python3 tools/pms_harness.py rebuild-atlas</code></pre>
+</section>
+
+<!-- ===================================================================== -->
+<!-- SECTION 9: BENCH, WEAR, MIDI, ENSEMBLE                                -->
+<!-- ===================================================================== -->
+<section id="sec-suite">
+  <div class="sec-kicker">09 · Suite</div>
+  <h2>Bench, Wear, MIDI &amp; Ensemble</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h4>Reference bench</h4>
+      <p><code>tools/bench/manifests/</code> holds the timed performance behind every capture. <code>bench.py score</code> replays it and scores harmonics, log-mel spectrum, the first 80 ms, envelope, noise, pitch and stereo.
+      A quarter of every instrument's notes are held out of fitting. <code>gate.py</code> sweeps each instrument's whole range at three dynamics, every control and wear.</p>
+    </div>
+    <div class="card">
+      <h4>The data limit</h4>
+      <p>Most instruments have 5 to 10 reference notes. A purely statistical model fitted straight to those spectra still misses unseen notes by 3 to 5 dB, so per-fingering detail cannot be learned from them.
+      <code>pms_harness.py capture-grid</code> records every semitone and keeps the exact MIDI.</p>
+    </div>
+  </div>
+  <h3>Wear</h3>
+  <p>One control ages any instrument: CC 102. Each engine maps five domains (CC 103–107 trim them) onto its own physics. CC 108 picks which individual instrument you have: the same one always has the same dead fret or leaky pad. At 0 the output is bit-identical to no wear.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Family</th><th>Tuning</th><th>Exciter</th><th>Loss</th><th>Noise and structure</th></tr></thead>
+    <tbody>
+      <tr><td>Pianos</td><td>pins slip, unisons wander</td><td>compacted, grooved hammers</td><td>corroded and dead strings, hard or leaking dampers</td><td>knocking action, buzzes, a board that lost its crown</td></tr>
+      <tr><td>Strings</td><td>slipping pegs, false strings</td><td>balding bow hair, hiss</td><td>dead strings</td><td>body buzzes, open seams, wolf note</td></tr>
+      <tr><td>Harps, guitars</td><td>slipped tuning, drifting pins</td><td>worn nails</td><td>dead and false strings</td><td>buzzing discs and frets, tired soundboard</td></tr>
+      <tr><td>Basses</td><td>strings and frets out of true</td><td>worn attack</td><td>dead strings, false beats, dead frets</td><td>fret buzz, crackle, hum, loose bridge, warped neck</td></tr>
+      <tr><td>Brass</td><td>slides out of place, per valve combination</td><td>tired lips</td><td>leaking valves, water in the tube</td><td>sticky, clattering valves, dents</td></tr>
+      <tr><td>Reeds, flutes</td><td>uneven tone holes, shifted cork</td><td>tired reed, unsteady embouchure</td><td>leaking pads, always the same ones</td><td>key clatter, dents</td></tr>
+      <tr><td>Drums</td><td>uneven lugs, split modes</td><td>blunted sticks, hardened beater</td><td>worn heads, stretched snare wires</td><td>rattling hardware, dented heads, cracked cymbals</td></tr>
+    </tbody></table></div>
+  <h3>MIDI, the same on every instrument</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Message</th><th>Does</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">CC 102 · 103–107 · 108</td><td>Wear · tuning, exciter, loss, noise and structure trims · which individual</td></tr>
+      <tr><td class="mono">CC 109 · 110 · 111 · 112</td><td>Velocity curve · A4 392–466 Hz · temperament · aftertouch target</td></tr>
+      <tr><td class="mono">NRPN 0:n · 1:n</td><td>Control <em>n</em> of the instrument's own table (<code>pms-edu controls &lt;id&gt;</code>) · universal control 102 + <em>n</em>, both 14-bit</td></tr>
+      <tr><td class="mono">RPN 0 · 1 · 2 · 6</td><td>Bend range · fine tuning · coarse tuning · MPE zone size</td></tr>
+      <tr><td class="mono">Program change</td><td>Loads instrument <em>n</em> (<code>pms-edu list</code>), keeping wear and tuning</td></tr>
+      <tr><td class="mono">Everything else</td><td>The engine's own CC map, matched to the measured map of its reference app where there is one</td></tr>
+    </tbody></table></div>
+  <h3>Ensemble</h3>
+  <p><code>src/ensemble_engine/</code> coalesces chords, leads voices, humanizes and seats up to 16 players; <code>src/ensemble.rs</code> plays those parts on real suite instruments in one shared room, each player a slightly different individual. See <code>docs/polyswam_behavioral_spec.md</code>.</p>
+  <pre><code>pms-edu list                                      # instruments and program numbers
+pms-edu controls oboe                             # its controls, CC and NRPN numbers
+pms-edu play song.mid --inst 1:oboe,2:bassoon --wear 0.3 --out duo.wav
+pms-edu play song.mid --ensemble ChamberStringsMed --out strings.wav
+python3 tools/bench/bench.py score oboe -v        # score against the references
+python3 tools/bench/gate.py oboe -v               # playability
+python3 tools/bench/listen.py out/listen --v1 &lt;v1 pms_bench&gt;   # A/B listening page</code></pre>
 </section>
 
 </main>
@@ -1405,20 +1475,22 @@ function renderScoreboard() {{
   const q = sbQuery.trim().toLowerCase();
   const rows = ATLAS.scoreboard.filter(r => {{
     if (sbFamily !== 'ALL' && !r.family.startsWith(sbFamily)) return false;
-    if (q && !(r.name + ' ' + r.family + ' ' + r.range + ' ' + r.metrics + ' ' + r.engine).toLowerCase().includes(q)) return false;
+    if (q && !(r.name + ' ' + r.family + ' ' + r.range + ' ' + r.id + ' ' + r.engine).toLowerCase().includes(q)) return false;
     return true;
   }});
   tbody.innerHTML = rows.map(r => {{
-    const cls = r.status.includes('0-click') ? 'pill-emerald'
-              : r.status.includes('SYMP') ? 'pill-cyan' : 'pill-amber';
+    const f = v => v == null ? '–' : v.toFixed(1);
+    const pair = p => p ? `<span style="color:var(--text-mute)">${{f(p[0])}} →</span> <strong style="color:#fff">${{f(p[1])}}</strong>` : '–';
     return `<tr>
       <td><strong style="color:#fff">${{r.name}}</strong></td>
       <td>${{r.family}}</td>
       <td class="mono">${{r.range}}</td>
-      <td class="mono">${{r.offset}}</td>
-      <td class="mono">${{r.wavs > 0 ? r.wavs : '—'}}</td>
-      <td><span class="pill ${{cls}}">${{r.status}}</span></td>
-      <td>${{r.metrics}}</td>
+      <td class="mono">${{r.wavs || '–'}}</td>
+      <td class="mono">${{pair(r.harm)}}</td>
+      <td class="mono">${{f(r.floor)}}</td>
+      <td class="mono">${{pair(r.spec)}}</td>
+      <td class="mono">${{pair(r.atk)}}</td>
+      <td class="mono">${{r.controls || '–'}}</td>
       <td class="mono"><code>${{r.engine}}</code></td>
     </tr>`;
   }}).join('');
