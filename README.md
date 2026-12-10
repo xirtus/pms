@@ -1,0 +1,37 @@
+# PMS Education — Clean-Room Physical Modeling Synthesis in Rust
+
+Zero-dependency Rust library and CLI (`pms-edu`) for clean-room physical modeling synthesis, built for educational study and SYMP integration.
+
+## Bowed Strings Family (Complete & SYMP-Ready)
+
+Supports **Violin, Viola, Cello, and Double Bass** (Solo & Section):
+- **2× oversampled (96 kHz) 2-segment velocity waveguide** with exact closed-form McIntyre–Schumacher–Woodhouse (1983) hyperbolic stick-slip friction solver
+- **Dual-string crossfaded legato** (zero Doppler chirp on string crossings)
+- **4-string physical gauge profiles** + **4 sympathetic open-string waveguides**
+- **Least-squares fitted 28-mode stereo bodies** (`2.2–6.6 dB` H1–H8 MAE vs. black-box SWAM String Section captures)
+- **Expressive & SYMP MIDI engine (`StringsSynth`):**
+  - `PolyphonyMode::MonoStringCrossing` (velocity-mapped portamento) & `PolyphonyMode::AutoPoly` (divisi/double-stops)
+  - Arco, Spiccato, Pizzicato, physical alternating-bow Tremolo, Harmonics (`Octave` / `Twelfth`), Sordino, Bow Lift (`OffString` / `OnString`), Manual Bowing (`dv/dt`), Divisi Anti-Phasing, 2D Stage (`source_angle`, `source_distance`, `mic_spread`), `440/432 Hz` tuning, Pitch Bend, 12-note Microtuning & MAQAM presets, CC64 Sustain, CC123 Panic.
+
+### Library usage (for SYMP integration)
+```rust
+use pms_education::{InstrumentKind, MicroTuningPreset, PolyphonyMode, StringsSynth};
+
+let mut synth = StringsSynth::new(InstrumentKind::Violin, 48_000.0, 8, 42);
+synth.polyphony = PolyphonyMode::MonoStringCrossing;
+synth.set_micro_tuning(MicroTuningPreset::Equal);
+synth.control_change(11, 100); // Expression
+synth.note_on(69, 96);         // A4
+let (mut l, mut r) = (vec![0.0; 256], vec![0.0; 256]);
+synth.render_stereo(&mut l, &mut r);
+```
+
+### CLI commands
+```bash
+cargo build --release
+./target/release/pms-edu demo
+./target/release/pms-edu showcase
+./target/release/pms-edu features
+./target/release/pms-edu render --inst violin --note 60 --dur 2.5 --players 8 --out out/test.wav
+./target/release/pms-edu compare ref/violin/c4.wav out/match-violin-c4.wav
+```

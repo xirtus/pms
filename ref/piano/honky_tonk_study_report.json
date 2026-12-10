@@ -1,0 +1,1161 @@
+{
+  "instrument": "Pianoteq 8 PRO \u2014 Honky-Tonk",
+  "quality_gate": {
+    "total_clips": 17,
+    "passed_clips": 17,
+    "all_passed": true,
+    "total_clicks": 0,
+    "total_zero_dropouts": 0,
+    "all_tails_below_minus_55_dbfs": true
+  },
+  "range_grid_and_vs_steinway_d": [
+    {
+      "file": "01_grid_A0_m21_v90.wav",
+      "note": "A0",
+      "midi": 21,
+      "f_et_hz": 27.5,
+      "f1_hz": 27.413,
+      "cents_vs_12tet": -5.48,
+      "inharmonicity_B": 0.0001071,
+      "B_fit_r2": 0.9832,
+      "centroid_hz": 700.0,
+      "beating": {
+        "beat_depth_rms_db": 0.7,
+        "beat_peak_to_peak_db": 3.65,
+        "beat_rate_hz": 15.8,
+        "decay_slope_db_per_s": -4.32,
+        "t60_est_s": 13.9
+      },
+      "partials": [
+        {
+          "n": 1,
+          "freq_hz": 27.413,
+          "mag_db": -77.65,
+          "rel_h1_db": -0.0,
+          "stretch_cents_vs_nf1": -0.0
+        },
+        {
+          "n": 2,
+          "freq_hz": 54.818,
+          "mag_db": -51.7,
+          "rel_h1_db": 25.95,
+          "stretch_cents_vs_nf1": -0.26
+        },
+        {
+          "n": 3,
+          "freq_hz": 82.256,
+          "mag_db": -45.14,
+          "rel_h1_db": 32.52,
+          "stretch_cents_vs_nf1": 0.34
+        },
+        {
+          "n": 4,
+          "freq_hz": 109.741,
+          "mag_db": -48.42,
+          "rel_h1_db": 29.23,
+          "stretch_cents_vs_nf1": 1.39
+        },
+        {
+          "n": 5,
+          "freq_hz": 137.202,
+          "mag_db": -51.7,
+          "rel_h1_db": 25.96,
+          "stretch_cents_vs_nf1": 1.72
+        },
+        {
+          "n": 6,
+          "freq_hz": 164.74,
+          "mag_db": -42.41,
+          "rel_h1_db": 35.24,
+          "stretch_cents_vs_nf1": 2.75
+        },
+        {
+          "n": 7,
+          "freq_hz": 192.366,
+          "mag_db": -52.92,
+          "rel_h1_db": 24.73,
+          "stretch_cents_vs_nf1": 4.27
+        },
+        {
+          "n": 8,
+          "freq_hz": 220.002,
+          "mag_db": -65.08,
+          "rel_h1_db": 12.58,
+          "stretch_cents_vs_nf1": 5.5
+        }
+      ],
+      "rms_db": -43.71,
+      "peak_db": -23.74,
+      "stereo_corr": 0.3268,
+      "sm_width_db": -2.93,
+      "lr_balance_db": -1.01,
+      "vs_steinway_d_wornout": {
+        "steinway_B": 0.0001731,
+        "B_ratio_vs_steinway": 0.62,
+        "steinway_centroid_hz": 520.3,
+        "delta_centroid_hz": 179.7,
+        "steinway_beat_depth_db": 1.84,
+        "steinway_beat_rate_hz": 15.3,
+        "steinway_t60_s": 21.98
+      }
+    },
+    {
+      "file": "02_grid_C1_m24_v90.wav",
+      "note": "C1",
+      "midi": 24,
+      "f_et_hz": 32.703,
+      "f1_hz": 32.509,
+      "cents_vs_12tet": -10.33,
+      "inharmonicity_B": 0.0001029,
+      "B_fit_r2": 0.9435,
+      "centroid_hz": 738.6,
+      "beating": {
+        "beat_depth_rms_db": 1.75,
+        "beat_peak_to_peak_db": 6.13,
+        "beat_rate_hz": 1.4,
+        "decay_slope_db_per_s": -5.95,
+        "t60_est_s": 10.09
+      },
+      "partials": [
+        {
+          "n": 1,
+          "freq_hz": 32.509,
+          "mag_db": -77.3,
+          "rel_h1_db": -0.0,
+          "stretch_cents_vs_nf1": -0.0
+        },
+        {
+          "n": 2,
+          "freq_hz": 64.971,
+          "mag_db": -40.48,
+          "rel_h1_db": 36.82,
+          "stretch_cents_vs_nf1": -1.24
+        },
+        {
+          "n": 3,
+          "freq_hz": 97.527,
+          "mag_db": -46.24,
+          "rel_h1_db": 31.07,
+          "stretch_cents_vs_nf1": 0.02
+        },
+        {
+          "n": 4,
+          "freq_hz": 130.03,
+          "mag_db": -43.06,
+          "rel_h1_db": 34.24,
+          "stretch_cents_vs_nf1": -0.07
+        },
+        {
+          "n": 5,
+          "freq_hz": 162.674,
+          "mag_db": -44.95,
+          "rel_h1_db": 32.35,
+          "stretch_cents_vs_nf1": 1.39
+        },
+        {
+          "n": 6,
+          "freq_hz": 195.247,
+          "mag_db": -48.37,
+          "rel_h1_db": 28.93,
+          "stretch_cents_vs_nf1": 1.73
+        },
+        {
+          "n": 7,
+          "freq_hz": 227.95,
+          "mag_db": -48.96,
+          "rel_h1_db": 28.34,
+          "stretch_cents_vs_nf1": 2.96
+        },
+        {
+          "n": 8,
+          "freq_hz": 260.637,
+          "mag_db": -65.26,
+          "rel_h1_db": 12.04,
+          "stretch_cents_vs_nf1": 3.78
+        }
+      ],
+      "rms_db": -42.62,
+      "peak_db": -23.94,
+      "stereo_corr": 0.3912,
+      "sm_width_db": -3.59,
+      "lr_balance_db": 0.38,
+      "vs_steinway_d_wornout": {
+        "steinway_B": 7.18e-05,
+        "B_ratio_vs_steinway": 1.43,
+        "steinway_centroid_hz": 606.9,
+        "delta_centroid_hz": 131.7,
+        "steinway_beat_depth_db": 1.15,
+        "steinway_beat_rate_hz": 11.1,
+        "steinway_t60_s": 27.91
+      }
+    },
+    {
+      "file": "03_grid_C2_m36_v90.wav",
+      "note": "C2",
+      "midi": 36,
+      "f_et_hz": 65.406,
+      "f1_hz": 65.269,
+      "cents_vs_12tet": -3.64,
+      "inharmonicity_B": 1.16e-05,
+      "B_fit_r2": 0.0666,
+      "centroid_hz": 843.6,
+      "beating": {
+        "beat_depth_rms_db": 0.59,
+        "beat_peak_to_peak_db": 2.43,
+        "beat_rate_hz": 0.9,
+        "decay_slope_db_per_s": -7.32,
+        "t60_est_s": 8.2
+      },
+      "partials": [
+        {
+          "n": 1,
+          "freq_hz": 65.269,
+          "mag_db": -41.42,
+          "rel_h1_db": -0.0,
+          "stretch_cents_vs_nf1": -0.0
+        },
+        {
+          "n": 2,
+          "freq_hz": 130.552,
+          "mag_db": -41.48,
+          "rel_h1_db": -0.06,
+          "stretch_cents_vs_nf1": 0.19
+        },
+        {
+          "n": 3,
+          "freq_hz": 195.821,
+          "mag_db": -53.09,
+          "rel_h1_db": -11.67,
+          "stretch_cents_vs_nf1": 0.12
+        },
+        {
+          "n": 4,
+          "freq_hz": 260.874,
+          "mag_db": -49.2,
+          "rel_h1_db": -7.78,
+          "stretch_cents_vs_nf1": -1.34
+        },
+        {
+          "n": 5,
+          "freq_hz": 326.251,
+          "mag_db": -49.7,
+          "rel_h1_db": -8.28,
+          "stretch_cents_vs_nf1": -0.5
+        },
+        {
+          "n": 6,
+          "freq_hz": 391.539,
+          "mag_db": -59.73,
+          "rel_h1_db": -18.31,
+          "stretch_cents_vs_nf1": -0.33
+        },
+        {
+          "n": 7,
+          "freq_hz": 457.111,
+          "mag_db": -51.27,
+          "rel_h1_db": -9.85,
+          "stretch_cents_vs_nf1": 0.86
+        },
+        {
+          "n": 8,
+          "freq_hz": 522.81,
+          "mag_db": -67.37,
+          "rel_h1_db": -25.95,
+          "stretch_cents_vs_nf1": 2.18
+        }
+      ],
+      "rms_db": -43.69,
+      "peak_db": -25.27,
+      "stereo_corr": 0.3612,
+      "sm_width_db": -3.29,
+      "lr_balance_db": 0.17,
+      "vs_steinway_d_wornout": {
+        "steinway_B": 2.84e-05,
+        "B_ratio_vs_steinway": 0.41,
+        "steinway_centroid_hz": 560.4,
+        "delta_centroid_hz": 283.2,
+        "steinway_beat_depth_db": 0.33,
+        "steinway_beat_rate_hz": 3.3,
+        "steinway_t60_s": 7.79
+      }
+    },
+    {
+      "file": "04_grid_C3_m48_v90.wav",
+      "note": "C3",
+      "midi": 48,
+      "f_et_hz": 130.813,
+      "f1_hz": 130.751,
+      "cents_vs_12tet": -0.82,
+      "inharmonicity_B": 0.0001482,
+      "B_fit_r2": 0.7781,
+      "centroid_hz": 1243.3,
+      "beating": {
+        "beat_depth_rms_db": 0.58,
+        "beat_peak_to_peak_db": 1.98,
+        "beat_rate_hz": 2.1,
+        "decay_slope_db_per_s": -10.08,
+        "t60_est_s": 5.95
+      },
+      "partials": [
+        {
+          "n": 1,
+          "freq_hz": 130.751,
+          "mag_db": -41.9,
+          "rel_h1_db": -0.0,
+          "stretch_cents_vs_nf1": -0.0
+        },
+        {
+          "n": 2,
+          "freq_hz": 261.718,
+          "mag_db": -46.33,
+          "rel_h1_db": -4.42,
+          "stretch_cents_vs_nf1": 1.43
+        },
+        {
+          "n": 3,
+          "freq_hz": 391.644,
+          "mag_db": -64.41,
+          "rel_h1_db": -22.5,
+          "stretch_cents_vs_nf1": -2.68
+        },
+        {
+          "n": 4,
+          "freq_hz": 523.523,
+          "mag_db": -56.89,
+          "rel_h1_db": -14.98,
+          "stretch_cents_vs_nf1": 1.72
+        },
+        {
+          "n": 5,
+          "freq_hz": 655.51,
+          "mag_db": -51.45,
+          "rel_h1_db": -9.54,
+          "stretch_cents_vs_nf1": 4.65
+        },
+        {
+          "n": 6,
+          "freq_hz": 786.914,
+          "mag_db": -53.91,
+          "rel_h1_db": -12.01,
+          "stretch_cents_vs_nf1": 5.31
+        },
+        {
+          "n": 7,
+          "freq_hz": 918.606,
+          "mag_db": -59.72,
+          "rel_h1_db": -17.81,
+          "stretch_cents_vs_nf1": 6.33
+        },
+        {
+          "n": 8,
+          "freq_hz": 1048.404,
+          "mag_db": -70.67,
+          "rel_h1_db": -28.77,
+          "stretch_cents_vs_nf1": 3.97
+        }
+      ],
+      "rms_db": -45.27,
+      "peak_db": -24.73,
+      "stereo_corr": 0.2113,
+      "sm_width_db": -1.86,
+      "lr_balance_db": -0.26,
+      "vs_steinway_d_wornout": {
+        "steinway_B": 0.0001248,
+        "B_ratio_vs_steinway": 1.19,
+        "steinway_centroid_hz": 794.2,
+        "delta_centroid_hz": 449.1,
+        "steinway_beat_depth_db": 1.23,
+        "steinway_beat_rate_hz": 1.1,
+        "steinway_t60_s": 5.31
+      }
+    },
+    {
+      "file": "05_grid_C4_m60_v90.wav",
+      "note": "C4",
+      "midi": 60,
+      "f_et_hz": 261.626,
+      "f1_hz": 262.163,
+      "cents_vs_12tet": 3.55,
+      "inharmonicity_B": 0.0003238,
+      "B_fit_r2": 0.6746,
+      "centroid_hz": 1148.3,
+      "beating": {
+        "beat_depth_rms_db": 1.76,
+        "beat_peak_to_peak_db": 7.17,
+        "beat_rate_hz": 1.0,
+        "decay_slope_db_per_s": -11.26,
+        "t60_est_s": 5.33
+      },
+      "partials": [
+        {
+          "n": 1,
+          "freq_hz": 262.163,
+          "mag_db": -49.57,
+          "rel_h1_db": 0.0,
+          "stretch_cents_vs_nf1": 0.0
+        },
+        {
+          "n": 2,
+          "freq_hz": 522.265,
+          "mag_db": -50.31,
+          "rel_h1_db": -0.74,
+          "stretch_cents_vs_nf1": -6.82
+        },
+        {
+          "n": 3,
+          "freq_hz": 783.968,
+          "mag_db": -56.5,
+          "rel_h1_db": -6.93,
+          "stretch_cents_vs_nf1": -5.56
+        },
+        {
+          "n": 4,
+          "freq_hz": 1046.454,
+          "mag_db": -47.76,
+          "rel_h1_db": 1.81,
+          "stretch_cents_vs_nf1": -3.63
+        },
+        {
+          "n": 5,
+          "freq_hz": 1315.003,
+          "mag_db": -59.43,
+          "rel_h1_db": -9.86,
+          "stretch_cents_vs_nf1": 5.52
+        },
+        {
+          "n": 6,
+          "freq_hz": 1578.012,
+          "mag_db": -56.32,
+          "rel_h1_db": -6.74,
+          "stretch_cents_vs_nf1": 5.53
+        },
+        {
+          "n": 7,
+          "freq_hz": 1845.04,
+          "mag_db": -58.68,
+          "rel_h1_db": -9.1,
+          "stretch_cents_vs_nf1": 9.31
+        },
+        {
+          "n": 8,
+          "freq_hz": 2113.616,
+          "mag_db": -65.54,
+          "rel_h1_db": -15.97,
+          "stretch_cents_vs_nf1": 13.41
+        }
+      ],
+      "rms_db": -44.43,
+      "peak_db": -22.72,
+      "stereo_corr": 0.2384,
+      "sm_width_db": -2.11,
+      "lr_balance_db": -0.17,
+      "vs_steinway_d_wornout": {
+        "steinway_B": 0.0003993,
+        "B_ratio_vs_steinway": 0.81,
+        "steinway_centroid_hz": 772.9,
+        "delta_centroid_hz": 375.4,
+        "steinway_beat_depth_db": 3.3,
+        "steinway_beat_rate_hz": 2.3,
+        "steinway_t60_s": 5.95
+      }
+    },
+    {
+      "file": "06_grid_C5_m72_v90.wav",
+      "note": "C5",
+      "midi": 72,
+      "f_et_hz": 523.251,
+      "f1_hz": 525.658,
+      "cents_vs_12tet": 7.95,
+      "inharmonicity_B": 0.0005159,
+      "B_fit_r2": 0.4648,
+      "centroid_hz": 1484.4,
+      "beating": {
+        "beat_depth_rms_db": 3.87,
+        "beat_peak_to_peak_db": 17.09,
+        "beat_rate_hz": 2.0,
+        "decay_slope_db_per_s": -19.6,
+        "t60_est_s": 3.06
+      },
+      "partials": [
+        {
+          "n": 1,
+          "freq_hz": 525.658,
+          "mag_db": -44.85,
+          "rel_h1_db": 0.0,
+          "stretch_cents_vs_nf1": 0.0
+        },
+        {
+          "n": 2,
+          "freq_hz": 1048.876,
+          "mag_db": -57.52,
+          "rel_h1_db": -12.67,
+          "stretch_cents_vs_nf1": -4.02
+        },
+        {
+          "n": 3,
+          "freq_hz": 1583.684,
+          "mag_db": -63.64,
+          "rel_h1_db": -18.79,
+          "stretch_cents_vs_nf1": 7.35
+        },
+        {
+          "n": 4,
+          "freq_hz": 2109.557,
+          "mag_db": -60.91,
+          "rel_h1_db": -16.06,
+          "stretch_cents_vs_nf1": 5.69
+        },
+        {
+          "n": 5,
+          "freq_hz": 2659.812,
+          "mag_db": -80.11,
+          "rel_h1_db": -35.26,
+          "stretch_cents_vs_nf1": 20.64
+        },
+        {
+          "n": 6,
+          "freq_hz": 3208.015,
+          "mag_db": -85.2,
+          "rel_h1_db": -40.35,
+          "stretch_cents_vs_nf1": 29.43
+        },
+        {
+          "n": 7,
+          "freq_hz": 3764.922,
+          "mag_db": -79.22,
+          "rel_h1_db": -34.37,
+          "stretch_cents_vs_nf1": 39.68
+        },
+        {
+          "n": 8,
+          "freq_hz": 4311.784,
+          "mag_db": -91.69,
+          "rel_h1_db": -46.84,
+          "stretch_cents_vs_nf1": 43.31
+        }
+      ],
+      "rms_db": -45.36,
+      "peak_db": -21.1,
+      "stereo_corr": 0.2363,
+      "sm_width_db": -1.52,
+      "lr_balance_db": -7.23,
+      "vs_steinway_d_wornout": {
+        "steinway_B": 0.0024656,
+        "B_ratio_vs_steinway": 0.21,
+        "steinway_centroid_hz": 1055.6,
+        "delta_centroid_hz": 428.8,
+        "steinway_beat_depth_db": 4.09,
+        "steinway_beat_rate_hz": 1.9,
+        "steinway_t60_s": 5.32
+      }
+    },
+    {
+      "file": "07_grid_C6_m84_v90.wav",
+      "note": "C6",
+      "midi": 84,
+      "f_et_hz": 1046.502,
+      "f1_hz": 1051.582,
+      "cents_vs_12tet": 8.38,
+      "inharmonicity_B": 0.0029573,
+      "B_fit_r2": 0.9666,
+      "centroid_hz": 1424.3,
+      "beating": {
+        "beat_depth_rms_db": 5.56,
+        "beat_peak_to_peak_db": 21.93,
+        "beat_rate_hz": 2.6,
+        "decay_slope_db_per_s": -34.38,
+        "t60_est_s": 1.75
+      },
+      "partials": [
+        {
+          "n": 1,
+          "freq_hz": 1051.583,
+          "mag_db": -44.92,
+          "rel_h1_db": -0.0,
+          "stretch_cents_vs_nf1": 0.0
+        },
+        {
+          "n": 2,
+          "freq_hz": 2116.602,
+          "mag_db": -58.6,
+          "rel_h1_db": -13.68,
+          "stretch_cents_vs_nf1": 11.03
+        },
+        {
+          "n": 3,
+          "freq_hz": 3189.17,
+          "mag_db": -69.51,
+          "rel_h1_db": -24.59,
+          "stretch_cents_vs_nf1": 18.79
+        },
+        {
+          "n": 4,
+          "freq_hz": 4294.393,
+          "mag_db": -75.25,
+          "rel_h1_db": -30.34,
+          "stretch_cents_vs_nf1": 35.87
+        },
+        {
+          "n": 5,
+          "freq_hz": 5464.196,
+          "mag_db": -91.62,
+          "rel_h1_db": -46.7,
+          "stretch_cents_vs_nf1": 66.62
+        },
+        {
+          "n": 6,
+          "freq_hz": 6618.143,
+          "mag_db": -99.14,
+          "rel_h1_db": -54.22,
+          "stretch_cents_vs_nf1": 82.68
+        },
+        {
+          "n": 7,
+          "freq_hz": 7875.423,
+          "mag_db": -108.48,
+          "rel_h1_db": -63.57,
+          "stretch_cents_vs_nf1": 116.93
+        },
+        {
+          "n": 8,
+          "freq_hz": 9171.692,
+          "mag_db": -120.33,
+          "rel_h1_db": -75.41,
+          "stretch_cents_vs_nf1": 149.55
+        }
+      ],
+      "rms_db": -45.0,
+      "peak_db": -20.4,
+      "stereo_corr": 0.6278,
+      "sm_width_db": -4.92,
+      "lr_balance_db": 5.72,
+      "vs_steinway_d_wornout": {
+        "steinway_B": 0.0058643,
+        "B_ratio_vs_steinway": 0.5,
+        "steinway_centroid_hz": 1439.2,
+        "delta_centroid_hz": -14.9,
+        "steinway_beat_depth_db": 2.95,
+        "steinway_beat_rate_hz": 10.4,
+        "steinway_t60_s": 1.85
+      }
+    },
+    {
+      "file": "08_grid_C7_m96_v90.wav",
+      "note": "C7",
+      "midi": 96,
+      "f_et_hz": 2093.005,
+      "f1_hz": 2118.068,
+      "cents_vs_12tet": 20.61,
+      "inharmonicity_B": null,
+      "B_fit_r2": null,
+      "centroid_hz": 1798.5,
+      "beating": {
+        "beat_depth_rms_db": 4.07,
+        "beat_peak_to_peak_db": 16.17,
+        "beat_rate_hz": 13.2,
+        "decay_slope_db_per_s": -61.0,
+        "t60_est_s": 0.98
+      },
+      "partials": [
+        {
+          "n": 1,
+          "freq_hz": 2118.068,
+          "mag_db": -44.22,
+          "rel_h1_db": -0.0,
+          "stretch_cents_vs_nf1": 0.0
+        },
+        {
+          "n": 2,
+          "freq_hz": 4270.652,
+          "mag_db": -67.42,
+          "rel_h1_db": -23.2,
+          "stretch_cents_vs_nf1": 14.05
+        },
+        {
+          "n": 3,
+          "freq_hz": 6513.414,
+          "mag_db": -88.94,
+          "rel_h1_db": -44.72,
+          "stretch_cents_vs_nf1": 42.84
+        },
+        {
+          "n": 4,
+          "freq_hz": 8833.254,
+          "mag_db": -104.03,
+          "rel_h1_db": -59.81,
+          "stretch_cents_vs_nf1": 72.24
+        },
+        {
+          "n": 5,
+          "freq_hz": 11339.016,
+          "mag_db": -128.23,
+          "rel_h1_db": -84.0,
+          "stretch_cents_vs_nf1": 118.26
+        },
+        {
+          "n": 6,
+          "freq_hz": 13759.584,
+          "mag_db": -132.91,
+          "rel_h1_db": -88.69,
+          "stretch_cents_vs_nf1": 137.58
+        },
+        {
+          "n": 7,
+          "freq_hz": 16303.47,
+          "mag_db": -131.1,
+          "rel_h1_db": -86.88,
+          "stretch_cents_vs_nf1": 164.4
+        },
+        {
+          "n": 8,
+          "freq_hz": 19137.047,
+          "mag_db": -132.0,
+          "rel_h1_db": -87.78,
+          "stretch_cents_vs_nf1": 210.66
+        }
+      ],
+      "rms_db": -49.58,
+      "peak_db": -23.57,
+      "stereo_corr": 0.7351,
+      "sm_width_db": -7.57,
+      "lr_balance_db": -2.64,
+      "vs_steinway_d_wornout": {
+        "steinway_B": 0.0071185,
+        "B_ratio_vs_steinway": null,
+        "steinway_centroid_hz": 1769.0,
+        "delta_centroid_hz": 29.5,
+        "steinway_beat_depth_db": 2.52,
+        "steinway_beat_rate_hz": 14.8,
+        "steinway_t60_s": 1.25
+      }
+    }
+  ],
+  "velocity_bloom_C4": {
+    "layers": [
+      {
+        "dynamic": "pp",
+        "velocity": 30,
+        "file": "09_vel_C4_v30_pp.wav",
+        "active_rms_db": -51.85,
+        "peak_db": -36.68,
+        "centroid_hz": 898.3,
+        "beating": {
+          "beat_depth_rms_db": 1.6,
+          "beat_peak_to_peak_db": 6.09,
+          "beat_rate_hz": 1.0,
+          "decay_slope_db_per_s": -10.85,
+          "t60_est_s": 5.53
+        },
+        "stereo": {
+          "stereo_corr": 0.337,
+          "sm_width_db": -3.04,
+          "lr_balance_db": 0.61
+        },
+        "harmonics_h1_h12_rel_db": [
+          -0.0,
+          -7.37,
+          -16.92,
+          -6.72,
+          -18.86,
+          -14.34,
+          -15.78,
+          -26.26,
+          -34.78,
+          -35.2,
+          -42.14,
+          -51.41
+        ]
+      },
+      {
+        "dynamic": "mp",
+        "velocity": 65,
+        "file": "10_vel_C4_v65_mp.wav",
+        "active_rms_db": -44.27,
+        "peak_db": -28.33,
+        "centroid_hz": 914.6,
+        "beating": {
+          "beat_depth_rms_db": 1.9,
+          "beat_peak_to_peak_db": 6.6,
+          "beat_rate_hz": 1.0,
+          "decay_slope_db_per_s": -12.37,
+          "t60_est_s": 4.85
+        },
+        "stereo": {
+          "stereo_corr": 0.291,
+          "sm_width_db": -2.6,
+          "lr_balance_db": 0.33
+        },
+        "harmonics_h1_h12_rel_db": [
+          -0.0,
+          -3.83,
+          -11.9,
+          -2.54,
+          -14.81,
+          -11.14,
+          -13.36,
+          -20.96,
+          -33.37,
+          -31.58,
+          -36.96,
+          -45.02
+        ]
+      },
+      {
+        "dynamic": "mf",
+        "velocity": 95,
+        "file": "11_vel_C4_v95_mf.wav",
+        "active_rms_db": -40.4,
+        "peak_db": -22.8,
+        "centroid_hz": 1183.2,
+        "beating": {
+          "beat_depth_rms_db": 1.88,
+          "beat_peak_to_peak_db": 7.25,
+          "beat_rate_hz": 1.0,
+          "decay_slope_db_per_s": -11.79,
+          "t60_est_s": 5.09
+        },
+        "stereo": {
+          "stereo_corr": 0.2455,
+          "sm_width_db": -2.18,
+          "lr_balance_db": -0.19
+        },
+        "harmonics_h1_h12_rel_db": [
+          0.0,
+          0.68,
+          -7.22,
+          -0.29,
+          -10.73,
+          -8.02,
+          -8.76,
+          -14.24,
+          -24.47,
+          -23.13,
+          -35.35,
+          -35.37
+        ]
+      },
+      {
+        "dynamic": "ff",
+        "velocity": 125,
+        "file": "12_vel_C4_v125_ff.wav",
+        "active_rms_db": -35.4,
+        "peak_db": -19.57,
+        "centroid_hz": 1151.0,
+        "beating": {
+          "beat_depth_rms_db": 2.25,
+          "beat_peak_to_peak_db": 9.1,
+          "beat_rate_hz": 1.0,
+          "decay_slope_db_per_s": -16.92,
+          "t60_est_s": 3.55
+        },
+        "stereo": {
+          "stereo_corr": 0.3305,
+          "sm_width_db": -2.98,
+          "lr_balance_db": -0.37
+        },
+        "harmonics_h1_h12_rel_db": [
+          -0.0,
+          -5.2,
+          -12.33,
+          -7.31,
+          -16.61,
+          -13.7,
+          -17.18,
+          -21.56,
+          -33.57,
+          -30.67,
+          -34.21,
+          -41.98
+        ]
+      }
+    ],
+    "delta_pp_to_ff": {
+      "delta_rms_db": 16.45,
+      "delta_peak_db": 17.11,
+      "delta_centroid_hz": 252.7,
+      "h1_h12_relative_bloom_db": [
+        0.0,
+        2.17,
+        4.59,
+        -0.59,
+        2.25,
+        0.64,
+        -1.4,
+        4.7,
+        1.21,
+        4.53,
+        7.93,
+        9.43
+      ]
+    }
+  },
+  "pedals": {
+    "sustain_cc64_127": {
+      "rms_db": -53.63,
+      "slope_db_per_s": -7.09,
+      "t60_est_s": 8.46
+    },
+    "half_pedal_cc64_64": {
+      "rms_db": -66.74,
+      "slope_db_per_s": -13.9,
+      "t60_est_s": 4.32
+    },
+    "delta_half_vs_full_sustain_rms_db": -13.11,
+    "steinway_d_sustain_t60_s": 15.8,
+    "una_corda_cc67_127": {
+      "active_rms_db": -40.0,
+      "centroid_hz": 885.5,
+      "delta_rms_vs_mf_db": 0.4,
+      "delta_centroid_vs_mf_hz": -297.7,
+      "stereo": {
+        "stereo_corr": 0.278,
+        "sm_width_db": -2.48,
+        "lr_balance_db": 0.2
+      }
+    }
+  },
+  "honky_tonk_signatures": {
+    "triad_C3E3G3": {
+      "file": "16_triad_C3E3G3_sustained.wav",
+      "active_rms_db": -39.0,
+      "centroid_hz": 1175.2,
+      "beating": {
+        "beat_depth_rms_db": 1.12,
+        "beat_peak_to_peak_db": 5.33,
+        "beat_rate_hz": 0.6,
+        "decay_slope_db_per_s": -8.97,
+        "t60_est_s": 6.69
+      },
+      "stereo": {
+        "stereo_corr": 0.1202,
+        "sm_width_db": -1.05,
+        "lr_balance_db": 0.32
+      },
+      "vs_steinway_d_wornout_triad": {
+        "steinway_beat_depth_rms_db": 2.28,
+        "steinway_beat_peak_to_peak_db": 9.93,
+        "steinway_beat_rate_hz": 0.7,
+        "steinway_centroid_hz": 786.8
+      }
+    },
+    "ragtime_saloon_stride": {
+      "file": "17_phrase_ragtime_saloon_stride.wav",
+      "duration_s": 9.6,
+      "peak_db": -11.05,
+      "rms_db": -29.87,
+      "active_dynamic_span_db": 32.53,
+      "centroid_hz": 1195.1,
+      "stereo": {
+        "stereo_corr": 0.2171,
+        "sm_width_db": -1.9,
+        "lr_balance_db": -1.21
+      }
+    }
+  },
+  "clips_summary": [
+    {
+      "file": "01_grid_A0_m21_v90.wav",
+      "duration_s": 4.8,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -23.74,
+      "rms_db": -43.71,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.3268,
+      "sm_width_db": -2.93
+    },
+    {
+      "file": "02_grid_C1_m24_v90.wav",
+      "duration_s": 4.8,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -23.94,
+      "rms_db": -42.62,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.3912,
+      "sm_width_db": -3.59
+    },
+    {
+      "file": "03_grid_C2_m36_v90.wav",
+      "duration_s": 4.6,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -25.27,
+      "rms_db": -43.69,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.3612,
+      "sm_width_db": -3.29
+    },
+    {
+      "file": "04_grid_C3_m48_v90.wav",
+      "duration_s": 4.4,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -24.73,
+      "rms_db": -45.27,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.2113,
+      "sm_width_db": -1.86
+    },
+    {
+      "file": "05_grid_C4_m60_v90.wav",
+      "duration_s": 4.4,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -22.72,
+      "rms_db": -44.43,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.2384,
+      "sm_width_db": -2.11
+    },
+    {
+      "file": "06_grid_C5_m72_v90.wav",
+      "duration_s": 4.4,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -21.1,
+      "rms_db": -45.36,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.2363,
+      "sm_width_db": -1.52
+    },
+    {
+      "file": "07_grid_C6_m84_v90.wav",
+      "duration_s": 4.4,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -20.4,
+      "rms_db": -45.0,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.6278,
+      "sm_width_db": -4.92
+    },
+    {
+      "file": "08_grid_C7_m96_v90.wav",
+      "duration_s": 4.4,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -23.57,
+      "rms_db": -49.58,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.7351,
+      "sm_width_db": -7.57
+    },
+    {
+      "file": "09_vel_C4_v30_pp.wav",
+      "duration_s": 4.4,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -36.68,
+      "rms_db": -56.44,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.337,
+      "sm_width_db": -3.04
+    },
+    {
+      "file": "10_vel_C4_v65_mp.wav",
+      "duration_s": 4.4,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -28.33,
+      "rms_db": -48.65,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.291,
+      "sm_width_db": -2.6
+    },
+    {
+      "file": "11_vel_C4_v95_mf.wav",
+      "duration_s": 4.4,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -22.8,
+      "rms_db": -44.12,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.2455,
+      "sm_width_db": -2.18
+    },
+    {
+      "file": "12_vel_C4_v125_ff.wav",
+      "duration_s": 4.6,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -19.57,
+      "rms_db": -39.81,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.3305,
+      "sm_width_db": -2.98
+    },
+    {
+      "file": "13_pedal_C4_sustain_cc64_127.wav",
+      "duration_s": 7.6,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -24.18,
+      "rms_db": -46.88,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.1762,
+      "sm_width_db": -1.55
+    },
+    {
+      "file": "14_pedal_C4_half_cc64_64.wav",
+      "duration_s": 7.2,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -22.83,
+      "rms_db": -46.45,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.22,
+      "sm_width_db": -1.94
+    },
+    {
+      "file": "15_pedal_C4_unacorda_cc67_127.wav",
+      "duration_s": 4.6,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -24.28,
+      "rms_db": -44.49,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.278,
+      "sm_width_db": -2.48
+    },
+    {
+      "file": "16_triad_C3E3G3_sustained.wav",
+      "duration_s": 5.6,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -19.86,
+      "rms_db": -41.98,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.1202,
+      "sm_width_db": -1.05
+    },
+    {
+      "file": "17_phrase_ragtime_saloon_stride.wav",
+      "duration_s": 9.6,
+      "pass": true,
+      "clicks": 0,
+      "zero_dropouts": 0,
+      "peak_db": -11.05,
+      "rms_db": -29.87,
+      "tail_100ms_rms_db": -240.0,
+      "stereo_corr": 0.2171,
+      "sm_width_db": -1.9
+    }
+  ]
+}

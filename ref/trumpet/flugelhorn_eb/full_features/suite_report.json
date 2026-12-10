@@ -1,0 +1,122 @@
+[
+  {
+    "file": "full-bb4-clean.wav",
+    "dur_s": 3.1,
+    "sr": 48000,
+    "ch": 2,
+    "peak_db": -25.04,
+    "rms_db": -35.51,
+    "tail_rms_db": -87.0,
+    "clicks": 0,
+    "zero_dropouts": 0,
+    "ok": true
+  },
+  {
+    "file": "full-staccato.wav",
+    "dur_s": 3.1,
+    "sr": 48000,
+    "ch": 2,
+    "peak_db": -24.86,
+    "rms_db": -40.27,
+    "tail_rms_db": -96.38,
+    "clicks": 0,
+    "zero_dropouts": 0,
+    "ok": true
+  },
+  {
+    "file": "full-legato-slur.wav",
+    "dur_s": 4.6,
+    "sr": 48000,
+    "ch": 2,
+    "peak_db": -18.57,
+    "rms_db": -32.07,
+    "tail_rms_db": -82.71,
+    "clicks": 0,
+    "zero_dropouts": 0,
+    "ok": true
+  },
+  {
+    "file": "full-flutter-sweep.wav",
+    "dur_s": 4.0,
+    "sr": 48000,
+    "ch": 2,
+    "peak_db": -23.83,
+    "rms_db": -34.24,
+    "tail_rms_db": -71.51,
+    "clicks": 0,
+    "zero_dropouts": 0,
+    "ok": true
+  },
+  {
+    "file": "full-growl-sweep.wav",
+    "dur_s": 4.0,
+    "sr": 48000,
+    "ch": 2,
+    "peak_db": -24.77,
+    "rms_db": -34.46,
+    "tail_rms_db": -75.31,
+    "clicks": 0,
+    "zero_dropouts": 0,
+    "ok": true
+  },
+  {
+    "file": "full-breath-sweep.wav",
+    "dur_s": 4.0,
+    "sr": 48000,
+    "ch": 2,
+    "peak_db": -28.97,
+    "rms_db": -40.09,
+    "tail_rms_db": -82.27,
+    "clicks": 0,
+    "zero_dropouts": 0,
+    "ok": true
+  },
+  {
+    "file": "full-mute-wah-sweep.wav",
+    "dur_s": 4.0,
+    "sr": 48000,
+    "ch": 2,
+    "peak_db": -24.96,
+    "rms_db": -36.08,
+    "tail_rms_db": -75.32,
+    "clicks": 0,
+    "zero_dropouts": 0,
+    "ok": true
+  },
+  {
+    "file": "full-vibrato-pb.wav",
+    "dur_s": 4.4,
+    "sr": 48000,
+    "ch": 2,
+    "peak_db": -22.04,
+    "rms_db": -33.78,
+    "tail_rms_db": -67.44,
+    "clicks": 0,
+    "zero_dropouts": 0,
+    "ok": true
+  },
+  {
+    "file": "full-pipe-modes.wav",
+    "dur_s": 5.8,
+    "sr": 48000,
+    "ch": 2,
+    "peak_db": -22.76,
+    "rms_db": -32.97,
+    "tail_rms_db": -69.39,
+    "clicks": 0,
+    "zero_dropouts": 0,
+    "ok": true
+  },
+  {
+    "file": "full-expressive-master.wav",
+    "dur_s": 7.0,
+    "sr": 48000,
+    "ch": 2,
+    "peak_db": -18.94,
+    "rms_db": -31.23,
+    "tail_rms_db": -64.01,
+    "clicks": 0,
+    "zero_dropouts": 0,
+    "ok": true
+  }
+]
