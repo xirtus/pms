@@ -43,6 +43,7 @@ def velocity_for(kit_p, piece, db_rel, v_ref=100):
     law = kit_p[piece]["vel"]; ref = F.lvl_law(law, (v_ref - 1) / 126); best = min(range(1, 128), key=lambda v: abs(F.lvl_law(law, (v - 1) / 126) - ref - db_rel))
     return int(best)
 
+TOMS = (41, 43, 45, 47, 50)
 PIECE = {35: "kick2", 36: "kick", 38: "snare", 42: "hat", 46: "hat", 49: "crash1", 57: "crash2", 51: "ride", 52: "china", 41: "tom41", 43: "tom43", 45: "tom45", 47: "tom47", 50: "tom50"}
 
 def transcribe(kit, clip, notes, kit_p, cc4=0):
@@ -50,13 +51,18 @@ def transcribe(kit, clip, notes, kit_p, cc4=0):
     tpl = F.render([(kit, {"dur": 0.6, "events": [[0.0, "cc", 4, 127 if n == 46 else cc4], [0.1, "on", n, 100]]}) for n in notes])
     A = np.stack([slice_spec(x.mean(1) / 10 ** (F.OUT_DB / 20), 0.1 + kit_p[PIECE[q]]["delay_ms"] / 1000, pre=False) for x, q in zip(tpl, notes)], 1)
     w = 1.0 / (A.sum(1) + 1e-9 * A.sum()) ** 0.5       # flatten the spectrum so the low drums do not own the fit
-    ev = []
+    ev = []; core = [j for j, n in enumerate(notes) if n not in TOMS] or list(range(len(notes)))
     for t in on:
-        y = slice_spec(m, t); x, _ = nnls(A * w[:, None], y * w); part = x * A.sum(0); tot = part.sum() + 1e-30
+        y = slice_spec(m, t); Aw = A * w[:, None]; yw = y * w
+        x = np.zeros(len(notes)); xc, rn = nnls(Aw[:, core], yw); x[core] = xc
+        if rn > 0.6 * np.linalg.norm(yw) and len(core) < len(notes):   # the usual pieces cannot explain it: a tom
+            x2, rn2 = nnls(Aw, yw)
+            if rn2 < 0.75 * rn: x = x2
+        part = x * Aw.sum(0); tot = part.sum() + 1e-30
         for j, n in enumerate(notes):
             if part[j] > 0.12 * tot and x[j] > 0.004:
                 v = velocity_for(kit_p, PIECE[n], 10 * math.log10(x[j]))
-                ev.append([round(t - kit_p[PIECE[n]]["delay_ms"] / 1000 - 0.002, 3), "on", n, v])
+                if v >= 6 or len(notes) == 1: ev.append([round(t - kit_p[PIECE[n]]["delay_ms"] / 1000 - 0.002, 3), "on", n, v])
     return ev
 
 def score_clip(kit, name, clip):
@@ -68,7 +74,7 @@ def score_clip(kit, name, clip):
 def main():
     man = json.load(open(MAN)); P = F.derive(json.load(open(F.PJ)))
     res = B.run({"drums"}, jobs=2); json.dump({k: v["summary"]["gain"] for k, v in res.items()}, open(os.path.expanduser("~/scratch_drums/gains.json"), "w"))
-    sets = {"groove": [36, 38, 42, 46, 49, 51, 41, 43, 47, 50], "doublekick_china": [35, 36, 38, 42, 52, 49, 41, 45, 50], "blastbeat": [35, 36, 38, 42, 49, 52, 51, 41, 45, 50]}
+    sets = {"groove_2bar": [36, 38, 42, 46, 49, 51, 41, 43, 47, 50], "doublekick_china": [35, 36, 38, 42, 46, 52, 49], "blastbeat": [35, 36, 38, 42, 46, 49, 52, 51]}
     for kit in F.KITS:
         kp = P[kit]["pieces"]
         for name, c in man[kit].items():
