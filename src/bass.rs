@@ -124,7 +124,7 @@ pub struct BassParams {
     pub cab: CabType,
     /// Pluck point, 0 = bridge .. 1 = neck (MODO CC3).
     pub pluck_pos: f64,
-    /// Left-hand position, 0 = nut .. 1 = 12th fret (MODO CC4).
+    /// Left-hand position, 0 = nut .. 1 = 17th fret (MODO CC4).
     pub lh_pos: f64,
     /// 0.5 = model's own pickup mix, 0 = first pickup only, 1 = second only.
     pub pickup_blend: f64,
@@ -207,7 +207,9 @@ impl BassParams {
     }
 }
 
-const LH_DEFAULT: f64 = 5.0 / 12.0;
+/// CC4 spans frets 0..17; the default hand sits at the 5th fret.
+const LH_FRETS: f64 = 17.0;
+const LH_DEFAULT: f64 = 5.0 / LH_FRETS;
 const NM: usize = 128; // modes per string
 const NH: usize = 24; // of which this many also carry the second polarization
 const NC: usize = 48; // modes summed for the contact displacement
@@ -699,6 +701,13 @@ impl BassVoice {
         self.fret_target = fret;
         if !slide {
             let up = fret > self.fret_cur;
+            // a finger landing on an open string swallows part of the motion; between stopped
+            // notes the string is already terminated by flesh and little is lost
+            let keep = if up && self.fret_cur < 0.01 { 0.42 } else if up { 0.95 } else { 0.86 };
+            for i in 0..self.n {
+                self.re[i] *= keep;
+                self.im[i] *= keep;
+            }
             self.fret_cur = fret;
             // the hammering finger strikes right at the new termination; a pull-off plucks there
             self.strike = true;
@@ -1140,8 +1149,8 @@ impl BassSynth {
             a4: p.tuning_hz,
             micro: self.micro,
             bend_st: p.bend * 4.0 + self.wheel * self.pitch_bend_range,
-            vib_depth: (p.vibrato_depth + self.pressure).min(1.0) * 0.5,
-            vib_rate: 3.5 + 4.0 * p.vibrato_rate,
+            vib_depth: (p.vibrato_depth + self.pressure).min(1.0) * 0.46,
+            vib_rate: 4.1 * 4f64.powf(p.vibrato_rate - 0.5),
             mute: if p.articulation == BassArticulation::PalmMute { p.palm_mute.max(0.85) } else { p.palm_mute },
             clear: 0.03 * 25f64.powf(p.fret_action - 0.5) * if w.on { (1.0 - 0.85 * w.buzz) * (1.0 - 0.5 * w.warp) } else { 1.0 },
             buzz: p.fret_action < 0.45 || (w.on && (w.buzz > 0.0 || w.warp > 0.0)),
@@ -1152,7 +1161,7 @@ impl BassSynth {
             loss_lf: 6f64.powf(0.5 - p.sustain) * if w.on { 1.0 + 2.0 * w.loss } else { 1.0 },
             b_scale: 4f64.powf(p.gauge - 0.5),
             rel_scale: 6f64.powf(p.release - 0.5) * (0.5 + self.rel_vel),
-            slide_rate: 30.0 * 4f64.powf(1.0 - p.slide_time.clamp(0.0, 1.0)),
+            slide_rate: 11.0 * 4f64.powf(1.0 - p.slide_time.clamp(0.0, 1.0)),
             let_ring: p.let_ring,
             w_detune: self.cx.w_detune,
             w_inton: self.cx.w_inton,
@@ -1242,7 +1251,7 @@ impl BassSynth {
 
     /// The string and fret a note is played at: nearest the left-hand position.
     fn choose_string(&self, note: u8) -> (usize, f64) {
-        let pos = self.params.lh_pos * 12.0;
+        let pos = self.params.lh_pos * LH_FRETS;
         let mut best = (0usize, f64::MAX);
         for i in 0..self.model.n_str {
             let fret = note as i32 - self.model.open[i] as i32;
