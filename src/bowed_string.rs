@@ -320,7 +320,21 @@ pub struct StringWear {
     pub wolf: f64,
 }
 
-/// Per-instrument string and bow-arm constants.
+/// Per-instrument string, bow-arm and stage constants (fitted on the non-held-out
+/// reference clips; see `Voicing` for the meaning and units of each column).
+// VOICING-TABLE-BEGIN
+const VOICINGS: [[f64; 14]; 8] = [
+    [0.025, 0.06, 0.85, 3.4, 0.0, 30.0, 0.07, 3.0, 0.7, 2.6, 0.7, 0.25, 0.004, 0.0], // solo_violin
+    [0.04, 0.03, 0.5, 2.5, 0.03, 30.0, 0.15, 1.0, 0.7, 2.2, 0.7, 0.35, 0.004, 1.0], // solo_viola
+    [0.04, 0.04, 0.3, 3.0, 0.03, 30.0, 0.03, 0.3, 0.1, 1.25, 0.5, 0.35, 0.004, 0.0], // solo_cello
+    [0.04, 0.04, 0.3, 3.0, 0.03, 30.0, 0.03, 0.3, 0.1, 1.25, 0.55, 0.35, 0.004, 0.0], // solo_bass
+    [0.04, 0.04, 0.5, 3.4, 0.03, 30.0, 0.03, 0.0, 0.14, 1.25, 0.45, 0.35, 0.004, 0.0], // sec_violin
+    [0.04, 0.04, 0.5, 3.4, 0.03, 30.0, 0.03, 0.0, 0.14, 1.25, 0.45, 0.35, 0.004, 0.0], // sec_viola
+    [0.04, 0.04, 0.3, 3.0, 0.03, 30.0, 0.03, 0.3, 0.14, 1.25, 0.5, 0.35, 0.004, 0.0], // sec_cello
+    [0.04, 0.04, 0.3, 3.0, 0.03, 30.0, 0.03, 0.3, 0.14, 1.25, 0.55, 0.35, 0.004, 0.0], // sec_bass
+];
+// VOICING-TABLE-END
+
 #[derive(Clone, Copy)]
 pub(crate) struct Voicing {
     /// Bow-speed attack time constant at the reference pitch, seconds.
@@ -335,29 +349,40 @@ pub(crate) struct Voicing {
     pub finger_db: f64,
     /// Harmonic number of the corner-rounding lowpass.
     pub corner: f64,
-    /// Rosin noise: random part of the friction force.
+    /// Hair hiss level.
     pub noise: f64,
-    /// Level of the first release of the string (onset "bite"), 0..1.
+    /// Extra bow force before the string first lets go (onset "bite").
     pub bite: f64,
+    /// Room: reverberant level, size, high-frequency damping, first reflections.
+    pub room: f64,
+    pub room_size: f64,
+    pub room_damping: f64,
+    pub early: f64,
+    /// Bridge-to-open-strings coupling.
+    pub symp: f64,
+    /// Bow force kept on the string while the arm stops (share of the playing force).
+    pub hold: f64,
 }
 
 impl Voicing {
-    pub fn of(kind: InstrumentKind) -> Self {
-        let v = match kind {
-            InstrumentKind::Violin => Self { atk_tau: 0.040, rel_tau: 0.040, lift_at: 0.5, loss_r0: 3.4, finger_db: 0.03, corner: 30.0, noise: 0.01, bite: 0.0 },
-            InstrumentKind::Viola => Self { atk_tau: 0.045, rel_tau: 0.040, lift_at: 0.5, loss_r0: 3.4, finger_db: 0.03, corner: 30.0, noise: 0.01, bite: 0.0 },
-            InstrumentKind::Cello => Self { atk_tau: 0.040, rel_tau: 0.040, lift_at: 0.3, loss_r0: 3.0, finger_db: 0.03, corner: 30.0, noise: 0.01, bite: 0.3 },
-            InstrumentKind::Bass => Self { atk_tau: 0.040, rel_tau: 0.040, lift_at: 0.3, loss_r0: 3.0, finger_db: 0.03, corner: 30.0, noise: 0.01, bite: 0.3 },
-        };
+    pub fn of(kind: InstrumentKind, section: bool) -> Self {
+        let row = VOICINGS[kind as usize + if section { 4 } else { 0 }];
+        let v = |i: usize, k: usize| dbg(k, row[i]);
         Self {
-            atk_tau: dbg(20, v.atk_tau),
-            rel_tau: dbg(21, v.rel_tau),
-            lift_at: dbg(22, v.lift_at),
-            loss_r0: dbg(23, v.loss_r0),
-            finger_db: dbg(24, v.finger_db),
-            corner: dbg(25, v.corner),
-            noise: dbg(26, v.noise),
-            bite: dbg(27, v.bite),
+            atk_tau: v(0, 20),
+            rel_tau: v(1, 21),
+            lift_at: v(2, 22),
+            loss_r0: v(3, 23),
+            finger_db: v(4, 24),
+            corner: v(5, 25),
+            noise: v(6, 26),
+            bite: v(7, 27),
+            room: v(8, 30),
+            room_size: v(9, 31),
+            room_damping: v(10, 32),
+            early: v(11, 33),
+            symp: v(12, 34),
+            hold: v(13, 35),
         }
     }
 }
@@ -533,7 +558,7 @@ impl BowedString {
         tick_lp.set_cutoff(fs_os, 1800.0);
         Self {
             kind,
-            voicing: Voicing::of(kind),
+            voicing: Voicing::of(kind, false),
             fs_os,
             delay_b: DelayLine::new(max_delay),
             delay_n: DelayLine::new(max_delay),
@@ -623,6 +648,11 @@ impl BowedString {
             force_trim: 1.0,
             energy: 0.0,
         }
+    }
+
+    /// A member of a section is voiced against the section reference.
+    pub(crate) fn set_section(&mut self, section: bool) {
+        self.voicing = Voicing::of(self.kind, section);
     }
 
     pub fn is_active(&self) -> bool {
@@ -907,7 +937,7 @@ impl BowedString {
         // The bow keeps its distance from the bridge while the finger shortens the
         // string, so the relative bow position grows up the fingerboard (players
         // stop following at about a sixth of the sounding length).
-        let rel = (2f64.powf(stopped * dbg(28, 1.0))).min(dbg(29, 1.5));
+        let rel = (2f64.powf(stopped * dbg(28, 1.0))).min(dbg(29, 1.2));
         let beta_raw = (p.bow_position * rel + self.pos_offset + self.position_add + 0.012 * unsteady * arm_x) * harm_beta;
         self.beta_t = beta_raw.clamp(3.2 / self.d_t, 0.40).max(0.025);
 
@@ -973,11 +1003,11 @@ impl BowedString {
         // breaking into surface sound, so lean in until the Helmholtz corner is
         // alone again, then ease back.
         self.span += CTRL as f64;
-        if self.span >= 8.0 * self.d_t {
+        if self.span >= (4.0 * self.d_t).max(0.012 * self.fs_os) {
             let per_period = self.slips as f64 * self.d_t / self.span;
             let steady = self.bow_env > 0.6 && !self.releasing && p.tremolo_depth <= 0.02;
             let mut jitter = 0.0;
-            if self.n_rel >= 4 && self.target_n > 0.0 {
+            if self.n_rel >= 3 && self.target_n > 0.0 {
                 let k = (self.n_rel - 1) as f64;
                 let measured = (self.last_rel - self.first_rel) / k;
                 let wanted = self.target_sum / self.target_n;
@@ -986,18 +1016,18 @@ impl BowedString {
                 // longer than the string's round trip, more so under a heavy bow (the
                 // flattening effect). Listen to the period and correct the finger.
                 if (measured / wanted - 1.0).abs() < 0.03 && jitter < 0.02 {
-                    self.lag_trim = (self.lag_trim + 0.5 * (measured - wanted)).clamp(-1.0, 2.5);
+                    self.lag_trim = (self.lag_trim + 0.7 * (measured - wanted)).clamp(-1.0, 2.5);
                 }
             }
             if steady {
                 if per_period > 1.25 {
                     // surface sound: lean in
-                    self.force_trim = (self.force_trim * 1.12).min(2.2);
+                    self.force_trim = (self.force_trim * 1.06).min(2.2);
                 } else if jitter > 0.03 || per_period < 0.8 {
                     // crushed, aperiodic: let up
-                    self.force_trim = (self.force_trim * 0.9).max(0.4);
+                    self.force_trim = (self.force_trim * 0.95).max(0.4);
                 } else {
-                    self.force_trim = 1.0 + (self.force_trim - 1.0) * 0.995;
+                    self.force_trim = 1.0 + (self.force_trim - 1.0) * 0.998;
                 }
             }
             self.n_rel = 0;
@@ -1011,7 +1041,9 @@ impl BowedString {
         // moves it from the lower edge (surface sound) to the upper edge (crushed).
         let kappa = dbg(0, KAPPA) * self.force_trim * 3f64.powf(2.0 * pres - 1.0) * if p.harmonics == HarmonicsMode::Off { 1.0 } else { 0.55 } * grip;
         let lead = vo.bite * 4f64.powf(p.attack.clamp(0.0, 1.0) - 0.5) * self.velocity * v_full * (1.0 - self.bow_env).powi(4);
-        self.fb_t = if arco { kappa / (self.beta_t * (MU_S - MU_D)) * (self.vb_t.abs() + lead) * self.pres_env * thrown.sqrt() } else { 0.0 };
+        // A bow that stops on the string keeps its weight on it and catches the string.
+        let hold = if self.releasing { vo.hold * v_full } else { 0.0 };
+        self.fb_t = if arco { kappa / (self.beta_t * (MU_S - MU_D)) * (self.vb_t.abs().max(hold) + lead) * self.pres_env * thrown.sqrt() } else { 0.0 };
         self.noise_amt = 0.3 * (2.0 * p.bow_noise).powi(2) * (1.0 + 1.5 * p.bow_catch * self.catch_env) + 2.0 * w.hiss;
         let slide = (self.vb.abs() / (0.7 * V_MAX)).powf(0.75);
         self.hiss_gain = vo.noise * (2.0 * p.bow_noise).powi(2) * slide * (1.0 + 1.5 * p.bow_catch * self.catch_env + 6.0 * w.hiss)

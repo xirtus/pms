@@ -3,9 +3,8 @@
 //!   -> stage (desks, distance, angle, microphones) -> room.
 
 use crate::body::{body_table, BodyWear, SympatheticStrings, ViolinBody};
-use crate::bowed_string::{dbg, string_for, Articulation, BowedString, InstrumentKind, StringWear, ViolinParams};
-use crate::dsp::{Biquad, DelayLine, Rng, TWO_PI};
-use crate::reverb::StageAmbience;
+use crate::bowed_string::{dbg, string_for, Articulation, BowedString, InstrumentKind, StringWear, ViolinParams, Voicing};
+use crate::dsp::{Biquad, DelayLine, OnePole, Rng, TWO_PI};
 use crate::wear::{Wear, WearDomain};
 
 const CHUNK: usize = 64;
@@ -29,15 +28,6 @@ struct ViolinPlayer {
     seat: f64,
 }
 
-/// Room and microphone setup that reproduces each capture.
-struct Stage {
-    amount: f64,
-    size: f64,
-    damping: f64,
-    /// Level of the first reflections (floor, back wall, music stand) at the pair.
-    early: f64,
-}
-
 /// First reflections: each microphone hears the same source over slightly
 /// different paths, which is what makes the two channels differ per harmonic.
 const EARLY_MS: [[(f64, f64); 4]; 2] = [
@@ -45,18 +35,75 @@ const EARLY_MS: [[(f64, f64); 4]; 2] = [
     [(2.7, -0.46), (4.3, 0.44), (10.3, -0.31), (14.9, 0.27)],
 ];
 
-fn stage_of(kind: InstrumentKind, section: bool) -> Stage {
-    let (amount, size, damping) = match (kind, section) {
-        (InstrumentKind::Violin, false) => (0.10, 1.25, 0.45),
-        (InstrumentKind::Viola, false) => (0.10, 1.25, 0.45),
-        (InstrumentKind::Cello, false) => (0.10, 1.25, 0.50),
-        (InstrumentKind::Bass, false) => (0.10, 1.25, 0.55),
-        (InstrumentKind::Violin, true) => (0.14, 1.25, 0.45),
-        (InstrumentKind::Viola, true) => (0.14, 1.25, 0.45),
-        (InstrumentKind::Cello, true) => (0.14, 1.25, 0.50),
-        (InstrumentKind::Bass, true) => (0.14, 1.25, 0.55),
-    };
-    Stage { amount: dbg(30, amount), size: dbg(31, size), damping: dbg(32, damping), early: dbg(33, 0.35) }
+/// Diffuse room: eight delay lines through an orthogonal (Hadamard) mix, each
+/// losing what the reverberation time asks of its length, highs sooner.
+struct Room {
+    fs: f64,
+    lines: [DelayLine; 8],
+    len: [f64; 8],
+    lp: [OnePole; 8],
+    g: [f64; 8],
+    pre: [DelayLine; 2],
+    last: (f64, f64, f64),
+}
+
+const ROOM_MS: [f64; 8] = [31.7, 37.1, 41.3, 47.9, 53.3, 59.9, 67.1, 73.7];
+
+impl Room {
+    fn new(fs: f64) -> Self {
+        Self {
+            fs,
+            lines: std::array::from_fn(|_| DelayLine::new((0.16 * fs) as usize)),
+            len: [100.0; 8],
+            lp: [OnePole::new(); 8],
+            g: [0.0; 8],
+            pre: [DelayLine::new((0.03 * fs) as usize), DelayLine::new((0.03 * fs) as usize)],
+            last: (-1.0, -1.0, -1.0),
+        }
+    }
+
+    fn set(&mut self, rt60: f64, size: f64, damping: f64) {
+        if (rt60, size, damping) == self.last {
+            return;
+        }
+        self.last = (rt60, size, damping);
+        for i in 0..8 {
+            self.len[i] = (ROOM_MS[i] * size.clamp(0.5, 2.0) * 0.001 * self.fs).round().max(8.0);
+            self.g[i] = 10f64.powf(-3.0 * self.len[i] / (rt60.max(0.1) * self.fs));
+            self.lp[i].set_cutoff(self.fs, 14_000.0 * (1.0 - 0.8 * damping.clamp(0.0, 1.0)));
+        }
+    }
+
+    #[inline]
+    fn process(&mut self, l: f64, r: f64) -> (f64, f64) {
+        self.pre[0].write(l);
+        self.pre[1].write(r);
+        let d = 0.012 * self.fs;
+        let (il, ir) = (self.pre[0].read_linear(d), self.pre[1].read_linear(d * 1.31));
+        let mut x = [0.0; 8];
+        for i in 0..8 {
+            x[i] = self.lp[i].process(self.lines[i].read_linear(self.len[i])) * self.g[i];
+        }
+        // fast Walsh-Hadamard transform, orthonormal
+        let mut y = x;
+        let mut h = 1;
+        while h < 8 {
+            let mut i = 0;
+            while i < 8 {
+                for j in i..i + h {
+                    let (a, b) = (y[j], y[j + h]);
+                    y[j] = a + b;
+                    y[j + h] = a - b;
+                }
+                i += 2 * h;
+            }
+            h *= 2;
+        }
+        for i in 0..8 {
+            self.lines[i].write(y[i] * 0.353_553_390_6 + if i % 2 == 0 { il } else { ir });
+        }
+        (x[0] - x[2] + x[4] - x[6], x[1] - x[3] + x[5] - x[7])
+    }
 }
 
 pub struct ViolinEnsemble {
@@ -68,8 +115,8 @@ pub struct ViolinEnsemble {
     cross: [DelayLine; 2],
     early: DelayLine,
     air: [Biquad; 2],
-    ambience: StageAmbience,
-    stage: Stage,
+    room: Room,
+    stage: Voicing,
     /// Targets set by the player / MIDI layer.
     pub params: ViolinParams,
     /// What the strings currently feel (smoothed toward `params`).
@@ -109,6 +156,8 @@ impl ViolinEnsemble {
                     1.6 + rng.next_unipolar() * 2.6,
                 )
             };
+            s0.set_section(section);
+            s1.set_section(section);
             s0.set_humanize(0.0, pos_off, pres_off, vib_ph, drift_r, drift_d);
             s1.set_humanize(0.0, pos_off, pres_off, vib_ph + 1.0, drift_r * 1.1, drift_d);
             players.push(ViolinPlayer {
@@ -123,9 +172,14 @@ impl ViolinEnsemble {
                 seat,
             });
         }
+        // the section as a whole is in tune: scatter around zero
+        let mean = players.iter().map(|p: &ViolinPlayer| p.detune).sum::<f64>() / n as f64;
+        for p in &mut players {
+            p.detune -= mean;
+        }
         let table = body_table(kind, section);
         let size = if section { 0.012 } else { 0.0 };
-        let stage = stage_of(kind, section);
+        let stage = Voicing::of(kind, section);
         let mut params = ViolinParams::default();
         params.ambience = 0.5;
         let timing_ms = if !section {
@@ -147,7 +201,7 @@ impl ViolinEnsemble {
             cross: [DelayLine::new(max_cross), DelayLine::new(max_cross)],
             early: DelayLine::new((0.04 * fs) as usize),
             air: [Biquad::bypass(); 2],
-            ambience: StageAmbience::new(fs),
+            room: Room::new(fs),
             stage,
             params,
             cur: params,
@@ -441,7 +495,7 @@ impl ViolinEnsemble {
         let section = self.players.len() > 1;
         let raw = p.raw_bridge || dbg(40, 0.0) > 0.5;
         let mut bus = [[0.0f64; CHUNK]; 2];
-        let symp_gain = 0.02 * p.sympathetic;
+        let symp_gain = 2.0 * self.stage.symp * p.sympathetic;
         for pl in &mut self.players {
             if !pl.strings[0].is_active() && !pl.strings[1].is_active() && symp_gain <= 0.0 {
                 continue;
@@ -522,18 +576,14 @@ impl ViolinEnsemble {
             out_r[i] = (self.air[1].process(r + early * er) * vol * near * pan_r) as f32;
         }
 
-        // Room. A wider-spaced pair hears more of it.
-        self.ambience.amount = (2.0 * p.ambience * self.stage.amount * (0.8 + 0.3 * p.mic_spread / 0.7)).clamp(0.0, 1.0);
-        self.ambience.room_size = self.stage.size * p.room_size / 0.85;
-        self.ambience.damping = self.stage.damping;
-        self.ambience.source_angle = 0.0;
-        self.ambience.source_distance = dist;
-        self.ambience.mic_spread = 1.0;
-        self.ambience.update();
+        // Room. A wider-spaced pair hears more of it, and so does a distant one.
+        let wet = 0.1 * self.stage.room * (p.ambience / 0.5) * (0.8 + 0.2 * p.mic_spread / 0.7) * (0.6 + 0.4 * dist / 0.3);
+        self.room.set(self.stage.room_size * (p.room_size / 0.85).powf(1.5), p.room_size / 0.85, self.stage.room_damping);
         for i in 0..n {
-            let (al, ar) = self.ambience.process_stereo(out_l[i] as f64, out_r[i] as f64);
-            out_l[i] = soft_limit(al as f32);
-            out_r[i] = soft_limit(ar as f32);
+            let (dl, dr) = (out_l[i] as f64, out_r[i] as f64);
+            let (wl, wr) = self.room.process(dl, dr);
+            out_l[i] = soft_limit((dl + wet * wl) as f32);
+            out_r[i] = soft_limit((dr + wet * wr) as f32);
         }
     }
 }
