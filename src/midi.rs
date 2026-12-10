@@ -391,6 +391,8 @@ impl StringsSynth {
                 self.apply(C::Expression);
             }
             120 | 123 => self.panic(),
+            // SWAM's viola and bass sections do not answer these two (measured)
+            21 | 27 if self.ensemble.is_section() && matches!((self.ensemble.kind(), cc), (InstrumentKind::Viola, _) | (InstrumentKind::Bass, 27)) => {}
             _ => {
                 if let Some(i) = CONTROLS[..self.n_controls()].iter().position(|c| c.cc == Some(cc)) {
                     self.set_index(i, norm);
