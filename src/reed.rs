@@ -479,7 +479,6 @@ pub struct ReedVoice {
     rad_scale: f64,
     kick: f64,
     kick_rate: f64,
-    dbg: f64,
     on_lp: OnePole,
     stub_lp: OnePole,
     vt_w: f64,
@@ -610,7 +609,6 @@ impl ReedVoice {
             rad_scale: 1.0,
             kick: 0.0,
             kick_rate: 0.0,
-            dbg: 0.0,
             on_lp: OnePole::new(),
             stub_lp: OnePole::new(),
             vt_w: 0.0,
@@ -806,7 +804,6 @@ impl ReedVoice {
     }
 
     pub fn note_off(&mut self) {
-        if std::env::var("RDBG").is_ok() { eprintln!("tune_c {:.4} zc_pk {:.4} f0 {:.2} lasterr {:.4}", self.tune_c, self.zc_pk, self.f0_now, self.dbg); }
         if self.active {
             self.releasing = true;
         }
@@ -1293,7 +1290,6 @@ impl ReedVoice {
             self.zc_n = frac;
             self.zc_arm = false;
             let err = (period * f0 / self.fs_os).ln();
-            self.dbg = err;
             if !self.releasing && self.env > 0.9 && self.trans <= 0.0 && err.abs() < 0.30 && p.overblow < 0.05 {
                 self.tune_c = (self.tune_c - err * (self.x[31] + 0.3 * (err.abs() * 100.0).min(1.0))).clamp(-0.3, 0.3);
             }
@@ -1728,5 +1724,177 @@ impl PmsInstrument for ReedSynth {
         out_l.fill(0.0);
         out_r.fill(0.0);
         self.render_stereo(out_l, out_r);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::suite::CATALOG;
+
+    const FS: f64 = 48_000.0;
+    const KINDS: [ReedKind; 11] = [
+        ReedKind::BbClarinet,
+        ReedKind::EbClarinet,
+        ReedKind::BassClarinet,
+        ReedKind::SopranoSax,
+        ReedKind::AltoSax,
+        ReedKind::TenorSax,
+        ReedKind::BaritoneSax,
+        ReedKind::Oboe,
+        ReedKind::EnglishHorn,
+        ReedKind::Bassoon,
+        ReedKind::Contrabassoon,
+    ];
+
+    fn play(s: &mut ReedSynth, n: usize) -> Vec<f32> {
+        let (mut l, mut r) = (vec![0f32; n], vec![0f32; n]);
+        for (a, b) in l.chunks_mut(64).zip(r.chunks_mut(64)) {
+            PmsInstrument::render(s, a, b);
+        }
+        l.iter().zip(&r).map(|(a, b)| 0.5 * (a + b)).collect()
+    }
+
+    /// Pitch error in cents from the autocorrelation peak near the expected period.
+    fn cents(x: &[f32], f: f64) -> f64 {
+        let t = FS / f;
+        let n = x.len() - (2.2 * t) as usize - 2;
+        let ac = |lag: usize| (0..n).map(|i| x[i] as f64 * x[i + lag] as f64).sum::<f64>();
+        // two periods: twice the resolution, and an octave error fails outright
+        let (lo, hi) = ((1.88 * t) as usize, (2.12 * t) as usize + 1);
+        let v: Vec<f64> = (lo..=hi).map(ac).collect();
+        let k = (1..v.len() - 1).max_by(|&a, &b| v[a].partial_cmp(&v[b]).unwrap()).unwrap();
+        let d = 0.5 * (v[k - 1] - v[k + 1]) / (v[k - 1] - 2.0 * v[k] + v[k + 1]);
+        1200.0 * (2.0 * t / ((lo + k) as f64 + d)).log2()
+    }
+
+    #[test]
+    fn every_note_speaks_in_tune_at_every_dynamic() {
+        let mut bad = Vec::new();
+        for kind in KINDS {
+            let def = CATALOG.iter().find(|d| d.id == kind.name()).unwrap();
+            for note in def.range.0..=def.range.1 {
+                for (dynamic, cc, vel) in [("pp", 30u8, 35u8), ("mf", 90, 85), ("ff", 127, 122)] {
+                    let mut s = ReedSynth::new(kind, FS, 7);
+                    s.control_change(11, cc);
+                    s.note_on(note, vel);
+                    let x = play(&mut s, 40_000);
+                    let tail = &x[19_000..];
+                    let rms = (tail.iter().map(|v| (v * v) as f64).sum::<f64>() / tail.len() as f64).sqrt();
+                    let pk = x.iter().fold(0f32, |m, v| m.max(v.abs()));
+                    let c = cents(tail, midi_to_hz(note as f64));
+                    if !x.iter().all(|v| v.is_finite()) || rms < 2e-4 || pk > 0.98 || c.abs() >= 5.0 {
+                        bad.push(format!("{} {note} {dynamic}: rms {rms:.5} pk {pk:.2} {c:+.1}c", kind.name()));
+                    }
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{} failures:\n{}", bad.len(), bad.join("\n"));
+    }
+
+    #[test]
+    fn controls_are_complete_and_default_is_a_no_op() {
+        for kind in [ReedKind::BbClarinet, ReedKind::TenorSax, ReedKind::Bassoon] {
+            let mut a = ReedSynth::new(kind, FS, 3);
+            let mut b = ReedSynth::new(kind, FS, 3);
+            let t = PmsInstrument::controls(&a);
+            assert_eq!(t.len(), NCTL);
+            for (i, c) in t.iter().enumerate() {
+                assert!(t[..i].iter().all(|o| o.id != c.id && o.cc != c.cc), "duplicate {}", c.id);
+                assert!(!matches!(c.cc, Some(102..=112) | Some(20..=30) if kind == ReedKind::BbClarinet));
+                let v = b.get_control(c.id).unwrap();
+                assert!(b.set_control(c.id, v));
+            }
+            assert!(!a.set_control("nope", 0.5));
+            a.note_on(60, 100);
+            b.note_on(60, 100);
+            assert_eq!(play(&mut a, 9_000), play(&mut b, 9_000));
+            // every control moves the sound somewhere in its range, without NaN
+            for c in t.iter().filter(|c| !["vibrato_rate", "vibrato_type", "flutter_rate", "growl_rate"].contains(&c.id)) {
+                let run = |v: f64| {
+                    let mut s = ReedSynth::new(kind, FS, 3);
+                    s.set_control(c.id, v);
+                    s.note_on(60, 100);
+                    let mut x = play(&mut s, 12_000);
+                    s.note_on(62, 90);
+                    s.note_off(60);
+                    x.extend(play(&mut s, 12_000));
+                    x
+                };
+                let (lo, hi) = (run(0.0), run(1.0));
+                assert!(lo.iter().chain(&hi).all(|v| v.is_finite()), "{}", c.id);
+                assert!(lo != hi, "{} is inert on {}", c.id, kind.name());
+            }
+        }
+    }
+
+    #[test]
+    fn measured_cc_map() {
+        let cc = |k: ReedKind, id: &str| table(k).iter().find(|c| c.id == id).unwrap().cc;
+        for k in [ReedKind::AltoSax, ReedKind::Oboe] {
+            assert_eq!((cc(k, "flutter"), cc(k, "growl"), cc(k, "breath_noise"), cc(k, "subtone")), (Some(20), Some(21), Some(22), Some(23)));
+        }
+        // SWAM clarinets: nothing on 20..30
+        let mut a = ReedSynth::new(ReedKind::BbClarinet, FS, 3);
+        let mut b = ReedSynth::new(ReedKind::BbClarinet, FS, 3);
+        for n in 20..=30 {
+            b.control_change(n, 127);
+        }
+        a.note_on(60, 100);
+        b.note_on(60, 100);
+        assert_eq!(play(&mut a, 6_000), play(&mut b, 6_000));
+    }
+
+    #[test]
+    fn wear_is_identity_at_zero_deterministic_and_playable() {
+        for kind in [ReedKind::BbClarinet, ReedKind::AltoSax, ReedKind::Contrabassoon] {
+            let note = (kind.spec().note_min + 5.0) as u8;
+            let render = |w: Option<Wear>| {
+                let mut s = ReedSynth::new(kind, FS, 11);
+                if let Some(w) = w {
+                    PmsInstrument::set_wear(&mut s, w);
+                }
+                s.note_on(note, 100);
+                let mut x = play(&mut s, 30_000);
+                s.note_on(note + 4, 90);
+                s.note_off(note);
+                x.extend(play(&mut s, 10_000));
+                x
+            };
+            let mint = render(None);
+            assert_eq!(mint, render(Some(Wear::new(0.0, 9))), "wear 0 must be bit-identical");
+            let (w1, w2) = (render(Some(Wear::new(0.6, 5))), render(Some(Wear::new(0.6, 5))));
+            assert_eq!(w1, w2);
+            assert!(w1 != mint && w1 != render(Some(Wear::new(0.6, 6))));
+            let wreck = render(Some(Wear::new(1.0, 5)));
+            let rms = (wreck[15_000..30_000].iter().map(|v| (v * v) as f64).sum::<f64>() / 15_000.0).sqrt();
+            assert!(wreck.iter().all(|v| v.is_finite()) && rms > 2e-4, "{} wreck rms {rms}", kind.name());
+        }
+    }
+
+    #[test]
+    fn expressive_inputs_are_finite_and_bounded() {
+        for kind in KINDS {
+            let mut s = ReedSynth::new(kind, FS, 5);
+            let n = (kind.spec().note_min + 12.0) as u8;
+            s.note_on(n, 110);
+            let mut x = play(&mut s, 6_000);
+            PmsInstrument::channel_pressure(&mut s, 1.0);
+            PmsInstrument::note_bend(&mut s, n, 1.5);
+            PmsInstrument::note_timbre(&mut s, n, 1.0);
+            s.pitch_bend(16_383);
+            for c in [1u8, 19, 31, 71, 72, 80] {
+                s.control_change(c, 127);
+            }
+            x.extend(play(&mut s, 12_000));
+            s.note_on(n + 7, 60);
+            PmsInstrument::note_off_velocity(&mut s, n, 120);
+            x.extend(play(&mut s, 12_000));
+            PmsInstrument::note_off_velocity(&mut s, n + 7, 10);
+            x.extend(play(&mut s, 30_000));
+            assert!(x.iter().all(|v| v.is_finite() && v.abs() <= 1.0), "{}", kind.name());
+            let tail = x[x.len() - 2_000..].iter().fold(0f32, |m, v| m.max(v.abs()));
+            assert!(tail < 0.02, "{} does not stop: {tail}", kind.name());
+        }
     }
 }
