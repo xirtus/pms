@@ -17,6 +17,7 @@ Metrics (lower is better unless noted):
   env     loudness envelope error, dB
   noise   error in between-harmonics (breath, bow, hiss) level, dB
   tune    instrument-wide tuning offset of the capture, cents (removed from `cents`)
+          Spectra average the power of both channels, never a mono sum.
   level   loudness error against one gain shared by the whole instrument, dB
   *_ho    the same over the held-out quarter of clips (never fit on these)
   corr    stereo correlation error;  sm  side/mid error, dB;  clk  clicks (count)
@@ -350,12 +351,15 @@ MEL = _mel(); HANN = np.hanning(2048)
 
 
 def melgram(m):
+    """Log-mel frames. Stereo is averaged as power: wide captures cancel in a mono sum."""
+    if m.ndim == 2: return db(0.5 * (10 ** (melgram(m[:, 0]) / 10) + 10 ** (melgram(m[:, 1]) / 10)))
     n = max(0, (len(m) - 2048) // 480 + 1)
     idx = np.arange(2048)[None] + 480 * np.arange(n)[:, None]
     return db(np.abs(np.fft.rfft(m[idx] * HANN, axis=1)) ** 2 @ MEL.T / (2048 * 2048 / 16))
 
 
 def spectrum(m, n):
+    if m.ndim == 2: return 0.5 * (spectrum(m[:, 0], n) + spectrum(m[:, 1], n))
     if len(m) < n: m = np.pad(m, (0, n - len(m)))
     w = np.hanning(n); k = max(1, (len(m) - n) // (n // 4) + 1)
     return sum(np.abs(np.fft.rfft(m[i * n // 4:i * n // 4 + n] * w)) ** 2 for i in range(k)) / k / (w.sum() / 2) ** 2
@@ -411,7 +415,7 @@ def window(c):
 
 def features(a, c, shift=0.0):
     bad = not np.isfinite(a).all(); a = np.nan_to_num(a, nan=0.0, posinf=0.0, neginf=0.0)
-    m = a.mean(1); r = {"mel": melgram(m).astype(np.float32), "env": envelope(m, 480, 960).astype(np.float32), "clk": clicks(m) + 100 * bad}
+    m = a.mean(1); r = {"mel": melgram(a).astype(np.float32), "env": db(0.5 * (10 ** (envelope(a[:, 0], 480, 960) / 10) + 10 ** (envelope(a[:, 1], 480, 960) / 10))).astype(np.float32), "clk": clicks(m) + 100 * bad}
     k = c["kind"]
     t0, t1 = window(c) if k == "note" else (0.2, c["dur"] - 1.2)
     i, j = max(0, int((t0 + shift) * FS)), int((t1 + shift) * FS)
@@ -419,9 +423,9 @@ def features(a, c, shift=0.0):
     l, rr = s[:, 0], s[:, 1]
     r["corr"] = float(np.sum(l * rr) / math.sqrt(np.sum(l * l) * np.sum(rr * rr) + 1e-20))
     r["sm"] = max(-40.0, float(db(np.mean((l - rr) ** 2), 1e-14) - db(np.mean((l + rr) ** 2), 1e-14)))
-    r["rms"] = float(db(np.mean(s.mean(1) ** 2)))
-    P = spectrum(s.mean(1), 4096); f = np.fft.rfftfreq(4096, 1 / FS); A = np.sqrt(P); r["cent"] = float((f * A).sum() / max(A.sum(), 1e-12))
-    if c.get("note") and k == "note": r["f0"], r["B"], r["H"], r["noise"] = partials(s.mean(1), 440 * 2 ** ((c["note"] - 69) / 12))
+    r["rms"] = float(db(np.mean(s ** 2)))
+    P = spectrum(s, 4096); f = np.fft.rfftfreq(4096, 1 / FS); A = np.sqrt(P); r["cent"] = float((f * A).sum() / max(A.sum(), 1e-12))
+    if c.get("note") and k == "note": r["f0"], r["B"], r["H"], r["noise"] = partials(s, 440 * 2 ** ((c["note"] - 69) / 12))
     return r
 
 
