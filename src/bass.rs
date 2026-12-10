@@ -229,8 +229,10 @@ struct Exc {
     beta: f64,
     /// Force pulse (thumb, hammer) rather than pull-and-release.
     strike: bool,
-    /// How far the stroke throws the string towards the frets (0 = never reaches).
+    /// How far the stroke forces the string towards the frets (0 = never reaches),
+    /// and for how many periods it keeps landing on them.
     throw: f64,
+    hold: f64,
 }
 
 #[derive(Clone, Copy)]
@@ -277,7 +279,7 @@ const B6: [u8; 6] = [23, 28, 33, 38, 43, 48];
 
 impl Model {
     fn for_kind(kind: BassKind) -> Self {
-        let ex = |pull: f64, rel: f64, w: f64, gain: f64, beta: f64, strike: bool, throw: f64| Exc { pull, rel, w, gain, beta, strike, throw };
+        let ex = |pull: f64, rel: f64, w: f64, gain: f64, beta: f64, strike: bool, throw: f64| Exc { pull, rel, w, gain, beta, strike, throw, hold: if strike { 0.25 } else { 2.0 } };
         // (pickups, finger slip s, finger pull s, finger width, DI low cut, B per string, open loss, stopped loss)
         #[allow(clippy::type_complexity)]
         let (pu, t_rel, t_pull, w, shelf, b, lo, ls): ([[f64; 2]; 2], f64, f64, f64, [f64; 3], [f64; 6], [[f64; 3]; 6], [[f64; 3]; 6]) = match kind {
@@ -357,6 +359,7 @@ impl Model {
             "gain" => e.gain = v,
             "beta" => e.beta = v,
             "throw" => e.throw = v,
+            "hold" => e.hold = v,
             _ => eprintln!("bass tune: unknown {key}"),
         };
         match k {
@@ -395,11 +398,11 @@ impl Model {
 /// physical starting point in `Model::for_kind`.
 fn fitted(kind: BassKind) -> &'static [(&'static str, f64)] {
     match kind {
-        BassKind::PBass => &[("shelf.1", -10.578), ("shelf.0", 58.22), ("fing_pull", 0.011105), ("fing_rel", 0.00071392), ("fing_w", 0.0094234), ("pux.0", 0.1551), ("pux.1", 0.21816), ("pug.1", 0.70834), ("pluck.0", 0.13735), ("trim.1", -2.9638), ("trim.2", -4.9), ("trim.3", -0.90614)],
-        BassKind::JBass => &[("shelf.1", -11.035), ("shelf.0", 61.608), ("fing_pull", 0.0048323), ("fing_rel", 0.0025723), ("fing_w", 0.007573), ("pux.0", 0.12323), ("pux.1", 0.089967), ("pug.1", -0.40778), ("pluck.0", 0.13935), ("trim.1", -2.077), ("trim.2", 0.34078), ("trim.3", -0.42922)],
-        BassKind::ViolinBass => &[("shelf.1", -4.9894), ("shelf.0", 63.787), ("fing_pull", 0.0062741), ("fing_rel", 0.00030222), ("fing_w", 0.027174), ("pux.0", 0.25585), ("pux.1", 0.17011), ("pug.1", 0.29512), ("pluck.0", 0.13344), ("trim.1", -2.2414), ("trim.2", 1.4654), ("trim.3", -7.9879)],
-        BassKind::Imperial6 => &[("shelf.1", -3.9763), ("shelf.0", 80.351), ("fing_pull", 0.0067022), ("fing_rel", 0.0032815), ("fing_w", 0.0054109), ("pux.0", 0.13756), ("pux.1", 0.14478), ("pug.1", -0.52122), ("pluck.0", 0.13414), ("trim.1", -0.43584), ("trim.2", 0.20581), ("trim.3", 0.33458), ("trim.4", 0.032126), ("trim.5", 1.7829)],
-        BassKind::Fretless => &[("shelf.1", -14.153), ("shelf.0", 71.764), ("fing_pull", 0.0052614), ("fing_rel", 0.0021673), ("fing_w", 0.0050687), ("pux.0", 0.11295), ("pluck.0", 0.13098), ("trim.1", 0.53015), ("trim.2", 0.39099), ("trim.3", -0.39857)],
+        BassKind::PBass => &[("shelf.1", -10.578), ("shelf.0", 58.22), ("fing_pull", 0.011105), ("fing_rel", 0.00071392), ("fing_w", 0.0094234), ("pux.0", 0.1551), ("pux.1", 0.21816), ("pug.1", 0.70834), ("pluck.0", 0.13735), ("trim.1", -2.9638), ("trim.2", -4.9), ("trim.3", -0.90614), ("pick_pull", 0.0040003), ("pick_rel", 0.00042183), ("pick_w", 0.00024496), ("pick_gain", 0.57304), ("pick_beta", 0.23799), ("mute.0", 8.326), ("mute.1", 134.67), ("mute.2", 647.34), ("pop_pull", 0.006208), ("pop_rel", 0.00046044), ("pop_w", 0.002758), ("pop_gain", 1.3012), ("pop_beta", 0.33818), ("pop_throw", 2.4706), ("pop_hold", 2.055), ("slap_rel", 0.0023505), ("slap_w", 0.00029508), ("slap_gain", -1.2979), ("slap_beta", 0.36875), ("slap_throw", 4.6353), ("slap_hold", 0.27668)],
+        BassKind::JBass => &[("shelf.1", -11.035), ("shelf.0", 61.608), ("fing_pull", 0.0048323), ("fing_rel", 0.0025723), ("fing_w", 0.007573), ("pux.0", 0.12323), ("pux.1", 0.089967), ("pug.1", -0.40778), ("pluck.0", 0.13935), ("trim.1", -2.077), ("trim.2", 0.34078), ("trim.3", -0.42922), ("pick_pull", 0.0036266), ("pick_rel", 0.0015557), ("pick_w", 0.0013687), ("pick_gain", 0.26711), ("pick_beta", 0.25991), ("mute.0", 0.0), ("mute.1", 302.25), ("mute.2", 11.922), ("pop_pull", 0.0075432), ("pop_rel", 0.0010165), ("pop_w", 0.0011925), ("pop_gain", 0.43105), ("pop_beta", 0.32297), ("pop_throw", 3.0), ("pop_hold", 2.0), ("slap_rel", 0.0037892), ("slap_w", 0.0002), ("slap_gain", -1.233), ("slap_beta", 0.3574), ("slap_throw", 4.2545), ("slap_hold", 0.077215)],
+        BassKind::ViolinBass => &[("shelf.1", -4.9894), ("shelf.0", 63.787), ("fing_pull", 0.0062741), ("fing_rel", 0.00030222), ("fing_w", 0.027174), ("pux.0", 0.25585), ("pux.1", 0.17011), ("pug.1", 0.29512), ("pluck.0", 0.13344), ("trim.1", -2.2414), ("trim.2", 1.4654), ("trim.3", -7.9879), ("pick_pull", 0.0051253), ("pick_rel", 0.00033843), ("pick_w", 0.00069168), ("pick_gain", 0.79851), ("pick_beta", 0.24392), ("pop_pull", 0.0073661), ("pop_rel", 0.0002), ("pop_w", 0.0052084), ("pop_gain", 0.9961), ("pop_beta", 0.35124), ("pop_throw", 2.8975), ("pop_hold", 2.311), ("slap_rel", 0.0012501), ("slap_w", 0.00045577), ("slap_gain", -0.76071), ("slap_beta", 0.38132), ("slap_throw", 3.8961), ("slap_hold", 0.24271)],
+        BassKind::Imperial6 => &[("shelf.1", -3.9763), ("shelf.0", 80.351), ("fing_pull", 0.0067022), ("fing_rel", 0.0032815), ("fing_w", 0.0054109), ("pux.0", 0.13756), ("pux.1", 0.14478), ("pug.1", -0.52122), ("pluck.0", 0.13414), ("trim.1", -0.43584), ("trim.2", 0.20581), ("trim.3", 0.33458), ("trim.4", 0.032126), ("trim.5", 1.7829), ("pick_pull", 0.0049823), ("pick_rel", 0.0018329), ("pick_w", 0.0020915), ("pick_gain", 0.21483), ("pick_beta", 0.23088), ("mute.0", 16.451), ("mute.1", 197.33), ("mute.2", 302.65), ("pop_pull", 0.0085666), ("pop_rel", 0.0006718), ("pop_w", 0.0002), ("pop_gain", 1.4232), ("pop_beta", 0.32358), ("pop_throw", 3.7516), ("pop_hold", 2.3251), ("slap_rel", 0.0031728), ("slap_w", 0.0035625), ("slap_gain", -1.6904), ("slap_beta", 0.21131), ("slap_throw", 2.8383), ("slap_hold", 0.59656)],
+        BassKind::Fretless => &[("shelf.1", -14.153), ("shelf.0", 71.764), ("fing_pull", 0.0052614), ("fing_rel", 0.0021673), ("fing_w", 0.0050687), ("pux.0", 0.11295), ("pluck.0", 0.13098), ("trim.1", 0.53015), ("trim.2", 0.39099), ("trim.3", -0.39857), ("pick_pull", 0.0045834), ("pick_rel", 0.00049605), ("pick_w", 0.0004363), ("pick_gain", 0.7192), ("pick_beta", 0.23295), ("mute.0", 2.7675), ("mute.1", 360.73), ("mute.2", 57.217), ("pop_pull", 0.009673), ("pop_rel", 0.0002), ("pop_w", 0.0002), ("pop_gain", 1.5761), ("pop_beta", 0.33324), ("pop_throw", 4.6955), ("pop_hold", 1.876), ("slap_rel", 0.0034698), ("slap_w", 0.00127), ("slap_gain", -1.5456), ("slap_beta", 0.36932), ("slap_throw", 3.9193), ("slap_hold", 0.25255)],
         _ => &[],
     }
 }
@@ -486,6 +489,10 @@ pub struct BassVoice {
     con_on: bool,
     con_h: f32,
     con_k: f32,
+    con_c: f32,
+    con_h0: f64,
+    throw_hold: f64,
+    throw_rate: f64,
     pen_prev: f32,
     throw: f64,
     // hands
@@ -542,6 +549,10 @@ impl BassVoice {
             con_on: false,
             con_h: 1.0,
             con_k: 0.0,
+            con_c: 0.0,
+            con_h0: 1.0,
+            throw_hold: 1.0,
+            throw_rate: 100.0,
             pen_prev: 0.0,
             throw: 0.0,
             active: false,
@@ -617,12 +628,13 @@ impl BassVoice {
         self.node = node;
         self.ghost = ghost;
         self.touch = if node > 0 { 1.0 } else { 0.0 };
-        self.touch_hold = (0.09 * cx.fs / CTL as f64) as i32;
+        self.touch_hold = (0.045 * cx.fs / CTL as f64) as i32;
         self.rel = 0.0;
         self.quiet = 0;
         self.age = 0;
         self.bend = 0.0;
-        self.throw = e.throw * (0.4 + 0.6 * vel);
+        self.throw = e.throw;
+        self.throw_hold = e.hold;
         self.strike = e.strike;
         self.exc_pull = (e.pull * cx.fs).max(1.0) as f32;
         self.exc_rel = (e.rel * hard * cx.fs).max(2.0) as f32;
@@ -703,11 +715,14 @@ impl BassVoice {
             dirty = true;
         }
         if self.throw > 0.0 && self.stage == 0 {
-            self.throw *= (-dt / 0.02).exp();
-            if self.throw < 0.02 {
+            // the stroke forced the string onto the frets; once it is free it clears them again
+            self.throw = 1.0 + (self.throw - 1.0) * (-dt * self.throw_rate).exp();
+            if self.throw < 1.03 {
                 self.throw = 0.0;
+                dirty = true;
+            } else {
+                self.con_h = (self.con_h0 / self.throw) as f32;
             }
-            dirty = true;
         }
         self.vib_phase += TWO_PI * cx.vib_rate * dt;
         if self.vib_phase > TWO_PI {
@@ -754,6 +769,7 @@ impl BassVoice {
         let l = if fret > 0.01 { m.loss_stop[self.idx] } else { m.loss[self.idx] };
         let w1 = TWO_PI * f0 / cx.fs;
         self.w1 = w1;
+        self.throw_rate = f0 / self.throw_hold.max(0.05);
         let k_db = std::f64::consts::LN_10 / 20.0 / cx.fs;
         let (x1, x2) = ((m.pu[0][0] + cx.pu_shift) / rho, (m.pu[1][0] + cx.pu_shift) / rho);
         // past the 12th-fret region a pickup can lie beyond the string's midpoint: sin() handles it
@@ -770,6 +786,7 @@ impl BassVoice {
         let proud = fault(9, 0.2 * cx.w_fretbuzz);
         let mut n_act = 0;
         let mut ksum = 0.0;
+        let mut vsum = 0.0;
         for i in 0..NM {
             let n = (i + 1) as f64;
             let mut f = n * f0 * (1.0 + b * n * n).sqrt();
@@ -796,7 +813,7 @@ impl BassVoice {
                 s += self.rel * cx.rel_scale * (m.rel[0] + m.rel[1] * fk);
             }
             if self.touch > 0.0 {
-                s += self.touch * 900.0 * (n * PI / node).sin().powi(2);
+                s += self.touch * 750.0 * (n * PI / node).sin().powi(2);
             }
             if self.choke > 0.0 {
                 s += self.choke * 1200.0 * (n * PI * self.beta_e).sin().powi(2);
@@ -826,6 +843,7 @@ impl BassVoice {
             if i < NC {
                 self.dcon[i] = (gc * w1 / w) as f32;
                 ksum += gc * gc * w1 / w;
+                vsum += gc * gc;
             }
             if i < NH {
                 // the other polarization sees a slightly different termination at the bridge
@@ -842,8 +860,10 @@ impl BassVoice {
         self.n = n_act;
         // one-sided barrier: as stiff as the explicit update allows
         self.con_k = (0.45 / ksum.max(1e-9)) as f32;
-        let h = cx.clear * (1.0 - 0.8 * proud) / (1.0 + self.throw);
-        self.con_h = h as f32;
+        self.con_c = (0.6 / vsum.max(1e-9)) as f32;
+        // the fret plane rises away from the stopping point
+        self.con_h0 = cx.clear * (1.0 - 0.8 * proud) * (1.0 - xc) / 0.0561;
+        self.con_h = (self.con_h0 / self.throw.max(1.0)) as f32;
         self.con_on = cx.buzz || self.throw > 0.0;
     }
 
@@ -892,8 +912,9 @@ impl BassVoice {
             let prev = self.pen_prev;
             self.pen_prev = pen;
             if pen > 0.0 {
-                // the fret gives back less than it took
-                let fc = self.con_k * pen * if pen >= prev { 1.0 } else { 0.35 };
+                // inelastic: the fret stops the string's approach (it wraps, it does not bounce)
+                let vc = dot(&self.gcon[..nc], &self.re[..nc]);
+                let fc = self.con_k * pen * if pen >= prev { 1.0 } else { 0.35 } + self.con_c * (-vc).max(0.0);
                 for i in 0..n {
                     self.re[i] += self.gcon[i] * fc;
                 }
