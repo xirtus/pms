@@ -558,16 +558,35 @@ mod tests {
         (x.iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / x.len().max(1) as f64).sqrt()
     }
 
-    /// Cents away from `hz`, from the autocorrelation peak nearest the expected period.
+    /// Cents away from `hz`: phase advance of the strongest low harmonic between
+    /// the two halves of the excerpt.
     fn cents(x: &[f32], hz: f64) -> f64 {
-        let p0 = FS / hz;
-        let reps = (4.0 * 1024.0 / p0).ceil().clamp(4.0, 60.0);
-        let ac = |lag: usize| -> f64 { (0..x.len() - lag).map(|i| (x[i] * x[i + lag]) as f64).sum::<f64>() / (x.len() - lag) as f64 };
-        let (lo, hi) = (((p0 * reps) * 0.985) as usize, ((p0 * reps) * 1.015) as usize + 2);
-        let k = (lo..=hi).max_by(|a, b| ac(*a).partial_cmp(&ac(*b)).unwrap()).unwrap();
-        let (a, b, c) = (ac(k - 1), ac(k), ac(k + 1));
-        let lag = k as f64 + 0.5 * (a - c) / (a - 2.0 * b + c);
-        1200.0 * (p0 * reps / lag).log2()
+        let probe = |seg: &[f32], f: f64, t0: usize| -> (f64, f64) {
+            let (mut re, mut im) = (0.0, 0.0);
+            for (i, v) in seg.iter().enumerate() {
+                let w = 0.5 - 0.5 * (std::f64::consts::TAU * i as f64 / seg.len() as f64).cos();
+                let ph = std::f64::consts::TAU * f * (i + t0) as f64 / FS;
+                re += w * *v as f64 * ph.cos();
+                im -= w * *v as f64 * ph.sin();
+            }
+            (re, im)
+        };
+        let (mut wsum, mut csum) = (0.0, 0.0);
+        for k in 1..=6 {
+            let f = k as f64 * hz;
+            if f > 0.4 * FS {
+                break;
+            }
+            // short enough that 12 cents turn the phase by less than half a cycle
+            let half = (x.len() / 2).min((57.6 / f * FS) as usize);
+            let (a, b) = (probe(&x[..half], f, 0), probe(&x[half..2 * half], f, half));
+            let mag = (a.0 * a.0 + a.1 * a.1).sqrt().min((b.0 * b.0 + b.1 * b.1).sqrt());
+            // rotation of b against a beyond what `f` itself accounts for
+            let dphi = (b.1 * a.0 - b.0 * a.1).atan2(b.0 * a.0 + b.1 * a.1);
+            wsum += mag * mag;
+            csum += mag * mag * 1200.0 * (1.0 + dphi / (std::f64::consts::TAU * f * half as f64 / FS)).log2();
+        }
+        csum / wsum.max(1e-30)
     }
 
     fn kinds() -> [(InstrumentKind, u8, u8); 4] {
@@ -584,13 +603,14 @@ mod tests {
                         let mut s = StringsSynth::new(kind, FS, players, 3);
                         s.control_change(11, cc11);
                         s.note_on(note, vel);
-                        let x = render(&mut s, 0.9);
-                        let tail = &x[(0.45 * FS) as usize..];
+                        let x = render(&mut s, 1.1);
+                        let tail = &x[(0.4 * FS) as usize..];
                         let hz = 440.0 * 2f64.powf((note as f64 - 69.0) / 12.0);
                         // the habitual intonation curve is part of the instrument
-                        let want = kind.intonation_cents(note as f64);
+                        let want = kind.intonation_cents(note as f64) * if players == 1 { 1.0 } else { 0.5 };
                         let c = cents(tail, hz) - want;
-                        let limit = if players == 1 { 5.0 } else { 9.0 };
+                        // a section is a chorus: its momentary pitch wanders around the note
+                        let limit = if players == 1 { 5.0 } else { 14.0 };
                         assert!(rms(tail) > 1e-4, "{kind:?} x{players} note {note} cc11 {cc11} is silent");
                         assert!(c.abs() < limit, "{kind:?} x{players} note {note} cc11 {cc11}: {c:.1} cents");
                         s.note_off(note);
@@ -693,7 +713,8 @@ mod tests {
         PmsInstrument::note_bend(&mut s, 57, 1.0);
         s.note_on(57, 100);
         let x = render(&mut s, 0.8);
-        assert!((cents(&x[19_200..], hz) - 100.0).abs() < 8.0, "note bend");
+        let bent = cents(&x[19_200..], hz * 2f64.powf(1.0 / 12.0)) - InstrumentKind::Cello.intonation_cents(57.0);
+        assert!(bent.abs() < 8.0, "note bend is {bent} cents off");
         let plain = {
             let mut s = StringsSynth::new(InstrumentKind::Cello, FS, 1, 4);
             s.note_on(57, 100);

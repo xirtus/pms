@@ -149,8 +149,8 @@ impl ViolinEnsemble {
                 (
                     (i as f64 / (n - 1) as f64) * 2.0 - 1.0,
                     rng.next_bipolar(),
-                    rng.next_bipolar() * 0.018,
-                    rng.next_bipolar() * 0.12,
+                    rng.next_bipolar() * 0.008,
+                    rng.next_bipolar() * 0.05,
                     rng.next_unipolar() * TWO_PI,
                     0.14 + rng.next_unipolar() * 0.24,
                     1.6 + rng.next_unipolar() * 2.6,
@@ -240,7 +240,7 @@ impl ViolinEnsemble {
             let ang = (seat * (self.spread).min(1.0) + 1.0) * 0.25 * std::f64::consts::PI;
             pl.send = if section { [ang.cos(), ang.sin()] } else { [1.0, 0.0] };
             pl.gain = 1.0 / (n as f64).sqrt();
-            let cents = if section { pl.detune * 15.0 * self.humanize } else { 0.0 };
+            let cents = if section { pl.detune * 8.0 * self.humanize } else { 0.0 };
             for (k, s) in pl.strings.iter_mut().enumerate() {
                 let (pos, pres, ph, dr, dd) = s.humanize_state();
                 s.set_humanize(cents, pos, pres, ph, dr, if section { dd } else { 0.35 } * if k == 0 { 1.0 } else { 1.0 });
