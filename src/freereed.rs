@@ -52,139 +52,147 @@ impl FreeReedKind {
     fn spec(self) -> FreeReedSpec {
         match self {
             Self::Accordion => FreeReedSpec {
-                // Warm spruce/maple cassotto-like chest + woody mid + grille presence
+                // Calibrated to CC0 FreePats Button Accordion HN + PhonosUPF concert accordion:
+                // Warm spruce chest (~420 Hz), subtle cassotto mid scoop (~960 Hz), bright grille (~2350 Hz)
                 formants: [
-                    (360.0, 1.35, 3.8),
-                    (1180.0, 1.85, 4.2),
-                    (2680.0, 1.60, 2.5),
+                    (420.0, 1.30, 6.2),
+                    (960.0, 1.15, -2.2),
+                    (2350.0, 1.40, 5.8),
                 ],
-                lp_base_hz: 6200.0,
-                hp_hz: 52.0,
+                lp_base_hz: 6150.0,
+                hp_hz: 65.0,
                 reed_q: 38.0,
-                slit_clear: 0.14,
-                deflection_bias: 0.34,
-                flow_deriv_mix: 0.58,
-                musette_max_cents: 28.0,
-                default_musette: 0.36,
+                slit_clear: 0.046,
+                deflection_bias: 0.30,
+                flow_deriv_mix: 0.74,
+                jet_pulse_mix: 0.46,
+                musette_max_cents: 34.0,
+                default_musette: 0.56, // ~19 cents concert/Hohner musette (CC0 measured ~22-25c)
                 default_register: 0.62, // MM musette
-                default_brightness: 0.58,
+                default_brightness: 0.66,
                 default_hand_wah: 0.55,
-                default_air_noise: 0.18,
-                default_key_click: 0.28,
+                default_air_noise: 0.16,
+                default_key_click: 0.26,
                 default_stiffness: 0.52,
-                default_attack: 0.22,
-                default_room: 0.32,
-                wah_range_hz: (580.0, 2400.0),
-                wah_q: 1.4,
-                wah_gain_db: 5.5,
-                click_hz: 1150.0,
-                air_bp_hz: 1950.0,
-                attack_ms_range: (12.0, 180.0),
-                release_ms: 48.0,
+                default_attack: 0.24,
+                default_room: 0.30,
+                wah_range_hz: (580.0, 2600.0),
+                wah_q: 1.35,
+                wah_gain_db: 3.8,
+                click_hz: 1250.0,
+                air_bp_hz: 1850.0, // CC0 PhonosUPF bellows/wind centroid 1625-2225 Hz
+                attack_ms_range: (14.0, 190.0),
+                release_ms: 46.0,
                 pressure_pitch_pull_cents: 4.5,
                 stereo_width: 0.42,
                 output_gain: 0.72,
             },
             Self::Bandoneon => FreeReedSpec {
-                // Dry, biting, nasal zinc-plate double-reed with woody resonator box
+                // Calibrated to CC0 dry button/bandoneon references:
+                // Focused nasal zinc-plate body (600-1500 Hz), crisp presence, controlled zinc bite
                 formants: [
-                    (590.0, 1.75, 4.5),
-                    (1680.0, 2.40, 6.2),
-                    (3350.0, 1.90, 4.8),
+                    (620.0, 1.50, 4.8),
+                    (1450.0, 1.70, 3.6),
+                    (3850.0, 1.45, 4.4),
                 ],
-                lp_base_hz: 7600.0,
-                hp_hz: 68.0,
+                lp_base_hz: 5750.0,
+                hp_hz: 58.0,
                 reed_q: 44.0,
-                slit_clear: 0.10,
-                deflection_bias: 0.30,
-                flow_deriv_mix: 0.70,
-                musette_max_cents: 12.0,
-                default_musette: 0.18,
-                default_register: 0.56, // dry double-reed
-                default_brightness: 0.68,
-                default_hand_wah: 0.62,
-                default_air_noise: 0.22,
-                default_key_click: 0.44,
-                default_stiffness: 0.68,
+                slit_clear: 0.042,
+                deflection_bias: 0.28,
+                flow_deriv_mix: 0.72,
+                jet_pulse_mix: 0.36,
+                musette_max_cents: 16.0,
+                default_musette: 0.25, // dry ~4c zinc double-reed shimmer
+                default_register: 0.55, // dry MM double-reed
+                default_brightness: 0.62,
+                default_hand_wah: 0.58,
+                default_air_noise: 0.18,
+                default_key_click: 0.42,
+                default_stiffness: 0.66,
                 default_attack: 0.16,
-                default_room: 0.26,
-                wah_range_hz: (680.0, 2750.0),
-                wah_q: 1.6,
-                wah_gain_db: 5.0,
-                click_hz: 1650.0,
-                air_bp_hz: 2400.0,
+                default_room: 0.24,
+                wah_range_hz: (660.0, 2650.0),
+                wah_q: 1.5,
+                wah_gain_db: 3.8,
+                click_hz: 1750.0,
+                air_bp_hz: 2350.0,
                 attack_ms_range: (9.0, 140.0),
                 release_ms: 36.0,
                 pressure_pitch_pull_cents: 6.0,
-                stereo_width: 0.36,
-                output_gain: 0.68,
+                stereo_width: 0.34,
+                output_gain: 0.70,
             },
             Self::Harmonica => FreeReedSpec {
-                // Compact brass reed-plate + vocal-tract/cup-hand cavity
+                // Calibrated to CC0 VCSL Hohner Super 64 Chromatic Harmonica:
+                // Bright brass reed-plate + cover-plate shimmer across 2-10 kHz, expressive hand wah
                 formants: [
-                    (780.0, 1.50, 3.2),
-                    (1950.0, 2.20, 5.4),
-                    (3750.0, 1.80, 3.6),
+                    (1950.0, 1.35, 4.8),
+                    (4150.0, 1.45, 5.6),
+                    (7600.0, 1.25, 5.4),
                 ],
-                lp_base_hz: 7200.0,
-                hp_hz: 110.0,
-                reed_q: 32.0,
-                slit_clear: 0.11,
-                deflection_bias: 0.28,
-                flow_deriv_mix: 0.66,
+                lp_base_hz: 12200.0,
+                hp_hz: 135.0,
+                reed_q: 34.0,
+                slit_clear: 0.028,
+                deflection_bias: 0.22,
+                flow_deriv_mix: 0.84,
+                jet_pulse_mix: 0.68,
                 musette_max_cents: 18.0,
                 default_musette: 0.0,
                 default_register: 0.35, // single M reed
-                default_brightness: 0.60,
-                default_hand_wah: 0.48,
-                default_air_noise: 0.42,
-                default_key_click: 0.08,
-                default_stiffness: 0.45,
-                default_attack: 0.18,
-                default_room: 0.28,
-                wah_range_hz: (440.0, 2450.0),
-                wah_q: 2.8,
-                wah_gain_db: 11.5,
-                click_hz: 2100.0,
-                air_bp_hz: 2800.0,
-                attack_ms_range: (10.0, 150.0),
-                release_ms: 42.0,
+                default_brightness: 0.74,
+                default_hand_wah: 0.58,
+                default_air_noise: 0.34,
+                default_key_click: 0.06,
+                default_stiffness: 0.48,
+                default_attack: 0.24,
+                default_room: 0.26,
+                wah_range_hz: (480.0, 2850.0),
+                wah_q: 2.4,
+                wah_gain_db: 9.0,
+                click_hz: 2200.0,
+                air_bp_hz: 3100.0,
+                attack_ms_range: (12.0, 165.0), // CC0 accented ~20ms, normal ~70-105ms
+                release_ms: 58.0,
                 pressure_pitch_pull_cents: 16.0, // blues draw/blow bendability
-                stereo_width: 0.22,
-                output_gain: 0.78,
+                stereo_width: 0.20,
+                output_gain: 0.76,
             },
             Self::ReedOrgan => FreeReedSpec {
-                // Vintage harmonium: warm dark wooden cabinet, slow bellows swell
+                // Calibrated to CC0 cabled_mess Harmonium (pump reed organ):
+                // Dominant reedy nasal body/presence (850-2400 Hz), warm lows, steep wooden cabinet rolloff >5 kHz
                 formants: [
-                    (235.0, 1.25, 5.2),
-                    (710.0, 1.65, 3.6),
-                    (1820.0, 1.40, -2.0),
+                    (880.0, 1.35, 7.6),
+                    (2150.0, 1.35, 8.8),
+                    (4250.0, 1.55, 6.2),
                 ],
-                lp_base_hz: 4100.0,
-                hp_hz: 40.0,
-                reed_q: 48.0,
-                slit_clear: 0.18,
-                deflection_bias: 0.40,
-                flow_deriv_mix: 0.44,
+                lp_base_hz: 5650.0,
+                hp_hz: 82.0,
+                reed_q: 46.0,
+                slit_clear: 0.034,
+                deflection_bias: 0.34,
+                flow_deriv_mix: 0.82,
+                jet_pulse_mix: 0.64,
                 musette_max_cents: 16.0,
                 default_musette: 0.14,
-                default_register: 0.80, // warm 16'+8' full stop
-                default_brightness: 0.42,
-                default_hand_wah: 0.45,
-                default_air_noise: 0.26,
-                default_key_click: 0.22,
-                default_stiffness: 0.42,
-                default_attack: 0.56,
-                default_room: 0.40,
-                wah_range_hz: (340.0, 1650.0),
+                default_register: 0.52, // balanced 8' + subtle 16'/celeste stop
+                default_brightness: 0.64,
+                default_hand_wah: 0.52,
+                default_air_noise: 0.20,
+                default_key_click: 0.20,
+                default_stiffness: 0.46,
+                default_attack: 0.44,
+                default_room: 0.36,
+                wah_range_hz: (420.0, 2100.0),
                 wah_q: 1.2,
-                wah_gain_db: 4.5,
-                click_hz: 620.0,
-                air_bp_hz: 1250.0,
-                attack_ms_range: (28.0, 320.0),
-                release_ms: 95.0,
+                wah_gain_db: 3.8,
+                click_hz: 680.0,
+                air_bp_hz: 1450.0,
+                attack_ms_range: (22.0, 280.0),
+                release_ms: 48.0, // CC0 measured ~35-55 ms pallet close
                 pressure_pitch_pull_cents: 3.0,
-                stereo_width: 0.48,
+                stereo_width: 0.46,
                 output_gain: 0.72,
             },
         }
@@ -200,6 +208,7 @@ struct FreeReedSpec {
     slit_clear: f64,
     deflection_bias: f64,
     flow_deriv_mix: f64,
+    jet_pulse_mix: f64,
     musette_max_cents: f64,
     default_musette: f64,
     default_register: f64,
@@ -331,6 +340,7 @@ impl ReedOsc {
         deflection_bias: f64,
         stiffness: f64,
         deriv_mix: f64,
+        jet_pulse_mix: f64,
         turbulence: f64,
     ) -> f64 {
         // Target oscillation amplitude grows nonlinearly with bellows pressure
@@ -384,26 +394,36 @@ impl ReedOsc {
         // Nonlinear Bernoulli slit clearance flow (Millot & Baumann 2007):
         // As pressure increases, static deflection shifts the reed closer to the
         // frame slot (x_slot = 0) and amplitude grows so the tongue sweeps through
-        // the tight clearance, generating rich odd + even harmonics!
-        let h_clear = (slit_clear * (1.28 - 0.52 * stiffness)).clamp(0.045, 0.35);
-        let x_dc = (deflection_bias * (1.0 - 0.48 * p_eff)).clamp(0.05, 0.55);
+        // the tight machined slit, creating a sharp vena-contracta pinch-off pulse
+        // that radiates rich odd + even harmonics across 1-12 kHz.
+        let h_clear = (slit_clear * (1.25 - 0.55 * stiffness) / (0.65 + 0.45 * p_eff))
+            .clamp(0.014, 0.25);
+        let x_dc = (deflection_bias * (1.0 - 0.48 * p_eff)).clamp(0.04, 0.50);
         let x_slot = self.x + x_dc;
 
-        // Free-reed slit opening area: A(x) = sqrt(x_slot^2 + h_clear^2)
-        // Plus subtle asymmetric reed-tip curl term for authentic odd+even balance
-        let opening = (x_slot * x_slot + h_clear * h_clear).sqrt() + 0.18 * x_slot;
+        // Free-reed slit opening area with sharp frame-crossing jet pinch-off
+        let edge_w = (h_clear * 2.1).clamp(0.025, 0.28);
+        let u_slot = x_slot / edge_w;
+        let jet_pinch = 1.0 / (1.0 + u_slot * u_slot);
+        let opening = (x_slot * x_slot + h_clear * h_clear).sqrt()
+            + 0.20 * x_slot
+            - jet_pulse_mix * 0.42 * jet_pinch * (0.4 + 0.6 * p_eff);
         let sqrt_dp = p_eff.max(0.0).sqrt();
         let flow = sqrt_dp * opening;
 
-        // Acoustic radiation combines differentiated volume flow (bright buzz)
+        // Acoustic radiation combines differentiated volume flow (bright reed buzz)
         // and chamber pressure flow (warm body)
-        let d_flow = (flow - self.prev_flow) * (0.42 / self.w_t.max(0.008)).clamp(0.5, 14.0);
+        let d_flow = (flow - self.prev_flow) * (0.48 / self.w_t.max(0.008)).clamp(0.5, 16.0);
         self.prev_flow = flow;
 
         // Remove static DC pedestal roughly via x_dc baseline
-        let flow_ac = flow - sqrt_dp * ((x_dc * x_dc + h_clear * h_clear).sqrt() + 0.18 * x_dc);
-        let out = flow_ac * (1.0 - deriv_mix) + d_flow * deriv_mix * 0.38;
-        out * 0.65
+        let u_dc = x_dc / edge_w;
+        let dc_open = (x_dc * x_dc + h_clear * h_clear).sqrt()
+            + 0.20 * x_dc
+            - jet_pulse_mix * 0.42 / (1.0 + u_dc * u_dc) * (0.4 + 0.6 * p_eff);
+        let flow_ac = flow - sqrt_dp * dc_open;
+        let out = flow_ac * (1.0 - deriv_mix) + d_flow * deriv_mix * 0.58;
+        out * 0.62
     }
 }
 
@@ -714,9 +734,9 @@ impl FreeReedSynth {
         // Brightness + expression-coupled tone lowpass (cupped hand also darkens highs)
         let bright = self.ctrl[Ctrl::Brightness as usize].clamp(0.0, 1.0);
         let hand_darken = if self.kind == FreeReedKind::Harmonica {
-            0.38 + 0.62 * wah
+            0.42 + 0.58 * wah.min(0.65) / 0.65
         } else {
-            0.78 + 0.22 * wah
+            0.80 + 0.20 * wah
         };
         let loss_wear = if self.wear.is_mint() {
             0.0
@@ -1157,6 +1177,7 @@ impl PmsInstrument for FreeReedSynth {
                         self.spec.deflection_bias,
                         voice_stiff,
                         self.spec.flow_deriv_mix,
+                        self.spec.jet_pulse_mix,
                         white,
                     );
                     voice_out += reed_s * g;

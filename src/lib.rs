@@ -7,6 +7,7 @@ pub mod bass;
 pub mod blender;
 pub mod body;
 pub mod bowed_string;
+pub mod didgeridoo;
 pub mod drums;
 pub mod dsp;
 pub mod ensemble;
@@ -38,6 +39,9 @@ pub use bass::{BassArticulation, BassKind, BassParams, BassSynth, BassVoice, Cab
 pub use blender::{BlendLayerConfig, PresetBlender};
 pub use bowed_string::{
     Articulation, BowLift, HarmonicsMode, InstrumentKind, MicroTuningPreset, ViolinParams,
+};
+pub use didgeridoo::{
+    BreathPattern, DidgeridooKind, DidgeridooParams, DidgeridooSynth, DidgeridooVoice,
 };
 pub use drums::{BeaterType, DrumKitParams, DrumKitPreset, DrumKitSynth};
 pub use ensemble::{Ensemble, Player};

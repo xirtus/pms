@@ -156,8 +156,14 @@ pub fn resolve_moan_default(query: &str) -> MoanTarget {
         "vibraphone" | "vibes" => MoanTarget::Solo("vibraphone"),
         "celesta" | "celeste" => MoanTarget::Solo("celesta"),
         "tubular bells" | "bells" | "chimes" => MoanTarget::Solo("tubular_bells"),
+        "steelpan" | "steel pan" | "steel drum" | "steel drums" => MoanTarget::Solo("steelpan"),
         "bongos" | "bongo" => MoanTarget::Solo("bongos"),
         "congas" | "conga" | "hand drums" => MoanTarget::Solo("congas"),
+
+        // Didgeridoo (Acoustic Yidaki, Flared Mago, & Acid Drone)
+        "didgeridoo" | "yidaki" | "didge" => MoanTarget::Solo("didgeridoo"),
+        "mago" | "mago didgeridoo" => MoanTarget::Solo("mago_didgeridoo"),
+        "acid didgeridoo" | "acid didge" | "electro didge" => MoanTarget::Solo("acid_didgeridoo"),
 
         // Fallback: substring match against catalog names, then concert_grand
         _ => {
@@ -307,6 +313,16 @@ pub fn build_ui_schema(suite: &Suite) -> AdaptiveUiSchema {
             ("Slap / Bloom", &["slap_amount", "bloom"]),
             ("Pitch Glide", &["pitch_glide"]),
             ("Stage Room", &["room"]),
+        ],
+        "didgeridoo" => &[
+            ("Vocal Vowel", &["vocal_vowel"]),
+            ("Voice in Bore", &["voice_mix"]),
+            ("Throat Growl", &["growl"]),
+            ("Rhythm Speed", &["rhythm_speed"]),
+            ("Rhythm Depth", &["rhythm_depth"]),
+            ("Tongue Slap", &["tongue_slap"]),
+            ("Toot Overblow", &["toot"]),
+            ("Acid Drive", &["acid_drive"]),
         ],
         _ => &[],
     };
