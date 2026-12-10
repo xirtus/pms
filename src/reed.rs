@@ -11,13 +11,13 @@
 //!   - Iconic 3-biquad radiation/formant bank, key-click noise, sub-tone breathiness,
 //!     stochastic Flutter Tongue, stochastic Growl, and SYMP-ready `ReedSynth` MIDI router.
 
-use crate::instrument::{ControlSpec, PmsInstrument};
+use crate::instrument::{ControlGroup, ControlSpec, PmsInstrument};
 use crate::bowed_string::MicroTuningPreset;
 use crate::dsp::{
     midi_to_hz, Allpass1, Biquad, DcBlocker, Decimator2x, DelayLine, OnePole, PinkNoise, TWO_PI,
 };
 use crate::reverb::StageAmbience;
-use crate::wear::Wear;
+use crate::wear::{Wear, WearDomain};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BoreType {
@@ -186,6 +186,30 @@ impl ReedKind {
     }
 }
 
+const NX: usize = 32;
+
+/// Per-instrument fitted voicing (v2). Layout:
+///  0..18  six radiation sections (Hz, Q, dB): open-hole lattice, bell and body colouring
+///  18..21 dynamic shelf: corner Hz, dB per unit expression, dB per octave of register
+///  21,22  turbulence noise amplitude, its dB per unit expression
+///  23..26 attack ms (hard tongue, breath), starting mouth pressure
+///  26     lateral stereo field level   27 spare
+///  28     level dB per unit expression 29 tongue burst   30,31 spare
+fn tune_x(kind: ReedKind) -> [f64; NX] {
+    let mut x = [0.0; NX];
+    for i in 0..6 {
+        x[3 * i] = 300.0 * 2f64.powi(i as i32);
+        x[3 * i + 1] = 1.4;
+    }
+    x[18] = 2000.0;
+    let s = kind.spec();
+    let (ah, as_, e0) = if s.bore == BoreType::Cylindrical { (95.0, 380.0, 0.02) } else { (18.0, 98.0, 0.05) };
+    x[23] = ah;
+    x[24] = as_;
+    x[25] = e0;
+    x
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct ReedParams {
     /// Blowing pressure / expression [0.0..1.0]
@@ -226,6 +250,41 @@ pub struct ReedParams {
     pub room_size: f64,
     /// Master volume
     pub volume: f64,
+    /// Cane stiffness, 0.5 = the calibrated reed (soft .. hard)
+    pub reed_strength: f64,
+    /// How much reed is taken into the mouth, 0.5 = calibrated
+    pub reed_position: f64,
+    /// Vocal-tract resonance coupled to the reed, 0.5 = neutral
+    pub throat: f64,
+    /// Tongue hardness of the attack, 0.5 = calibrated
+    pub tongue: f64,
+    /// Turbulence (breath) noise scale, 1.0 = calibrated
+    pub breath_noise: f64,
+    /// Flutter rate scale, 1.0 = calibrated
+    pub flutter_rate: f64,
+    /// 0 = diaphragm (pressure) vibrato, 1 = jaw (pitch) vibrato
+    pub vibrato_type: f64,
+    pub multiphonic: f64,
+    pub alt_fingering: f64,
+    pub half_hole: f64,
+    pub slap: f64,
+    pub pad_noise: f64,
+    pub bell_mute: f64,
+    /// Bore / mouthpiece scale, 0.5 = calibrated
+    pub bore_scale: f64,
+    /// Radiation formant shift, 0.5 = calibrated
+    pub formant_shift: f64,
+    pub distance: f64,
+    /// -1 left .. +1 right
+    pub angle: f64,
+    /// Stereo width scale, 1.0 = calibrated
+    pub mic_spread: f64,
+    /// Aftertouch: extra breath pressure
+    pub pressure: f64,
+    /// Per-note bend (MPE), semitones
+    pub note_bend: f64,
+    /// Per-note timbre (MPE), offsets the embouchure; 0.5 = neutral
+    pub timbre: f64,
 }
 
 impl Default for ReedParams {
@@ -250,6 +309,27 @@ impl Default for ReedParams {
             ambience: 0.55,
             room_size: 1.20,
             volume: 1.0,
+            reed_strength: 0.5,
+            reed_position: 0.5,
+            throat: 0.5,
+            tongue: 0.5,
+            breath_noise: 1.0,
+            flutter_rate: 1.0,
+            vibrato_type: 1.0,
+            multiphonic: 0.0,
+            alt_fingering: 0.0,
+            half_hole: 0.0,
+            slap: 0.0,
+            pad_noise: 0.35,
+            bell_mute: 0.0,
+            bore_scale: 0.5,
+            formant_shift: 0.5,
+            distance: 0.35,
+            angle: 0.0,
+            mic_spread: 1.0,
+            pressure: 0.0,
+            note_bend: 0.0,
+            timbre: 0.5,
         }
     }
 }
@@ -314,6 +394,37 @@ pub struct ReedVoice {
     comp_env: f64,
     energy: f64,
     wet_tail_env: f64,
+
+    // v2: fitted voicing, pitch servo, transitions, stereo field, wear
+    x: [f64; NX],
+    rad: [Biquad; 6],
+    rad_shelf: Biquad,
+    rad_on: bool,
+    lvl_gain: f64,
+    zc_lp1: OnePole,
+    zc_lp2: OnePole,
+    zc_prev: f64,
+    zc_n: f64,
+    zc_pk: f64,
+    zc_arm: bool,
+    tune_c: f64,
+    tune_mem: [f32; 128],
+    f0_now: f64,
+    trans: f64,
+    trans_rate: f64,
+    trans_depth: f64,
+    burst: f64,
+    throat_bp: Biquad,
+    mute_lp: OnePole,
+    side_dl: DelayLine,
+    side_lp: OnePole,
+    wear: Wear,
+    wl: [f64; 5],
+    w_cents: f64,
+    w_leak: f64,
+    w_leak_s: f64,
+    rel_scale: f64,
+    rad_scale: f64,
 }
 
 impl ReedVoice {
@@ -404,6 +515,105 @@ impl ReedVoice {
             comp_env: 0.0,
             energy: 0.0,
             wet_tail_env: 0.0,
+            x: tune_x(kind),
+            rad: [Biquad::bypass(); 6],
+            rad_shelf: Biquad::bypass(),
+            rad_on: false,
+            lvl_gain: 1.0,
+            zc_lp1: OnePole::new(),
+            zc_lp2: OnePole::new(),
+            zc_prev: 0.0,
+            zc_n: 0.0,
+            zc_pk: 0.0,
+            zc_arm: false,
+            tune_c: 0.0,
+            tune_mem: [0.0; 128],
+            f0_now: 220.0,
+            trans: 0.0,
+            trans_rate: 0.0,
+            trans_depth: 0.0,
+            burst: 0.0,
+            throat_bp: Biquad::bandpass_peak(fs_os, spec.reed_f_hz * 0.42, 2.5),
+            mute_lp: OnePole::new(),
+            side_dl: DelayLine::new(2048),
+            side_lp: OnePole::new(),
+            wear: Wear::default(),
+            wl: [0.0; 5],
+            w_cents: 0.0,
+            w_leak: 0.0,
+            w_leak_s: 0.0,
+            rel_scale: 1.0,
+            rad_scale: 1.0,
+        }
+        .init()
+    }
+
+    fn init(mut self) -> Self {
+        self.mute_lp.set_cutoff(self.fs_os, 900.0);
+        self.side_lp.set_cutoff(self.fs_os * 0.5, 5200.0);
+        self.rebuild_rad(1.0);
+        self
+    }
+
+    /// Static part of the fitted radiation chain (tone-hole lattice / bell / body sections).
+    fn rebuild_rad(&mut self, scale: f64) {
+        self.rad_on = false;
+        for i in 0..6 {
+            let (f, q, g) = (self.x[3 * i], self.x[3 * i + 1], self.x[3 * i + 2]);
+            self.rad[i].set_coeffs_from(if g.abs() > 1e-9 {
+                self.rad_on = true;
+                Biquad::peaking(self.fs_os, (f * scale).clamp(30.0, 20000.0), q.clamp(0.3, 8.0), g)
+            } else {
+                Biquad::bypass()
+            });
+        }
+    }
+
+    pub(crate) fn set_x(&mut self, i: usize, v: f64) {
+        if i < NX {
+            self.x[i] = v;
+            self.rebuild_rad(1.0);
+        }
+    }
+
+    pub(crate) fn set_wear(&mut self, w: Wear) {
+        self.wear = w;
+        for (i, d) in [WearDomain::Tuning, WearDomain::Exciter, WearDomain::Loss, WearDomain::Noise, WearDomain::Structure]
+            .into_iter()
+            .enumerate()
+        {
+            self.wl[i] = w.level(d);
+        }
+        self.wear_note(self.target_note);
+    }
+
+    /// Per-tone-hole condition: the same pad leaks and the same hole is out of tune every time.
+    fn wear_note(&mut self, note: f64) {
+        if self.wear.is_mint() {
+            self.w_cents = 0.0;
+            self.w_leak = 0.0;
+            return;
+        }
+        let spec = self.kind.spec();
+        let n = note.round().clamp(0.0, 127.0) as u32;
+        let low = (1.0 - (note - spec.note_min) / 14.0).clamp(0.0, 1.0);
+        self.w_cents = self.wl[0] * 14.0 * self.wear.part_gauss(n, 1)
+            - self.wl[4] * (6.0 + 8.0 * self.wear.part(900, 2).abs());
+        self.w_leak = self.wl[2] * (0.006 + 0.03 * low) * (0.4 + 0.6 * self.wear.part(n, 3).abs())
+            + 0.05 * self.wear.fault(n, 4, WearDomain::Loss, 0.25);
+    }
+
+    fn breaks(&self) -> f64 {
+        match self.kind {
+            ReedKind::SopranoSax => 72.5,
+            ReedKind::AltoSax => 65.5,
+            ReedKind::TenorSax => 60.5,
+            ReedKind::BaritoneSax => 53.5,
+            ReedKind::Oboe => 73.5,
+            ReedKind::EnglishHorn => 66.5,
+            ReedKind::Bassoon => 53.5,
+            ReedKind::Contrabassoon => 41.5,
+            _ => self.kind.spec().break_note + 0.5,
         }
     }
 
@@ -444,7 +654,31 @@ impl ReedVoice {
             self.expr_smooth = p.expression.clamp(0.0, 1.0);
             self.note = note;
             self.energy = 0.0;
+            self.zc_lp1.reset();
+            self.zc_lp2.reset();
+            self.zc_prev = 0.0;
+            self.zc_pk = 0.0;
+            self.zc_arm = false;
+            self.zc_n = 0.0;
+            self.rad_shelf.reset();
+            for b in &mut self.rad {
+                b.reset();
+            }
+            self.throat_bp.reset();
+            self.mute_lp.reset();
+            self.trans = 0.0;
+            self.env = self.x[25];
+            // slap tongue: the reed is pulled off the lay and snaps back
+            let slap = p.slap.clamp(0.0, 1.0);
+            self.reed_h += 0.9 * slap;
+            self.reed_v -= 6000.0 * slap;
+            self.burst = (self.x[29] * (0.4 + 1.2 * p.tongue.clamp(0.0, 1.0)) * (0.3 + 0.7 * velocity.clamp(0.05, 1.0))
+                + 0.25 * slap)
+                * 1.0;
         }
+        self.tune_c = self.tune_mem[note.round().clamp(0.0, 127.0) as usize] as f64;
+        self.wear_note(note);
+        self.rel_scale = 1.0;
         self.active = true;
         self.releasing = false;
         self.wet_tail_env = 1.0;
@@ -454,11 +688,12 @@ impl ReedVoice {
 
         let stacc = p.staccato.clamp(0.0, 1.0);
         let vel_t = (1.0 - self.velocity).clamp(0.0, 1.0);
-        let atk_s = if spec.bore == BoreType::Cylindrical {
-            (0.095 + 0.285 * vel_t * vel_t) * (1.0 - 0.55 * stacc)
-        } else {
-            (0.018 + 0.080 * vel_t * vel_t) * (1.0 - 0.35 * stacc)
-        };
+        let _ = spec;
+        // tongued (hard) vs breath (soft) attack: velocity sets how fast the mouth pressure arrives
+        let atk_s = 0.001
+            * (self.x[23] + (self.x[24] - self.x[23]) * vel_t * vel_t)
+            * (1.0 - 0.45 * stacc)
+            * (1.6 - 1.2 * p.tongue.clamp(0.0, 1.0));
         self.attack_rate = 1.0 / (atk_s.max(0.006) * self.fs_os);
         let rel_s = 0.068 - 0.030 * stacc;
         self.release_rate = 1.0 / (rel_s.max(0.022) * self.fs_os);
@@ -468,6 +703,17 @@ impl ReedVoice {
 
     pub fn glide_to(&mut self, note: f64, p: &ReedParams) {
         if self.active && !self.releasing {
+            let old = self.target_note;
+            self.tune_mem[old.round().clamp(0.0, 127.0) as usize] = self.tune_c as f32;
+            self.tune_c = self.tune_mem[note.round().clamp(0.0, 127.0) as usize] as f64;
+            self.wear_note(note);
+            // fingers pass through cross-fingered states; crossing the register break takes longer
+            let br = self.breaks();
+            let crossing = (old - br) * (note - br) < 0.0;
+            let wide = ((note - old).abs() / 12.0).min(1.0);
+            self.trans = 1.0;
+            self.trans_depth = (0.10 + 0.10 * wide + if crossing { 0.16 } else { 0.0 }) * (0.5 + 1.4 * p.pad_noise.clamp(0.0, 1.0));
+            self.trans_rate = 1.0 / ((if crossing { 0.034 } else { 0.020 }) * self.fs_os);
             self.target_note = note;
             self.click_env = p.key_click.clamp(0.0, 1.0) * 0.85;
             self.portamento_coeff =
@@ -511,9 +757,17 @@ impl ReedVoice {
         self.ambience.amount = p.ambience;
         self.ambience.room_size = p.room_size;
         self.ambience.mic_spread = 1.02;
-        self.ambience.source_distance = 0.35;
+        self.ambience.source_distance = p.distance.clamp(0.0, 1.0);
+        self.ambience.source_angle = p.angle.clamp(-1.0, 1.0);
         self.ambience.update();
         let (al, ar) = self.ambience.process_stereo(mono, mono);
+        // lateral early field: the bell and the open holes reach a spaced pair by different paths
+        self.side_dl.write(mono);
+        let sd = self.side_lp.process(
+            0.6 * (self.side_dl.read_linear(447.0) - self.side_dl.read_linear(725.0))
+                + 0.4 * (self.side_dl.read_linear(1090.0) - self.side_dl.read_linear(1531.0)),
+        ) * self.x[26] * p.mic_spread;
+        let (al, ar) = (al + sd, ar - sd);
         self.wet_tail_env = self.wet_tail_env * 0.9992 + (al.abs() + ar.abs()) * 0.0008;
         (soft_limit(al as f32), soft_limit(ar as f32))
     }
@@ -527,12 +781,15 @@ impl ReedVoice {
 
         // 1. Envelopes & modulations
         if self.releasing {
-            self.env = (self.env - self.release_rate * (0.35 + 0.65 * self.env)).max(0.0);
+            self.env = (self.env - self.release_rate * self.rel_scale * (0.35 + 0.65 * self.env)).max(0.0);
         } else {
             self.env = (self.env + self.attack_rate).min(1.0);
         }
         self.click_env *= 0.9986;
-        self.expr_smooth += 0.002 * (p.expression.clamp(0.0, 1.0) - self.expr_smooth);
+        self.expr_smooth += 0.002 * ((p.expression + 0.3 * p.pressure).clamp(0.0, 1.0) - self.expr_smooth);
+        self.trans = (self.trans - self.trans_rate).max(0.0);
+        self.w_leak_s += 0.0005 * (self.w_leak - self.w_leak_s);
+        self.burst *= 0.9993;
         let e = self.expr_smooth;
 
         let n_raw = self.noise.next();
@@ -557,7 +814,7 @@ impl ReedVoice {
         } else {
             30.5
         };
-        let f_fl = f_fl_base * (1.0 + 0.09 * fl_jit);
+        let f_fl = f_fl_base * p.flutter_rate * (1.0 + 0.09 * fl_jit);
         self.fl_phase += TWO_PI * f_fl / self.fs_os;
         if self.fl_phase >= TWO_PI {
             self.fl_phase -= TWO_PI;
@@ -598,17 +855,52 @@ impl ReedVoice {
         // 2. Pitch & exact bore delay
         self.note += self.portamento_coeff * (self.target_note - self.note);
         let pc = ((self.note.round() as i32).rem_euclid(12)) as usize;
+        let vt = p.vibrato_type.clamp(0.0, 1.0);
+        let vib_amp = 1.0 + (1.0 - vt) * (p.vibrato_depth / 24.0).min(2.0) * 0.10 * self.env * vib_sin;
         let cents = p.micro_tuning_cents[pc]
-            + p.vibrato_depth * self.env * vib_sin
+            + p.vibrato_depth * self.env * vib_sin * (0.2 + 0.8 * vt)
+            + self.w_cents
+            - 7.0 * p.alt_fingering
+            - 60.0 * self.trans * self.trans_depth * (1.0 - self.trans)
             + fl_amt * 4.5 * fl_centered
             + gr_amt * 5.0 * gr_sig;
         let tune_ratio = (p.tuning_hz / 440.0).clamp(0.9, 1.1);
-        let f0 = (midi_to_hz(self.note + p.pitch_bend + cents / 100.0) * tune_ratio)
+        let f0 = (midi_to_hz(self.note + p.pitch_bend + p.note_bend + cents / 100.0) * tune_ratio)
             .clamp(24.0, 2600.0);
 
         // 3. Bore reflection (Cylindrical half-period inverting vs Conical full-period + tracking HP)
-        let emb = p.embouchure.clamp(0.0, 1.0);
-        let f_r_eff = spec.reed_f_hz * (0.85 + 0.30 * emb);
+        self.f0_now = f0;
+        let tc = self.tune_c.exp();
+        let emb = (p.embouchure + p.timbre - 0.5).clamp(0.0, 1.0);
+        let f_r_eff = spec.reed_f_hz * (0.85 + 0.30 * emb) * 2f64.powf(0.6 * (p.reed_strength - 0.5)) * (1.0 - 0.22 * self.wl[1]);
+        let reed_q = spec.reed_q * (1.0 - 0.3 * self.wl[1]);
+        let p_close = spec.p_close * (1.0 + 0.3 * (p.reed_strength - 0.5));
+        let zeta = spec.zeta * (1.0 + 0.5 * (p.reed_position - 0.5));
+        let g_ref = spec.g_ref
+            * (1.0 - self.w_leak_s - 0.012 * p.alt_fingering - 0.02 * p.bell_mute)
+            * (1.0 - self.trans_depth * self.trans * (1.0 - self.trans) * 2.0);
+        if (self.eq_update_ctr & 31) == 0 {
+            let bs = 2f64.powf(p.bore_scale - 0.5) * (1.0 - 0.3 * self.wl[4]);
+            self.visco_lp.set_cutoff(self.fs_os, spec.visco_fc * bs);
+            let zf = (1.3 * f0).min(0.2 * self.fs_os);
+            self.zc_lp1.set_cutoff(self.fs_os, zf);
+            self.zc_lp2.set_cutoff(self.fs_os, zf);
+            let sc = 2f64.powf(p.formant_shift - 0.5 + 0.5 * (0.5 - p.bore_scale))
+                * (1.0 - 0.06 * p.alt_fingering)
+                * (1.0 + 0.04 * self.wl[4] * self.wear.part(901, 5));
+            if sc != self.rad_scale {
+                self.rad_scale = sc;
+                self.rebuild_rad(sc);
+            }
+            let mid = 0.5 * (spec.note_min + spec.note_max);
+            let sg = self.x[19] * (e - 0.75) + self.x[20] * (self.note - mid) / 12.0;
+            self.rad_shelf.set_coeffs_from(if sg.abs() > 1e-9 {
+                Biquad::high_shelf(self.fs_os, self.x[18] * sc, 0.7, sg.clamp(-30.0, 30.0))
+            } else {
+                Biquad::bypass()
+            });
+            self.lvl_gain = 10f64.powf(0.05 * self.x[28] * (e - 0.75));
+        }
         let ob = p.overblow.clamp(0.0, 1.0);
 
         let (r_th_bump, r_cl, r_alt, r_low) =
@@ -733,7 +1025,7 @@ impl ReedVoice {
                     0.0
                 };
                 let r_ratio = f0 / f_r_eff;
-                let d_reed = (r_ratio / spec.reed_q)
+                let d_reed = (r_ratio / reed_q)
                     .atan2((1.0 - r_ratio * r_ratio).max(0.05))
                     / w0.max(1e-6);
                 let d_filt = (self.visco_lp.phase_delay(self.fs_os, f0)
@@ -742,11 +1034,11 @@ impl ReedVoice {
                     + (0.23 + 1.26 * r_ratio.min(0.265)) * d_reed
                     + 1.45 * (0.756 - e) * (self.fs_os / 96000.0))
                 .max(0.0);
-                let d_bore = (self.fs_os / (2.0 * f0) - d_filt).clamp(6.0, 4080.0);
+                let d_bore = (self.fs_os / (2.0 * f0) * tc - d_filt).clamp(6.0, 4080.0);
                 let p_bell_in = self.bore_delay.read_cubic(d_bore);
                 let p_bell = self.bell_lp.process(p_bell_in);
                 let p_visco = self.visco_lp.process(p_bell);
-                let mut p_minus = self.dc_loop.process(-p_visco) * spec.g_ref;
+                let mut p_minus = self.dc_loop.process(-p_visco) * g_ref;
                 if ob > 1e-4 {
                     let v_tap = self
                         .vent_hp
@@ -795,14 +1087,14 @@ impl ReedVoice {
                         _ if spec.reed == ReedType::SingleReed => 0.11,
                         _ => 0.0,
                     };
-                    coeff * (rr / spec.reed_q).atan2((1.0 - rr * rr).max(0.05)) / w0.max(1e-6)
+                    coeff * (rr / reed_q).atan2((1.0 - rr * rr).max(0.05)) / w0.max(1e-6)
                 };
                 let d_filt = self.visco_lp.phase_delay(self.fs_os, f_ref)
                     + self.bell_lp.phase_delay(self.fs_os, f_ref)
                     + self.cone_ap.phase_delay(self.fs_os, f_ref)
                     + w_hp * self.cone_hp.phase_delay(self.fs_os, f_ref)
                     + d_reed_cone;
-                let d_bore = (self.fs_os / f0 - d_filt).clamp(8.0, 4080.0);
+                let d_bore = (self.fs_os / f0 * tc - d_filt).clamp(8.0, 4080.0);
 
                 let p_bell_in = self.bore_delay.read_cubic(d_bore);
                 // Conical octave vent: ADD half-period tap (comb null at f0, unity at 2*f0)
@@ -815,9 +1107,18 @@ impl ReedVoice {
                 let p_bell = self.bell_lp.process(p_vented);
                 let p_visco = self.visco_lp.process(p_bell);
                 let p_shaped = self.cone_ap.process(p_visco);
-                let p_minus = self.cone_hp.process(p_shaped) * spec.g_ref;
+                let p_minus = self.cone_hp.process(p_shaped) * g_ref;
                 (p_bell_in, p_bell, p_minus)
             }
+        };
+
+        // multiphonic / half-hole: a partly open hole adds a second, inharmonic reflection
+        let d_gen = self.fs_os / f0 * if spec.bore == BoreType::Cylindrical { 0.5 } else { 1.0 };
+        let p_minus = if p.multiphonic > 1e-4 || p.half_hole > 1e-4 {
+            p_minus - 0.34 * p.multiphonic.min(1.0) * self.bore_delay.read_linear((d_gen * 0.618).max(4.0))
+                - 0.16 * p.half_hole.min(1.0) * self.bore_delay.read_linear((d_gen * 0.36).max(4.0))
+        } else {
+            p_minus
         };
 
         // 4. 2-Pass Tustin Inward-Striking Cane Reed + Exact Citardauq ZDF Bernoulli Solver
@@ -850,17 +1151,18 @@ impl ReedVoice {
                 * fl_mod
                 * gr_mod
         };
+        let p_m = p_m * vib_amp - (p.throat - 0.5) * 0.6 * self.throat_bp.process(self.dp_prev);
         let sub_tone = if spec.reed == ReedType::SingleReed {
             p.sub_tone.clamp(0.0, 1.0)
         } else {
             0.0
         };
         let breath_n = self.breath_bp.process(n_raw);
-        let pre_noise = breath_n * 0.055 * sub_tone * (1.0 - 0.6 * e) * p_m.max(0.0).sqrt();
+        let pre_noise = breath_n * 0.055 * p.breath_noise * sub_tone * (1.0 - 0.6 * e) * p_m.max(0.0).sqrt();
 
         let w_r = TWO_PI * f_r_eff;
         let w_r2 = w_r * w_r;
-        let alpha = 0.5 * w_r / spec.reed_q;
+        let alpha = 0.5 * w_r / reed_q;
         let k_wall = if spec.reed == ReedType::DoubleReed { 55.0 } else { 26.0 };
         let s_r = 0.007 / w_r;
         let h_leak = sub_tone * 0.045 * (1.0 - e) * (1.0 - e);
@@ -879,7 +1181,7 @@ impl ReedVoice {
         for _ in 0..2 {
             let k_eff = if h_est < 0.0 { 1.0 + k_wall } else { 1.0 };
             let denom = 1.0 + alpha * dt + q_dt2 * w_r2 * k_eff;
-            a_new = (w_r2 * (1.0 - dp / spec.p_close - k_eff * h_pred) - 2.0 * alpha * v_hist)
+            a_new = (w_r2 * (1.0 - dp / p_close - k_eff * h_pred) - 2.0 * alpha * v_hist)
                 / denom;
             v_new = v_hist + half_dt * a_new;
             h_new = h_pred + q_dt2 * a_new;
@@ -891,7 +1193,7 @@ impl ReedVoice {
             } else {
                 h_smooth.powf(spec.slit_gamma) + h_leak
             };
-            let g = (spec.zeta * h_eff).max(0.0);
+            let g = (zeta * h_eff).max(0.0);
             let g2 = g * g;
             u_reed = -s_r * v_new;
             let p_eq = p_m - 2.0 * p_minus - u_reed + pre_noise;
@@ -913,6 +1215,26 @@ impl ReedVoice {
         self.bore_delay.write(p_plus);
 
         let p_mp = p_plus + p_minus;
+
+        // Pitch servo: the player listens and lips the note into tune. Period from the
+        // zero crossings of the mouthpiece fundamental; integral correction of the air column.
+        let zl = self.zc_lp2.process(self.zc_lp1.process(p_mp));
+        self.zc_n += 1.0;
+        self.zc_pk = (self.zc_pk * 0.99995).max(zl.abs());
+        if zl < -0.3 * self.zc_pk {
+            self.zc_arm = true;
+        }
+        if self.zc_arm && self.zc_prev <= 0.0 && zl > 0.0 {
+            let frac = zl / (zl - self.zc_prev);
+            let period = self.zc_n - frac;
+            self.zc_n = frac;
+            self.zc_arm = false;
+            let err = (period * f0 / self.fs_os).ln();
+            if !self.releasing && self.env > 0.9 && self.trans <= 0.0 && err.abs() < 0.10 && p.overblow < 0.05 {
+                self.tune_c = (self.tune_c - 0.12 * err).clamp(-0.09, 0.09);
+            }
+        }
+        self.zc_prev = zl;
 
         // 5. Radiation + 3-register Clarinet even-harmonic emergence + formant bank
         let mut rad_in = match spec.bore {
@@ -936,8 +1258,10 @@ impl ReedVoice {
                 + beta_hi * self.asym_hp.process(asym_raw);
         }
 
-        let key_click = (self.pad_bp.process(n_raw) * 0.065 + self.rod_bp.process(n_raw) * 0.035)
-            * self.click_env;
+        let pad_n = self.pad_bp.process(n_raw);
+        let rod_n = self.rod_bp.process(n_raw);
+        let key_click = (pad_n * 0.065 + rod_n * 0.035) * self.click_env * (1.0 + 5.0 * self.wl[3])
+            + pad_n * 0.5 * self.trans * self.trans_depth * p.pad_noise;
         let sax_expr_gain = if spec.bore == BoreType::Conical && spec.reed == ReedType::SingleReed {
             0.30 + 0.933 * e.powf(1.05)
         } else {
@@ -980,7 +1304,26 @@ impl ReedVoice {
         if spec.reed == ReedType::DoubleReed {
             shaped = self.asym_hp.process(shaped); // 2nd-order radiation LP
         }
-        let out = shaped + key_click + air_halo;
+        // turbulence at the reed gap (scales with breath and with how far the reed is open),
+        // tongue-release burst, leak hiss and a loose-ligature buzz when the reed closes
+        let gap = self.reed_h.clamp(0.0, 1.0);
+        let turb = breath_n
+            * (self.x[21] * 10f64.powf(0.05 * self.x[22] * (e - 0.75)) * p.breath_noise
+                * (1.0 + 3.0 * fl_amt * fl_wave + 2.5 * gr_amt)
+                * (0.4 + 0.6 * gap)
+                * self.env
+                + self.burst
+                + 0.25 * self.w_leak_s * self.env)
+            + rod_n * 0.05 * self.wl[3] * (1.0 - gap) * self.env;
+        let mut out = shaped + key_click + air_halo + turb;
+        if self.rad_on {
+            for b in &mut self.rad {
+                out = b.process(out);
+            }
+        }
+        out = self.rad_shelf.process(out) * self.lvl_gain;
+        let mlp = self.mute_lp.process(out);
+        out += p.bell_mute.clamp(0.0, 1.0) * (0.8 * mlp - out);
 
         self.energy = self.energy * 0.9994 + out.abs() * 0.0006;
         if self.releasing && self.env <= 0.0 && self.energy < 1e-5 {
@@ -998,18 +1341,29 @@ pub struct ReedSynth {
     held_notes: Vec<u8>,
     sustained_notes: Vec<u8>,
     sustain_down: bool,
+    kind: ReedKind,
+    ctl: [f64; NCTL],
+    wear: Wear,
 }
 
 impl ReedSynth {
     pub fn new(kind: ReedKind, sample_rate: f64, seed: u64) -> Self {
-        Self {
+        let mut s = Self {
             voice: ReedVoice::new(kind, sample_rate, seed),
             params: ReedParams::default(),
             pitch_bend_range: 2.0,
             held_notes: Vec::with_capacity(16),
             sustained_notes: Vec::with_capacity(16),
             sustain_down: false,
+            kind,
+            ctl: [0.0; NCTL],
+            wear: Wear::default(),
+        };
+        for i in 0..NCTL {
+            s.ctl[i] = DEFAULTS[i];
+            s.apply(i);
         }
+        s
     }
 
     pub fn set_micro_tuning(&mut self, preset: MicroTuningPreset) {
@@ -1028,12 +1382,11 @@ impl ReedSynth {
         self.held_notes.push(note);
 
         if was_sounding {
-            self.params.portamento_ms = if vel < 0.35 {
-                16.0 + (0.35 - vel) * 110.0
-            } else {
-                8.0
-            };
+            // slurred: a soft landing velocity is a slower finger / lip glide
+            let base = self.params.portamento_ms;
+            self.params.portamento_ms = base + if vel < 0.35 { 8.0 + (0.35 - vel) * 110.0 } else { 0.0 };
             self.voice.glide_to(note as f64, &self.params);
+            self.params.portamento_ms = base;
         } else {
             self.voice.note_on(note as f64, vel, &self.params);
         }
@@ -1057,16 +1410,6 @@ impl ReedSynth {
     pub fn control_change(&mut self, cc: u8, value: u8) {
         let norm = (value as f64 / 127.0).clamp(0.0, 1.0);
         match cc {
-            1 => self.params.vibrato_depth = norm * 24.0,
-            7 => self.params.volume = 0.05 + norm * 1.15,
-            11 => self.params.expression = norm,
-            20 => self.params.flutter_tongue = norm,
-            22 => self.params.growl = norm,
-            24 => self.params.embouchure = norm,
-            26 => self.params.overblow = norm,
-            28 => self.params.sub_tone = norm,
-            29 => self.params.key_click = norm,
-            30 => self.params.staccato = norm,
             64 => {
                 let down = value >= 64;
                 if self.sustain_down && !down {
@@ -1080,7 +1423,53 @@ impl ReedSynth {
                 }
             }
             120 | 123 => self.panic(),
-            _ => {}
+            _ => {
+                if let Some(i) = table(self.kind).iter().position(|c| c.cc == Some(cc)) {
+                    self.ctl[i] = norm;
+                    self.apply(i);
+                }
+            }
+        }
+    }
+
+    /// Normalized control -> physical parameter.
+    fn apply(&mut self, i: usize) {
+        let (v, p) = (self.ctl[i], &mut self.params);
+        match i {
+            0 => p.expression = v,
+            1 => p.vibrato_depth = v * 24.0,
+            2 => p.vibrato_rate = 3.0 + 5.0 * v,
+            3 => p.vibrato_type = v,
+            4 => p.portamento_ms = 2.0 + 300.0 * v * v,
+            5 => p.flutter_tongue = v,
+            6 => p.growl = v,
+            7 => p.breath_noise = 4.0 * v * v,
+            8 => p.sub_tone = 0.30 + 0.70 * v,
+            9 => p.flutter_rate = 0.6 + 0.8 * v,
+            10 => p.growl_freq = 45.0 + 115.0 * v,
+            11 => p.embouchure = v,
+            12 => p.reed_strength = v,
+            13 => p.reed_position = v,
+            14 => p.throat = v,
+            15 => p.tongue = v,
+            16 => p.overblow = v,
+            17 => p.multiphonic = v,
+            18 => p.alt_fingering = v,
+            19 => p.half_hole = v,
+            20 => p.slap = v,
+            21 => p.formant_shift = v,
+            22 => p.bore_scale = v,
+            23 => p.key_click = v,
+            24 => p.pad_noise = v,
+            25 => p.bell_mute = v,
+            26 => p.staccato = v,
+            27 => p.compression = v,
+            28 => p.volume = 0.05 + 1.15 * v,
+            29 => p.ambience = v,
+            30 => p.room_size = 0.35 + 1.15 * v,
+            31 => p.distance = v,
+            32 => p.angle = 2.0 * v - 1.0,
+            _ => p.mic_spread = 2.0 * v,
         }
     }
 
@@ -1126,13 +1515,78 @@ fn soft_limit(x: f32) -> f32 {
 // Suite interface
 // ---------------------------------------------------------------------------
 
-pub static CONTROLS: &[ControlSpec] = &[];
+const NCTL: usize = 34;
+
+macro_rules! controls {
+    ($fl:expr, $gr:expr, $br:expr, $su:expr) => {
+        &[
+            ControlSpec::new("expression", "Breath pressure", ControlGroup::Performance, Some(11)),
+            ControlSpec::new("vibrato_depth", "Vibrato depth", ControlGroup::Performance, Some(1)),
+            ControlSpec::new("vibrato_rate", "Vibrato rate", ControlGroup::Performance, Some(76)),
+            ControlSpec::new("vibrato_type", "Vibrato: diaphragm .. jaw", ControlGroup::Performance, Some(77)),
+            ControlSpec::new("portamento", "Legato / portamento time", ControlGroup::Performance, Some(5)),
+            ControlSpec::new("flutter", "Flutter tongue", ControlGroup::Excitation, Some($fl)),
+            ControlSpec::new("growl", "Growl", ControlGroup::Excitation, Some($gr)),
+            ControlSpec::new("breath_noise", "Breath noise", ControlGroup::Excitation, Some($br)),
+            ControlSpec::new("subtone", "Subtone", ControlGroup::Excitation, Some($su)),
+            ControlSpec::new("flutter_rate", "Flutter rate", ControlGroup::Excitation, Some(12)),
+            ControlSpec::new("growl_rate", "Growl pitch", ControlGroup::Excitation, Some(13)),
+            ControlSpec::bipolar("embouchure", "Embouchure (lip pressure)", ControlGroup::Excitation, Some(14)),
+            ControlSpec::bipolar("reed_strength", "Reed strength", ControlGroup::Excitation, Some(15)),
+            ControlSpec::bipolar("reed_position", "Reed position in mouth", ControlGroup::Excitation, Some(16)),
+            ControlSpec::bipolar("throat", "Throat resonance", ControlGroup::Excitation, Some(17)),
+            ControlSpec::bipolar("tongue", "Tongue hardness", ControlGroup::Excitation, Some(18)),
+            ControlSpec::new("overblow", "Overblow / register vent", ControlGroup::Resonator, Some(19)),
+            ControlSpec::new("multiphonic", "Multiphonic", ControlGroup::Resonator, Some(31)),
+            ControlSpec::new("alt_fingering", "Alternate fingering", ControlGroup::Resonator, Some(70)),
+            ControlSpec::new("half_hole", "Half-hole", ControlGroup::Resonator, Some(71)),
+            ControlSpec::new("slap_tongue", "Slap tongue", ControlGroup::Excitation, Some(72)),
+            ControlSpec::bipolar("formant_shift", "Formant shift", ControlGroup::Resonator, Some(73)),
+            ControlSpec::bipolar("bore_scale", "Bore / mouthpiece scale", ControlGroup::Resonator, Some(75)),
+            ControlSpec::new("key_noise", "Key noise", ControlGroup::Mechanics, Some(78)),
+            ControlSpec::new("pad_noise", "Pad noise / finger transitions", ControlGroup::Mechanics, Some(79)),
+            ControlSpec::new("bell_mute", "Bell mute", ControlGroup::Resonator, Some(80)),
+            ControlSpec::new("staccato", "Staccato", ControlGroup::Performance, Some(81)),
+            ControlSpec::new("compression", "Compression", ControlGroup::Space, Some(82)),
+            ControlSpec::new("volume", "Volume", ControlGroup::Space, Some(7)),
+            ControlSpec::new("room", "Room amount", ControlGroup::Space, Some(91)),
+            ControlSpec::new("room_size", "Room size", ControlGroup::Space, Some(92)),
+            ControlSpec::new("distance", "Mic distance", ControlGroup::Space, Some(93)),
+            ControlSpec::bipolar("angle", "Player angle", ControlGroup::Space, Some(10)),
+            ControlSpec::bipolar("mic_spread", "Mic spread", ControlGroup::Space, Some(94)),
+        ]
+    };
+}
+
+/// Saxophones and double reeds follow the measured SWAM map (20 flutter, 21 growl,
+/// 22 breath, 23 subtone).
+pub static CONTROLS: &[ControlSpec] = controls!(20, 21, 22, 23);
+/// SWAM clarinets leave CC 20-30 unassigned, so the same controls sit on 85-88.
+pub static CONTROLS_CLARINET: &[ControlSpec] = controls!(85, 86, 87, 88);
+
+const DEFAULTS: [f64; NCTL] = [
+    0.72, 0.0, 0.44, 1.0, 0.1633, 0.0, 0.0, 0.5, 0.0, 0.5, 0.339, 0.5, 0.5, 0.5, 0.5, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0,
+    0.5, 0.5, 0.35, 0.35, 0.0, 0.0, 0.35, 0.826, 0.55, 0.739, 0.35, 0.5, 0.5,
+];
+
+fn table(kind: ReedKind) -> &'static [ControlSpec] {
+    if kind.spec().bore == BoreType::Cylindrical {
+        CONTROLS_CLARINET
+    } else {
+        CONTROLS
+    }
+}
 
 impl PmsInstrument for ReedSynth {
     fn note_on(&mut self, note: u8, velocity: u8) {
         ReedSynth::note_on(self, note, velocity);
     }
     fn note_off(&mut self, note: u8) {
+        ReedSynth::note_off(self, note);
+    }
+    fn note_off_velocity(&mut self, note: u8, velocity: u8) {
+        // fast release = tongue stops the reed; slow = the breath is let go
+        self.voice.rel_scale = 2f64.powf((velocity as f64 - 64.0) / 40.0);
         ReedSynth::note_off(self, note);
     }
     fn control_change(&mut self, cc: u8, value: u8) {
@@ -1142,20 +1596,53 @@ impl PmsInstrument for ReedSynth {
         ReedSynth::pitch_bend(self, value_14bit);
     }
     fn set_bend_range(&mut self, semitones: f64) {
+        let c = self.params.pitch_bend / self.pitch_bend_range.max(1e-9);
         self.pitch_bend_range = semitones;
+        self.params.pitch_bend = c * semitones;
+    }
+    fn channel_pressure(&mut self, v: f64) {
+        self.params.pressure = v.clamp(0.0, 1.0);
+    }
+    fn poly_pressure(&mut self, note: u8, v: f64) {
+        if self.held_notes.last() == Some(&note) {
+            self.params.pressure = v.clamp(0.0, 1.0);
+        }
+    }
+    fn note_bend(&mut self, note: u8, semitones: f64) {
+        if self.held_notes.last().map_or(true, |&n| n == note) {
+            self.params.note_bend = semitones;
+        }
+    }
+    fn note_timbre(&mut self, note: u8, v: f64) {
+        if self.held_notes.last().map_or(true, |&n| n == note) {
+            self.params.timbre = v.clamp(0.0, 1.0);
+        }
     }
     fn controls(&self) -> &'static [ControlSpec] {
-        CONTROLS
+        table(self.kind)
     }
-    fn set_control(&mut self, _id: &str, _norm: f64) -> bool {
+    fn set_control(&mut self, id: &str, norm: f64) -> bool {
+        if let Some(i) = CONTROLS.iter().position(|c| c.id == id) {
+            self.ctl[i] = norm.clamp(0.0, 1.0);
+            self.apply(i);
+            return true;
+        }
+        // fitting hook: raw voicing vector, not part of the public table
+        if let Some(i) = id.strip_prefix("_x").and_then(|n| n.parse::<usize>().ok()) {
+            self.voice.set_x(i, norm);
+            return true;
+        }
         false
     }
-    fn get_control(&self, _id: &str) -> Option<f64> {
-        None
+    fn get_control(&self, id: &str) -> Option<f64> {
+        CONTROLS.iter().position(|c| c.id == id).map(|i| self.ctl[i])
     }
-    fn set_wear(&mut self, _wear: Wear) {}
+    fn set_wear(&mut self, wear: Wear) {
+        self.wear = wear;
+        self.voice.set_wear(wear);
+    }
     fn wear(&self) -> Wear {
-        Wear::default()
+        self.wear
     }
     fn set_tuning_hz(&mut self, a4: f64) {
         self.params.tuning_hz = a4;
