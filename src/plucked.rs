@@ -1,31 +1,42 @@
-//! Clean-room physical modeling Plucked Acoustic synthesizer (`PluckedSynth`, 48 kHz):
-//!   - `ConcertHarp`     : 47-string concert pedal harp (C1..G6), gut/nylon/wound-wire
-//!                         stiff waveguides, central-ish fleshy pluck, tapered spruce soundboard
-//!   - `CelticHarp`      : 34-string lever/Celtic harp (C2..C6), higher B(m), brighter C6 attack,
-//!                         compact spruce/maple body, tighter stereo image
-//!   - `ClassicalGuitar` : Nylon-string classical concert guitar (E2..E5), ultra-low nylon B(m),
-//!                         soundhole-edge pluck comb (beta ~ 0.20, H5 notch), measured
-//!                         A0 = 106 Hz / 148 Hz antiresonance dip / T1 = 174 Hz coupled body
-//!   - `GuitarArpeggios` : Warm fingerstyle arpeggio voicing of the classical guitar with rounder
-//!                         finger-flesh attack and fuller, longer-singing treble
+//! Plucked strings (`PluckedSynth`): concert pedal harp, lever (Celtic) harp and two
+//! voicings of one nylon-string classical guitar.
 //!
-//! Physics:
-//!   - 2-polarization stiff digital waveguide (vertical + horizontal string planes) with
-//!     energy-preserving orthogonal Weinreich bridge scattering for authentic two-stage decay
-//!   - Exact `Allpass1` cascade solving `-a(1-a)/(1+a)^3 = 3 B L0^3 / (8 pi^2 N_ap)`
-//!   - Exact phase-delay compensation across allpasses, loop one-pole lowpass, and DC blocker
-//!   - Zero-click short velocity-impulse + pink-noise finger/nail pluck excitation with velocity-
-//!     driven nonlinear snap bloom, fractional-delay pluck-position comb (`beta`), and
-//!     sub-fundamental bridge-impulse thump (exciting A0/T1 even on high treble notes)
-//!   - Stereo modal soundboard/body radiator (dipole A0 - T1 cancellation for guitar; 8-mode
-//!     tapered spruce radiator for harps) + `StageAmbience` stereo room.
+//! Model
+//!   - String: a modal bank. Partial k of a stiff string, `f_k = k f0 sqrt(1 + B k^2)`, is
+//!     one complex resonator. Its loss is the string's own (`d0 + d1 f + d2 f^2`, by register:
+//!     wound, gut, nylon) plus what the bridge takes, which follows the body admittance, so
+//!     strongly radiated partials die first. The lowest partials have a second, weakly
+//!     coupled polarization: slightly detuned, slower, quieter (two-stage decay, slow beats).
+//!   - Pluck: the finger is a force at `beta L`. It loads the string along a ramp (the push,
+//!     heard as a faint precursor), then lets go in two stages: the flesh rolls off
+//!     (critically damped, cutoff = hardness) and the nail snaps the rest. Mode k takes
+//!     `sin(k pi beta)` of that force, so the comb, the 1/k spectrum and the transient come
+//!     from one time-domain signal. Re-plucking a ringing string adds a new force while the
+//!     finger contact damps the old motion (tremolo). Loud plucks start sharp (tension).
+//!   - Bridge and body: the summed bridge force drives body modes. Each mode has a shape
+//!     along the bridge (`1 + b u`, u = string position) and its own gain to the left and
+//!     right microphone: the stereo image is radiated by the mode shapes, not panned. Above
+//!     them a dense plate field rings briefly after each release (the woody knock).
+//!   - Sympathetic strings: every free string (all of them on a harp, the open ones on a
+//!     guitar) is a lossy comb on the bridge, retuned by the pedals.
+//!   - Hands: note-off damping (guitar; harp strings ring on), let-ring pedal, sostenuto,
+//!     palm mute, harmonics (finger on a node), string choice by left-hand position, slurs
+//!     (hammer-on, pull-off, slide) on one guitar string, vibrato, bends, buzz, squeaks.
+//!   - Wear (`wear.rs`): slipped tuning and drifting pins, worn nails, dead and false
+//!     strings, buzzing discs / frets, a tired, rattling soundboard. Zero wear is bit-exact.
+//!
+//! MIDI: CC1 vibrato, 7 volume, 64 let ring, 66 sostenuto, 67 soft, 70 voicing, 72 release,
+//! 73 attack, 74 brightness, 75 decay, 91 room (Pianoteq's map for 64..75), the rest in
+//! `CONTROLS` / `GUITAR_CONTROLS`. Pitch bend, channel and poly pressure (vibrato), per-note
+//! bend and timbre, release velocity, A4 and per-class micro tuning are all live.
+//!
+//! The numeric tables between the FIT markers are fitted to the non-held-out reference
+//! notes with a closed-form model of exactly this signal path.
 
-use crate::instrument::{ControlSpec, PmsInstrument};
-use crate::dsp::{
-    midi_to_hz, Allpass1, Biquad, DcBlocker, DelayLine, OnePole, PinkNoise, TWO_PI,
-};
+use crate::dsp::{DcBlocker, Rng, TWO_PI};
+use crate::instrument::{ControlGroup, ControlSpec, PmsInstrument};
 use crate::reverb::StageAmbience;
-use crate::wear::Wear;
+use crate::wear::{Wear, WearDomain};
 use std::f64::consts::PI;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -45,32 +56,37 @@ impl PluckedKind {
             _ => Self::ConcertHarp,
         }
     }
-
     pub fn is_harp(self) -> bool {
         matches!(self, Self::ConcertHarp | Self::CelticHarp)
     }
-
     pub fn is_guitar(self) -> bool {
-        matches!(self, Self::ClassicalGuitar | Self::GuitarArpeggios)
+        !self.is_harp()
+    }
+    fn spec(self) -> &'static Spec {
+        match self {
+            Self::ConcertHarp => &CONCERT,
+            Self::CelticHarp => &CELTIC,
+            Self::ClassicalGuitar => &CLASSICAL,
+            Self::GuitarArpeggios => &ARPEGGIO,
+        }
     }
 }
 
+/// Legacy parameter block (v1 API). Still honoured: each field scales the calibrated model.
 #[derive(Clone, Copy, Debug)]
 pub struct PluckedParams {
     pub kind: PluckedKind,
-    /// Fractional pluck position along string [0.06 (bridge) .. 0.50 (middle)]
+    /// Pluck point as a fraction of the string; 0 keeps the calibrated register curve.
     pub pluck_position: f64,
-    /// Finger-pad softness [0.0 crisp nail .. 1.0 warm flesh]
+    /// 0 nail .. 1 flesh; 0.5 is the calibrated finger.
     pub finger_softness: f64,
-    /// Soundboard / body modal radiation mix [0.0 .. 1.5]
+    /// Body mode level, 1 = calibrated.
     pub body_resonance: f64,
-    /// Open-string sympathetic resonance [0.0 .. 1.0]
+    /// Sympathetic string level, 1 = calibrated.
     pub sympathetic: f64,
-    /// Finger release / nail click / bridge thump micro-transient [0.0 .. 1.0]
+    /// Finger noise level, 1 = calibrated.
     pub mechanical_noise: f64,
-    /// Concert A reference (Hz)
     pub tuning_hz: f64,
-    /// Room ambience
     pub reverb_amount: f64,
     pub room_size: f64,
     pub reverb_damping: f64,
@@ -80,908 +96,1431 @@ pub struct PluckedParams {
 
 impl PluckedParams {
     pub fn for_kind(kind: PluckedKind) -> Self {
-        match kind {
-            PluckedKind::ConcertHarp => Self {
-                kind,
-                pluck_position: 0.46,
-                finger_softness: 0.54,
-                body_resonance: 0.95,
-                sympathetic: 0.30,
-                mechanical_noise: 0.34,
-                tuning_hz: 440.0,
-                reverb_amount: 0.42,
-                room_size: 0.90,
-                reverb_damping: 0.42,
-                mic_spread: 0.88,
-                volume: 1.0,
-            },
-            PluckedKind::CelticHarp => Self {
-                kind,
-                pluck_position: 0.40,
-                finger_softness: 0.48,
-                body_resonance: 0.95,
-                sympathetic: 0.22,
-                mechanical_noise: 0.38,
-                tuning_hz: 440.0,
-                reverb_amount: 0.28,
-                room_size: 0.65,
-                reverb_damping: 0.48,
-                mic_spread: 0.62,
-                volume: 1.0,
-            },
-            PluckedKind::ClassicalGuitar => Self {
-                kind,
-                pluck_position: 0.20,
-                finger_softness: 0.38,
-                body_resonance: 1.00,
-                sympathetic: 0.16,
-                mechanical_noise: 0.40,
-                tuning_hz: 440.0,
-                reverb_amount: 0.24,
-                room_size: 0.64,
-                reverb_damping: 0.50,
-                mic_spread: 0.62,
-                volume: 1.0,
-            },
-            PluckedKind::GuitarArpeggios => Self {
-                kind,
-                pluck_position: 0.22,
-                finger_softness: 0.56,
-                body_resonance: 1.05,
-                sympathetic: 0.20,
-                mechanical_noise: 0.28,
-                tuning_hz: 440.0,
-                reverb_amount: 0.28,
-                room_size: 0.68,
-                reverb_damping: 0.54,
-                mic_spread: 0.68,
-                volume: 1.0,
-            },
-        }
-    }
-}
-
-/// Empirical string inharmonicity coefficient `B(m)` calibrated to the 4 reference libraries.
-fn inharmonicity_b(note: u8, kind: PluckedKind) -> f64 {
-    let m = note as f64;
-    match kind {
-        PluckedKind::ConcertHarp => {
-            let bass = if m < 44.0 {
-                2.0e-4 * 2.0_f64.powf((36.0 - m) / 12.0)
-            } else {
-                0.0
-            };
-            let treble = 2.2e-4 * 2.0_f64.powf((m - 60.0) / 11.4);
-            (bass + treble).clamp(8.0e-5, 3.0e-3)
-        }
-        PluckedKind::CelticHarp => {
-            let b = 3.16e-4 * 2.0_f64.powf((m - 60.0) / 18.0);
-            b.clamp(1.0e-4, 2.5e-3)
-        }
-        PluckedKind::ClassicalGuitar | PluckedKind::GuitarArpeggios => {
-            if m <= 42.0 {
-                5.5e-5
-            } else if m <= 55.0 {
-                1.3e-5 * 2.0_f64.powf((m - 50.0) / 16.0)
-            } else {
-                5.6e-5 * 2.0_f64.powf((m - 62.0) / 6.5)
-            }
-            .clamp(5.0e-6, 4.0e-4)
-        }
-    }
-}
-
-/// Solve `-a(1-a)/(1+a)^3 = k_disp` for `a in (-0.84, 0.0)` via bisection.
-fn solve_dispersion_allpass(b_stiff: f64, l0: f64, num_ap: usize) -> f64 {
-    if b_stiff <= 1e-8 || num_ap == 0 || l0 < 6.0 {
-        return 0.0;
-    }
-    let k_disp = (3.0 * b_stiff * l0 * l0 * l0) / (8.0 * PI * PI * num_ap as f64);
-    if k_disp <= 1e-9 {
-        return 0.0;
-    }
-    let mut lo = -0.84_f64;
-    let mut hi = 0.0_f64;
-    for _ in 0..16 {
-        let mid = 0.5 * (lo + hi);
-        let op = (1.0 + mid).max(0.12);
-        let val = -mid * (1.0 - mid) / (op * op * op);
-        if val > k_disp {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-    }
-    0.5 * (lo + hi)
-}
-
-/// Exact phase delay (in samples; negative = phase lead) of `DcBlocker::new(fs, fc)` at `f0`.
-fn dc_blocker_phase_delay(fs: f64, fc: f64, f0: f64) -> f64 {
-    let r = (1.0 - TWO_PI * fc / fs).clamp(0.95, 0.9999);
-    let w = TWO_PI * f0 / fs;
-    if w < 1e-6 {
-        return 0.0;
-    }
-    let num_ang = w.sin().atan2(1.0 - w.cos());
-    let den_ang = (r * w.sin()).atan2(1.0 - r * w.cos());
-    let phi_h = num_ang - den_ang;
-    -phi_h / w
-}
-
-/// Target fundamental T60 (seconds) calibrated to the 4 reference libraries.
-fn target_t60(note: u8, kind: PluckedKind) -> f64 {
-    let m = note as f64;
-    match kind {
-        PluckedKind::ConcertHarp => {
-            // Calibrated to C1=8.9s, C2=6.9s, C3=7.5s, C4=5.4s, C5=4.4s, C6=3.9s, G6=1.8s
-            if m <= 72.0 {
-                (6.85 * 2.0_f64.powf(-(m - 60.0) / 32.0)).clamp(5.4, 15.0)
-            } else if m <= 84.0 {
-                5.45 + (3.85 - 5.45) * ((m - 72.0) / 12.0)
-            } else {
-                (3.85 * 2.0_f64.powf(-(m - 84.0) / 6.5)).clamp(1.6, 4.0)
-            }
-        }
-        PluckedKind::CelticHarp => {
-            // Calibrated to C2=9.8s, C3=7.0s, C4=4.6s, C5=4.5s, C6=1.1s
-            if m <= 72.0 {
-                (6.80 * 2.0_f64.powf(-(m - 60.0) / 19.0)).clamp(5.6, 17.5)
-            } else {
-                (6.20 * 2.0_f64.powf(-(m - 72.0) / 5.1)).clamp(1.15, 6.4)
-            }
-        }
-        PluckedKind::ClassicalGuitar => {
-            // Calibrated to E2=5.7s, A2=6.3s, D3=5.2s, G3=4.9s, B3=4.6s, E4=4.6s, B4=4.0s, E5=3.5s
-            (7.70 * 2.0_f64.powf(-(m - 55.0) / 34.0)).clamp(4.4, 10.8)
-        }
-        PluckedKind::GuitarArpeggios => {
-            // Calibrated to E2=5.0s, D3=4.8s, G3=4.2s, E4=5.5s (fuller longer-singing treble!)
-            if m <= 55.0 {
-                (5.75 * 2.0_f64.powf(-(m - 55.0) / 34.0)).clamp(4.8, 8.2)
-            } else {
-                (5.75 + 2.35 * ((m - 55.0) / 9.0).clamp(0.0, 1.0))
-                    * 2.0_f64.powf(-((m - 64.0).max(0.0)) / 18.0)
-            }
-        }
-    }
-}
-
-/// Closed-form loop OnePole cutoff (Hz) from target 4th-harmonic extra decay rate `d4_db_s` (dB/s).
-/// Solves `0.5 * (a / (1-a)^2) * w4^2 * 8.686 * f0 = d4_db_s` so higher harmonics never collapse
-/// at high `f0` (where loop updates happen `f0` times/sec).
-fn target_loop_fc(fs: f64, f0: f64, note: u8, kind: PluckedKind) -> f64 {
-    let m = note as f64;
-    let d4_db_s = match kind {
-        PluckedKind::ConcertHarp => {
-            if m <= 48.0 {
-                (3.8 + 4.0 * ((m - 24.0) / 24.0).clamp(0.0, 1.0)).clamp(3.5, 9.0)
-            } else {
-                (16.0 + 22.0 * ((m - 48.0) / 36.0).clamp(0.0, 1.2)).clamp(14.0, 44.0)
-            }
-        }
-        PluckedKind::CelticHarp => {
-            if m <= 48.0 {
-                (3.2 + 4.5 * ((m - 36.0) / 12.0).clamp(0.0, 1.0)).clamp(3.0, 8.5)
-            } else {
-                (18.0 + 24.0 * ((m - 48.0) / 36.0).clamp(0.0, 1.2)).clamp(16.0, 48.0)
-            }
-        }
-        PluckedKind::ClassicalGuitar => (8.0 + 13.0 * ((m - 45.0) / 30.0).clamp(-0.3, 1.2)).clamp(5.5, 25.0),
-        PluckedKind::GuitarArpeggios => (10.0 + 13.0 * ((m - 45.0) / 30.0).clamp(-0.3, 1.2)).clamp(6.5, 26.0),
-    };
-    let w4 = (TWO_PI * 4.0 * f0 / fs).min(2.6);
-    let s = (2.0 * d4_db_s) / (8.6858896 * f0.max(20.0) * w4 * w4).max(1e-6);
-    // Solve a / (1 - a)^2 = s for a in (0, 1)
-    let a = ((2.0 * s + 1.0 - (4.0 * s + 1.0).sqrt()) / (2.0 * s)).clamp(0.02, 0.96);
-    let fc = -fs * a.ln() / TWO_PI;
-    fc.clamp(1200.0, fs * 0.475)
-}
-
-const LOOP_DC_FC: f64 = 2.0;
-
-struct StringPol {
-    delay: DelayLine,
-    allpasses: [Allpass1; 4],
-    num_ap: usize,
-    loss_lp: OnePole,
-    dc: DcBlocker,
-    delay_len: f64,
-    g_open: f64,
-    g_damp_alpha: f64,
-    fc_open: f64,
-    last_out: f64,
-}
-
-impl StringPol {
-    fn new(fs: f64) -> Self {
-        let max_len = (fs / 20.0) as usize + 48;
         Self {
-            delay: DelayLine::new(max_len),
-            allpasses: [Allpass1::new(0.0); 4],
-            num_ap: 1,
-            loss_lp: OnePole::new(),
-            dc: DcBlocker::new(fs, LOOP_DC_FC),
-            delay_len: 100.0,
-            g_open: 0.998,
-            g_damp_alpha: 0.05,
-            fc_open: 4000.0,
-            last_out: 0.0,
+            kind,
+            pluck_position: 0.0,
+            finger_softness: 0.5,
+            body_resonance: 1.0,
+            sympathetic: 1.0,
+            mechanical_noise: 1.0,
+            tuning_hz: 440.0,
+            reverb_amount: 0.0,
+            room_size: if kind.is_harp() { 0.9 } else { 0.65 },
+            reverb_damping: 0.5,
+            mic_spread: 0.7,
+            volume: 1.0,
         }
-    }
-
-    fn configure(
-        &mut self,
-        fs: f64,
-        f0: f64,
-        note: u8,
-        kind: PluckedKind,
-        t60_mult: f64,
-        fc_mult: f64,
-        clear: bool,
-    ) {
-        let l0 = (fs / f0.max(20.0)).clamp(6.0, 2400.0);
-        self.num_ap = if l0 >= 44.0 {
-            4
-        } else if l0 >= 20.0 {
-            2
-        } else {
-            1
-        };
-        let b = inharmonicity_b(note, kind);
-        let mut a = solve_dispersion_allpass(b, l0, self.num_ap);
-        let mut test_ap = Allpass1::new(a);
-        let mut tau_ap = self.num_ap as f64 * test_ap.phase_delay(fs, f0);
-        if tau_ap > l0 - 3.5 {
-            a *= 0.45;
-            test_ap = Allpass1::new(a);
-            tau_ap = self.num_ap as f64 * test_ap.phase_delay(fs, f0);
-        }
-        for ap in &mut self.allpasses {
-            ap.set_coeff(a);
-            if clear {
-                ap.reset();
-            }
-        }
-
-        let t60 = (target_t60(note, kind) * t60_mult).clamp(0.4, 24.0);
-        self.fc_open = (target_loop_fc(fs, f0, note, kind) * fc_mult).clamp(1100.0, fs * 0.475);
-        self.loss_lp.set_cutoff(fs, self.fc_open);
-
-        // Compensate OnePole attenuation at f0 so fundamental hits exact T60
-        let w0 = TWO_PI * f0 / fs;
-        let a_lp = (-TWO_PI * self.fc_open / fs).exp();
-        let lp_mag_f0 = (1.0 - a_lp) / ((1.0 - a_lp * w0.cos()).powi(2) + (a_lp * w0.sin()).powi(2)).sqrt();
-        let target_g_f0 = 10.0_f64.powf(-3.0 / (f0 * t60).max(1.0));
-        self.g_open = (target_g_f0 / lp_mag_f0.max(0.5)).clamp(0.85, 0.99997);
-
-        // Guitar note-off finger damping: tuned to match CC64 +13.6 dB post-noteoff delta
-        let tau_damp = if kind.is_guitar() { 1.72 } else { 2.0 };
-        self.g_damp_alpha = (1.0 - 10.0_f64.powf(-3.0 / (f0 * tau_damp).max(1.0))).clamp(0.001, 0.18);
-
-        let tau_lp = self.loss_lp.phase_delay(fs, f0);
-        let tau_dc = dc_blocker_phase_delay(fs, LOOP_DC_FC, f0);
-        self.delay_len = (l0 - tau_ap - tau_lp - tau_dc).clamp(2.0, 2380.0);
-
-        if clear {
-            self.delay.clear();
-            self.loss_lp.reset();
-            self.dc.reset();
-            self.last_out = 0.0;
-        }
-    }
-
-    #[inline]
-    fn read_arrival(&mut self, fs: f64, d_eff: f64, lute_stop: f64) -> f64 {
-        let x = self.delay.read_cubic(self.delay_len);
-        let mut y = x;
-        for i in 0..self.num_ap {
-            y = self.allpasses[i].process(y);
-        }
-        let fc = (self.fc_open * (1.0 - 0.55 * d_eff) * (1.0 - 0.25 * lute_stop)).clamp(480.0, fs * 0.44);
-        self.loss_lp.set_cutoff(fs, fc);
-        let g = self.g_open * (1.0 - self.g_damp_alpha * d_eff);
-        let out = self.dc.process(self.loss_lp.process(y)) * g;
-        self.last_out = out;
-        out
-    }
-
-    #[inline]
-    fn write_reflected(&mut self, v_in: f64) {
-        self.delay.write(v_in.clamp(-6.0, 6.0));
     }
 }
 
-/// Zero-click crisp finger/nail pluck exciter with fractional-delay pluck-position comb
-/// and velocity-dependent nonlinear snap + spectral bloom.
-struct PluckExciter {
-    active: bool,
-    sample_idx: usize,
-    pulse_len: usize,
-    amp: f64,
-    noise_amp: f64,
-    nl_drive: f64,
-    comb_delay: DelayLine,
-    comb_len: f64,
-    comb_gain: f64,
-    shape_lp: OnePole,
-    bright_shelf: Biquad,
-    thump_env: f64,
-    thump_decay: f64,
-    thump_amp: f64,
-    thump_lp: OnePole,
+// ---------------------------------------------------------------------------
+// Instrument tables
+// ---------------------------------------------------------------------------
+
+/// Fitted to the non-held-out reference notes. Register curves are anchors over MIDI pitch,
+/// interpolated linearly: where the string material or the hand position changes.
+struct Fit {
+    an: &'static [f64],
+    /// Pluck point (fraction of the sounding length).
+    beta: &'static [f64],
+    /// Flesh release cutoff, Hz, at velocity 1.
+    fc: &'static [f64],
+    /// Nail share of the release, dB, at velocity 0.7.
+    r: &'static [f64],
+    /// Pluck force, dB, at velocity 0.7.
+    l0: &'static [f64],
+    /// Loss law, dB/s: d0 + d1 f_kHz + d2 f_kHz^2.
+    d0: &'static [f64],
+    /// Extra bridge loss of the fundamental, dB/s: the board under each string is most mobile
+    /// near that string's own pitch.
+    df: &'static [f64],
+    d1: &'static [f64],
+    d2: f64,
+    /// Loss into the bridge, dB/s per unit of body admittance at C4, and its growth per octave
+    /// (shorter strings: more reflections per second at the same tension).
+    c0: f64,
+    ck: f64,
+    /// Second polarization: level into the bridge and loss relative to the string's own.
+    pa: &'static [f64],
+    pl: f64,
+    /// Velocity laws: force exponent, cutoff exponent, nail dB per unit velocity.
+    gam: f64,
+    kap: f64,
+    rv: f64,
+    /// Body modes: Hz, Q, gain to left mic, gain to right mic, shape slope along the bridge.
+    modes: &'static [[f64; 5]],
+    /// Stiffness-controlled residual (flat) path to each mic, and right-minus-left delay, s.
+    dl: f64,
+    dr: f64,
+    tau: f64,
+    inh: &'static [(f64, f64)],
+    /// Tuning stretch of the reference instrument, cents.
+    stretch: &'static [(f64, f64)],
 }
 
-impl PluckExciter {
-    fn new(fs: f64) -> Self {
-        let mut shape_lp = OnePole::new();
-        shape_lp.set_cutoff(fs, 3000.0);
-        let mut thump_lp = OnePole::new();
-        thump_lp.set_cutoff(fs, 260.0);
-        Self {
-            active: false,
-            sample_idx: 0,
-            pulse_len: 24,
-            amp: 0.0,
-            noise_amp: 0.0,
-            nl_drive: 0.0,
-            comb_delay: DelayLine::new((fs / 18.0) as usize + 32),
-            comb_len: 40.0,
-            comb_gain: 0.82,
-            shape_lp,
-            bright_shelf: Biquad::bypass(),
-            thump_env: 0.0,
-            thump_decay: 0.995,
-            thump_amp: 0.0,
-            thump_lp,
-        }
-    }
-
-    fn trigger(
-        &mut self,
-        fs: f64,
-        note: u8,
-        vel: f64,
-        f0: f64,
-        p: &PluckedParams,
-        lute_stop: f64,
-        voicing: f64,
-        restrike: bool,
-    ) {
-        let m = note as f64;
-        self.active = true;
-        self.sample_idx = 0;
-
-        // Velocity curve calibrated to +16.7..17.5 dB pp (v35-38) -> ff (v125)
-        let vel_exp = if p.kind.is_harp() { 1.72 } else { 1.52 };
-        let vel_gain = 0.025 + 0.975 * vel.powf(vel_exp);
-
-        // Lute stop (CC67): -3.9 dB Concert Harp, -2.4 dB Celtic Harp, ~0 dB Guitar
-        let lute_att = match p.kind {
-            PluckedKind::ConcertHarp => 1.0 - 0.16 * lute_stop,
-            PluckedKind::CelticHarp => 1.0 - 0.07 * lute_stop,
-            PluckedKind::ClassicalGuitar | PluckedKind::GuitarArpeggios => 1.0 - 0.01 * lute_stop,
-        };
-
-        let reg_gain = match p.kind {
-            PluckedKind::ConcertHarp => 0.42 * 2.0_f64.powf(-(m - 60.0) / 50.0),
-            PluckedKind::CelticHarp => 0.48 * 2.0_f64.powf(-(m - 60.0) / 58.0),
-            PluckedKind::ClassicalGuitar => 0.46 * 2.0_f64.powf(-(m - 55.0) / 54.0),
-            PluckedKind::GuitarArpeggios => {
-                0.46 * (1.0 + 0.40 * ((m - 55.0) / 12.0).clamp(0.0, 1.0))
-            }
-        };
-        self.amp = vel_gain * lute_att * reg_gain;
-
-        // Short smooth velocity impulse (0.18..0.65 ms): flat across H1..H8, zero click!
-        let dur_ms = (0.48 - 0.26 * vel + 0.14 * p.finger_softness).clamp(0.16, 0.72);
-        self.pulse_len = ((dur_ms * 0.001 * fs).round() as usize).max(8);
-
-        // Pluck position beta (CC70 shifts towards bridge for brighter articulation)
-        let voicing_shift = (voicing - 0.5) * 0.14;
-        let beta = match p.kind {
-            PluckedKind::ConcertHarp => {
-                // Bass strings plucked near center (0.46 -> even harmonics dipped),
-                // mid/treble plucked lower along shorter strings (~0.26 -> H4/H8 notch)
-                let t = ((m - 36.0) / 24.0).clamp(0.0, 1.0);
-                let b_reg = p.pluck_position * (1.0 - t) + 0.26 * t;
-                (b_reg - voicing_shift).clamp(0.14, 0.49)
-            }
-            PluckedKind::CelticHarp => {
-                let t = ((m - 36.0) / 36.0).clamp(0.0, 1.0);
-                let b_reg = p.pluck_position * (1.0 - t) + 0.24 * t;
-                (b_reg - voicing_shift).clamp(0.14, 0.48)
-            }
-            PluckedKind::ClassicalGuitar => {
-                // Soundhole-edge pluck (~0.20 -> crisp H5 notch!)
-                (p.pluck_position - voicing_shift * 0.45).clamp(0.14, 0.34)
-            }
-            PluckedKind::GuitarArpeggios => {
-                (p.pluck_position - voicing_shift * 0.45).clamp(0.15, 0.36)
-            }
-        };
-        let l0 = (fs / f0.max(20.0)).clamp(6.0, 2400.0);
-        self.comb_len = (beta * l0).clamp(1.5, l0 * 0.5);
-        self.comb_gain = match p.kind {
-            PluckedKind::ConcertHarp => 0.80,
-            PluckedKind::CelticHarp => 0.72,
-            PluckedKind::ClassicalGuitar => 0.88,
-            PluckedKind::GuitarArpeggios => 0.82,
-        };
-
-        // Velocity-driven excitation lowpass -> dramatic attack centroid bloom pp -> ff!
-        let soft = p.finger_softness.clamp(0.0, 1.0);
-        let (fc_pp, fc_ff) = match p.kind {
-            PluckedKind::ConcertHarp => (380.0, 6400.0),
-            PluckedKind::CelticHarp => (390.0, 7200.0),
-            PluckedKind::ClassicalGuitar => (540.0, 2450.0),
-            PluckedKind::GuitarArpeggios => (420.0, 1550.0),
-        };
-        let pitch_track = match p.kind {
-            PluckedKind::ConcertHarp => {
-                if m <= 60.0 {
-                    (0.88 * 2.0_f64.powf(-(m - 48.0) / 28.0)).clamp(0.50, 1.50)
-                } else {
-                    (0.58 * 2.0_f64.powf((m - 60.0) / 11.5)).clamp(0.52, 6.2)
-                }
-            }
-            PluckedKind::CelticHarp => {
-                if m <= 60.0 {
-                    (0.76 * 2.0_f64.powf(-(m - 48.0) / 22.0)).clamp(0.42, 1.60)
-                } else {
-                    // Snappy C6 treble bloom (+712 Hz over Concert Harp)
-                    (0.46 * 2.0_f64.powf((m - 60.0) / 7.2)).clamp(0.44, 10.5)
-                }
-            }
-            PluckedKind::ClassicalGuitar => 2.0_f64.powf((m - 55.0) / 64.0).clamp(0.76, 1.38),
-            PluckedKind::GuitarArpeggios => {
-                // Warm G3, brighter singing E4
-                let base = 2.0_f64.powf((m - 55.0) / 52.0).clamp(0.72, 1.55);
-                if m >= 60.0 { base * 1.28 } else { base * 0.88 }
-            }
-        };
-        let vel_curve = vel.powf(2.2);
-        let fc_exc = (fc_pp + (fc_ff - fc_pp) * vel_curve)
-            * pitch_track
-            * (1.30 - 0.55 * soft)
-            * (1.0 - 0.22 * lute_stop)
-            * (0.50 + 1.20 * voicing);
-        self.shape_lp.set_cutoff(fs, fc_exc.clamp(220.0, fs * 0.46));
-
-        // Gentle high-shelf boost on attack for realistic finger-release sparkle (especially ff & high notes)
-        let shelf_scale = if p.kind.is_harp() { 11.0 } else { 8.0 };
-        let shelf_db = (-6.5 + shelf_scale * vel.powf(1.8) - 5.0 * soft - 2.2 * lute_stop + 5.5 * (voicing - 0.5))
-            .clamp(-12.0, 9.0);
-        self.bright_shelf
-            .set_coeffs_from(Biquad::high_shelf(fs, (f0 * 3.5).clamp(600.0, 4500.0), 0.7, shelf_db));
-
-        // Nonlinear pluck snap drive at high velocity
-        self.nl_drive = vel.powf(2.4) * (1.2 - 0.5 * soft) * (1.0 - 0.5 * lute_stop) * 2.4;
-
-        // Finger-flesh / nail transient noise burst (shapes attack centroid vs sustain centroid!)
-        let noise_scale = match p.kind {
-            PluckedKind::ConcertHarp => 0.32,
-            PluckedKind::CelticHarp => 0.42,
-            PluckedKind::ClassicalGuitar => 0.38,
-            PluckedKind::GuitarArpeggios => 0.22,
-        };
-        self.noise_amp = self.amp * noise_scale * p.mechanical_noise * (0.25 + 1.25 * vel.powf(1.6));
-
-        // Sub-fundamental bridge/body thump impulse (excites guitar A0/T1 & harp soundboard!)
-        self.thump_env = 1.0;
-        self.thump_decay = (-1.0 / (0.0040 * fs)).exp();
-        self.thump_amp = self.amp
-            * if p.kind.is_guitar() { 0.48 } else { 0.16 }
-            * (0.5 + 0.5 * p.mechanical_noise);
-        self.thump_lp
-            .set_cutoff(fs, if p.kind.is_guitar() { 260.0 } else { 320.0 });
-
-        if !restrike {
-            self.comb_delay.clear();
-            self.shape_lp.reset();
-            self.bright_shelf.reset();
-            self.thump_lp.reset();
-        }
-    }
-
-    #[inline]
-    fn process(&mut self, n_pink: f64) -> (f64, f64) {
-        let mut raw = 0.0;
-        if self.active {
-            if self.sample_idx < self.pulse_len {
-                let t = self.sample_idx as f64 / self.pulse_len as f64;
-                // Smooth raised-cosine velocity impulse (zero discontinuity)
-                let env = 0.5 * (1.0 - (TWO_PI * t).cos());
-                let base = env * self.amp * 2.4;
-                let snap = if self.nl_drive > 1e-4 {
-                    (base * (1.0 + self.nl_drive * (base.abs() * 4.0))).tanh() * 0.9
-                } else {
-                    base
-                };
-                raw = snap + env * self.noise_amp * n_pink * 2.2;
-                self.sample_idx += 1;
-            } else {
-                self.active = false;
-            }
-        }
-
-        // Pluck-position comb filter
-        self.comb_delay.write(raw);
-        let delayed = self.comb_delay.read_cubic(self.comb_len);
-        let combed = raw - self.comb_gain * delayed;
-        let string_exc = self.bright_shelf.process(self.shape_lp.process(combed));
-
-        // Body impulse thump (band-limited low-frequency pluck impulse into bridge)
-        let thump = if self.thump_env > 1e-5 {
-            let s = self
-                .thump_lp
-                .process(self.thump_env * self.thump_amp * (0.7 + 0.3 * n_pink));
-            self.thump_env *= self.thump_decay;
-            s
-        } else {
-            self.thump_lp.process(0.0)
-        };
-
-        (string_exc, thump)
-    }
+struct Spec {
+    fit: &'static Fit,
+    lo: u8,
+    hi: u8,
+    /// Output makeup, dB.
+    gain_db: f64,
+    /// Finger push time, ms (lengthened for strings whose period is longer).
+    push_ms: f64,
+    /// Second polarization detune.
+    pol_det: f64,
+    /// Sympathetic coupling (bridge force into each free string).
+    symp: f64,
+    /// Default `release` control: 1 = strings ring on after note-off (harps).
+    release: f64,
+    /// Tension modulation: cents sharp at full velocity for C2, scaled by 1/f0.
+    tm_cents: f64,
+    /// Dense upper plate modes: level and decay time (s).
+    diffuse: f64,
+    diffuse_t60: f64,
+    /// CC67 at 127: level (dB), flesh cutoff factor, nail share (dB).
+    soft_db: f64,
+    soft_fc: f64,
+    soft_r: f64,
 }
 
-struct PluckedVoice {
+// BEGIN FIT TABLES (generated from the reference fit; do not hand-edit)
+static FIT_CONCERT_HARP: Fit = Fit {
+    an: &[24.0, 36.0, 48.0, 60.0, 72.0, 91.0], beta: &[0.47622, 0.48894, 0.31395, 0.35786, 0.47, 0.47404], fc: &[2112.4, 403.2, 2235.5, 937.83, 436.77, 494.96], r: &[-29.354, -9.5426, -12.689, -5.4923, -21.594, -17.113], l0: &[-12.925, -6.9473, -14.975, -21.365, 3.6799, -0.058479],
+    d0: &[7.7225, 5.9275, 3.3908, 7.8485, 1.7218, 34.524], df: &[30.828, 7.9705, 14.478, 10.787, 14.456, 8.5181e-09], d1: &[1.8352, 1.4891, 17.149, 2.1331, 17.433, 2.0059e-06], d2: 4.5512, c0: 66.332, ck: 0.5816, pa: &[0.066488, 0.068525, 0.095148, 0.11263, 0.0439, 0.034667], pl: 0.26689, gam: 1.4908, kap: 0.17758, rv: 19.364,
+    modes: &[[61.12, 8.023, -0.0873, -0.0873, -0.2078], [80.47, 7.913, -0.5598, -0.4501, 0.9670], [123.94, 9.657, 0.0465, -0.1286, -0.5252], [153.28, 8.323, 0.1891, 0.1891, -0.2560], [225.29, 17.732, -0.4378, -0.4294, -0.5694], [342.85, 11.620, 0.6921, 0.7258, 0.1500], [461.72, 27.674, 0.1556, -0.1569, -0.9567], [604.56, 29.786, 0.7741, 0.3071, 0.7743], [842.03, 11.219, -0.1882, 0.2209, 0.0975], [1162.05, 15.832, -0.6177, 0.0770, 0.1651], [1579.67, 35.058, -0.2725, -0.2462, -0.3013], [2380.44, 10.096, 0.3522, -0.5468, -0.0207], [2889.69, 30.609, -0.5352, -0.3447, 0.1389], [3979.08, 10.920, 0.1329, 0.1210, -0.0624], [5950.10, 15.443, -0.3968, -0.7936, -0.5866], [8178.46, 20.940, -0.4284, -0.4647, 0.1421]],
+    dl: 0.069116, dr: 0.06095, tau: -5.634e-05,
+    inh: &[(24.0, 0.00026), (36.0, 5e-05), (48.0, 0.00016), (60.0, 0.00026), (72.0, 0.00019), (91.0, 0.0008)],
+    stretch: &[(24.0, -8.7), (36.0, -2.5), (48.0, -0.8), (60.0, -2.3), (72.0, 1.7), (91.0, 8.0)],
+};
+static FIT_CELTIC_HARP: Fit = Fit {
+    an: &[36.0, 48.0, 60.0, 84.0], beta: &[0.22404, 0.35627, 0.15566, 0.20857], fc: &[5553.9, 1468.4, 303.21, 3364.5], r: &[-12.161, -19.606, -23.264, -9.8946], l0: &[-4.2663, -6.0655, 2.6313, -7.9826],
+    d0: &[0.52618, 1.2039, 3.9026, 20.853], df: &[44.854, 0.001305, 0.0064167, 25.886], d1: &[29.35, 31.308, 24.584, 10.824], d2: 2.5935e-06, c0: 5.2821, ck: -0.99951, pa: &[0.49984, 0.12157, 0.24298, 0.039942], pl: 0.43332, gam: 1.2416, kap: 0.59112, rv: 30.196,
+    modes: &[[79.44, 7.012, -0.2267, -0.2412, 0.8526], [159.86, 9.996, -0.0841, -0.0679, -0.9603], [224.50, 20.767, -0.1531, -0.2424, -0.7927], [270.96, 34.628, 0.1280, 0.1280, -0.2971], [370.08, 7.063, 0.3276, 0.4974, -0.6015], [573.13, 12.377, 0.6441, 0.4124, -0.9986], [793.94, 39.872, 0.2782, -0.3359, -1.0000], [1119.06, 33.429, -0.1148, -0.1168, 0.4699], [1535.38, 16.459, -1.0929, -1.1847, 0.7418], [1836.49, 39.291, -0.6047, 1.2844, 0.4885], [2402.16, 11.005, -0.2046, 0.2042, 0.9815], [4842.31, 9.517, 0.5069, -0.5073, -1.0000], [5373.28, 26.352, -0.4304, -0.5945, -0.2529], [7702.73, 17.778, 0.1204, -0.6370, -0.9726]],
+    dl: -0.0043149, dr: 0.02007, tau: -6.386e-05,
+    inh: &[(36.0, 0.00013), (48.0, 0.00037), (60.0, 0.0003), (84.0, 0.00063)],
+    stretch: &[(36.0, -4.1), (48.0, -1.9), (60.0, -1.7), (84.0, 4.3)],
+};
+static FIT_CLASSICAL_GUITAR: Fit = Fit {
+    an: &[40.0, 45.0, 55.0, 59.0, 76.0], beta: &[0.20381, 0.19594, 0.19432, 0.17959, 0.2288], fc: &[1196.7, 6153.4, 579.24, 60.0, 1033.5], r: &[-1.8289, -49.732, -7.2701, -0.44317, -13.615], l0: &[-13.161, -16.156, -9.5402, -18.31, -7.1761],
+    d0: &[9.4728, 7.0499, 11.543, 6.2174, 21.805], df: &[0.165, 0.20399, 7.3543, 7.2859, 7.3266], d1: &[2.6405e-07, 0.24158, 4.1058, 3.3848, 1.6716], d2: 3.2995, c0: 0.57355, ck: 2.4998, pa: &[0.0051431, 0.10267, 0.049832, 0.021323, 0.016034], pl: 0.1306, gam: 1.47, kap: 0.58745, rv: 15.452,
+    modes: &[[85.41, 7.854, -0.5417, -0.5416, 0.5169], [108.24, 8.915, 0.1187, 0.0920, -0.1376], [155.13, 7.000, 0.1286, 0.1358, 0.0343], [191.04, 7.005, -0.0675, 0.0815, -0.3692], [257.60, 22.172, 0.3504, 0.7616, 0.1759], [305.39, 12.898, 0.8570, 0.8570, -0.1505], [416.09, 30.129, 0.7792, -0.8264, -0.9075], [552.06, 39.999, 0.3599, 0.5949, -0.6287], [756.53, 7.008, -0.1270, -0.1290, -0.2112], [1012.76, 15.524, -0.0561, 0.0811, 0.8127], [1267.71, 29.254, -0.5516, -0.6936, 0.3180], [1783.19, 8.298, -0.1267, -0.4153, -0.2743], [2345.48, 7.912, -0.3844, -0.2114, -0.3973], [3140.19, 11.704, -0.1243, -0.1777, -0.4411], [4138.76, 7.024, -0.1825, -0.4587, 0.0692], [5951.13, 19.263, 0.1195, -0.7761, -0.8417]],
+    dl: 0.28852, dr: 0.25984, tau: -0.0002559,
+    inh: &[(40.0, 4e-05), (45.0, 8e-06), (55.0, 4e-06), (59.0, 0.00014), (64.0, 0.0001), (76.0, 0.00079)],
+    stretch: &[(40.0, -3.7), (45.0, -1.7), (55.0, 0.1), (59.0, -1.4), (76.0, 0.3)],
+};
+static FIT_GUITAR_ARPEGGIOS: Fit = Fit {
+    an: &[40.0, 45.0, 55.0, 59.0, 76.0], beta: &[0.19679, 0.19594, 0.1903, 0.17059, 0.22626], fc: &[1093.2, 4883.5, 345.31, 60.0, 753.7], r: &[-5.433, -50.0, -11.618, -0.44677, -14.515], l0: &[-9.9228, -13.508, -6.7607, -16.07, -4.8202],
+    d0: &[9.4, 7.0499, 10.261, 7.8352, 22.547], df: &[3.1397e-07, 0.20399, 3.0923, 2.0443, 4.6199], d1: &[2.2469, 0.24158, 8.0645, 6.0597, 2.7774], d2: 1.8473, c0: 0.046518, ck: 2.4999, pa: &[0.064375, 0.10267, 0.053204, 0.038116, 0.023789], pl: 0.10206, gam: 1.4666, kap: 0.38785, rv: 13.531,
+    modes: &[[83.51, 7.963, -0.5190, -0.4569, 0.5647], [108.55, 9.127, 0.0987, 0.1064, -0.1283], [158.90, 7.036, -0.0876, 0.0877, 0.0070], [198.99, 7.437, 0.1221, 0.1221, -0.3052], [271.95, 22.290, 0.5359, 0.5553, 0.3019], [316.77, 13.978, 0.8967, 0.8144, -0.0186], [413.40, 34.121, 0.7790, -0.7440, -0.8508], [520.12, 31.405, 0.3352, 0.8113, -0.7743], [726.22, 8.286, -0.0782, -0.0852, -0.5734], [975.38, 15.870, -0.0848, 0.0439, 0.6429], [1248.42, 28.296, -0.6544, -0.6553, 0.1241], [1732.97, 7.013, -0.1679, -0.3423, -0.3759], [2404.57, 7.073, -0.2890, -0.2117, -0.2118], [3143.49, 9.396, -0.2557, -0.1657, -0.2225], [4254.75, 7.000, -0.2688, -0.3042, 0.0440], [5991.04, 19.680, 0.0435, -0.7139, -0.7667]],
+    dl: 0.26595, dr: 0.2303, tau: -0.0002631,
+    inh: &[(40.0, 4e-05), (45.0, 8e-06), (55.0, 4e-06), (59.0, 0.00014), (64.0, 0.0001), (76.0, 0.00079)],
+    stretch: &[(40.0, -2.5), (55.0, 1.2), (64.0, -0.4)],
+};
+// END FIT TABLES
+
+static CONCERT: Spec = Spec { fit: &FIT_CONCERT_HARP, lo: 23, hi: 103, gain_db: 12.0, push_ms: 18.0, pol_det: 4e-4, symp: 0.5, release: 1.0, tm_cents: 9.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -3.9, soft_fc: 0.7, soft_r: -6.0 };
+static CELTIC: Spec = Spec { fit: &FIT_CELTIC_HARP, lo: 36, hi: 93, gain_db: 4.0, push_ms: 18.0, pol_det: 4e-4, symp: 1.0, release: 1.0, tm_cents: 6.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -2.4, soft_fc: 0.7, soft_r: -6.0 };
+static CLASSICAL: Spec = Spec { fit: &FIT_CLASSICAL_GUITAR, lo: 40, hi: 83, gain_db: 6.0, push_ms: 18.0, pol_det: 5e-4, symp: 1.0, release: 0.36, tm_cents: 5.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -0.3, soft_fc: 0.93, soft_r: -1.5 };
+static ARPEGGIO: Spec = Spec { fit: &FIT_GUITAR_ARPEGGIOS, lo: 40, hi: 83, gain_db: 6.0, push_ms: 18.0, pol_det: 5e-4, symp: 1.0, release: 0.36, tm_cents: 5.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -0.3, soft_fc: 0.93, soft_r: -1.5 };
+
+const GUITAR_OPEN: [u8; 6] = [40, 45, 50, 55, 59, 64];
+
+fn lerp(xs: &[f64], ys: &[f64], x: f64) -> f64 {
+    let n = xs.len().min(ys.len());
+    if x <= xs[0] {
+        return ys[0];
+    }
+    for i in 1..n {
+        if x <= xs[i] {
+            return ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / (xs[i] - xs[i - 1]);
+        }
+    }
+    ys[n - 1]
+}
+
+fn lerp_pairs(t: &[(f64, f64)], x: f64, log: bool) -> f64 {
+    let f = |v: f64| if log { v.ln() } else { v };
+    let mut y = f(t[t.len() - 1].1);
+    if x <= t[0].0 {
+        y = f(t[0].1);
+    } else {
+        for i in 1..t.len() {
+            if x <= t[i].0 {
+                y = f(t[i - 1].1) + (f(t[i].1) - f(t[i - 1].1)) * (x - t[i - 1].0) / (t[i].0 - t[i - 1].0);
+                break;
+            }
+        }
+    }
+    if log { y.exp() } else { y }
+}
+
+#[inline]
+fn db(x: f64) -> f64 {
+    10f64.powf(x / 20.0)
+}
+
+// ---------------------------------------------------------------------------
+// Controls
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[repr(usize)]
+enum C {
+    PluckPos,
+    Hardness,
+    Nail,
+    Angle,
+    Attack,
+    Soft,
+    Bright,
+    Decay,
+    Release,
+    Sustain,
+    BodyRes,
+    BodySize,
+    BodyDamp,
+    Symp,
+    Age,
+    Noise,
+    Vibrato,
+    Harmonic,
+    Mute,
+    Spread,
+    Room,
+    Volume,
+    Buzz,
+    Stroke,
+    Position,
+    Legato,
+    Squeak,
+    PedalKey,
+    Voicing,
+    Thump,
+}
+const NC: usize = 30;
+
+use ControlGroup::{Excitation, Mechanics, Performance, Resonator, Space};
+const fn cs(id: &'static str, name: &'static str, g: ControlGroup, cc: u8) -> ControlSpec {
+    ControlSpec::new(id, name, g, Some(cc))
+}
+const fn bi(id: &'static str, name: &'static str, g: ControlGroup, cc: u8) -> ControlSpec {
+    ControlSpec::bipolar(id, name, g, Some(cc))
+}
+
+/// Shared head of both tables: (which, spec). CCs 64/67/70/72/73/74/75 follow Pianoteq.
+const COMMON: [(C, ControlSpec); 24] = [
+    (C::PluckPos, bi("pluck_position", "Pluck position (bridge .. middle)", Excitation, 16)),
+    (C::Hardness, bi("finger_hardness", "Finger hardness (flesh .. hard)", Excitation, 71)),
+    (C::Nail, bi("nail", "Nail share of the release", Excitation, 17)),
+    (C::Angle, bi("pluck_angle", "Pluck angle (into the top .. along it)", Excitation, 18)),
+    (C::Attack, bi("attack", "Finger push time", Excitation, 73)),
+    (C::Soft, cs("soft", "Soft / sons etouffes", Performance, 67)),
+    (C::Bright, bi("brightness", "String brightness (high-frequency loss)", Resonator, 74)),
+    (C::Decay, bi("decay", "String decay time", Resonator, 75)),
+    (C::Release, cs("release", "Release damping time (1 = ring on)", Performance, 72)),
+    (C::BodyRes, bi("body_resonance", "Body mode level", Resonator, 19)),
+    (C::BodySize, bi("body_size", "Body size", Resonator, 20)),
+    (C::BodyDamp, bi("body_damping", "Body wood damping", Resonator, 21)),
+    (C::Symp, bi("sympathetic", "Sympathetic strings", Resonator, 22)),
+    (C::Age, cs("string_age", "String age (new .. dead)", Mechanics, 23)),
+    (C::Noise, cs("finger_noise", "Finger noise", Mechanics, 24)),
+    (C::Vibrato, cs("vibrato", "Vibrato depth", Performance, 1)),
+    (C::Harmonic, cs("harmonic", "Harmonics (off, octave, 12th, 2 octaves, +3rd)", Performance, 25)),
+    (C::Mute, cs("mute", "Palm / hand mute", Performance, 26)),
+    (C::Spread, bi("mic_spread", "Microphone spacing", Space, 27)),
+    (C::Room, cs("room", "Room", Space, 91)),
+    (C::Volume, cs("volume", "Volume", Space, 7)),
+    (C::Buzz, cs("buzz", "Buzz (pedal disc, lever or fret)", Mechanics, 28)),
+    (C::Voicing, bi("voicing", "Voicing: how long the upper partials sing", Resonator, 70)),
+    (C::Thump, cs("thump", "Body thump: the top springing back at the release", Excitation, 76)),
+];
+
+const fn build<const N: usize, const X: usize>(extra: [(C, ControlSpec); X]) -> ([C; N], [ControlSpec; N]) {
+    let mut w = [C::PluckPos; N];
+    let mut s = [COMMON[0].1; N];
+    let mut i = 0;
+    while i < N {
+        let e = if i < 24 { COMMON[i] } else { extra[i - 24] };
+        w[i] = e.0;
+        s[i] = e.1;
+        i += 1;
+    }
+    (w, s)
+}
+
+const HARP_T: ([C; 25], [ControlSpec; 25]) = build([(C::PedalKey, bi("pedal_key", "Pedals / levers: key (7 flats .. 7 sharps)", Mechanics, 29))]);
+const GUITAR_T: ([C; 29], [ControlSpec; 29]) = build([
+    (C::Sustain, cs("sustain", "Let ring", Performance, 64)),
+    (C::Stroke, cs("stroke", "Free stroke .. rest stroke", Excitation, 30)),
+    (C::Position, cs("position", "Left-hand position (nut .. 12th fret)", Performance, 31)),
+    (C::Legato, cs("legato", "Slurs on one string (off, hammer-on, slide)", Performance, 68)),
+    (C::Squeak, cs("squeak", "String squeak and finger release noise", Mechanics, 85)),
+]);
+/// Control table of the harps. The guitars have their own (`GUITAR_CONTROLS`).
+pub static CONTROLS: &[ControlSpec] = &HARP_T.1;
+pub static GUITAR_CONTROLS: &[ControlSpec] = &GUITAR_T.1;
+static HARP_WHICH: &[C] = &HARP_T.0;
+static GUITAR_WHICH: &[C] = &GUITAR_T.0;
+
+fn defaults(kind: PluckedKind) -> [f64; NC] {
+    let mut d = [0.5; NC];
+    for c in [C::Thump, C::Soft, C::Sustain, C::Age, C::Vibrato, C::Harmonic, C::Mute, C::Room, C::Buzz, C::Stroke, C::Position, C::Legato] {
+        d[c as usize] = 0.0;
+    }
+    d[C::Noise as usize] = 0.2;
+    d[C::Squeak as usize] = 0.2;
+    d[C::Volume as usize] = 0.8;
+    d[C::Release as usize] = kind.spec().release;
+    d
+}
+
+// ---------------------------------------------------------------------------
+// One string
+// ---------------------------------------------------------------------------
+
+const KMAX: usize = 96;
+const NPOL: usize = 8;
+const NRES: usize = KMAX + NPOL;
+const TICK: usize = 32;
+const FMAX: f64 = 12_500.0;
+
+#[derive(Clone, Copy, PartialEq)]
+enum Ph {
+    Idle,
+    Push,
+    Rel,
+}
+
+/// Everything one pluck needs, resolved from tables, controls and wear at note-on.
+#[derive(Clone, Copy)]
+struct Pluck {
+    f0: f64,
+    cents: f64,
+    inh: f64,
+    beta: f64,
+    fc: f64,
+    r: f64,
+    force: f64,
+    push: usize,
+    d0: f64,
+    d1: f64,
+    d2: f64,
+    pol_in: f64,
+    pol_out: f64,
+    pol_loss: f64,
+    pol_det: f64,
+    couple: f64,
+    df: f64,
+    voi: f64,
+    voi_add: f64,
+    fit: &'static Fit,
+    u: f64,
+    noise: f64,
+    tm: f64,
+    contact: f64,
+    rel_sig: f64,
+    buzz: f64,
+    /// False string (wear): partial frequencies wander off the stiff-string law.
+    falsity: f64,
+    glide: f64,
+    thump: f64,
+    seed: u32,
+}
+
+struct Voice {
     fs: f64,
-    active: bool,
+    on: bool,
     note: u8,
+    string: usize,
+    fret: f64,
+    held: bool,
+    sost: bool,
     age: u64,
-    key_held: bool,
-    d_env: f64,
-    rms_env: f64,
-    pan_l: f64,
-    pan_r: f64,
-    pol_v: StringPol,
-    pol_h: StringPol,
-    exciter: PluckExciter,
-    cos_c: f64,
-    sin_c: f64,
-    pol_h_mix: f64,
+    n: usize,
+    nk: usize,
+    re: [f64; NRES],
+    im: [f64; NRES],
+    cr: [f64; NRES],
+    ci: [f64; NRES],
+    gin: [f64; NRES],
+    wout: [f64; NRES],
+    c0: [f64; NRES],
+    s0: [f64; NRES],
+    rad: [f64; NRES],
+    ratio: [f64; NRES],
+    dfw: [f64; NRES],
+    ph: Ph,
+    t: usize,
+    push_len: usize,
+    f: f64,
+    df: f64,
+    rel_r: f64,
+    fs0: f64,
+    fn0: f64,
+    tn: f64,
+    en: f64,
+    tt: f64,
+    e: f64,
+    q: f64,
+    dq: f64,
+    nz_amp: f64,
+    nz_env: f64,
+    f0: f64,
+    cents_applied: f64,
+    glide: f64,
+    glide_k: f64,
+    tm: f64,
+    nbend: f64,
+    npress: f64,
+    timbre: f64,
+    dsig: f64,
+    dsig_applied: f64,
+    contact: f64,
+    rel_sig: f64,
+    u: f64,
+    env: f64,
+    since: usize,
+    buzz: f64,
+    buzz_thr: f64,
+    buzz_prev: f64,
+    /// Static bridge load per unit finger force, and the pre-load that is slowly let go.
+    c_stat: f64,
+    dc1: f64,
+    dc2: f64,
+    dc_k: f64,
+    thump: f64,
+    /// Force the finger let go of during this sample: the pluck's own impulse.
+    imp: f64,
+    f_prev: f64,
 }
 
-impl PluckedVoice {
+struct TickCtx {
+    sustain: bool,
+    mute_sig: f64,
+    cents: f64,
+    vib: f64,
+    vib_depth: f64,
+    drift: f64,
+}
+
+impl Voice {
     fn new(fs: f64) -> Self {
         Self {
             fs,
-            active: false,
-            note: 60,
+            on: false,
+            note: 0,
+            string: 0,
+            fret: 0.0,
+            held: false,
+            sost: false,
             age: 0,
-            key_held: false,
-            d_env: 0.0,
-            rms_env: 0.0,
-            pan_l: 0.707,
-            pan_r: 0.707,
-            pol_v: StringPol::new(fs),
-            pol_h: StringPol::new(fs),
-            exciter: PluckExciter::new(fs),
-            cos_c: 1.0,
-            sin_c: 0.0,
-            pol_h_mix: 0.35,
+            n: 0,
+            nk: 0,
+            re: [0.0; NRES],
+            im: [0.0; NRES],
+            cr: [0.0; NRES],
+            ci: [0.0; NRES],
+            gin: [0.0; NRES],
+            wout: [0.0; NRES],
+            c0: [0.0; NRES],
+            s0: [0.0; NRES],
+            rad: [0.0; NRES],
+            ratio: [0.0; NRES],
+            dfw: [0.0; NRES],
+            ph: Ph::Idle,
+            t: 0,
+            push_len: 1,
+            f: 0.0,
+            df: 0.0,
+            rel_r: 0.0,
+            fs0: 0.0,
+            fn0: 0.0,
+            tn: 0.0,
+            en: 0.0,
+            tt: 0.0,
+            e: 0.0,
+            q: 0.0,
+            dq: 0.0,
+            nz_amp: 0.0,
+            nz_env: 0.0,
+            f0: 440.0,
+            cents_applied: 0.0,
+            glide: 0.0,
+            glide_k: 0.0,
+            tm: 0.0,
+            nbend: 0.0,
+            npress: 0.0,
+            timbre: 0.5,
+            dsig: 0.0,
+            dsig_applied: 0.0,
+            contact: 0.0,
+            rel_sig: 0.0,
+            u: 0.0,
+            env: 0.0,
+            since: 0,
+            buzz: 0.0,
+            buzz_thr: 1.0,
+            buzz_prev: 0.0,
+            c_stat: 0.0,
+            dc1: 0.0,
+            dc2: 0.0,
+            dc_k: (-1.0 / (0.02 * fs)).exp(),
+            thump: 0.0,
+            imp: 0.0,
+            f_prev: 0.0,
         }
     }
 
-    fn note_on(
-        &mut self,
-        note: u8,
-        vel: f64,
-        age: u64,
-        p: &PluckedParams,
-        lute_stop: f64,
-        voicing: f64,
-        restrike: bool,
-    ) {
-        self.active = true;
+    fn kill(&mut self) {
+        self.on = false;
+        self.held = false;
+        self.sost = false;
+        self.ph = Ph::Idle;
+        self.f = 0.0;
+        self.env = 0.0;
+        self.re = [0.0; NRES];
+        self.im = [0.0; NRES];
+        self.buzz_prev = 0.0;
+        self.dc1 = 0.0;
+        self.dc2 = 0.0;
+        self.imp = 0.0;
+        self.f_prev = 0.0;
+    }
+
+    /// (Re)build the partial tables for a pitch. Vibration already on the string is kept.
+    fn string_setup(&mut self, p: &Pluck) {
+        let mut k_top = 0;
+        for k in 1..=KMAX {
+            let kf = k as f64;
+            if kf * p.f0 * (1.0 + p.inh * kf * kf).sqrt() > FMAX {
+                break;
+            }
+            k_top = k;
+        }
+        let k_top = k_top.max(1);
+        let mut h = p.seed.wrapping_mul(2_654_435_761).max(1);
+        for e in 0..NRES {
+            let (k, pol) = if e < NPOL { (e + 1, true) } else { (e - NPOL + 1, false) };
+            let live = k <= k_top;
+            if e >= NPOL + self.nk.min(k_top) || (pol && !live) {
+                self.re[e] = 0.0;
+                self.im[e] = 0.0;
+            }
+            if !live {
+                self.ratio[e] = 0.0;
+                self.rad[e] = 0.0;
+                self.wout[e] = 0.0;
+                self.dfw[e] = 0.0;
+                continue;
+            }
+            let kf = k as f64;
+            let mut ratio = kf * (1.0 + p.inh * kf * kf).sqrt();
+            if p.falsity > 0.0 {
+                h ^= h << 13;
+                h ^= h >> 17;
+                h ^= h << 5;
+                ratio *= 1.0 + p.falsity * 0.004 * ((h >> 8) as f64 / 8_388_608.0 - 1.0) * (kf - 1.0).min(4.0);
+            }
+            let fk = ratio * p.f0 / 1000.0;
+            let mut loss = p.d0 + p.d1 * fk + p.d2 * fk * fk;
+            if pol {
+                ratio *= 1.0 + p.pol_det;
+                loss *= p.pol_loss;
+            } else {
+                // The in-plane polarization also loses energy through the bridge, most where
+                // the body admittance peaks: strongly radiated partials die first.
+                let f = fk * 1000.0;
+                let mut y = 0.0;
+                for md in p.fit.modes {
+                    let (fm, q, sh) = (md[0], md[1], 1.0 + md[4] * p.u);
+                    let g = f * fm / q;
+                    y += 0.5 * (md[2] * md[2] + md[3] * md[3]) * sh * sh * g * g / ((fm * fm - f * f).powi(2) + g * g);
+                }
+                loss += p.couple * y * if k == 1 { 1.0 } else { p.voi } + p.voi_add * (1.0 - 1.0 / kf);
+                if k == 1 {
+                    loss += p.df;
+                }
+            }
+            self.ratio[e] = ratio;
+            self.rad[e] = (-loss / (8.685_889_6 * self.fs)).exp();
+            self.dfw[e] = 1.0 + fk * 0.5;
+            // 1/k: bridge force of mode k per unit pluck force.
+            self.wout[e] = if pol { p.pol_out / kf } else { 1.0 / kf };
+        }
+        self.nk = k_top;
+        self.n = (NPOL + k_top + 3) & !3;
+        self.f0 = p.f0;
+        self.retune(p.cents);
+        // Normalize so a static force f loads the bridge with f * sin(k pi beta) / k.
+        for e in 0..NPOL + k_top {
+            let (cr, ci) = (self.c0[e] * self.rad[e], self.s0[e] * self.rad[e]);
+            let s = ci / ((1.0 - cr) * (1.0 - cr) + ci * ci).max(1e-30);
+            self.wout[e] = if s > 1e-9 { self.wout[e] / s } else { 0.0 };
+        }
+    }
+
+    fn retune(&mut self, cents: f64) {
+        let w0 = TWO_PI * self.f0 * 2f64.powf(cents / 1200.0) / self.fs;
+        for e in 0..self.n {
+            let w = w0 * self.ratio[e];
+            let (s, c) = if w < 3.0 && w > 0.0 { w.sin_cos() } else { (0.0, 0.0) };
+            self.c0[e] = c;
+            self.s0[e] = s;
+        }
+        self.cents_applied = cents;
+        self.rebuild();
+    }
+
+    fn rebuild(&mut self) {
+        let d = self.dsig / self.fs;
+        for e in 0..self.n {
+            let g = self.rad[e] * (1.0 - (d * self.dfw[e]).min(0.6));
+            self.cr[e] = self.c0[e] * g;
+            self.ci[e] = self.s0[e] * g;
+        }
+        self.dsig_applied = self.dsig;
+    }
+
+    fn pluck(&mut self, p: &Pluck, note: u8, new_pitch: bool, age: u64) {
+        if !self.on {
+            self.re = [0.0; NRES];
+            self.im = [0.0; NRES];
+            self.nk = 0;
+            self.f = 0.0;
+            self.env = 0.0;
+            self.dsig = 0.0;
+            self.glide = 0.0;
+            self.tm = 0.0;
+            self.nbend = 0.0;
+            self.npress = 0.0;
+            self.timbre = 0.5;
+            self.buzz_prev = 0.0;
+            self.dc1 = 0.0;
+            self.dc2 = 0.0;
+        }
+        if new_pitch || !self.on {
+            self.string_setup(p);
+        } else {
+            // Same string, same pitch: wake the partials that had died away.
+            let k_top = self.nk.max(1);
+            let mut full = 0;
+            for e in NPOL..NRES {
+                if self.ratio[e] > 0.0 {
+                    full = e - NPOL + 1;
+                }
+            }
+            for e in NPOL + k_top..NPOL + full {
+                self.re[e] = 0.0;
+                self.im[e] = 0.0;
+            }
+            self.nk = full.max(k_top);
+            self.n = (NPOL + self.nk + 3) & !3;
+            self.retune(self.cents_applied);
+        }
+        self.on = true;
         self.note = note;
+        self.held = true;
+        self.sost = false;
         self.age = age;
-        self.key_held = true;
-        self.d_env = 0.0;
-        if !restrike {
-            self.rms_env = 0.02;
+        self.u = p.u;
+        for e in 0..NPOL + self.nk {
+            let (k, pol) = if e < NPOL { (e + 1, true) } else { (e - NPOL + 1, false) };
+            let s = (k as f64 * PI * p.beta).sin();
+            self.gin[e] = if self.ratio[e] > 0.0 { if pol { s * p.pol_in } else { s } } else { 0.0 };
         }
-
-        let f0 = midi_to_hz(note as f64) * (p.tuning_hz / 440.0);
-
-        // Two-polarization detuning & two-stage decay ratios:
-        // Vertical (stronger bridge coupling): faster initial decay;
-        // Horizontal (weaker bridge coupling): slightly detuned (+/-0.6..1.0c), longer aftersound.
-        let (detune_cents, t60_v_mult, t60_h_mult, couple_hz) = match p.kind {
-            PluckedKind::ConcertHarp => (0.75, 0.90, 1.15, 0.35),
-            PluckedKind::CelticHarp => (0.85, 0.88, 1.14, 0.40),
-            PluckedKind::ClassicalGuitar => (0.70, 0.86, 1.20, 0.45),
-            PluckedKind::GuitarArpeggios => (0.65, 0.88, 1.22, 0.40),
-        };
-        let f_v = f0 * 2.0_f64.powf(-0.30 * detune_cents / 1200.0);
-        let f_h = f0 * 2.0_f64.powf(0.70 * detune_cents / 1200.0);
-
-        // Energy-preserving orthogonal bridge coupling scaled by 1/f0 so high treble notes
-        // never suffer spurious per-period damping!
-        let theta = (couple_hz / f0.max(24.0)).clamp(0.0002, 0.015);
-        self.cos_c = theta.cos();
-        self.sin_c = theta.sin();
-        self.pol_h_mix = if p.kind.is_harp() { 0.36 } else { 0.40 };
-
-        self.pol_v
-            .configure(self.fs, f_v, note, p.kind, t60_v_mult, 1.0, !restrike);
-        self.pol_h
-            .configure(self.fs, f_h, note, p.kind, t60_h_mult, 1.10, !restrike);
-
-        self.exciter
-            .trigger(self.fs, note, vel, f0, p, lute_stop, voicing, restrike);
-
-        // Subtle physical stereo pan across register
-        let norm = ((note as f64 - 48.0) / 36.0).clamp(-1.0, 1.0);
-        let pan = match p.kind {
-            PluckedKind::ConcertHarp => norm * 0.28,
-            PluckedKind::CelticHarp => norm * 0.16,
-            PluckedKind::ClassicalGuitar => norm * 0.14,
-            PluckedKind::GuitarArpeggios => norm * 0.16,
-        };
-        let ang = (pan + 1.0) * 0.25 * PI;
-        self.pan_l = ang.cos() * 1.41421356;
-        self.pan_r = ang.sin() * 1.41421356;
+        // A slowly applied load bends the bridge but radiates nothing, so the static part of the
+        // bridge force is taken out while the finger pushes. `thump` decides how much of that
+        // pre-load the body then feels being let go (a real top knocks; Pianoteq's does not).
+        self.c_stat = 0.0;
+        for e in 0..NPOL + self.nk {
+            let (cr, ci) = (self.cr[e], self.ci[e]);
+            self.c_stat += self.gin[e] * self.wout[e] * ci / ((1.0 - cr) * (1.0 - cr) + ci * ci).max(1e-30);
+        }
+        self.thump = p.thump;
+        self.ph = Ph::Push;
+        self.t = 0;
+        self.push_len = p.push.max(2);
+        self.df = (p.force - self.f) / self.push_len as f64;
+        self.rel_r = p.r;
+        self.dq = TWO_PI * p.fc / self.fs;
+        self.q = (-self.dq).exp();
+        self.nz_amp = p.noise * p.force;
+        self.contact = p.contact;
+        self.rel_sig = p.rel_sig;
+        self.tm = p.tm;
+        self.glide = p.glide;
+        self.glide_k = (-(TICK as f64) / (self.fs * 0.03)).exp();
+        self.buzz = p.buzz;
+        self.buzz_thr = (p.force * 0.5).max(1e-6);
+        self.since = 0;
     }
 
-    fn note_off(&mut self) {
-        self.key_held = false;
-    }
-
-    fn panic(&mut self) {
-        self.active = false;
-        self.key_held = false;
-        self.d_env = 0.0;
-        self.rms_env = 0.0;
-        self.pol_v.delay.clear();
-        self.pol_h.delay.clear();
+    fn control_tick(&mut self, c: &TickCtx) {
+        let mut tgt = c.mute_sig + (0.5 - self.timbre).max(0.0) * 30.0;
+        if !self.held && !c.sustain && !self.sost {
+            tgt += self.rel_sig;
+        }
+        if self.ph == Ph::Push {
+            tgt += self.contact;
+        }
+        self.dsig += (tgt - self.dsig) * 0.105; // ~6 ms
+        if (self.dsig - tgt).abs() < 1e-4 {
+            self.dsig = tgt;
+        }
+        let vib = c.vib * (c.vib_depth + 50.0 * self.npress);
+        let cents = c.cents + 100.0 * self.nbend + vib + self.glide + self.tm + c.drift * self.u;
+        self.glide *= self.glide_k;
+        if self.ph != Ph::Push {
+            self.tm *= 0.998; // ~0.33 s: follows the string's energy
+        }
+        if (cents - self.cents_applied).abs() > 0.02 {
+            self.retune(cents);
+        } else if (self.dsig - self.dsig_applied).abs() > 1e-9 {
+            self.rebuild();
+        }
+        if self.ph == Ph::Idle {
+            self.since += TICK;
+            if self.since > 1024 {
+                while self.nk > 1 {
+                    let e = NPOL + self.nk - 1;
+                    let m2 = self.re[e] * self.re[e] + self.im[e] * self.im[e];
+                    if m2 * self.wout[e] * self.wout[e] > 1e-12 {
+                        break;
+                    }
+                    self.re[e] = 0.0;
+                    self.im[e] = 0.0;
+                    self.nk -= 1;
+                }
+                self.n = (NPOL + self.nk + 3) & !3;
+                if self.env < 3e-7 && self.since > 4096 {
+                    self.on = false;
+                    self.held = false;
+                }
+            }
+        }
     }
 
     #[inline]
-    fn process(
-        &mut self,
-        p: &PluckedParams,
-        sustain: f64,
-        lute_stop: f64,
-        symp_in: f64,
-        n_pink: f64,
-    ) -> (f64, f64, f64) {
-        if !self.active {
-            return (0.0, 0.0, 0.0);
+    fn process(&mut self, nz: f64) -> f64 {
+        match self.ph {
+            Ph::Push => {
+                self.f += self.df;
+                self.t += 1;
+                self.nz_env = self.t as f64 / self.push_len as f64;
+                if self.t >= self.push_len {
+                    self.dc1 += self.thump * self.c_stat * self.f;
+                    self.dc2 += self.thump * self.c_stat * self.f;
+                    self.fs0 = self.f * (1.0 - self.rel_r);
+                    self.fn0 = self.f * self.rel_r;
+                    self.tt = 0.0;
+                    self.e = 1.0;
+                    self.tn = 0.0;
+                    self.en = 1.0;
+                    self.ph = Ph::Rel;
+                }
+            }
+            Ph::Rel => {
+                // Flesh rolls off at its own cutoff; the nail lets go within a few samples.
+                self.tt += self.dq;
+                self.e *= self.q;
+                self.tn += 2.0;
+                self.en *= 0.135_335_28;
+                self.f = self.fs0 * (1.0 + self.tt) * self.e + self.fn0 * (1.0 + self.tn) * self.en;
+                self.nz_env *= 0.992;
+                if self.tt > 40.0 {
+                    self.f = 0.0;
+                    self.nz_env = 0.0;
+                    self.ph = Ph::Idle;
+                }
+            }
+            Ph::Idle => {}
         }
-
-        let target_damp = if p.kind.is_guitar() && !self.key_held {
-            (1.0 - sustain).clamp(0.0, 1.0)
-        } else {
-            0.0
-        };
-        // Smooth exponential ramp (~15 ms) -> zero clicks on note_off or pedal release
-        let ramp = 1.0 - (-1.0 / (0.015 * self.fs)).exp();
-        self.d_env += (target_damp - self.d_env) * ramp;
-
-        let (exc, thump) = self.exciter.process(n_pink);
-        let v_arr = self.pol_v.read_arrival(self.fs, self.d_env, lute_stop);
-        let h_arr = self.pol_h.read_arrival(self.fs, self.d_env, lute_stop);
-
-        // Energy-preserving orthogonal Weinreich bridge scattering
-        let symp = symp_in * p.sympathetic * 0.0014;
-        let v_ref = self.cos_c * v_arr + self.sin_c * h_arr + exc * 0.84 + symp;
-        let h_ref = -self.sin_c * v_arr + self.cos_c * h_arr + exc * 0.56 + symp * 0.5;
-
-        self.pol_v.write_reflected(v_ref);
-        self.pol_h.write_reflected(h_ref);
-
-        let bridge_sig = v_arr * 0.78 + h_arr * self.pol_h_mix;
-
-        let e = bridge_sig * bridge_sig + thump * thump;
-        self.rms_env = 0.9992 * self.rms_env + 0.0008 * e.sqrt();
-        if !self.exciter.active && self.rms_env < 3e-7 {
-            self.active = false;
+        let f = self.f + nz * self.nz_amp * self.nz_env;
+        self.imp = self.f_prev - f;
+        self.f_prev = f;
+        let n = self.n;
+        let (re, im) = (&mut self.re[..n], &mut self.im[..n]);
+        let (cr, ci, gin, wout) = (&self.cr[..n], &self.ci[..n], &self.gin[..n], &self.wout[..n]);
+        let mut acc = [0.0f64; 4];
+        let mut e = 0;
+        while e + 4 <= n {
+            for j in 0..4 {
+                let i = e + j;
+                let r = cr[i] * re[i] - ci[i] * im[i] + gin[i] * f;
+                let q = ci[i] * re[i] + cr[i] * im[i];
+                re[i] = r;
+                im[i] = q;
+                acc[j] += wout[i] * q;
+            }
+            e += 4;
         }
-
-        (bridge_sig * self.pan_l, bridge_sig * self.pan_r, thump)
+        self.dc1 *= self.dc_k;
+        self.dc2 += (self.dc1 - self.dc2) * (1.0 - self.dc_k);
+        let mut out = (acc[0] + acc[1]) + (acc[2] + acc[3]) - self.c_stat * self.f - self.dc2;
+        if self.buzz > 0.0 {
+            // The string grazes a disc, lever or fret once its excursion passes the gap.
+            let b = (out.abs() - self.buzz_thr).max(0.0);
+            out += self.buzz * 3.0 * (b - self.buzz_prev);
+            self.buzz_prev = b;
+        }
+        self.env += (out.abs() - self.env) * 0.002;
+        out
     }
 }
 
-/// Stereo modal soundboard / body radiator with realistic AB/ORTF mic decorrelation:
-///   - Guitar: coupled A0 (106 Hz, +pol) & T1 (174 Hz, -pol) creating exact 148 Hz antiresonance dip,
-///             plus 6 spruce/rosewood plate modes
-///   - Concert Harp: 8-mode tapered spruce soundboard
-///   - Celtic Harp: 8-mode compact bright spruce/maple soundboard
-struct BodyRadiator {
-    modes_l: [Biquad; 8],
-    modes_r: [Biquad; 8],
-    gains_l: [f64; 8],
-    gains_r: [f64; 8],
-    hp_l: Biquad,
-    hp_r: Biquad,
-    air_l: Biquad,
-    air_r: Biquad,
-    mic_delay_r: DelayLine,
-    mic_delay_samp: f64,
-    direct_mix: f64,
-    kind: PluckedKind,
+// ---------------------------------------------------------------------------
+// Body: modes with a shape along the bridge and a gain to each microphone
+// ---------------------------------------------------------------------------
+
+const MAXM: usize = 24;
+const DLEN: usize = 256;
+
+struct Body {
+    m: usize,
+    b0: [f64; MAXM],
+    a1: [f64; MAXM],
+    a2: [f64; MAXM],
+    x1: [f64; MAXM],
+    x2: [f64; MAXM],
+    y1: [f64; MAXM],
+    y2: [f64; MAXM],
+    gl: [f64; MAXM],
+    gr: [f64; MAXM],
+    bs: [f64; MAXM],
+    dl: f64,
+    dr: f64,
+    line_l: [f64; DLEN],
+    line_r: [f64; DLEN],
+    pos: usize,
+    del_l: f64,
+    del_r: f64,
+    rattle: f64,
+    rattle_prev: f64,
+    hp_x: f64,
+    hp_y: f64,
+    hp_k: f64,
 }
 
-impl BodyRadiator {
-    fn new(fs: f64, kind: PluckedKind) -> Self {
-        let mut s = Self {
-            modes_l: [Biquad::bypass(); 8],
-            modes_r: [Biquad::bypass(); 8],
-            gains_l: [0.0; 8],
-            gains_r: [0.0; 8],
-            hp_l: Biquad::bypass(),
-            hp_r: Biquad::bypass(),
-            air_l: Biquad::bypass(),
-            air_r: Biquad::bypass(),
-            mic_delay_r: DelayLine::new(128),
-            mic_delay_samp: 14.0,
-            direct_mix: 0.35,
-            kind,
-        };
-        s.configure(fs, kind);
-        s
+impl Body {
+    fn new() -> Self {
+        Self {
+            m: 0,
+            b0: [0.0; MAXM],
+            a1: [0.0; MAXM],
+            a2: [0.0; MAXM],
+            x1: [0.0; MAXM],
+            x2: [0.0; MAXM],
+            y1: [0.0; MAXM],
+            y2: [0.0; MAXM],
+            gl: [0.0; MAXM],
+            gr: [0.0; MAXM],
+            bs: [0.0; MAXM],
+            dl: 0.0,
+            dr: 0.0,
+            line_l: [0.0; DLEN],
+            line_r: [0.0; DLEN],
+            pos: 0,
+            del_l: 0.0,
+            del_r: 0.0,
+            rattle: 0.0,
+            rattle_prev: 0.0,
+            hp_x: 0.0,
+            hp_y: 0.0,
+            hp_k: 0.997,
+        }
     }
 
-    fn configure(&mut self, fs: f64, kind: PluckedKind) {
-        self.kind = kind;
-        // (freq_hz, Q, gain_l, gain_r)
-        let specs: [(f64, f64, f64, f64); 8] = match kind {
-            PluckedKind::ClassicalGuitar => [
-                // A0 = 106 Hz (+), T1 = 174 Hz (-) -> tuned gain/Q ratio places exact dip at 148.0 Hz!
-                (106.0, 8.6, 1.72, 1.68),
-                (174.0, 13.5, -0.64, -0.68),
-                (268.0, 8.0, 0.44, 0.30),
-                (392.0, 7.5, -0.32, -0.44),
-                (545.0, 7.0, 0.32, 0.20),
-                (780.0, 6.5, -0.20, -0.30),
-                (1160.0, 6.0, 0.22, 0.16),
-                (1850.0, 5.5, -0.14, -0.18),
-            ],
-            PluckedKind::GuitarArpeggios => [
-                // Same classical guitar body A0=106Hz / Dip=148Hz / T1=174Hz, slightly warmer upper mids
-                (106.0, 8.6, 1.76, 1.72),
-                (174.0, 13.6, -0.62, -0.66),
-                (268.0, 7.8, 0.48, 0.34),
-                (388.0, 7.2, -0.34, -0.46),
-                (535.0, 6.8, 0.34, 0.24),
-                (760.0, 6.2, -0.18, -0.26),
-                (1120.0, 5.8, 0.18, 0.14),
-                (1780.0, 5.5, -0.10, -0.12),
-            ],
-            PluckedKind::ConcertHarp => [
-                // Large tapered spruce concert harp soundboard (wide AB stereo pair)
-                (118.0, 6.0, 0.60, 0.38),
-                (178.0, 6.5, 0.42, 0.72),
-                (245.0, 7.0, 0.68, 0.40),
-                (335.0, 7.2, 0.44, 0.66),
-                (465.0, 6.8, 0.54, 0.34),
-                (680.0, 6.0, 0.28, 0.44),
-                (1080.0, 5.5, 0.30, 0.20),
-                (1750.0, 5.0, 0.18, 0.28),
-            ],
-            PluckedKind::CelticHarp => [
-                // Compact stiffer Celtic harp body (strong 165..500 Hz, steeper bass rolloff below 115 Hz)
-                (165.0, 7.0, 0.78, 0.62),
-                (248.0, 7.5, 0.88, 0.94),
-                (340.0, 7.2, 0.76, 0.60),
-                (475.0, 6.8, 0.56, 0.66),
-                (690.0, 6.2, 0.44, 0.36),
-                (1050.0, 5.8, 0.32, 0.38),
-                (1620.0, 5.5, 0.28, 0.22),
-                (2450.0, 5.0, 0.24, 0.28),
-            ],
-        };
-
-        for (i, &(f, q, gl, gr)) in specs.iter().enumerate() {
-            self.modes_l[i].set_coeffs_from(Biquad::bandpass_peak(fs, f, q));
-            self.modes_r[i].set_coeffs_from(Biquad::bandpass_peak(fs, f * 1.006, q));
-            self.gains_l[i] = gl;
-            self.gains_r[i] = gr;
+    /// `size` scales mode frequencies, `qs` their Q, `res` their level.
+    fn set(&mut self, fit: &Fit, fs: f64, size: f64, qs: f64, res: f64, width: f64, wear: &Wear) {
+        let ls = wear.level(WearDomain::Structure);
+        self.m = fit.modes.len().min(MAXM);
+        for (i, md) in fit.modes.iter().take(MAXM).enumerate() {
+            let (mut f, mut q) = (md[0] * size, md[1] * qs);
+            let mut g = res;
+            if ls > 0.0 {
+                // Open seams and cracks: modes drift, lose Q, some lose their grip on the air.
+                f *= 1.0 + 0.07 * ls * wear.part(i as u32, 61);
+                q *= 1.0 - 0.6 * ls * (0.5 + 0.5 * wear.part(i as u32, 62).abs());
+                g *= 1.0 - 0.5 * wear.fault(i as u32, 63, WearDomain::Structure, 0.5);
+            }
+            let w = TWO_PI * f.min(0.45 * fs) / fs;
+            let al = w.sin() / (2.0 * q.max(0.7));
+            self.b0[i] = al / (1.0 + al);
+            self.a1[i] = -2.0 * w.cos() / (1.0 + al);
+            self.a2[i] = (1.0 - al) / (1.0 + al);
+            // Microphone spacing: together they hear the same mix of modes, apart their own.
+            let mid = 0.5 * (md[2] + md[3]);
+            self.gl[i] = (mid + width * (md[2] - mid)) * g;
+            self.gr[i] = (mid + width * (md[3] - mid)) * g;
+            self.bs[i] = md[4];
         }
-
-        let (hp_fc, air_fc, air_db, direct, mic_ms) = match kind {
-            PluckedKind::ClassicalGuitar => (76.0, 2600.0, -1.5, 0.34, 0.28),
-            PluckedKind::GuitarArpeggios => (76.0, 2100.0, -3.5, 0.30, 0.30),
-            PluckedKind::ConcertHarp => (62.0, 3200.0, -1.5, 0.38, 0.52),
-            PluckedKind::CelticHarp => (158.0, 3400.0, 1.0, 0.36, 0.26),
-        };
-        self.hp_l.set_coeffs_from(Biquad::highpass(fs, hp_fc, 0.707));
-        self.hp_r.set_coeffs_from(Biquad::highpass(fs, hp_fc, 0.707));
-        self.air_l.set_coeffs_from(Biquad::high_shelf(fs, air_fc, 0.7, air_db));
-        self.air_r.set_coeffs_from(Biquad::high_shelf(fs, air_fc, 0.7, air_db));
-        self.direct_mix = direct;
-        self.mic_delay_samp = (mic_ms * 0.001 * fs).clamp(2.0, 60.0);
+        self.dl = fit.dl;
+        self.dr = fit.dr;
+        let d = fit.tau * fs * width;
+        self.del_l = (-d).max(0.0).min(DLEN as f64 - 4.0);
+        self.del_r = d.max(0.0).min(DLEN as f64 - 4.0);
+        self.rattle = ls * ls;
+        self.hp_k = 1.0 - TWO_PI * 20.0 / fs;
     }
 
     fn reset(&mut self) {
-        for m in &mut self.modes_l {
-            m.reset();
-        }
-        for m in &mut self.modes_r {
-            m.reset();
-        }
-        self.hp_l.reset();
-        self.hp_r.reset();
-        self.air_l.reset();
-        self.air_r.reset();
-        self.mic_delay_r.clear();
+        self.x1 = [0.0; MAXM];
+        self.x2 = [0.0; MAXM];
+        self.y1 = [0.0; MAXM];
+        self.y2 = [0.0; MAXM];
+        self.line_l = [0.0; DLEN];
+        self.line_r = [0.0; DLEN];
+        self.rattle_prev = 0.0;
+        self.hp_x = 0.0;
+        self.hp_y = 0.0;
+    }
+
+    /// The bridge force without its slowly released static load.
+    #[inline]
+    fn ac(&mut self, s0: f64) -> f64 {
+        self.hp_y = self.hp_k * (self.hp_y + s0 - self.hp_x);
+        self.hp_x = s0;
+        self.hp_y
     }
 
     #[inline]
-    fn process(&mut self, in_l: f64, in_r: f64, thump: f64, body_mix: f64) -> (f64, f64) {
-        let drive_l = in_l + thump;
-        let drive_r = in_r + thump;
-        let mut bl = 0.0;
-        let mut br = 0.0;
-        for i in 0..8 {
-            bl += self.modes_l[i].process(drive_l) * self.gains_l[i];
-            br += self.modes_r[i].process(drive_r) * self.gains_r[i];
+    fn tap(line: &[f64; DLEN], pos: usize, d: f64) -> f64 {
+        let i = d as usize;
+        let fr = d - i as f64;
+        let a = line[(pos + DLEN - i) & (DLEN - 1)];
+        if fr == 0.0 {
+            return a;
         }
-        let mix_l = in_l * self.direct_mix + bl * body_mix * 0.55;
-        let mix_r = in_r * self.direct_mix + br * body_mix * 0.55;
-        let out_l = self.air_l.process(self.hp_l.process(mix_l));
-        let out_r_raw = self.air_r.process(self.hp_r.process(mix_r));
-        self.mic_delay_r.write(out_r_raw);
-        let out_r = self.mic_delay_r.read_cubic(self.mic_delay_samp);
-        (out_l, out_r)
+        a + (line[(pos + DLEN - i - 1) & (DLEN - 1)] - a) * fr
+    }
+
+    #[inline]
+    fn process(&mut self, s0: f64, s1: f64, ac: f64) -> (f64, f64) {
+        let (mut l, mut r) = (self.dl * ac, self.dr * ac);
+        for i in 0..self.m {
+            let x = s0 + self.bs[i] * s1;
+            let y = self.b0[i] * (x - self.x2[i]) - self.a1[i] * self.y1[i] - self.a2[i] * self.y2[i];
+            self.x2[i] = self.x1[i];
+            self.x1[i] = x;
+            self.y2[i] = self.y1[i];
+            self.y1[i] = y;
+            l += self.gl[i] * y;
+            r += self.gr[i] * y;
+        }
+        if self.rattle > 0.0 {
+            // A loose brace or cracked top slaps once the plate moves far enough.
+            let b = ((l + r).abs() - 0.02).max(0.0);
+            let k = self.rattle * 1.5 * (b - self.rattle_prev);
+            self.rattle_prev = b;
+            l += k;
+            r -= 0.6 * k;
+        }
+        self.pos = (self.pos + 1) & (DLEN - 1);
+        self.line_l[self.pos] = l;
+        self.line_r[self.pos] = r;
+        (Self::tap(&self.line_l, self.pos, self.del_l), Self::tap(&self.line_r, self.pos, self.del_r))
     }
 }
 
-const MAX_VOICES: usize = 32;
+/// The plate above its first few modes: so many overlapping modes that only their density
+/// and decay matter. A small lossless-mixing delay network (one mode per ~11 Hz) rings for a
+/// fraction of a second after every pluck, which is the woody knock between the partials.
+/// It is driven by the release impulse itself, the first wave to reach the bridge.
+struct Diffuse {
+    buf: [[f64; 1024]; 4],
+    pos: usize,
+    len: [usize; 4],
+    g: [f64; 4],
+    lp: [f64; 4],
+    a: f64,
+    /// Mass-controlled plate: its mobility falls with frequency.
+    in_lp: f64,
+    in_k: f64,
+}
+
+impl Diffuse {
+    fn new(fs: f64, t60: f64) -> Self {
+        let len = [351usize, 467, 583, 719].map(|l| ((l as f64 * fs / 48_000.0) as usize).clamp(8, 1023));
+        Self { buf: [[0.0; 1024]; 4], pos: 0, len, g: len.map(|l| 10f64.powf(-3.0 * l as f64 / (t60 * fs))), lp: [0.0; 4], a: 0.55, in_lp: 0.0, in_k: 1.0 - (-TWO_PI * 3000.0 / fs).exp() }
+    }
+    fn reset(&mut self) {
+        self.buf = [[0.0; 1024]; 4];
+        self.lp = [0.0; 4];
+        self.in_lp = 0.0;
+    }
+    #[inline]
+    fn process(&mut self, x: f64) -> (f64, f64) {
+        self.in_lp += self.in_k * (x - self.in_lp);
+        let x = self.in_lp;
+        let mut o = [0.0; 4];
+        for i in 0..4 {
+            let y = self.buf[i][(self.pos + 1024 - self.len[i]) & 1023];
+            self.lp[i] += self.a * (y - self.lp[i]);
+            o[i] = self.g[i] * self.lp[i];
+        }
+        // Hadamard mixing keeps the loop lossless apart from g and the lowpass.
+        let (s0, s1, s2, s3) = (o[0] + o[1], o[0] - o[1], o[2] + o[3], o[2] - o[3]);
+        let m = [0.5 * (s0 + s2), 0.5 * (s1 + s3), 0.5 * (s0 - s2), 0.5 * (s1 - s3)];
+        for i in 0..4 {
+            self.buf[i][self.pos] = x + m[i];
+        }
+        self.pos = (self.pos + 1) & 1023;
+        (o[0] - o[2], o[1] - o[3])
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Sympathetic strings
+// ---------------------------------------------------------------------------
+
+const NSYM: usize = 48;
+
+struct Symp {
+    n: usize,
+    buf: Vec<f64>,
+    off: [usize; NSYM],
+    len: [usize; NSYM],
+    pos: [usize; NSYM],
+    d: [f64; NSYM],
+    d_to: [f64; NSYM],
+    g: [f64; NSYM],
+    a: [f64; NSYM],
+    lp: [f64; NSYM],
+    u: [f64; NSYM],
+    /// Natural (unpedalled) pitch and sounding pitch.
+    nat: [u8; NSYM],
+    midi: [f64; NSYM],
+    busy: [bool; NSYM],
+}
+
+impl Symp {
+    fn new(fs: f64, kind: PluckedKind) -> Self {
+        let sp = kind.spec();
+        let mut s = Self {
+            n: 0,
+            buf: Vec::new(),
+            off: [0; NSYM],
+            len: [0; NSYM],
+            pos: [0; NSYM],
+            d: [8.0; NSYM],
+            d_to: [0.0; NSYM],
+            g: [0.0; NSYM],
+            a: [0.5; NSYM],
+            lp: [0.0; NSYM],
+            u: [0.0; NSYM],
+            nat: [0; NSYM],
+            midi: [0.0; NSYM],
+            busy: [false; NSYM],
+        };
+        let mut total = 0;
+        let mut add = |s: &mut Self, note: u8, u: f64| {
+            if s.n < NSYM {
+                let i = s.n;
+                let len = (fs / (440.0 * 2f64.powf((note as f64 - 69.0 - 2.5) / 12.0))) as usize + 8;
+                s.nat[i] = note;
+                s.midi[i] = note as f64;
+                s.u[i] = u;
+                s.off[i] = total;
+                s.len[i] = len;
+                total += len;
+                s.n += 1;
+            }
+        };
+        if kind.is_harp() {
+            for note in sp.lo.max(24)..=sp.hi {
+                if [0, 2, 4, 5, 7, 9, 11].contains(&(note % 12)) {
+                    add(&mut s, note, 2.0 * (note - sp.lo) as f64 / (sp.hi - sp.lo) as f64 - 1.0);
+                }
+            }
+        } else {
+            for (i, &note) in GUITAR_OPEN.iter().enumerate() {
+                add(&mut s, note, 2.0 * i as f64 / 5.0 - 1.0);
+            }
+        }
+        s.buf = vec![0.0; total];
+        s
+    }
+
+    /// Tune string `i` to `hz` with a loss taken from the instrument's string law.
+    fn tune(&mut self, i: usize, hz: f64, fs: f64, loss_db_s: f64) {
+        let a = 0.75;
+        self.a[i] = a;
+        self.d_to[i] = (fs / hz - (1.0 - a) / a).clamp(2.0, self.len[i] as f64 - 3.0);
+        if self.d[i] == 8.0 || self.busy[i] {
+            self.d[i] = self.d_to[i];
+        }
+        self.g[i] = 10f64.powf(-loss_db_s / (20.0 * hz)).min(0.9999);
+    }
+
+    fn clear(&mut self, i: usize) {
+        self.buf[self.off[i]..self.off[i] + self.len[i]].fill(0.0);
+        self.lp[i] = 0.0;
+    }
+
+    #[inline]
+    fn process(&mut self, x: f64) -> (f64, f64) {
+        let (mut s0, mut s1) = (0.0, 0.0);
+        for i in 0..self.n {
+            if self.busy[i] {
+                continue;
+            }
+            let (off, len, pos) = (self.off[i], self.len[i], self.pos[i]);
+            if self.d[i] != self.d_to[i] {
+                let e = self.d_to[i] - self.d[i];
+                self.d[i] = if e.abs() < 1e-4 { self.d_to[i] } else { self.d[i] + e * 0.002 };
+            }
+            let di = self.d[i] as usize;
+            let fr = self.d[i] - di as f64;
+            let mut j = pos + len - di;
+            if j >= len {
+                j -= len;
+            }
+            let k = if j == 0 { len - 1 } else { j - 1 };
+            let y = self.buf[off + j] + (self.buf[off + k] - self.buf[off + j]) * fr;
+            self.lp[i] += self.a[i] * (y - self.lp[i]);
+            let o = self.g[i] * self.lp[i];
+            self.buf[off + pos] = x + o;
+            self.pos[i] = if pos + 1 == len { 0 } else { pos + 1 };
+            s0 += o;
+            s1 += self.u[i] * o;
+        }
+        (s0, s1)
+    }
+}
+
+/// Bow-less string noise: a finger sliding along a wound string or lifting off it.
+struct Squeak {
+    env: f64,
+    k: f64,
+    y1: f64,
+    y2: f64,
+    a1: f64,
+    a2: f64,
+}
+
+impl Squeak {
+    fn new() -> Self {
+        Self { env: 0.0, k: 0.999, y1: 0.0, y2: 0.0, a1: 0.0, a2: 0.0 }
+    }
+    fn trigger(&mut self, fs: f64, amp: f64, hz: f64, secs: f64) {
+        let w = TWO_PI * hz / fs;
+        let r = 1.0 - PI * hz / (6.0 * fs);
+        self.a1 = 2.0 * r * w.cos();
+        self.a2 = -r * r;
+        self.env = self.env.max(amp);
+        self.k = (-1.0 / (secs * fs)).exp();
+    }
+    #[inline]
+    fn process(&mut self, nz: f64) -> f64 {
+        if self.env < 1e-9 {
+            return 0.0;
+        }
+        let y = nz * self.env * (1.0 - self.k) * 40.0 + self.a1 * self.y1 + self.a2 * self.y2;
+        self.y2 = self.y1;
+        self.y1 = y;
+        self.env *= self.k;
+        y - self.y2
+    }
+}
+
+/// Pedal / lever offset (semitones) of a natural pitch class in key `k` (-7 flats .. +7 sharps).
+fn pedal(pc: u8, k: i32) -> i32 {
+    const SHARPS: [u8; 7] = [5, 0, 7, 2, 9, 4, 11];
+    let i = SHARPS.iter().position(|&p| p == pc).unwrap_or(0) as i32;
+    if k > i {
+        1
+    } else if -k > 6 - i {
+        -1
+    } else {
+        0
+    }
+}
 
 pub struct PluckedSynth {
     fs: f64,
+    kind: PluckedKind,
     pub params: PluckedParams,
-    voices: Vec<PluckedVoice>,
-    voice_age: u64,
-    body: BodyRadiator,
-    ambience: StageAmbience,
+    cv: [f64; NC],
+    cs: [f64; NC],
+    voices: Vec<Voice>,
+    age: u64,
+    body: Body,
+    body_key: [f64; 5],
+    symp: Symp,
+    diffuse: Diffuse,
+    squeak: Squeak,
+    amb: StageAmbience,
+    amb_key: [f64; 4],
     dc_l: DcBlocker,
     dc_r: DcBlocker,
-    noise: PinkNoise,
-    last_kind: PluckedKind,
-    sustain: f64,
-    lute_stop: f64,
-    voicing: f64,
-    last_bridge_sum: f64,
+    rng: Rng,
+    wear: Wear,
+    /// Wear target; `wear` follows it over a fraction of a second so live changes do not step.
+    wear_to: Wear,
+    bend: f64,
+    bend_cur: f64,
+    bend_range: f64,
+    micro: [f64; 12],
+    pressure: f64,
+    lfo: f64,
+    drift: f64,
+    tick_left: usize,
+    sost_down: bool,
+    last_fret: [f64; 6],
 }
 
 impl PluckedSynth {
     pub fn new(fs: f64, kind: PluckedKind, seed: u64) -> Self {
-        let params = PluckedParams::for_kind(kind);
-        let mut voices = Vec::with_capacity(MAX_VOICES);
-        for _ in 0..MAX_VOICES {
-            voices.push(PluckedVoice::new(fs));
-        }
-        Self {
+        let nv = if kind.is_harp() { 48 } else { 6 };
+        let cv = defaults(kind);
+        let mut s = Self {
             fs,
-            params,
-            voices,
-            voice_age: 0,
-            body: BodyRadiator::new(fs, kind),
-            ambience: StageAmbience::new(fs),
-            dc_l: DcBlocker::new(fs, 14.0),
-            dc_r: DcBlocker::new(fs, 14.0),
-            noise: PinkNoise::new(seed),
-            last_kind: kind,
-            sustain: 0.0,
-            lute_stop: 0.0,
-            voicing: 0.5,
-            last_bridge_sum: 0.0,
-        }
+            kind,
+            params: PluckedParams::for_kind(kind),
+            cv,
+            cs: cv,
+            voices: (0..nv).map(|_| Voice::new(fs)).collect(),
+            age: 0,
+            body: Body::new(),
+            body_key: [f64::NAN; 5],
+            symp: Symp::new(fs, kind),
+            diffuse: Diffuse::new(fs, kind.spec().diffuse_t60),
+            squeak: Squeak::new(),
+            amb: StageAmbience::new(fs),
+            amb_key: [f64::NAN; 4],
+            dc_l: DcBlocker::new(fs, 12.0),
+            dc_r: DcBlocker::new(fs, 12.0),
+            rng: Rng::new(seed),
+            wear: Wear::default(),
+            wear_to: Wear::default(),
+            bend: 0.0,
+            bend_cur: 0.0,
+            bend_range: 2.0,
+            micro: [0.0; 12],
+            pressure: 0.0,
+            lfo: 0.0,
+            drift: 0.0,
+            tick_left: 0,
+            sost_down: false,
+            last_fret: [0.0; 6],
+        };
+        s.configure_body();
+        s.tune_symp();
+        s
     }
 
     pub fn set_kind(&mut self, kind: PluckedKind) {
-        self.params = PluckedParams::for_kind(kind);
-        self.panic();
-        self.body.configure(self.fs, kind);
-        self.last_kind = kind;
+        let seed = self.rng.next_u64();
+        let wear = self.wear;
+        let a4 = self.params.tuning_hz;
+        *self = Self::new(self.fs, kind, seed);
+        self.params.tuning_hz = a4;
+        PmsInstrument::set_wear(self, wear);
     }
 
     pub fn params_mut(&mut self) -> &mut PluckedParams {
         &mut self.params
+    }
+
+    fn table(&self) -> (&'static [C], &'static [ControlSpec]) {
+        if self.kind.is_harp() { (HARP_WHICH, CONTROLS) } else { (GUITAR_WHICH, GUITAR_CONTROLS) }
+    }
+
+    fn configure_body(&mut self) {
+        let c = &self.cs;
+        let key = [c[C::BodySize as usize], c[C::BodyDamp as usize], c[C::BodyRes as usize] * self.params.body_resonance, c[C::Spread as usize], self.wear.amount];
+        if key == self.body_key {
+            return;
+        }
+        self.body_key = key;
+        let size = 2f64.powf((0.5 - key[0]) * 0.8);
+        let qs = 2f64.powf((0.5 - key[1]) * 2.5);
+        let res = (2.0 * key[2]).powf(1.6);
+        let width = 2.0 * key[3];
+        self.body.set(self.kind.spec().fit, self.fs, size, qs, res, width, &self.wear);
+    }
+
+    fn apply_wear(&mut self) {
+        self.body_key[4] = f64::NAN;
+        self.configure_body();
+        self.tune_symp();
+    }
+
+    fn pitch_hz(&self, midi: f64, part: u32) -> f64 {
+        let fit = self.kind.spec().fit;
+        let mut cents = lerp_pairs(fit.stretch, midi, false) + self.micro[(midi.round() as i64).rem_euclid(12) as usize];
+        let lt = self.wear.level(WearDomain::Tuning);
+        if lt > 0.0 {
+            // Slipped pins and pegs: every string sits a little off, some badly.
+            cents += lt * (14.0 * self.wear.part_gauss(part, 41) + 45.0 * self.wear.fault(part, 42, WearDomain::Tuning, 0.12) * self.wear.part(part, 43).signum());
+        }
+        self.params.tuning_hz * 2f64.powf((midi - 69.0) / 12.0 + cents / 1200.0)
+    }
+
+    fn pedal_key(&self) -> i32 {
+        (self.cv[C::PedalKey as usize] * 14.0).round() as i32 - 7
+    }
+
+    fn tune_symp(&mut self) {
+        let fit = self.kind.spec().fit;
+        let key = if self.kind.is_harp() { self.pedal_key() } else { 0 };
+        for i in 0..self.symp.n {
+            let nat = self.symp.nat[i];
+            let midi = nat as f64 + if self.kind.is_harp() { pedal(nat % 12, key) as f64 } else { 0.0 };
+            let hz = self.pitch_hz(midi, midi as u32);
+            let loss = lerp(fit.an, fit.d0, midi) + lerp(fit.an, fit.d1, midi) * hz / 1000.0;
+            self.symp.midi[i] = midi;
+            self.symp.tune(i, hz, self.fs, loss);
+        }
+        self.refresh_busy();
+    }
+
+    /// A string that is being played is not also a sympathetic string.
+    fn refresh_busy(&mut self) {
+        for i in 0..self.symp.n {
+            let busy = if self.kind.is_harp() {
+                self.voices.iter().any(|v| v.on && (v.note as f64 - self.symp.midi[i]).abs() < 0.5)
+            } else {
+                self.voices[i].on
+            };
+            if busy && !self.symp.busy[i] {
+                self.symp.clear(i);
+            }
+            self.symp.busy[i] = busy;
+        }
+    }
+
+    fn choose_string(&self, note: u8) -> usize {
+        let pos = self.cv[C::Position as usize] * 12.0;
+        let mut best = (f64::INFINITY, 0);
+        for (s, &open) in GUITAR_OPEN.iter().enumerate() {
+            let fret = note as f64 - open as f64;
+            let v = &self.voices[s];
+            let mut cost = (fret - pos).abs();
+            if fret < 0.0 {
+                cost += 40.0 - fret;
+            } else if fret > 19.0 {
+                cost += 20.0 + fret;
+            }
+            if v.on && v.note == note {
+                cost -= 30.0;
+            } else if v.on && v.held {
+                // A slur stays on the string that is sounding; otherwise leave it ringing.
+                cost += if self.cv[C::Legato as usize] >= 0.25 && (note as f64 - v.note as f64).abs() <= 5.0 { -4.0 } else { 6.0 };
+            }
+            if cost < best.0 {
+                best = (cost, s);
+            }
+        }
+        best.1
+    }
+
+    /// Resolve tables, controls and wear into one pluck.
+    fn pluck_cfg(&self, note: u8, vel: f64, string: usize, fret: f64) -> Pluck {
+        let sp = self.kind.spec();
+        let fit = sp.fit;
+        let (cv, w, pr) = (&self.cv, &self.wear, &self.params);
+        let c = |x: C| cv[x as usize];
+        let m = note as f64;
+        let part = note as u32;
+        // Harmonic: the finger rests on node 1/n of a string n times longer.
+        let hq = c(C::Harmonic);
+        let harm = if hq < 0.125 { 1.0 } else { (2.0 + ((hq - 0.125) * 4.57).floor()).min(5.0) };
+        let hm = m - 12.0 * harm.log2();
+        let f0 = self.pitch_hz(m, part);
+        let mut beta = if self.kind.is_guitar() {
+            lerp(fit.an, fit.beta, GUITAR_OPEN[string] as f64) * 2f64.powf(fret.clamp(0.0, 24.0) / 12.0)
+        } else {
+            lerp(fit.an, fit.beta, hm)
+        };
+        beta *= 2f64.powf((c(C::PluckPos) - 0.5) * 2.4);
+        if pr.pluck_position > 0.0 {
+            beta = pr.pluck_position;
+        }
+        let beta = (beta.min(0.5) * harm).clamp(0.02, 0.98);
+        let u = if self.kind.is_guitar() { 2.0 * string as f64 / 5.0 - 1.0 } else { (2.0 * (m - sp.lo as f64) / (sp.hi - sp.lo) as f64 - 1.0).clamp(-1.1, 1.1) };
+        let (soft, stroke, age) = (c(C::Soft), c(C::Stroke), c(C::Age));
+        let (le, ll, ln) = (w.level(WearDomain::Exciter), w.level(WearDomain::Loss), w.level(WearDomain::Noise));
+        let mut fc = lerp(fit.an, fit.fc, hm)
+            * vel.powf(fit.kap)
+            * 2f64.powf((c(C::Hardness) - 0.5) * 3.0 + (c(C::Bright) - 0.5) + (0.5 - pr.finger_softness) * 2.0)
+            * (1.0 - (1.0 - sp.soft_fc) * soft)
+            * (1.0 - 0.15 * stroke);
+        let mut r_db = lerp(fit.an, fit.r, hm) + fit.rv * (vel - 0.7) + (c(C::Hardness) - 0.5) * 16.0 + (c(C::Nail) - 0.5) * 30.0 + sp.soft_r * soft - 10.0 * age;
+        let mut f_db = lerp(fit.an, fit.l0, hm) + fit.gam * 20.0 * (vel / 0.7).log10() + sp.soft_db * soft + sp.gain_db + 1.5 * stroke - 4.0 * (harm - 1.0).min(1.0);
+        let dec = 2f64.powf((0.5 - c(C::Decay)) * 3.0);
+        // Voicing (Pianoteq CC70): damping of everything above the fundamental, 3.5x either way.
+        let voi = 3.5f64.powf((0.5 - c(C::Voicing)) * 2.0);
+        let br = 2f64.powf((0.5 - c(C::Bright)) * 2.0) * (1.0 + 5.0 * age) * voi;
+        let mut d0 = lerp(fit.an, fit.d0, hm) * dec * (1.0 + 0.6 * age);
+        let mut d1 = lerp(fit.an, fit.d1, hm) * dec * br;
+        let mut d2 = fit.d2 * dec * br;
+        let mut falsity = 0.6 * age * age;
+        let mut noise = 0.004 * (c(C::Noise) / 0.2).powi(2) * pr.mechanical_noise;
+        let mut buzz = c(C::Buzz).powi(2);
+        if self.kind.is_harp() {
+            // Open (flat) strings ring a little longer than strings stopped by one or two discs.
+            let key = self.pedal_key();
+            let alt = (0..12u8)
+                .filter(|pc| [0, 2, 4, 5, 7, 9, 11].contains(pc))
+                .find(|&pc| (pc as i32 + pedal(pc, key)).rem_euclid(12) == (note % 12) as i32)
+                .map_or(if [1, 3, 6, 8, 10].contains(&(note % 12)) { 1 } else { 0 }, |pc| pedal(pc, key));
+            d0 *= 1.0 + 0.12 * alt as f64;
+            d1 *= 1.0 + 0.12 * alt as f64;
+        }
+        if le > 0.0 {
+            // Worn nails, hard calluses: duller, less even release.
+            fc *= 1.0 - 0.45 * le * (0.7 + 0.3 * w.part(part, 11));
+            r_db -= 8.0 * le;
+            f_db += 3.0 * le * w.part(part, 13);
+        }
+        if ll > 0.0 {
+            // Dead strings lose their top; a few go false.
+            let k = 1.0 + ll * (2.0 + 2.0 * w.part(part, 21).abs());
+            d0 *= 1.0 + 0.8 * ll;
+            d1 *= k;
+            d2 *= k;
+            falsity += 0.3 * ll + 1.5 * w.fault(part, 22, WearDomain::Loss, 0.3);
+        }
+        if ln > 0.0 {
+            buzz += ln * (0.2 + 1.2 * w.fault(part, 31, WearDomain::Noise, 0.5));
+            noise *= 1.0 + 6.0 * ln;
+        }
+        let inh = lerp_pairs(fit.inh, hm, true) * harm * harm;
+        let push_ms = sp.push_ms.max(1500.0 / f0) * 2f64.powf((c(C::Attack) - 0.5) * 4.0);
+        let rel = c(C::Release);
+        Pluck {
+            f0,
+            cents: 100.0 * self.bend_cur,
+            inh,
+            beta,
+            fc: fc.clamp(20.0, 0.4 * self.fs),
+            r: db(r_db).min(1.0),
+            force: db(f_db),
+            push: (push_ms * 0.001 * self.fs) as usize,
+            d0,
+            d1,
+            d2,
+            pol_in: 2f64.powf((c(C::Angle) - 0.5) * 5.0) * (1.0 - 0.6 * stroke),
+            pol_out: lerp(fit.an, fit.pa, hm),
+            df: lerp(fit.an, fit.df, hm) * dec,
+            pol_loss: fit.pl,
+            pol_det: sp.pol_det,
+            couple: fit.c0 * 2f64.powf(fit.ck * (hm - 60.0) / 12.0) * dec,
+            voi,
+            voi_add: 14.0 * (voi - 1.0).max(0.0) * dec,
+            fit,
+            u,
+            noise,
+            tm: (sp.tm_cents * vel * vel * 65.4 / f0).min(8.0),
+            contact: 60.0,
+            rel_sig: if rel >= 0.98 { 0.0 } else { 6.91 / (0.03 * 2f64.powf(8.0 * rel)) },
+            buzz,
+            falsity,
+            glide: 0.0,
+            thump: c(C::Thump),
+            seed: part,
+        }
     }
 
     pub fn note_on(&mut self, note: u8, velocity: u8) {
@@ -989,105 +1528,233 @@ impl PluckedSynth {
             self.note_off(note);
             return;
         }
-        let vel = (velocity as f64 / 127.0).clamp(0.03, 1.0);
-        self.voice_age = self.voice_age.wrapping_add(1);
-        let age = self.voice_age;
-        let p = self.params;
-
-        if let Some(v) = self.voices.iter_mut().find(|v| v.active && v.note == note) {
-            v.note_on(note, vel, age, &p, self.lute_stop, self.voicing, true);
-            return;
-        }
-        if let Some(v) = self.voices.iter_mut().find(|v| !v.active) {
-            v.note_on(note, vel, age, &p, self.lute_stop, self.voicing, false);
-            return;
-        }
-        let mut steal_idx = 0usize;
-        let mut best_score = f64::INFINITY;
-        for (i, v) in self.voices.iter().enumerate() {
-            let score = if !v.key_held {
-                v.rms_env
+        let vel = (velocity as f64 / 127.0).clamp(0.02, 1.0);
+        self.age = self.age.wrapping_add(1);
+        let age = self.age;
+        if self.kind.is_harp() {
+            let cfg = self.pluck_cfg(note, vel, 0, 0.0);
+            let i = self.voices.iter().position(|v| v.on && v.note == note).or_else(|| self.voices.iter().position(|v| !v.on)).unwrap_or_else(|| {
+                // Steal the quietest string.
+                let mut b = (f64::INFINITY, 0);
+                for (i, v) in self.voices.iter().enumerate() {
+                    if v.env < b.0 {
+                        b = (v.env, i);
+                    }
+                }
+                self.voices[b.1].kill();
+                b.1
+            });
+            let same = self.voices[i].on;
+            self.voices[i].pluck(&cfg, note, !same, age);
+        } else {
+            let s = self.choose_string(note);
+            let fret = note as f64 - GUITAR_OPEN[s] as f64;
+            let mut cfg = self.pluck_cfg(note, vel, s, fret);
+            let lg = self.cv[C::Legato as usize];
+            let sq = self.cv[C::Squeak as usize].powf(2.5);
+            let v = &self.voices[s];
+            let shift = (fret - self.last_fret[s]).abs();
+            let same = v.on && v.note == note;
+            if v.on && v.held && !same && lg >= 0.25 && v.env > 1e-5 {
+                // Slur on one string: the left hand changes the length, the right hand rests.
+                cfg.glide = 100.0 * (v.note as f64 - note as f64) + v.glide;
+                cfg.cents += cfg.glide;
+                cfg.contact = 0.0;
+                cfg.tm = 0.0;
+                if lg >= 0.75 {
+                    cfg.force *= 0.03;
+                    cfg.push = (0.02 * self.fs) as usize;
+                    self.squeak.trigger(self.fs, 0.5 * sq * shift.min(7.0), 2600.0, 0.07);
+                } else {
+                    cfg.force *= if note > v.note { 0.3 } else { 0.22 };
+                    cfg.push = (0.003 * self.fs) as usize;
+                    cfg.fc *= 0.6;
+                }
+                let slide = lg >= 0.75;
+                let v = &mut self.voices[s];
+                v.pluck(&cfg, note, true, age);
+                v.glide_k = (-(TICK as f64) / (self.fs * if slide { 0.045 } else { 0.004 })).exp();
             } else {
-                10.0 + (v.age as f64 / (age.max(1) as f64))
-            };
-            if score < best_score {
-                best_score = score;
-                steal_idx = i;
+                if v.on && !same && shift > 0.5 {
+                    // The left hand shifts along a string that is still under the finger.
+                    self.squeak.trigger(self.fs, if s < 3 { 0.5 } else { 0.12 } * sq * shift.min(7.0), 3100.0, 0.05);
+                } else if fret > 0.5 {
+                    // A fingertip landing on the fingerboard.
+                    self.squeak.trigger(self.fs, 0.25 * sq, 1400.0, 0.008);
+                }
+                self.voices[s].pluck(&cfg, note, !same, age);
             }
+            self.voices[s].string = s;
+            self.voices[s].fret = fret;
+            self.last_fret[s] = fret;
         }
-        self.voices[steal_idx].note_on(note, vel, age, &p, self.lute_stop, self.voicing, false);
+        self.refresh_busy();
     }
 
     pub fn note_off(&mut self, note: u8) {
+        self.release(note, 0.5);
+    }
+
+    fn release(&mut self, note: u8, vel: f64) {
+        let ring = self.cv[C::Sustain as usize] >= 0.5 || self.cv[C::Release as usize] >= 0.98;
+        let mut any = false;
         for v in &mut self.voices {
-            if v.active && v.note == note && v.key_held {
-                v.note_off();
+            if v.on && v.note == note && v.held {
+                v.held = false;
+                // A quick release lands the finger harder: shorter damping.
+                v.rel_sig *= 2f64.powf((vel - 0.5) * 1.5);
+                any = any || !v.sost;
             }
+        }
+        if any && !ring && self.kind.is_guitar() {
+            let sq = self.cv[C::Squeak as usize].powf(2.5);
+            self.squeak.trigger(self.fs, 0.3 * sq, 1900.0, 0.012);
         }
     }
 
     pub fn control_change(&mut self, cc: u8, value: u8) {
-        let v = (value as f64 / 127.0).clamp(0.0, 1.0);
+        let x = value as f64 / 127.0;
+        let (which, specs) = self.table();
+        if let Some(i) = specs.iter().position(|c| c.cc == Some(cc)) {
+            self.apply(which[i], x);
+            return;
+        }
         match cc {
-            7 => self.params.volume = 0.1 + 1.2 * v,
-            64 => self.sustain = v,
-            67 => self.lute_stop = v,
-            70 => self.voicing = v,
-            74 => self.params.finger_softness = (1.0 - v).clamp(0.0, 1.0),
-            91 => self.params.reverb_amount = v * 0.85,
+            64 => self.cv[C::Sustain as usize] = x,
+            66 => {
+                self.sost_down = value >= 64;
+                for v in &mut self.voices {
+                    v.sost = self.sost_down && v.on && v.held;
+                }
+            }
             120 | 123 => self.panic(),
             _ => {}
         }
     }
 
+    fn apply(&mut self, which: C, x: f64) {
+        let x = x.clamp(0.0, 1.0);
+        let old = self.cv[which as usize];
+        self.cv[which as usize] = x;
+        if which == C::PedalKey && (old * 14.0).round() != (x * 14.0).round() {
+            self.tune_symp();
+        }
+    }
+
     pub fn panic(&mut self) {
-        self.sustain = 0.0;
-        self.lute_stop = 0.0;
-        self.last_bridge_sum = 0.0;
-        self.body.reset();
         for v in &mut self.voices {
-            v.panic();
+            v.kill();
+        }
+        self.body.reset();
+        for i in 0..self.symp.n {
+            self.symp.clear(i);
+            self.symp.busy[i] = false;
+        }
+        self.squeak.env = 0.0;
+        self.diffuse.reset();
+        self.cv[C::Sustain as usize] = 0.0;
+        self.sost_down = false;
+    }
+
+    fn tick(&mut self) {
+        for c in [C::BodyRes, C::BodySize, C::BodyDamp, C::Spread, C::Volume, C::Room, C::Mute, C::Vibrato, C::Symp] {
+            let i = c as usize;
+            let d = self.cv[i] - self.cs[i];
+            self.cs[i] = if d.abs() < 1e-4 { self.cv[i] } else { self.cs[i] + 0.12 * d };
+        }
+        if self.wear != self.wear_to {
+            // Another individual instrument (seed) can only be swapped in at zero wear.
+            let same = self.wear.seed == self.wear_to.seed;
+            let to = if same { self.wear_to.amount } else { 0.0 };
+            let d = to - self.wear.amount;
+            self.wear.amount = if d.abs() < 0.004 { to } else { self.wear.amount + 0.004 * d.signum() };
+            if same || self.wear.amount == 0.0 {
+                self.wear.seed = self.wear_to.seed;
+                self.wear.trim = self.wear_to.trim;
+            }
+            self.apply_wear();
+        }
+        self.configure_body();
+        let p = &self.params;
+        let key = [self.cs[C::Room as usize].max(p.reverb_amount / 0.8), p.room_size, p.reverb_damping, p.mic_spread];
+        if key != self.amb_key {
+            self.amb_key = key;
+            self.amb.amount = 0.8 * key[0];
+            self.amb.room_size = key[1];
+            self.amb.damping = key[2];
+            self.amb.mic_spread = key[3];
+            self.amb.update();
+        }
+        self.bend_cur += (self.bend - self.bend_cur) * 0.35;
+        if (self.bend - self.bend_cur).abs() < 1e-5 {
+            self.bend_cur = self.bend;
+        }
+        let dt = TICK as f64 / self.fs;
+        self.lfo = (self.lfo + TWO_PI * 5.6 * dt) % TWO_PI;
+        let lt = self.wear.level(WearDomain::Tuning);
+        if lt > 0.0 {
+            self.drift = (self.drift + TWO_PI * 0.11 * dt) % TWO_PI;
+        }
+        let mute = self.cs[C::Mute as usize];
+        let ctx = TickCtx {
+            sustain: self.cv[C::Sustain as usize] >= 0.5,
+            mute_sig: mute * mute * 70.0,
+            cents: 100.0 * self.bend_cur,
+            vib: self.lfo.sin(),
+            vib_depth: 50.0 * (self.cs[C::Vibrato as usize] + self.pressure).min(1.5),
+            drift: 6.0 * lt * self.drift.sin(),
+        };
+        let mut ended = false;
+        for v in &mut self.voices {
+            if v.on {
+                v.control_tick(&ctx);
+                ended |= !v.on;
+            }
+        }
+        if ended {
+            self.refresh_busy();
         }
     }
 
     pub fn render_stereo(&mut self, out_l: &mut [f32], out_r: &mut [f32]) {
         let len = out_l.len().min(out_r.len());
-        if self.last_kind != self.params.kind {
-            self.body.configure(self.fs, self.params.kind);
-            self.last_kind = self.params.kind;
-        }
-        let p = self.params;
-
-        self.ambience.amount = p.reverb_amount;
-        self.ambience.room_size = p.room_size;
-        self.ambience.damping = p.reverb_damping;
-        self.ambience.mic_spread = p.mic_spread;
-        self.ambience.update();
-
-        for i in 0..len {
-            let n_pink = self.noise.next();
-            let mut sum_l = 0.0;
-            let mut sum_r = 0.0;
-            let mut sum_thump = 0.0;
-            for v in &mut self.voices {
-                if v.active {
-                    let (vl, vr, th) =
-                        v.process(&p, self.sustain, self.lute_stop, self.last_bridge_sum, n_pink);
-                    sum_l += vl;
-                    sum_r += vr;
-                    sum_thump += th;
-                }
+        let sp = self.kind.spec();
+        let mut i = 0;
+        while i < len {
+            if self.tick_left == 0 {
+                self.tick();
+                self.tick_left = TICK;
             }
-            self.last_bridge_sum = 0.5 * (sum_l + sum_r);
-
-            let (dry_l, dry_r) = self.body.process(sum_l, sum_r, sum_thump, p.body_resonance);
-            let (al, ar) = self
-                .ambience
-                .process_stereo(dry_l * p.volume, dry_r * p.volume);
-            let fl = self.dc_l.process(al);
-            let fr = self.dc_r.process(ar);
-            out_l[i] = soft_limit(fl as f32);
-            out_r[i] = soft_limit(fr as f32);
+            let n = self.tick_left.min(len - i);
+            let vol = (self.cs[C::Volume as usize] / 0.8).powi(2) * self.params.volume;
+            let w_dif = sp.diffuse * (2.0 * self.cs[C::BodyRes as usize]).powf(1.6) * self.params.body_resonance;
+            let w_sym = sp.symp * 1e-3 * (2.0 * self.cs[C::Symp as usize]).powi(2) * self.params.sympathetic;
+            for j in i..i + n {
+                let nz = self.rng.next_bipolar();
+                let (mut s0, mut s1, mut imp) = (self.squeak.process(nz), 0.0, 0.0);
+                for v in &mut self.voices {
+                    if v.on {
+                        let f = v.process(nz);
+                        s0 += f;
+                        s1 += v.u * f;
+                        imp += v.imp;
+                    }
+                }
+                let mut ac = self.body.ac(s0);
+                if w_sym > 0.0 {
+                    let (y0, y1) = self.symp.process(ac * w_sym);
+                    s0 += y0;
+                    s1 += y1;
+                    ac += y0;
+                }
+                let (l, r) = self.body.process(s0, s1, ac);
+                let (dl, dr) = self.diffuse.process(imp);
+                let (l, r) = self.amb.process_stereo(l + w_dif * dl, r + w_dif * dr);
+                out_l[j] = soft_limit((self.dc_l.process(l) * vol) as f32);
+                out_r[j] = soft_limit((self.dc_r.process(r) * vol) as f32);
+            }
+            self.tick_left -= n;
+            i += n;
         }
     }
 }
@@ -1106,8 +1773,6 @@ fn soft_limit(x: f32) -> f32 {
 // Suite interface
 // ---------------------------------------------------------------------------
 
-pub static CONTROLS: &[ControlSpec] = &[];
-
 impl PmsInstrument for PluckedSynth {
     fn note_on(&mut self, note: u8, velocity: u8) {
         PluckedSynth::note_on(self, note, velocity);
@@ -1115,37 +1780,382 @@ impl PmsInstrument for PluckedSynth {
     fn note_off(&mut self, note: u8) {
         PluckedSynth::note_off(self, note);
     }
+    fn note_off_velocity(&mut self, note: u8, velocity: u8) {
+        self.release(note, velocity as f64 / 127.0);
+    }
     fn control_change(&mut self, cc: u8, value: u8) {
         PluckedSynth::control_change(self, cc, value);
     }
     fn pitch_bend(&mut self, value_14bit: u16) {
-        let _ = value_14bit;
+        self.bend = (value_14bit.min(16383) as f64 - 8192.0) / 8192.0 * self.bend_range;
+    }
+    fn set_bend_range(&mut self, semitones: f64) {
+        let x = if self.bend_range > 0.0 { self.bend / self.bend_range } else { 0.0 };
+        self.bend_range = semitones.clamp(0.0, 48.0);
+        self.bend = x * self.bend_range;
+    }
+    fn channel_pressure(&mut self, v: f64) {
+        self.pressure = v.clamp(0.0, 1.0);
+    }
+    fn poly_pressure(&mut self, note: u8, v: f64) {
+        for vc in self.voices.iter_mut().filter(|vc| vc.on && vc.note == note) {
+            vc.npress = v.clamp(0.0, 1.0);
+        }
+    }
+    fn note_bend(&mut self, note: u8, semitones: f64) {
+        for vc in self.voices.iter_mut().filter(|vc| vc.on && vc.note == note) {
+            vc.nbend = semitones.clamp(-48.0, 48.0);
+        }
+    }
+    fn note_timbre(&mut self, note: u8, v: f64) {
+        for vc in self.voices.iter_mut().filter(|vc| vc.on && vc.note == note) {
+            vc.timbre = v.clamp(0.0, 1.0);
+        }
     }
     fn controls(&self) -> &'static [ControlSpec] {
-        CONTROLS
+        self.table().1
     }
-    fn set_control(&mut self, _id: &str, _norm: f64) -> bool {
-        false
+    fn set_control(&mut self, id: &str, norm: f64) -> bool {
+        let (which, specs) = self.table();
+        match specs.iter().position(|c| c.id == id) {
+            Some(i) => {
+                self.apply(which[i], norm);
+                true
+            }
+            None => false,
+        }
     }
-    fn get_control(&self, _id: &str) -> Option<f64> {
-        None
+    fn get_control(&self, id: &str) -> Option<f64> {
+        let (which, specs) = self.table();
+        specs.iter().position(|c| c.id == id).map(|i| self.cv[which[i] as usize])
     }
-    fn set_wear(&mut self, _wear: Wear) {}
+    fn set_wear(&mut self, wear: Wear) {
+        let playing = self.voices.iter().any(|v| v.on);
+        self.wear_to = wear;
+        if !playing {
+            self.wear = wear;
+            self.apply_wear();
+        }
+    }
     fn wear(&self) -> Wear {
-        Wear::default()
+        self.wear_to
     }
     fn set_tuning_hz(&mut self, a4: f64) {
-        self.params.tuning_hz = a4;
+        self.params.tuning_hz = a4.clamp(300.0, 600.0);
+        self.tune_symp();
     }
     fn set_micro_tuning(&mut self, cents: [f64; 12]) {
-        let _ = cents;
+        self.micro = cents;
+        self.tune_symp();
     }
     fn panic(&mut self) {
         PluckedSynth::panic(self);
     }
     fn render(&mut self, out_l: &mut [f32], out_r: &mut [f32]) {
-        out_l.fill(0.0);
-        out_r.fill(0.0);
         self.render_stereo(out_l, out_r);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FS: f64 = 48_000.0;
+    const KINDS: [PluckedKind; 4] = [PluckedKind::ConcertHarp, PluckedKind::CelticHarp, PluckedKind::ClassicalGuitar, PluckedKind::GuitarArpeggios];
+
+    fn render(s: &mut PluckedSynth, secs: f64) -> (Vec<f32>, Vec<f32>) {
+        let n = (secs * FS) as usize;
+        let (mut l, mut r) = (vec![0f32; n], vec![0f32; n]);
+        for (a, b) in l.chunks_mut(48).zip(r.chunks_mut(48)) {
+            s.render_stereo(a, b);
+        }
+        assert!(l.iter().chain(&r).all(|x| x.is_finite() && x.abs() < 0.999), "non-finite or clipped output");
+        (l, r)
+    }
+
+    fn rms(x: &[f32]) -> f64 {
+        (x.iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / x.len().max(1) as f64).sqrt()
+    }
+
+    /// Frequency of the strongest component within +-3 % of `guess` (Hann-windowed DFT scan).
+    fn peak_hz(x: &[f32], guess: f64) -> f64 {
+        let n = x.len();
+        let mag = |f: f64| {
+            let w = TWO_PI * f / FS;
+            let (mut re, mut im) = (0.0, 0.0);
+            for (i, v) in x.iter().enumerate() {
+                let h = 0.5 - 0.5 * (TWO_PI * i as f64 / n as f64).cos();
+                re += h * *v as f64 * (w * i as f64).cos();
+                im += h * *v as f64 * (w * i as f64).sin();
+            }
+            re * re + im * im
+        };
+        let (mut lo, mut hi) = (guess * 0.97, guess * 1.03);
+        for _ in 0..4 {
+            let step = (hi - lo) / 12.0;
+            let best = (0..=12).map(|k| lo + step * k as f64).map(|f| (mag(f), f)).fold((0.0, guess), |a, b| if b.0 > a.0 { b } else { a }).1;
+            lo = best - step;
+            hi = best + step;
+        }
+        0.5 * (lo + hi)
+    }
+
+    /// Isolated steep edges, as the bench counts them.
+    fn clicks(l: &[f32], r: &[f32]) -> usize {
+        let m: Vec<f64> = l.iter().zip(r).map(|(a, b)| 0.5 * (*a as f64 + *b as f64)).collect();
+        let d: Vec<f64> = m.windows(2).map(|w| (w[1] - w[0]).abs()).collect();
+        let mut c = vec![0.0; d.len() + 1];
+        for i in 0..d.len() {
+            c[i + 1] = c[i] + d[i];
+        }
+        let (mut last, mut n) = (0usize, 0);
+        for i in 1..d.len().saturating_sub(2) {
+            let mean = (c[(i + 240).min(d.len())] - c[i.saturating_sub(240)]) / 480.0;
+            let bend = (m[i + 2] - 2.0 * m[i + 1] + m[i]).abs();
+            if d[i] > 25.0 * mean && d[i] > 0.02 && bend > 0.02 && (n == 0 || i - last > 240) {
+                n += 1;
+                last = i;
+            }
+        }
+        n
+    }
+
+    #[test]
+    fn every_note_speaks_in_tune_at_pp_mf_ff() {
+        for kind in KINDS {
+            let sp = kind.spec();
+            for note in sp.lo..=sp.hi {
+                for vel in [30u8, 85, 122] {
+                    if vel != 85 && (note - sp.lo) % 3 != 0 && note != sp.hi {
+                        continue;
+                    }
+                    let mut s = PluckedSynth::new(FS, kind, 7);
+                    s.note_on(note, vel);
+                    let (l, r) = render(&mut s, 1.1);
+                    assert!(rms(&l[2400..16800]) > 2e-4, "{kind:?} note {note} vel {vel} is silent");
+                    assert_eq!(clicks(&l, &r), 0, "{kind:?} note {note} vel {vel} clicks");
+                    // Tuning target: the reference instrument's own stretch (within 9 cents of 12-TET).
+                    let target = s.pitch_hz(note as f64, note as u32);
+                    assert!((1200.0 * (target / (440.0 * 2f64.powf((note as f64 - 69.0) / 12.0))).log2()).abs() < 9.0);
+                    // Past the first half second the tension-modulation glide has settled. The top
+                    // strings are measured sooner: they die within that time and leave only the
+                    // sympathetic strings, which sit a few cents elsewhere on the stretch curve.
+                    let from = if target > 900.0 { 4_800 } else { 24_000 };
+                    let cents = 1200.0 * (peak_hz(&l[from..from + 28_800], target) / target).log2();
+                    assert!(cents.abs() < 5.0, "{kind:?} note {note} vel {vel}: {cents:.1} cents");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn controls_read_back_and_defaults_change_nothing() {
+        for kind in KINDS {
+            let play = |touch: bool| {
+                let mut s = PluckedSynth::new(FS, kind, 3);
+                if touch {
+                    for c in s.controls() {
+                        let v = s.get_control(c.id).unwrap();
+                        assert!((0.0..=1.0).contains(&v));
+                        assert!(s.set_control(c.id, v));
+                        assert_eq!(s.get_control(c.id), Some(v));
+                    }
+                }
+                s.note_on(60, 96);
+                render(&mut s, 0.3).0
+            };
+            assert!(play(false) == play(true), "{kind:?}: set(get) is not a no-op");
+            let s = PluckedSynth::new(FS, kind, 3);
+            assert!(s.controls().len() >= 25 && !PluckedSynth::new(FS, kind, 3).set_control("nope", 0.5));
+            // The Pianoteq CC map of the captures.
+            for (cc, id) in [(67, "soft"), (70, "voicing"), (72, "release"), (73, "attack"), (74, "brightness"), (75, "decay")] {
+                assert!(s.controls().iter().any(|c| c.cc == Some(cc) && c.id == id), "{kind:?}: CC {cc}");
+            }
+        }
+    }
+
+    #[test]
+    fn zero_wear_is_bit_identical_and_wear_is_deterministic() {
+        for kind in KINDS {
+            let play = |w: Option<Wear>| {
+                let mut s = PluckedSynth::new(FS, kind, 5);
+                if let Some(w) = w {
+                    PmsInstrument::set_wear(&mut s, w);
+                }
+                for (i, n) in [48u8, 60, 67].iter().enumerate() {
+                    s.note_on(*n + if kind.is_guitar() { 0 } else { 5 }, 80 + 10 * i as u8);
+                    render(&mut s, 0.1);
+                }
+                render(&mut s, 0.4).0
+            };
+            let mint = play(None);
+            assert!(mint == play(Some(Wear::new(0.0, 99))), "{kind:?}: zero wear changes the sound");
+            for a in [0.3, 1.0] {
+                let w = play(Some(Wear::new(a, 4)));
+                assert!(w != mint && w == play(Some(Wear::new(a, 4))), "{kind:?}: wear {a} inert or not repeatable");
+                assert!(w != play(Some(Wear::new(a, 5))), "{kind:?}: the seed does not pick an instrument");
+                assert!(rms(&w) > 1e-4, "{kind:?}: wear {a} killed the instrument");
+            }
+        }
+    }
+
+    #[test]
+    fn bends_tunings_and_vibrato_move_the_pitch() {
+        for kind in [PluckedKind::ConcertHarp, PluckedKind::ClassicalGuitar] {
+            let cents = |f: &dyn Fn(&mut PluckedSynth)| {
+                let mut s = PluckedSynth::new(FS, kind, 1);
+                s.note_on(57, 80);
+                f(&mut s);
+                let base = s.pitch_hz(57.0, 57) * 2f64.powf(-s.micro[9] / 1200.0) * 440.0 / s.params.tuning_hz;
+                let l = render(&mut s, 0.9).0;
+                1200.0 * (peak_hz_wide(&l[19_200..], base) / base).log2()
+            };
+            assert!(cents(&|_| {}).abs() < 3.0);
+            assert!((cents(&|s| PmsInstrument::pitch_bend(s, 16383)) - 200.0).abs() < 4.0, "{kind:?} bend up");
+            assert!((cents(&|s| PmsInstrument::pitch_bend(s, 0)) + 200.0).abs() < 4.0, "{kind:?} bend down");
+            assert!((cents(&|s| { PmsInstrument::set_bend_range(s, 12.0); PmsInstrument::pitch_bend(s, 8192 + 2048) }) - 300.0).abs() < 5.0);
+            assert!((cents(&|s| PmsInstrument::note_bend(s, 57, -1.0)) + 100.0).abs() < 4.0, "{kind:?} note bend");
+            assert!(cents(&|s| PmsInstrument::note_bend(s, 58, -1.0)).abs() < 3.0, "note bend leaked to another note");
+            // Tuning set before the note: A4 and a per-pitch-class offset (A = class 9).
+            let tuned = |f: &dyn Fn(&mut PluckedSynth)| {
+                let mut s = PluckedSynth::new(FS, kind, 1);
+                f(&mut s);
+                s.note_on(57, 80);
+                let base = PluckedSynth::new(FS, kind, 1).pitch_hz(57.0, 57);
+                let l = render(&mut s, 0.9).0;
+                1200.0 * (peak_hz_wide(&l[19_200..], base) / base).log2()
+            };
+            assert!((tuned(&|s| PmsInstrument::set_tuning_hz(s, 452.9)) - 50.0).abs() < 3.0, "{kind:?} A4");
+            let mut m = [0.0; 12];
+            m[9] = -31.0;
+            assert!((tuned(&|s| PmsInstrument::set_micro_tuning(s, m)) + 31.0).abs() < 3.0, "{kind:?} micro tuning");
+        }
+    }
+
+    fn peak_hz_wide(x: &[f32], around: f64) -> f64 {
+        // Coarse search over +-3.5 semitones, then refine.
+        let best = (-14..=14).map(|k| around * 2f64.powf(k as f64 / 48.0)).map(|f| {
+            let w = TWO_PI * f / FS;
+            let (mut re, mut im) = (0.0, 0.0);
+            for (i, v) in x.iter().take(9600).enumerate() {
+                re += *v as f64 * (w * i as f64).cos();
+                im += *v as f64 * (w * i as f64).sin();
+            }
+            (re * re + im * im, f)
+        });
+        let f = best.fold((0.0, around), |a, b| if b.0 > a.0 { b } else { a }).1;
+        peak_hz(x, f)
+    }
+
+    #[test]
+    fn hands_damp_ring_and_slur() {
+        // A harp string rings on after note-off; a guitar string is stopped, unless held by the pedal.
+        let tail = |kind, sustain: bool| {
+            let mut s = PluckedSynth::new(FS, kind, 1);
+            if sustain {
+                s.control_change(64, 127);
+            }
+            s.note_on(55, 90);
+            render(&mut s, 0.3);
+            s.note_off(55);
+            render(&mut s, 0.5);
+            rms(&render(&mut s, 0.1).0)
+        };
+        assert!(tail(PluckedKind::ConcertHarp, false) > 30.0 * tail(PluckedKind::ClassicalGuitar, false));
+        assert!(tail(PluckedKind::ClassicalGuitar, true) > 30.0 * tail(PluckedKind::ClassicalGuitar, false));
+        // Mute shortens, an octave harmonic keeps the pitch and thins the tone.
+        let mut s = PluckedSynth::new(FS, PluckedKind::ClassicalGuitar, 1);
+        assert!(s.set_control("mute", 1.0));
+        s.note_on(55, 90);
+        render(&mut s, 0.3);
+        let muted = rms(&render(&mut s, 0.1).0);
+        let mut s = PluckedSynth::new(FS, PluckedKind::ClassicalGuitar, 1);
+        s.note_on(55, 90);
+        render(&mut s, 0.3);
+        assert!(rms(&render(&mut s, 0.1).0) > 4.0 * muted);
+        let mut s = PluckedSynth::new(FS, PluckedKind::ConcertHarp, 1);
+        assert!(s.set_control("harmonic", 0.25));
+        s.note_on(72, 90);
+        let l = render(&mut s, 0.8).0;
+        let f = s.pitch_hz(72.0, 72);
+        assert!((1200.0 * (peak_hz(&l[9600..], f) / f).log2()).abs() < 5.0);
+        // Slur: the second note takes over the sounding string without a new pluck.
+        let mut s = PluckedSynth::new(FS, PluckedKind::ClassicalGuitar, 1);
+        assert!(s.set_control("legato", 0.5));
+        s.note_on(60, 100);
+        render(&mut s, 0.25);
+        s.note_on(62, 100);
+        let (l, r) = render(&mut s, 0.5);
+        assert_eq!(s.voices.iter().filter(|v| v.on).count(), 1);
+        assert_eq!(clicks(&l, &r), 0);
+        let f = s.pitch_hz(62.0, 62);
+        assert!((1200.0 * (peak_hz_wide(&l[9600..], f) / f).log2()).abs() < 6.0);
+    }
+
+    #[test]
+    fn tremolo_strums_and_live_controls_do_not_click() {
+        for kind in KINDS {
+            let mut s = PluckedSynth::new(FS, kind, 2);
+            let (mut l, mut r) = (Vec::new(), Vec::new());
+            let mut go = |s: &mut PluckedSynth, secs: f64| {
+                let (a, b) = render(s, secs);
+                l.extend(a);
+                r.extend(b);
+            };
+            for i in 0..12 {
+                s.note_on(64, 70 + 4 * i); // re-plucking a ringing string
+                go(&mut s, 0.07);
+            }
+            for n in [40u8, 47, 52, 55, 59, 64] {
+                s.note_on(n, 100);
+                go(&mut s, 0.012);
+            }
+            let ids: Vec<&str> = s.controls().iter().map(|c| c.id).collect();
+            for (k, id) in ids.iter().enumerate() {
+                s.set_control(id, if k % 2 == 0 { 1.0 } else { 0.0 });
+                go(&mut s, 0.02);
+                s.set_control(id, 0.5);
+                go(&mut s, 0.02);
+            }
+            PmsInstrument::pitch_bend(&mut s, 12000);
+            go(&mut s, 0.1);
+            s.panic();
+            go(&mut s, 0.05);
+            assert_eq!(clicks(&l, &r), 0, "{kind:?}");
+        }
+    }
+
+    #[test]
+    fn suite_layer_bends_tunes_and_routes_mpe() {
+        use crate::suite::Suite;
+        for id in ["concert_harp", "celtic_harp", "classical_guitar", "guitar_arpeggios"] {
+            let cents = |f: &dyn Fn(&mut Suite), near: f64| {
+                let mut s = Suite::new(id, FS, 1).unwrap();
+                f(&mut s);
+                s.note_on(60, 90);
+                let (mut l, mut r) = (vec![0f32; 43_200], vec![0f32; 43_200]);
+                s.render(&mut l, &mut r);
+                1200.0 * (peak_hz_wide(&l[19_200..], 261.6256 * 2f64.powf(near / 1200.0)) / 261.6256).log2()
+            };
+            let base = cents(&|_| {}, 0.0);
+            let up = cents(&|s| {
+                for (cc, v) in [(101, 0), (100, 0), (6, 12)] {
+                    s.cc(cc, v);
+                }
+                s.pitch_bend(8192 + 4096);
+            }, 600.0);
+            assert!((up - base - 600.0).abs() < 8.0, "{id}: +6 st bend gave {up}");
+            let fine = cents(&|s| {
+                for (cc, v) in [(101, 0), (100, 1), (6, 96)] {
+                    s.cc(cc, v);
+                }
+            }, 50.0);
+            assert!((fine - base - 50.0).abs() < 5.0, "{id}: +50 cent fine tune gave {fine}");
+            let mpe = cents(&|s| {
+                s.set_mpe(5);
+                s.midi(&[0xE1, 0, 64 + 5]);
+            }, 0.0);
+            assert!((mpe - base).abs() < 5.0, "{id}: a member-channel bend moved a note on another channel");
+        }
     }
 }
