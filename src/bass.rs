@@ -239,6 +239,11 @@ struct Exc {
     /// and how many periods after the stroke it lands.
     throw: f64,
     hold: f64,
+    /// The thumb / finger stays on the string after the stroke: for how many periods, and how
+    /// hard it damps there (dB/s on modes with an antinode under it). It lets the first pulse
+    /// out and swallows the returning wave.
+    stay: f64,
+    grip: f64,
 }
 
 #[derive(Clone, Copy)]
@@ -303,7 +308,7 @@ const B6: [u8; 6] = [23, 28, 33, 38, 43, 48];
 
 impl Model {
     fn for_kind(kind: BassKind) -> Self {
-        let ex = |pull: f64, rel: f64, w: f64, gain: f64, beta: f64, strike: bool, throw: f64| Exc { pull, rel, w, gain, beta, strike, throw, hold: if strike { 0.5 } else { 1.0 } };
+        let ex = |pull: f64, rel: f64, w: f64, gain: f64, beta: f64, strike: bool, throw: f64| Exc { pull, rel, w, gain, beta, strike, throw, hold: if strike { 0.5 } else { 1.0 }, stay: 0.0, grip: 0.0 };
         // (pickups, finger slip s, finger pull s, finger width, DI low cut, B per string, open loss, stopped loss)
         #[allow(clippy::type_complexity)]
         let (pu, t_rel, t_pull, w, shelf, b, lo, ls): ([[f64; 2]; 2], f64, f64, f64, [f64; 3], [f64; 6], [[f64; 3]; 6], [[f64; 3]; 6]) = match kind {
@@ -393,6 +398,8 @@ impl Model {
             "beta" => e.beta = v,
             "throw" => e.throw = v,
             "hold" => e.hold = v,
+            "stay" => e.stay = v,
+            "grip" => e.grip = v,
             _ => eprintln!("bass tune: unknown {key}"),
         };
         match k {
@@ -437,11 +444,11 @@ impl Model {
 /// physical starting point in `Model::for_kind`.
 fn fitted(kind: BassKind) -> &'static [(&'static str, f64)] {
     match kind {
-        BassKind::PBass => &[("pick_pull", 0.0040003), ("pick_rel", 0.00042183), ("pick_w", 0.00024496), ("pick_gain", 0.85274), ("pick_beta", 0.23799), ("mute.0", 8.326), ("mute.1", 134.67), ("mute.2", 647.34), ("l0.0", 0.18415), ("l1.0", 13.331), ("l2.0", 10.128), ("ls0.0", 1.7506), ("ls1.0", 17.028), ("ls2.0", 30.578), ("shelf.0", 58.248), ("shelf.1", -10.214), ("fing_pull", 0.01107), ("pluck.0", 0.13949), ("pudx", -0.026377), ("pux.0", 0.18029), ("pux.1", 0.18919), ("pug.1", 0.23322), ("fing_w", 0.0081263), ("fing_rel", 0.0014533), ("trim.1", -2.9709), ("trim.2", -3.7352), ("trim.3", -0.8314), ("slap_rel", 0.0047074), ("slap_w", 0.00068118), ("slap_gain", -1.4572), ("slap_beta", 0.35611), ("slap_throw", 0.038527), ("slap_hold", 0.45312), ("pop_pull", 0.0060066), ("pop_rel", 0.00080513), ("pop_w", 0.0023692), ("pop_gain", 0.46976), ("pop_beta", 0.33044), ("pop_throw", 0.069364), ("pop_hold", 1.0384)],
-        BassKind::JBass => &[("pick_pull", 0.0036266), ("pick_rel", 0.0015557), ("pick_w", 0.0013687), ("pick_gain", 0.85639), ("pick_beta", 0.25991), ("mute.0", 0.0), ("mute.1", 302.25), ("mute.2", 11.922), ("rel.0", 2994.0), ("rel.1", 3245.7), ("l0.0", 1.8713), ("l1.0", 4.6706), ("l2.0", 16.881), ("dead.0", 299.79), ("dead.1", 14.584), ("dead.2", 4.4983), ("shelf.0", 61.34), ("pux.0", 0.066102), ("pux.1", 0.18502), ("pug.1", 0.79147), ("shelf.1", -10.834), ("fing_w", 0.0081992), ("fing_rel", 0.0028816), ("fing_pull", 0.0079226), ("pluck.0", 0.13518), ("trim.1", -2.1568), ("trim.2", 0.53835), ("trim.3", -0.23671), ("slap_rel", 0.0050964), ("slap_w", 0.0029511), ("slap_gain", -1.6497), ("slap_beta", 0.36013), ("slap_throw", 0.028656), ("slap_hold", 0.54095), ("pop_pull", 0.0074101), ("pop_rel", 0.0011179), ("pop_w", 0.0019736), ("pop_gain", 0.43183), ("pop_beta", 0.31737), ("pop_throw", 0.08257), ("pop_hold", 0.94047)],
-        BassKind::ViolinBass => &[("shelf.1", -4.9894), ("shelf.0", 63.787), ("fing_pull", 0.0062741), ("fing_rel", 0.00030222), ("fing_w", 0.027174), ("pux.0", 0.25585), ("pux.1", 0.17011), ("pug.1", 0.29512), ("pluck.0", 0.13344), ("trim.1", -2.2414), ("trim.2", 1.4654), ("trim.3", -7.9879), ("pick_pull", 0.0051253), ("pick_rel", 0.00033843), ("pick_w", 0.00069168), ("pick_gain", 0.68317), ("pick_beta", 0.24392), ("rel.0", 1702.6), ("rel.1", 951.95), ("l0.0", 0.032586), ("l1.0", 33.387), ("l2.0", 95.566), ("ls0.0", 1.7404), ("ls1.0", 67.356), ("ls2.0", 126.52), ("slap_rel", 0.0020348), ("slap_w", 0.00084685), ("slap_gain", -0.26768), ("slap_beta", 0.38531), ("slap_throw", 0.1276), ("slap_hold", 0.48805), ("pop_pull", 0.007344), ("pop_rel", 0.0002), ("pop_w", 0.0047433), ("pop_gain", 0.17001), ("pop_beta", 0.35315), ("pop_throw", 0.11649), ("pop_hold", 1.0085)],
-        BassKind::Imperial6 => &[("pick_pull", 0.0049823), ("pick_rel", 0.0018329), ("pick_w", 0.0020915), ("pick_gain", 0.83559), ("pick_beta", 0.23088), ("mute.0", 16.451), ("mute.1", 197.33), ("mute.2", 302.65), ("l0.0", 0.58797), ("l1.0", 0.84274), ("l2.0", 6.7454), ("ls0.0", 1.1159), ("ls1.0", 8.1209), ("ls2.0", 38.568), ("trim.1", -0.12038), ("trim.2", 0.65115), ("trim.3", 0.88982), ("pux.0", 0.069854), ("pux.1", 0.175), ("pug.1", 1.3607), ("shelf.1", -9.1018), ("shelf.0", 83.441), ("fing_w", 0.0028462), ("fing_rel", 0.0037233), ("fing_pull", 0.006582), ("pluck.0", 0.13208), ("trim.4", -0.15786), ("trim.5", 2.0885), ("slap_rel", 0.0043149), ("slap_w", 0.0016462), ("slap_gain", -0.84366), ("slap_beta", 0.23099), ("slap_throw", 0.037005), ("slap_hold", 0.44913), ("pop_pull", 0.010094), ("pop_rel", 0.00054271), ("pop_w", 0.001287), ("pop_gain", 0.2164), ("pop_beta", 0.35191), ("pop_throw", 0.085794), ("pop_hold", 0.74062)],
-        BassKind::Fretless => &[("shelf.1", -14.153), ("shelf.0", 71.764), ("fing_pull", 0.0052614), ("fing_rel", 0.0021673), ("fing_w", 0.0050687), ("pux.0", 0.11295), ("pluck.0", 0.13098), ("trim.1", 0.53015), ("trim.2", 0.39099), ("trim.3", -0.39857), ("pick_pull", 0.0045834), ("pick_rel", 0.00049605), ("pick_w", 0.0004363), ("pick_gain", 1.0055), ("pick_beta", 0.23295), ("mute.0", 2.7675), ("mute.1", 360.73), ("mute.2", 57.217), ("rel.0", 2974.3), ("rel.1", 2581.3), ("l0.0", 0.039998), ("l1.0", 11.11), ("l2.0", 14.799), ("ls0.0", 0.65576), ("ls1.0", 8.4194), ("ls2.0", 47.441), ("slap_rel", 0.0034753), ("slap_w", 0.0013264), ("slap_gain", -1.3083), ("slap_beta", 0.36938), ("slap_throw", 0.050011), ("slap_hold", 0.49747), ("pop_pull", 0.0094422), ("pop_rel", 0.0002), ("pop_w", 0.00027846), ("pop_gain", 0.36711), ("pop_beta", 0.32736), ("pop_throw", 0.081601), ("pop_hold", 1.0343)],
+        BassKind::PBass => &[("pick_pull", 0.0040003), ("pick_rel", 0.00042183), ("pick_w", 0.00024496), ("pick_gain", 0.85338), ("pick_beta", 0.23799), ("mute.0", 8.326), ("mute.1", 134.67), ("mute.2", 647.34), ("l0.0", 0.18415), ("l1.0", 13.331), ("l2.0", 10.128), ("ls0.0", 1.7506), ("ls1.0", 17.028), ("ls2.0", 30.578), ("shelf.0", 58.248), ("shelf.1", -10.214), ("fing_pull", 0.01107), ("pluck.0", 0.13949), ("pudx", -0.026377), ("pux.0", 0.18029), ("pux.1", 0.18919), ("pug.1", 0.23322), ("fing_w", 0.0081263), ("fing_rel", 0.0014533), ("trim.1", -2.9709), ("trim.2", -3.7352), ("trim.3", -0.8314), ("slap_rel", 0.0046226), ("slap_w", 0.017328), ("slap_gain", -6.0469), ("slap_beta", 0.35611), ("slap_throw", 0.0083023), ("slap_hold", 0.76692), ("pop_pull", 0.0060066), ("pop_rel", 0.0013821), ("pop_w", 0.0050398), ("pop_gain", 1.4056), ("pop_beta", 0.33044), ("pop_throw", 0.018184), ("pop_hold", 0.99064), ("slap_stay", 0.86383), ("slap_grip", 1312.4), ("pop_stay", 1.1912), ("pop_grip", 1416.1)],
+        BassKind::JBass => &[("pick_pull", 0.0036266), ("pick_rel", 0.0015557), ("pick_w", 0.0013687), ("pick_gain", 0.84907), ("pick_beta", 0.25991), ("mute.0", 0.0), ("mute.1", 302.25), ("mute.2", 11.922), ("rel.0", 2994.0), ("rel.1", 3245.7), ("l0.0", 1.8713), ("l1.0", 4.6706), ("l2.0", 16.881), ("dead.0", 299.79), ("dead.1", 14.584), ("dead.2", 4.4983), ("shelf.0", 61.34), ("pux.0", 0.066102), ("pux.1", 0.18502), ("pug.1", 0.79147), ("shelf.1", -10.834), ("fing_w", 0.0081992), ("fing_rel", 0.0028816), ("fing_pull", 0.0079226), ("pluck.0", 0.13518), ("trim.1", -2.1568), ("trim.2", 0.53835), ("trim.3", -0.23671), ("slap_rel", 0.0053858), ("slap_w", 0.0097909), ("slap_gain", -7.1325), ("slap_beta", 0.36013), ("slap_throw", 0.005498), ("slap_hold", 0.80003), ("pop_pull", 0.0074101), ("pop_rel", 0.002151), ("pop_w", 0.0036194), ("pop_gain", 1.7685), ("pop_beta", 0.31737), ("pop_throw", 0.020268), ("pop_hold", 0.92847), ("slap_stay", 0.88974), ("slap_grip", 1357.2), ("pop_stay", 1.2861), ("pop_grip", 1377.4)],
+        BassKind::ViolinBass => &[("shelf.1", -4.9894), ("shelf.0", 63.787), ("fing_pull", 0.0062741), ("fing_rel", 0.00030222), ("fing_w", 0.027174), ("pux.0", 0.25585), ("pux.1", 0.17011), ("pug.1", 0.29512), ("pluck.0", 0.13344), ("trim.1", -2.2414), ("trim.2", 1.4654), ("trim.3", -7.9879), ("pick_pull", 0.0051253), ("pick_rel", 0.00033843), ("pick_w", 0.00069168), ("pick_gain", 0.70364), ("pick_beta", 0.24392), ("rel.0", 1702.6), ("rel.1", 951.95), ("l0.0", 0.032586), ("l1.0", 33.387), ("l2.0", 95.566), ("ls0.0", 1.7404), ("ls1.0", 67.356), ("ls2.0", 126.52), ("slap_rel", 0.0022352), ("slap_w", 0.003338), ("slap_gain", -1.0587), ("slap_beta", 0.38531), ("slap_throw", 0.051008), ("slap_hold", 0.59519), ("pop_pull", 0.007344), ("pop_rel", 0.0005), ("pop_w", 0.0064444), ("pop_gain", 0.63105), ("pop_beta", 0.35315), ("pop_throw", 0.096798), ("pop_hold", 0.8352), ("slap_stay", 0.83869), ("slap_grip", 1367.6), ("pop_stay", 0.94647), ("pop_grip", 1048.4)],
+        BassKind::Imperial6 => &[("pick_pull", 0.0049823), ("pick_rel", 0.0018329), ("pick_w", 0.0020915), ("pick_gain", 0.7816), ("pick_beta", 0.23088), ("mute.0", 16.451), ("mute.1", 197.33), ("mute.2", 302.65), ("l0.0", 0.58797), ("l1.0", 0.84274), ("l2.0", 6.7454), ("ls0.0", 1.1159), ("ls1.0", 8.1209), ("ls2.0", 38.568), ("trim.1", -0.12038), ("trim.2", 0.65115), ("trim.3", 0.88982), ("pux.0", 0.069854), ("pux.1", 0.175), ("pug.1", 1.3607), ("shelf.1", -9.1018), ("shelf.0", 83.441), ("fing_w", 0.0028462), ("fing_rel", 0.0037233), ("fing_pull", 0.006582), ("pluck.0", 0.13208), ("trim.4", -0.15786), ("trim.5", 2.0885), ("slap_rel", 0.0042803), ("slap_w", 0.029903), ("slap_gain", -3.2111), ("slap_beta", 0.23099), ("slap_throw", 0.012799), ("slap_hold", 0.6792), ("pop_pull", 0.010094), ("pop_rel", 0.00090176), ("pop_w", 0.0027423), ("pop_gain", 0.66078), ("pop_beta", 0.35191), ("pop_throw", 0.045888), ("pop_hold", 0.84236), ("slap_stay", 0.99069), ("slap_grip", 974.87), ("pop_stay", 0.98501), ("pop_grip", 1393.0)],
+        BassKind::Fretless => &[("shelf.1", -14.153), ("shelf.0", 71.764), ("fing_pull", 0.0052614), ("fing_rel", 0.0021673), ("fing_w", 0.0050687), ("pux.0", 0.11295), ("pluck.0", 0.13098), ("trim.1", 0.53015), ("trim.2", 0.39099), ("trim.3", -0.39857), ("pick_pull", 0.0045834), ("pick_rel", 0.00049605), ("pick_w", 0.0004363), ("pick_gain", 0.96195), ("pick_beta", 0.23295), ("mute.0", 2.7675), ("mute.1", 360.73), ("mute.2", 57.217), ("rel.0", 2974.3), ("rel.1", 2581.3), ("l0.0", 0.039998), ("l1.0", 11.11), ("l2.0", 14.799), ("ls0.0", 0.65576), ("ls1.0", 8.4194), ("ls2.0", 47.441), ("slap_rel", 0.0054914), ("slap_w", 0.00029459), ("slap_gain", -6.3199), ("slap_beta", 0.36), ("slap_throw", 0.011126), ("slap_hold", 0.68212), ("pop_pull", 0.0094422), ("pop_rel", 0.00053878), ("pop_w", 0.0002), ("pop_gain", 2.3743), ("pop_beta", 0.32736), ("pop_throw", 0.095422), ("pop_hold", 1.1073), ("slap_stay", 0.99408), ("slap_grip", 998.13), ("pop_stay", 1.5472), ("pop_grip", 1846.2)],
         BassKind::Upright => &[("fing_pull", 0.0073537), ("bl.4", 0.17094), ("bl.5", 0.32856), ("bl.6", 0.14186), ("bl.7", 0.22402), ("bf.0", 79.118), ("bf.1", 107.84), ("bf.2", 215.4), ("bf.3", 296.45), ("bq.0", 11.821), ("bq.1", 8.6179), ("bq.2", 6.6467), ("bq.3", 1.5495), ("bl.0", 3.8824), ("bl.1", 0.99832), ("bl.2", 1.1853), ("bl.3", 1.3095), ("shelf.0", 67.852), ("shelf.1", -27.221), ("shelf.2", 3.243), ("pluck.0", 0.13534), ("pluck.1", 0.15108), ("pluck.2", 0.082901), ("fing_w", 0.00094977), ("fing_rel", 0.0019157), ("trim.1", -1.1178), ("trim.2", -1.2325), ("trim.3", -6.59)],
         _ => &[],
     }
@@ -532,6 +539,9 @@ pub struct BassVoice {
     con_k: f32,
     con_c: f32,
     con_h0: f64,
+    stay: f64,
+    grip: f64,
+    grip_cur: f64,
     hit_wait: i32,
     hit_t: f32,
     hit_f: f32,
@@ -596,6 +606,9 @@ impl BassVoice {
             con_k: 0.0,
             con_c: 0.0,
             con_h0: 1.0,
+            stay: 0.0,
+            grip: 0.0,
+            grip_cur: 0.0,
             hit_wait: -1,
             hit_t: 0.0,
             hit_f: 0.0,
@@ -690,6 +703,9 @@ impl BassVoice {
         self.bend = 0.0;
         self.throw = e.throw;
         self.hit_wait = -1;
+        self.grip = e.grip;
+        self.grip_cur = if e.strike { e.grip } else { 0.0 };
+        self.stay = -e.stay; // periods; turned into seconds once the pitch is known
         self.strike = e.strike;
         self.exc_pull = (e.pull * cx.fs).max(1.0) as f32;
         self.exc_rel = (e.rel * hard * cx.fs).max(2.0) as f32;
@@ -711,6 +727,9 @@ impl BassVoice {
         self.tens = m.tension * vel.powf(2.0 * m.vel_exp);
         // a strike delivers its momentum in one short pulse; a pluck holds the force until the slip
         self.exc_f = (amp * self.w1 * if e.strike { 0.5 / (self.w1 * self.exc_rel as f64) } else { 1.0 }) as f32;
+        // a thumb is thrown off by the returning wave (periods); a popping finger takes its own
+        // time to clear the string (units of 10 ms)
+        self.stay = if e.strike { -self.stay * TWO_PI / self.w1 / cx.fs } else { -self.stay * 0.01 };
         if e.throw > 0.0 {
             // slap and pop: the string is driven onto the last frets. The wave needs a fraction of
             // a period to get there; the impact is a hard, point-like blow at the fret
@@ -771,6 +790,16 @@ impl BassVoice {
         let rel_t = if self.held || cx.let_ring { 0.0 } else { 1.0 };
         step(&mut self.rel, rel_t, 0.012, &mut dirty);
         step(&mut self.mute_s, cx.mute, 0.02, &mut dirty);
+        if self.grip > 0.0 {
+            if self.stage != 1 && self.stay > 0.0 {
+                self.stay -= dt;
+            }
+            let g = if self.stay > 0.0 { self.grip } else { 0.0 };
+            step(&mut self.grip_cur, g, 0.0015 / self.grip.max(1.0), &mut dirty);
+            if g == 0.0 && self.grip_cur == 0.0 {
+                self.grip = 0.0;
+            }
+        }
         let choke_t = if self.stage == 1 { 1.0 } else { 0.0 };
         step(&mut self.choke, choke_t, 0.001, &mut dirty);
         if self.touch > 0.0 && self.stage == 0 {
@@ -889,6 +918,9 @@ impl BassVoice {
             }
             if self.choke > 0.0 {
                 s += self.choke * 1200.0 * (n * PI * self.beta_e).sin().powi(2);
+            }
+            if self.grip_cur > 0.0 {
+                s += self.grip_cur * (n * PI * self.beta_e).sin().powi(2);
             }
             if self.ghost {
                 s += 450.0 + 500.0 * fk;
