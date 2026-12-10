@@ -139,7 +139,7 @@ def casc_of(m, on):
 
 def blank():
     return dict(modes=[], glide=[0.0, 0.1, 0.06], field_db=[-200.0] * NB, field_t60=[0.3] * NB, casc=[0.0, 0.01, 0.05], vel=[-20.4, -9.3, 0.0],
-                contact_ms=0.4, pan_db=0.0, width=0.3, mwidth=0.0, room_db=-200.0, delay_ms=0.0, alt_db=[-200.0] * NB, alt_t60=[0.1] * NB, alt2_db=[-200.0] * NB, aux=[0.0] * 4)
+                contact_ms=0.4, pan_db=0.0, width=0.3, mwidth=0.0, room_db=-200.0, delay_ms=0.0, alt_db=[-200.0] * NB, alt_t60=[0.1] * NB, alt2_db=[-200.0] * NB, aux=[0.0] * 6)
 
 def band_init(Er, c):
     """Peak level and decay of every band from reference band tracks."""
@@ -220,8 +220,8 @@ def init():
             S["room_db"] = -14.0 if isdrum(p) else -24.0
             S["contact_ms"] = 3.0 if p.startswith("kick") else 0.35
             if not isdrum(p) and tb == "field": S["casc"] = casc_of(m, on)
-        K["pieces"]["snare"]["aux"] = [2.5, 420.0, 0.0008, 0.0]; K["pieces"]["rim"]["aux"] = [-3.0, 0, 0, 0]; K["pieces"]["stick"]["aux"] = [-30.0, 0, 0, 0]
-        K["pieces"]["hat"]["aux"] = [0.6, -12.0, 0.04, 0.3]
+        K["pieces"]["snare"]["aux"] = [2.5, 420.0, 0.0008, 0.0, 0, 0]; K["pieces"]["rim"]["aux"] = [-3.0, 0, 0, 0, 0, 0]; K["pieces"]["stick"]["aux"] = [-30.0, 0, 0, 0, 0, 0]
+        K["pieces"]["hat"]["aux"] = [0.6, -12.0, 0.04, 0.3, 0.1, 0]
     json.dump(P, open(PJ, "w"), indent=0)
 
 # ------------------------------------------------------------------ emit
@@ -378,7 +378,7 @@ def clampf(x, a, b): return float(min(max(x, a), b))
 def iterate(P, verbose=False, gain_k=0.7, do=("band", "room", "stereo", "delay", "vel"), sets=()):
     for kit in KITS:
         K = P[kit]; pcs = K["pieces"]; full = derive(P)[kit]["pieces"]; cl = clips(kit)
-        aud = render([(kit, c) for _, c, _, _ in cl], sets); acc = {}; room = {}; rt = [[], [], []]; st = {}; dl = {}; lv = {}; half = []
+        aud = render([(kit, c) for _, c, _, _ in cl], sets); acc = {}; room = {}; rt = [[], [], []]; st = {}; dl = {}; lv = {}; half = []; wire = []; chick = []
         cs = [dict(c, decays=True) for _, c, _, _ in cl]; FR = [B._ref(c) for c in cs]; FC = [B.features(a, c) for a, c in zip(aud, cs)]
         g = float(np.median([r["rms"] - c["rms"] for r, c in zip(FR, FC)]))
         for (f, c, p, tb), ac, fr, fc in zip(cl, aud, FR, FC):
@@ -411,6 +411,12 @@ def iterate(P, verbose=False, gain_k=0.7, do=("band", "room", "stereo", "delay",
                     else: c0, c1 = float(np.average(dd, weights=w)), None
                     acc.setdefault((p, tb, b), []).append((float(c0), None if c1 is None else float(c1), owner[b])); tot.append((float(c0), bp))
                 if tail and lt.sum() >= 3 and b >= 2: late_d.append((b, fi[lt], d[lt]))
+            if p == "snare" and tb == "alt":
+                hf = [acc[(p, tb, b)][-1][0] for b in range(8, NB) if (p, tb, b) in acc]
+                if hf: wire.append((lvl_law(S["vel"], u), float(np.mean(hf))))
+            if tb == "alt2":
+                sl2 = [acc[(p, tb, b)][-1][1] for b in range(6, NB) if (p, tb, b) in acc and acc[(p, tb, b)][-1][1] is not None]
+                if sl2: chick.append(float(np.mean(sl2)))
             if tot:
                 wts = 10 ** (np.array([x[1] for x in tot]) / 20); lv.setdefault((p, tb), []).append((u, float(np.sum(wts * [x[0] for x in tot]) / wts.sum())))
             if late_d:
@@ -452,6 +458,10 @@ def iterate(P, verbose=False, gain_k=0.7, do=("band", "room", "stereo", "delay",
                     dm, ds = np.linalg.lstsq(A, np.array(rhs), rcond=None)[0]; S["vel"][1] = clampf(S["vel"][1] + 0.7 * dm, -40, -0.5); S["vel"][0] = clampf(S["vel"][0] + 0.7 * ds, -60, S["vel"][1])
                 else:
                     dm = float(np.sum(A[:, 0] * rhs) / np.sum(A[:, 0] ** 2)); S["vel"][1] = clampf(S["vel"][1] + 0.7 * dm, -40, -0.5); S["vel"][0] = 2.2 * S["vel"][1]
+        if "vel" in do and len(wire) >= 2:
+            top = max(x[0] for x in wire); rh = float(np.mean([x[1] for x in wire if x[0] > top - 0.5])); lo = [(l, r - rh) for l, r in wire if l < top - 0.5]
+            if lo: pcs["snare"]["aux"][3] = clampf(pcs["snare"]["aux"][3] + 0.7 * sum(r * l for l, r in lo) / sum(l * l for l, r in lo), 0.0, 4.0)
+        if "band" in do and chick: pcs["hat"]["aux"][4] = clampf(pcs["hat"]["aux"][4] * math.exp(clampf(float(np.mean(chick)) / 80, -0.4, 0.4)), 0.01, 0.9)
         if "room" in do:
             for p, v in room.items(): pcs[p]["room_db"] = clampf(pcs[p]["room_db"] + clampf(0.7 * float(np.mean(v)), -6, 6), -70, 20)
             for q in PIECES[12:]: pcs[q]["room_db"] = pcs["hat"]["room_db"]
@@ -501,11 +511,4 @@ if __name__ == "__main__":
         cl = [x for x in clips(kit, fit_only=True) if re.search(sys.argv[3], x[0])]
         aud = render([(kit, c) for _, c, _, _ in cl])
         for (f, c, p, tb), ac in zip(cl, aud):
-            ar, Er = ref(c); mr = ar.mean(1); mc = ac.mean(1) / 10 ** (OUT_DB / 20); on = onset(c)
-            sh = B.xalign(B.envelope(mr, 480, 960), B.envelope(mc, 480, 960)); Ec = B.shifted(bands(mc), sh); ia = int(math.ceil(on * 100))
-            print(f, p, tb, "shift", sh, "t_on ref/cand %.4f %.4f" % (t_on(mr), t_on(mc)), "stereo", [round(x, 1) for x in stereo(ar, on) + stereo(ac, on)])
-            print("   Hz  " + " ".join("%4.0f" % (x if x < 1000 else x / 100) for x in FB[::2]))
-            for k in (-3, -1, 1, 3, 6, 10, 20, 40, 80, 150):
-                i = ia + k
-                if i < min(len(Er), len(Ec)):
-                    print("%5dms r " % (k * 10) + " ".join("%4.0f" % x for x in dB(Er[i])[::2]) + "\n        c " + " ".join("%4.0f" % x for x in dB(Ec[i])[::2]))
+            ar, Er = ref(c); 

@@ -69,7 +69,10 @@ pub(crate) struct Piece {
     pub alt_db: [f32; NB],
     pub alt_t60: [f32; NB],
     pub alt2_db: [f32; NB],
-    pub aux: [f32; 4],
+    /// Snare: wire preload scale, strand Hz, air coupling, wire level per dB of strike level.
+    /// Hat: half-open curve, closed mode dB, closed mode T60 factor, opening of note 46 at CC4 = 0,
+    /// opening left by a pedal chick.
+    pub aux: [f32; 6],
 }
 
 pub(crate) struct Kit {
@@ -398,6 +401,7 @@ struct Voice {
     open: f64,
     open_tgt: f64,
     crack_env: f64,
+    last_l: f64,
     xref: f64,
     gl: f64,
     gr: f64,
@@ -451,6 +455,7 @@ impl Voice {
             open: 1.0,
             open_tgt: 1.0,
             crack_env: 0.0,
+            last_l: 0.0,
             xref: 1.0,
             gl: 1.0,
             gr: 1.0,
@@ -572,6 +577,7 @@ impl Voice {
             + h.gain_db as f64
             + scat * 1.2 * rng.next_bipolar();
         l = l.min(12.0);
+        self.last_l = l;
         let beta = sp.vel[2] as f64;
         let amp = db(l).min(2.0);
         let tau0 = (sp.contact_ms as f64 * 1e-3 * tr.contact).max(4.0 / self.fs);
@@ -1162,6 +1168,7 @@ pub struct DrumKitSynth {
     a4: f64,
     bend: f64,
     hat_follow: bool,
+    wire_g: f64,
     sq_env: f64,
     sq_ph: f64,
     sq_hz: f64,
@@ -1214,6 +1221,7 @@ impl DrumKitSynth {
             a4: 440.0,
             bend: 1.0,
             hat_follow: false,
+            wire_g: 1.0,
             sq_env: 0.0,
             sq_ph: 0.0,
             sq_hz: 2000.0,
@@ -1374,8 +1382,9 @@ impl DrumKitSynth {
             }
             44 => {
                 self.hat_follow = false;
-                self.v[HAT].open_tgt = 0.0;
-                self.hit(HAT, vel, Hit { tbl: 2, mode_db: self.kit.p[HAT].aux[1], ..h });
+                // the cymbals bounce off each other before the foot settles
+                self.v[HAT].open_tgt = self.kit.p[HAT].aux[4] as f64;
+                self.hit(HAT, vel, Hit { tbl: 2, ..h });
             }
             46 => {
                 self.hat_follow = true;
@@ -1529,6 +1538,8 @@ impl DrumKitSynth {
             }
             self.wires.run(n, &self.bands, &x, &mut wm, &mut ws);
             let (gl, gr, send) = (self.v[SNARE].gl, self.v[SNARE].gr, self.v[SNARE].send);
+            // a weak stroke lifts only part of each strand off the head
+            let wire_t = db((self.kit.p[SNARE].aux[3] as f64 * self.v[SNARE].last_l).clamp(-60.0, 12.0));
             if self.gt[7] > 0.0 || self.g[7] > 1e-6 {
                 let (mut qm, mut qs) = ([0.0; CH], [0.0; CH]);
                 for k in 0..n {
@@ -1544,7 +1555,8 @@ impl DrumKitSynth {
                 for j in 0..8 {
                     self.g[j] += (self.gt[j] - self.g[j]) * smooth;
                 }
-                let (m, s) = (wm[k] * self.g[5], ws[k] * self.g[5]);
+                self.wire_g += (wire_t - self.wire_g) * smooth;
+                let (m, s) = (wm[k] * self.g[5] * self.wire_g, ws[k] * self.g[5] * self.wire_g);
                 let (mut c_l, mut c_r) = (cl[k] + m * gl, cr[k] + m * gr);
                 if self.sq_env > 1e-7 {
                     self.sq_env *= 1.0 - 1.0 / (0.03 * self.fs);
