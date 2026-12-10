@@ -28,6 +28,7 @@ fn main() {
         "compare" => cmd_compare(&args[2..]),
         "list" => cmd_list(),
         "controls" => cmd_controls(&args[2..]),
+        "schema" => cmd_schema(&args[2..]),
         "play" => cmd_play(&args[2..]),
         _ => print_usage(),
     }
@@ -42,6 +43,7 @@ fn print_usage() {
            pms-edu showcase [--out-dir out/showcase]\n\
            pms-edu list                            every instrument id, range and program number\n\
            pms-edu controls <id>                   its controls with CC and NRPN numbers\n\
+           pms-edu schema <id|all>                 export adaptive Easy/Pro UI JSON schema for SYMP/Moan\n\
            pms-edu play song.mid --inst <id>[,<channel>:<id>...] [--wear 0..1] [--seed N] [--tail 4] --out out.wav\n\
            pms-edu play song.mid --ensemble ChamberStringsMed   (or OrchestralBrassFull, CinematicFlutePad, PastoralLead, MidnightBrass)\n\
            pms-edu analyze file.wav\n\
@@ -999,6 +1001,27 @@ fn cmd_compare(args: &[String]) {
 fn cmd_list() {
     for (i, d) in CATALOG.iter().enumerate() {
         println!("{i:3}  {:22} {:22} {:8} MIDI {}-{}", d.id, d.name, d.family, d.range.0, d.range.1);
+    }
+}
+
+fn cmd_schema(args: &[String]) {
+    let target = args.first().map(|s| s.as_str()).unwrap_or("all");
+    if target == "all" {
+        print!("[");
+        for (i, def) in CATALOG.iter().enumerate() {
+            if i > 0 {
+                print!(",");
+            }
+            let s = Suite::new(def.id, 48_000.0, 1).unwrap();
+            print!("{}", pms_education::build_ui_schema(&s).to_json());
+        }
+        println!("]");
+    } else {
+        let Some(s) = Suite::new(target, 48_000.0, 1) else {
+            eprintln!("unknown instrument '{target}'; see `pms-edu list`");
+            std::process::exit(2);
+        };
+        println!("{}", pms_education::build_ui_schema(&s).to_json());
     }
 }
 

@@ -10,6 +10,8 @@ and corrects it, stage by stage, keeping a change only if the sound gets closer.
   clone.py prune  ID|FAMILY ...           drop every setting that does not earn its place
   clone.py strings ID ...                 plucked: overtones, stereo paths, room, strings hidden in phrases
   clone.py phrase ID|FAMILY ...           whole phrases: distance, octave balance, waver, width (judge only)
+  clone.py peaks  ID|FAMILY ...           7-band Studio EQ diff, formant peaks (Hz, dB, Q), HNR & inharmonicity B
+  clone.py onboard WAV_DIR [--name ID]    zero-guesswork acoustic blueprint + Rust BodyMode scaffold for new instruments
   clone.py auto   ID|FAMILY ...           everything in order, with before/after scores and rollback
 
 The engine itself is the thing being optimised: no differentiable copy of it exists, so nothing can
@@ -209,10 +211,14 @@ def score(ids):
 
 
 def main():
-    cmd, a = sys.argv[1], [x for x in sys.argv[2:] if not x.startswith("--")]; ids = [i for i in V.man if i in a or FAM(i) in a]
+    if len(sys.argv) < 3: sys.exit(__doc__)
+    cmd = sys.argv[1]
+    run = lambda *q: subprocess.run([sys.executable, *(os.path.join(ROOT, "tools", q[0]), *q[1:])], check=True)
+    if cmd == "onboard": return run("studio_eq.py", "onboard", *sys.argv[2:])
+    a = [x for x in sys.argv[2:] if not x.startswith("--")]; ids = [i for i in V.man if i in a or FAM(i) in a]
     if not ids: sys.exit(__doc__)
     if cmd == "report": sys.argv = ["anatomy"] + ids; A.main(); print(); sys.argv = ["voice", "study"] + ids; return V.main()
-    run = lambda *q: subprocess.run([sys.executable, *(os.path.join(ROOT, "tools", q[0]), *q[1:])], check=True)
+    if cmd == "peaks": return run("studio_eq.py", "peaks", *a)
     if cmd == "phrase": return run("phrase.py", *a)
     if cmd == "strings":
         run("plucked/follow.py", *ids); run("plucked/follow.py", *ids, "--width"); run("room.py", *ids, "--write"); build(); run("plucked/follow.py", *ids, "--levels", "--rounds", "3"); run("plucked/glean.py", *ids, "--rounds", "8"); return run("phrase.py", *ids)
