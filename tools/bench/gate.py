@@ -39,7 +39,7 @@ def judge(job):
         P = B.spectrum(s, 16384); k = lambda x: P[max(1, int(x * 16384 / 48000) - 4):int(x * 16384 / 48000) + 5].max()
         # wrong register: energy between the expected partials rivals the partials themselves
         r["sub"] = float(B.db(max(k(f * 1.5), k(f * 2.5), k(f * .5))) - B.db(max(k(f * h) for h in (1, 2, 3, 4))))
-    if kind == "ctl": r["mel"] = B.melgram(m).astype(np.float32)
+    if kind in ("ctl", "alt"): r["mel"] = B.melgram(m).astype(np.float32)
     return r
 
 
@@ -58,8 +58,14 @@ def main():
         perf = lambda n: [f"0 cc 11 96", f"0.05 on {n} 100", f"0.6 on {n + 2} 90", f"0.65 off {n}", f"1.1 off {n + 2}"] if not dr else \
             [f"0.05 on 36 110", "0.15 on 38 100", "0.3 on 46 100", "0.5 on 49 110", "0.7 on 47 100", "0.9 on 51 100"]
         clip(i, "ctl", None, "default", perf(mid), 1.8)
+        # second context: effects on and no CC11, for controls that only shape an effect
+        fx = [f"0.01 set {c} 0.6" for c, v in ctls[i] if v < .05 and any(k in c for k in ("flutter", "growl", "vibrato", "tremolo", "mute", "harmonic", "sordino", "drive")) and "rate" not in c]
+        alt = lambda skip: [e for e in fx if e.split()[2] != skip] + [e for e in perf(mid) if " cc 11 " not in e]
+        clip(i, "ctl", None, "alt", alt(None), 1.8)
         for c, v in ctls[i]:
-            for x in (0, 1): clip(i, "ctl", None, f"{c}={x}", [f"0 set {c} {x}"] + perf(mid), 1.8)
+            for x in (0, 1):
+                clip(i, "ctl", None, f"{c}={x}", [f"0 set {c} {x}"] + perf(mid), 1.8)
+                clip(i, "alt", None, f"{c}={x}", [f"0 set {c} {x}"] + alt(c), 1.8)
             clip(i, "ramp", None, c, perf(mid) + [f"{0.2 + 0.02 * k:.3f} set {c} {abs((k / 20) % 2 - 1):.3f}" for k in range(41)], 1.8)
         for w in (.3, .6, 1):
             for n in ({36, 38, 42, 46, 47, 49, 51} if dr else {lo, mid, hi}): clip(i, "wear", None, f"{w} @{n}", [f"0 wear {w} 3", "0 cc 11 96", f"0.05 on {n} 100", f"1.0 off {n}"])
@@ -74,9 +80,10 @@ def main():
         mute = [t for t, x in rg if "nan" in x or x["rms"] < -75 or x["pk"] > .999] if PITCHED(fams[i]) else [t for t, x in rg if "nan" in x]
         off = [(t, float(round(x["cents"], 1))) for t, x in rg if "cents" in x and t not in mute and abs(x["cents"]) > (45 if fams[i] == "pianos" else 10)]
         reg = [t for t, x in rg if x.get("sub", -99) > -3 and t not in mute]; clk = [t for t, x in rg if x.get("clk")]
-        base = next(x["mel"] for t, k, x in R if t == "default"); inert = []
+        base = {"ctl": next(x["mel"] for t, k, x in R if t == "default"), "alt": next(x["mel"] for t, k, x in R if t == "alt")}; inert = []
         for c, v in ctls[i]:
-            d = max(float(np.abs(np.maximum(x["mel"], base.max() - 60) - np.maximum(base, base.max() - 60)).mean()) for t, k, x in R if k == "ctl" and t[:-2] == c)
+            dist = lambda y, b: float(np.abs(np.maximum(y, b.max() - 60) - np.maximum(b, b.max() - 60)).mean())
+            d = max(dist(x["mel"], base[k]) for t, k, x in R if k in base and t[:-2] == c and "mel" in x)
             if d < .02: inert.append(c)
         ramp = [t for t, k, x in R if k == "ramp" and ("nan" in x or x["clk"])]; wear = [t for t, k, x in R if k == "wear" and ("nan" in x or x["clk"] or x["rms"] < -80)]
         worst = max((abs(x["cents"]) for t, x in rg if "cents" in x and t not in mute), default=0)
