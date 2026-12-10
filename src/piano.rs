@@ -227,10 +227,10 @@ struct Scale {
 }
 
 const GRAND: Scale = Scale {
-    lvl: [-1.18, 1.82, -1.18, -0.68, -1.18, 2.0, 0.0, 0.0],
+    lvl: [-1.18, 1.82, -1.18, -0.68, -1.18, 8.0, 9.0, 20.0],
     db1: [3.0, 4.84, 2.24, 1.9, 4.99, 8.0, 14.0, 24.0],
     dint: [0.08, 0.08, 0.92, 0.82, 1.16, 2.56, 3.5, 5.0],
-    hard: [2.64, -1.08, 1.8, 1.19, 3.85, 0.97, 0.0, 0.0],
+    hard: [2.64, -1.08, 1.8, 1.19, 0.0, -2.0, -2.8, -1.0],
     beta: [0.1235, 0.1229, 0.1367, 0.112, 0.1179, 0.0858, 0.09, 0.07],
     mass: [260.0, 80.0, 10.6, 4.0, 1.9, 0.87, 0.42, 0.22],
     hammer: (11.5, 6.0),
@@ -546,6 +546,9 @@ struct Hammer {
     /// Velocity the strike point gains per newton-second (truncated modal sum).
     adm: f64,
     dt: f64,
+    /// Contact substeps. Treble felt is so stiff against so light a string that a coarse
+    /// step makes the contact chatter, which rings the top partials.
+    sub: u32,
 }
 
 impl Hammer {
@@ -556,9 +559,10 @@ impl Hammer {
             self.fresh = false;
             self.y = ys;
         }
-        let h = self.dt * 0.25;
+        let inv = 1.0 / self.sub as f64;
+        let h = self.dt * inv;
         let (mut yl, mut vl, mut sum, mut c) = (ys, vs, 0.0, 0.0);
-        for _ in 0..4 {
+        for _ in 0..self.sub {
             c = self.y - yl;
             let f = if c > 0.0 {
                 self.touched = true;
@@ -575,7 +579,7 @@ impl Hammer {
         if (self.touched && c <= 0.0 && self.v < vl) || self.y - ys < -0.01 {
             self.active = false;
         }
-        sum * 0.25
+        sum * inv
     }
 }
 
@@ -842,8 +846,10 @@ impl Voice {
             self.ar[k] = c[3] as f32;
             self.gb[k] = z as f32;
             self.gsy[k] = sy as f32;
-            self.ph2[k] = (1.0 / (1.0 + b_inh * kk * kk)) as f32;
-            self.ph11[k] = (1.0 / ((1.0 + b_inh * kk * kk) * (1.0 + b_inh * (kk + 1.0) * (kk + 1.0))).sqrt()) as f32;
+            // Phantoms that would land above Nyquist are left out, not folded back.
+            let top = (2.0 * fk < 0.42 * fs) as u32 as f64;
+            self.ph2[k] = (top / (1.0 + b_inh * kk * kk)) as f32;
+            self.ph11[k] = (top / ((1.0 + b_inh * kk * kk) * (1.0 + b_inh * (kk + 1.0) * (kk + 1.0))).sqrt()) as f32;
             k += 1;
         }
         self.k = k.max(1);
@@ -938,6 +944,7 @@ impl Voice {
             hyst: sc.t(88, 0.12),
             adm: self.adm,
             dt: 1.0 / x.fs,
+            sub: (4.0 * 2f64.powf((n - 66.0) / 8.0)).clamp(4.0, 48.0) as u32,
         };
         self.ham_age = 0;
         self.kact = self.k;
