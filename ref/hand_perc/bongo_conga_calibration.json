@@ -1,0 +1,924 @@
+{
+  "schema_version": 1,
+  "source_license": "CC0-1.0 (Versilian Community Sample Library, sgossner/VCSL)",
+  "source_files": "ref/hand_perc/SOURCES.md",
+  "bongos": {
+    "high_open_macho": {
+      "clips": 3,
+      "f0_settled_hz": 463.0,
+      "pitch_drop_semitones": 0.1,
+      "pitch_drop_tau_ms": 10.0,
+      "attack_ms": 6.01,
+      "rt60_s": 0.261,
+      "spectral_centroid_hz": 928.5,
+      "shell_knock_formant": {
+        "freq_hz": 966.7,
+        "q": 8.52,
+        "prominence_db": 2.77
+      },
+      "studio_eq_db": {
+        "Sub": -25.15,
+        "Warmth": -28.65,
+        "Mud/LowMid": -0.17,
+        "Body/Mid": -14.33,
+        "Presence": -29.97,
+        "Brilliance": -39.02,
+        "Air": -39.26
+      },
+      "modes_8": [
+        {
+          "freq_hz": 395.7,
+          "ratio": 0.855,
+          "rel_db": -16.9,
+          "amp_lin": 0.1422,
+          "t60_s": 0.648
+        },
+        {
+          "freq_hz": 460.3,
+          "ratio": 0.994,
+          "rel_db": 0.0,
+          "amp_lin": 1.0,
+          "t60_s": 0.601
+        },
+        {
+          "freq_hz": 503.3,
+          "ratio": 1.087,
+          "rel_db": -19.4,
+          "amp_lin": 0.1068,
+          "t60_s": 0.312
+        },
+        {
+          "freq_hz": 549.1,
+          "ratio": 1.186,
+          "rel_db": -29.6,
+          "amp_lin": 0.0331,
+          "t60_s": 0.85
+        },
+        {
+          "freq_hz": 608.3,
+          "ratio": 1.314,
+          "rel_db": -16.3,
+          "amp_lin": 0.1535,
+          "t60_s": 0.85
+        },
+        {
+          "freq_hz": 670.2,
+          "ratio": 1.448,
+          "rel_db": -23.6,
+          "amp_lin": 0.0663,
+          "t60_s": 0.608
+        },
+        {
+          "freq_hz": 850.6,
+          "ratio": 1.837,
+          "rel_db": -25.5,
+          "amp_lin": 0.053,
+          "t60_s": 0.85
+        },
+        {
+          "freq_hz": 982.5,
+          "ratio": 2.122,
+          "rel_db": -27.9,
+          "amp_lin": 0.0403,
+          "t60_s": 0.85
+        }
+      ]
+    },
+    "high_muted_slap": {
+      "clips": 3,
+      "f0_settled_hz": 460.3,
+      "pitch_drop_semitones": 0.0,
+      "pitch_drop_tau_ms": 10.0,
+      "attack_ms": 6.08,
+      "rt60_s": 0.188,
+      "spectral_centroid_hz": 957.2,
+      "shell_knock_formant": {
+        "freq_hz": 1017.2,
+        "q": 11.52,
+        "prominence_db": 3.54
+      },
+      "studio_eq_db": {
+        "Sub": -32.14,
+        "Warmth": -26.05,
+        "Mud/LowMid": -0.11,
+        "Body/Mid": -16.84,
+        "Presence": -28.2,
+        "Brilliance": -38.76,
+        "Air": -45.57
+      },
+      "modes_8": [
+        {
+          "freq_hz": 390.3,
+          "ratio": 0.848,
+          "rel_db": -10.3,
+          "amp_lin": 0.3038,
+          "t60_s": 0.85
+        },
+        {
+          "freq_hz": 460.3,
+          "ratio": 1.0,
+          "rel_db": 0.0,
+          "amp_lin": 1.0,
+          "t60_s": 0.535
+        },
+        {
+          "freq_hz": 503.3,
+          "ratio": 1.094,
+          "rel_db": -13.6,
+          "amp_lin": 0.2099,
+          "t60_s": 0.445
+        },
+        {
+          "freq_hz": 549.1,
+          "ratio": 1.193,
+          "rel_db": -25.5,
+          "amp_lin": 0.0532,
+          "t60_s": 0.85
+        },
+        {
+          "freq_hz": 648.7,
+          "ratio": 1.409,
+          "rel_db": -27.1,
+          "amp_lin": 0.0441,
+          "t60_s": 0.472
+        },
+        {
+          "freq_hz": 724.1,
+          "ratio": 1.573,
+          "rel_db": -27.6,
+          "amp_lin": 0.0415,
+          "t60_s": 0.85
+        },
+        {
+          "freq_hz": 1001.3,
+          "ratio": 2.175,
+          "rel_db": -30.4,
+          "amp_lin": 0.0304,
+          "t60_s": 0.842
+        },
+        {
+          "freq_hz": 1453.5,
+          "ratio": 3.158,
+          "rel_db": -32.8,
+          "amp_lin": 0.0229,
+          "t60_s": 0.85
+        }
+      ]
+    },
+    "low_open_hembra": {
+      "clips": 3,
+      "f0_settled_hz": 263.8,
+      "pitch_drop_semitones": 0.68,
+      "pitch_drop_tau_ms": 10.0,
+      "attack_ms": 5.74,
+      "rt60_s": 0.29,
+      "spectral_centroid_hz": 869.2,
+      "shell_knock_formant": {
+        "freq_hz": 763.7,
+        "q": 7.55,
+        "prominence_db": 2.83
+      },
+      "studio_eq_db": {
+        "Sub": -35.53,
+        "Warmth": -24.38,
+        "Mud/LowMid": -1.12,
+        "Body/Mid": -6.51,
+        "Presence": -34.28,
+        "Brilliance": -43.5,
+        "Air": -44.45
+      },
+      "modes_8": [
+        {
+          "freq_hz": 236.9,
+          "ratio": 0.898,
+          "rel_db": -7.1,
+          "amp_lin": 0.4428,
+          "t60_s": 0.37
+        },
+        {
+          "freq_hz": 261.1,
+          "ratio": 0.99,
+          "rel_db": -0.7,
+          "amp_lin": 0.9239,
+          "t60_s": 0.361
+        },
+        {
+          "freq_hz": 298.8,
+          "ratio": 1.133,
+          "rel_db": -17.8,
+          "amp_lin": 0.1291,
+          "t60_s": 0.164
+        },
+        {
+          "freq_hz": 341.8,
+          "ratio": 1.296,
+          "rel_db": -18.6,
+          "amp_lin": 0.1173,
+          "t60_s": 0.34
+        },
+        {
+          "freq_hz": 403.7,
+          "ratio": 1.531,
+          "rel_db": -8.5,
+          "amp_lin": 0.3752,
+          "t60_s": 0.705
+        },
+        {
+          "freq_hz": 444.1,
+          "ratio": 1.684,
+          "rel_db": -20.1,
+          "amp_lin": 0.0991,
+          "t60_s": 0.42
+        },
+        {
+          "freq_hz": 516.8,
+          "ratio": 1.959,
+          "rel_db": 0.0,
+          "amp_lin": 1.0,
+          "t60_s": 0.85
+        },
+        {
+          "freq_hz": 705.2,
+          "ratio": 2.673,
+          "rel_db": -15.4,
+          "amp_lin": 0.1702,
+          "t60_s": 0.85
+        }
+      ]
+    },
+    "low_muted_slap": {
+      "clips": 3,
+      "f0_settled_hz": 236.9,
+      "pitch_drop_semitones": 2.24,
+      "pitch_drop_tau_ms": 10.0,
+      "attack_ms": 10.25,
+      "rt60_s": 0.194,
+      "spectral_centroid_hz": 894.8,
+      "shell_knock_formant": {
+        "freq_hz": 676.0,
+        "q": 2.67,
+        "prominence_db": 2.2
+      },
+      "studio_eq_db": {
+        "Sub": -31.22,
+        "Warmth": -17.39,
+        "Mud/LowMid": -0.18,
+        "Body/Mid": -18.19,
+        "Presence": -29.85,
+        "Brilliance": -40.27,
+        "Air": -46.01
+      },
+      "modes_8": [
+        {
+          "freq_hz": 236.9,
+          "ratio": 1.0,
+          "rel_db": 0.0,
+          "amp_lin": 1.0,
+          "t60_s": 0.85
+        },
+        {
+          "freq_hz": 274.5,
+          "ratio": 1.159,
+          "rel_db": -1.5,
+          "amp_lin": 0.8461,
+          "t60_s": 0.184
+        },
+        {
+          "freq_hz": 304.2,
+          "ratio": 1.284,
+          "rel_db": -11.5,
+          "amp_lin": 0.2645,
+          "t60_s": 0.161
+        },
+        {
+          "freq_hz": 341.8,
+          "ratio": 1.443,
+          "rel_db": -8.7,
+          "amp_lin": 0.3686,
+          "t60_s": 0.85
+        },
+        {
+          "freq_hz": 409.1,
+          "ratio": 1.727,
+          "rel_db": -12.6,
+          "amp_lin": 0.2356,
+          "t60_s": 0.85
+        },
+        {
+          "freq_hz": 457.6,
+          "ratio": 1.932,
+          "rel_db": -18.6,
+          "amp_lin": 0.1178,
+          "t60_s": 0.85
+        },
+        {
+          "freq_hz": 508.7,
+          "ratio": 2.148,
+          "rel_db": -17.0,
+          "amp_lin": 0.1405,
+          "t60_s": 0.688
+        },
+        {
+          "freq_hz": 721.4,
+          "ratio": 3.045,
+          "rel_db": -20.6,
+          "amp_lin": 0.0938,
+          "t60_s": 0.355
+        }
+      ]
+    },
+    "slap_vs_open_spectral_tilt_db": {
+      "Sub": -6.99,
+      "Warmth": 2.6,
+      "Mud/LowMid": 0.06,
+      "Body/Mid": -2.51,
+      "Presence": 1.77,
+      "Brilliance": 0.26,
+      "Air": -6.31
+    },
+    "recommended_synth_targets": {
+      "macho_f0_hz": 463.0,
+      "hembra_f0_hz": 263.8,
+      "open_pitch_drop_semitones": 1.15,
+      "open_pitch_drop_tau_ms": 14.0,
+      "slap_pitch_drop_semitones": 0.0,
+      "slap_pitch_drop_tau_ms": 22.0,
+      "open_rt60_s": 0.261,
+      "muted_rt60_s": 0.188,
+      "wooden_shell_knock_hz": 966.7,
+      "wooden_shell_knock_q": 8.52,
+      "membrane_modal_ratios_8": [
+        0.855,
+        0.994,
+        1.087,
+        1.186,
+        1.314,
+        1.448,
+        1.837,
+        2.122
+      ],
+      "membrane_modal_rel_db_8": [
+        -16.9,
+        0.0,
+        -19.4,
+        -29.6,
+        -16.3,
+        -23.6,
+        -25.5,
+        -27.9
+      ],
+      "membrane_modal_t60_s_8": [
+        0.648,
+        0.601,
+        0.312,
+        0.85,
+        0.85,
+        0.608,
+        0.85,
+        0.85
+      ]
+    }
+  },
+  "congas": {
+    "quinto_open": {
+      "clips": 3,
+      "f0_settled_hz": 215.3,
+      "pitch_drop_semitones": 0.22,
+      "pitch_drop_tau_ms": 10.0,
+      "attack_ms": 34.06,
+      "rt60_s": 0.732,
+      "spectral_centroid_hz": 687.1,
+      "shell_knock_formant": {
+        "freq_hz": 892.9,
+        "q": 7.8,
+        "prominence_db": 2.18
+      },
+      "studio_eq_db": {
+        "Sub": -37.73,
+        "Warmth": -17.85,
+        "Mud/LowMid": -0.07,
+        "Body/Mid": -37.06,
+        "Presence": -49.92,
+        "Brilliance": -52.82,
+        "Air": -51.87
+      },
+      "modes_8": [
+        {
+          "freq_hz": 185.7,
+          "ratio": 0.863,
+          "rel_db": -25.1,
+          "amp_lin": 0.0558,
+          "t60_s": 0.811
+        },
+        {
+          "freq_hz": 215.3,
+          "ratio": 1.0,
+          "rel_db": 0.0,
+          "amp_lin": 1.0,
+          "t60_s": 0.85
+        },
+        {
+          "freq_hz": 239.6,
+          "ratio": 1.113,
+          "rel_db": -20.6,
+          "amp_lin": 0.093,
+          "t60_s": 0.372
+        },
+        {
+          "freq_hz": 306.8,
+          "ratio": 1.425,
+          "rel_db": -39.6,
+          "amp_lin": 0.0105,
+          "t60_s": 0.202
+        },
+        {
+          "freq_hz": 347.2,
+          "ratio": 1.613,
+          "rel_db": -7.6,
+          "amp_lin": 0.4153,
+          "t60_s": 0.85
+        },
+        {
+          "freq_hz": 382.2,
+          "ratio": 1.775,
+          "rel_db": -36.7,
+          "amp_lin": 0.0147,
+          "t60_s": 0.376
+        },
+        {
+          "freq_hz": 519.5,
+          "ratio": 2.413,
+          "rel_db": -28.7,
+          "amp_lin": 0.0368,
+          "t60_s": 0.67
+        },
+        {
+          "freq_hz": 581.4,
+          "ratio": 2.7,
+          "rel_db": -32.6,
+          "amp_lin": 0.0233,
+          "t60_s": 0.85
+        }
+      ]
+    },
+    "quinto_slap_fm": {
+      "clips": 2,
+      "f0_settled_hz": 271.9,
+      "pitch_drop_semitones": 4.0,
+      "pitch_drop_tau_ms": 11.0,
+      "attack_ms": 1.06,
+      "rt60_s": 0.445,
+      "spectral_centroid_hz": 1103.3,
+      "shell_knock_formant": {
+        "freq_hz": 1119.6,
+        "q": 13.45,
+        "prominence_db": 4.38
+      },
+      "studio_eq_db": {
+        "Sub": -23.44,
+        "Warmth": -1.54,
+        "Mud/LowMid": -7.71,
+        "Body/Mid": -19.5,
+        "Presence": -35.48,
+        "Brilliance": -41.8,
+        "Air": -41.14
+      },
+      "modes_8": [
+        {
+          "freq_hz": 183.0,
+          "ratio": 0.883,
+          "rel_db": -14.7,
+          "amp_lin": 0.1841,
+          "t60_s": 0.339
+        },
+        {
+          "freq_hz": 209.9,
+          "ratio": 1.013,
+          "rel_db": 0.0,
+          "amp_lin": 1.0,
+          "t60_s": 0.85
+        },
+        {
+          "freq_hz": 242.2,
+          "ratio": 1.169,
+          "rel_db": -7.9,
+          "amp_lin": 0.4012,
+          "t60_s": 0.508
+        },
+        {
+          "freq_hz": 301.5,
+          "ratio": 1.455,
+          "rel_db": -15.3,
+          "amp_lin": 0.171,
+          "t60_s": 0.255
+        },
+        {
+          "freq_hz": 347.2,
+          "ratio": 1.675,
+          "rel_db": -4.8,
+          "amp_lin": 0.5779,
+          "t60_s": 0.345
+        },
+        {
+          "freq_hz": 384.9,
+          "ratio": 1.857,
+          "rel_db": -20.4,
+          "amp_lin": 0.0952,
+          "t60_s": 0.34
+        },
+        {
+          "freq_hz": 471.0,
+          "ratio": 2.273,
+          "rel_db": -15.5,
+          "amp_lin": 0.1673,
+          "t60_s": 0.28
+        },
+        {
+          "freq_hz": 578.7,
+          "ratio": 2.792,
+          "rel_db": -13.4,
+          "amp_lin": 0.2131,
+          "t60_s": 0.85
+        }
+      ]
+    },
+    "conga_open": {
+      "clips": 3,
+      "f0_settled_hz": 164.2,
+      "pitch_drop_semitones": 0.97,
+      "pitch_drop_tau_ms": 12.0,
+      "attack_ms": 18.73,
+      "rt60_s": 0.448,
+      "spectral_centroid_hz": 725.4,
+      "shell_knock_formant": {
+        "freq_hz": 853.3,
+        "q": 9.88,
+        "prominence_db": 3.2
+      },
+      "studio_eq_db": {
+        "Sub": -32.89,
+        "Warmth": -0.09,
+        "Mud/LowMid": -17.22,
+        "Body/Mid": -35.89,
+        "Presence": -45.61,
+        "Brilliance": -48.97,
+        "Air": -49.08
+      },
+      "modes_8": [
+        {
+          "freq_hz": 134.6,
+          "ratio": 0.82,
+          "rel_db": -35.8,
+          "amp_lin": 0.0162,
+          "t60_s": 0.191
+        },
+        {
+          "freq_hz": 164.2,
+          "ratio": 1.0,
+          "rel_db": 0.0,
+          "amp_lin": 1.0,
+          "t60_s": 0.83
+        },
+        {
+          "freq_hz": 185.7,
+          "ratio": 1.131,
+          "rel_db": -24.7,
+          "amp_lin": 0.0582,
+          "t60_s": 0.353
+        },
+        {
+          "freq_hz": 207.3,
+          "ratio": 1.262,
+          "rel_db": -35.7,
+          "amp_lin": 0.0163,
+          "t60_s": 0.195
+        },
+        {
+          "freq_hz": 258.4,
+          "ratio": 1.574,
+          "rel_db": -28.6,
+          "amp_lin": 0.0373,
+          "t60_s": 0.34
+        },
+        {
+          "freq_hz": 290.7,
+          "ratio": 1.77,
+          "rel_db": -34.8,
+          "amp_lin": 0.0182,
+          "t60_s": 0.307
+        },
+        {
+          "freq_hz": 363.4,
+          "ratio": 2.213,
+          "rel_db": -33.3,
+          "amp_lin": 0.0217,
+          "t60_s": 0.276
+        },
+        {
+          "freq_hz": 401.1,
+          "ratio": 2.443,
+          "rel_db": -38.6,
+          "amp_lin": 0.0118,
+          "t60_s": 0.295
+        }
+      ]
+    },
+    "conga_slap_fm": {
+      "clips": 2,
+      "f0_settled_hz": 184.4,
+      "pitch_drop_semitones": 4.86,
+      "pitch_drop_tau_ms": 10.0,
+      "attack_ms": 13.79,
+      "rt60_s": 0.445,
+      "spectral_centroid_hz": 866.2,
+      "shell_knock_formant": {
+        "freq_hz": 1027.9,
+        "q": 12.4,
+        "prominence_db": 4.21
+      },
+      "studio_eq_db": {
+        "Sub": -27.98,
+        "Warmth": -0.27,
+        "Mud/LowMid": -13.14,
+        "Body/Mid": -21.46,
+        "Presence": -36.44,
+        "Brilliance": -44.58,
+        "Air": -49.58
+      },
+      "modes_8": [
+        {
+          "freq_hz": 145.3,
+          "ratio": 0.885,
+          "rel_db": -8.3,
+          "amp_lin": 0.3832,
+          "t60_s": 0.23
+        },
+        {
+          "freq_hz": 161.5,
+          "ratio": 0.984,
+          "rel_db": 0.0,
+          "amp_lin": 1.0,
+          "t60_s": 0.302
+        },
+        {
+          "freq_hz": 183.0,
+          "ratio": 1.115,
+          "rel_db": -7.7,
+          "amp_lin": 0.4114,
+          "t60_s": 0.271
+        },
+        {
+          "freq_hz": 220.7,
+          "ratio": 1.344,
+          "rel_db": -10.7,
+          "amp_lin": 0.291,
+          "t60_s": 0.774
+        },
+        {
+          "freq_hz": 250.3,
+          "ratio": 1.525,
+          "rel_db": -13.2,
+          "amp_lin": 0.2176,
+          "t60_s": 0.552
+        },
+        {
+          "freq_hz": 341.8,
+          "ratio": 2.082,
+          "rel_db": -1.4,
+          "amp_lin": 0.8511,
+          "t60_s": 0.36
+        },
+        {
+          "freq_hz": 393.0,
+          "ratio": 2.393,
+          "rel_db": -8.0,
+          "amp_lin": 0.3974,
+          "t60_s": 0.219
+        },
+        {
+          "freq_hz": 573.3,
+          "ratio": 3.492,
+          "rel_db": -9.7,
+          "amp_lin": 0.3292,
+          "t60_s": 0.85
+        }
+      ]
+    },
+    "tumba_open_bass": {
+      "clips": 4,
+      "f0_settled_hz": 137.3,
+      "pitch_drop_semitones": 1.25,
+      "pitch_drop_tau_ms": 10.0,
+      "attack_ms": 8.23,
+      "rt60_s": 0.365,
+      "spectral_centroid_hz": 707.9,
+      "shell_knock_formant": {
+        "freq_hz": 726.8,
+        "q": 8.34,
+        "prominence_db": 2.65
+      },
+      "studio_eq_db": {
+        "Sub": -27.6,
+        "Warmth": -1.06,
+        "Mud/LowMid": -7.12,
+        "Body/Mid": -27.65,
+        "Presence": -40.89,
+        "Brilliance": -46.51,
+        "Air": -47.02
+      },
+      "modes_8": [
+        {
+          "freq_hz": 123.8,
+          "ratio": 0.902,
+          "rel_db": -21.6,
+          "amp_lin": 0.083,
+          "t60_s": 0.85
+        },
+        {
+          "freq_hz": 137.3,
+          "ratio": 1.0,
+          "rel_db": 0.0,
+          "amp_lin": 1.0,
+          "t60_s": 0.85
+        },
+        {
+          "freq_hz": 150.7,
+          "ratio": 1.098,
+          "rel_db": -16.7,
+          "amp_lin": 0.1456,
+          "t60_s": 0.85
+        },
+        {
+          "freq_hz": 169.6,
+          "ratio": 1.235,
+          "rel_db": -28.1,
+          "amp_lin": 0.0396,
+          "t60_s": 0.244
+        },
+        {
+          "freq_hz": 188.4,
+          "ratio": 1.373,
+          "rel_db": -29.8,
+          "amp_lin": 0.0322,
+          "t60_s": 0.283
+        },
+        {
+          "freq_hz": 209.9,
+          "ratio": 1.529,
+          "rel_db": -5.7,
+          "amp_lin": 0.5179,
+          "t60_s": 0.85
+        },
+        {
+          "freq_hz": 309.5,
+          "ratio": 2.255,
+          "rel_db": -22.0,
+          "amp_lin": 0.0793,
+          "t60_s": 0.85
+        },
+        {
+          "freq_hz": 576.0,
+          "ratio": 4.196,
+          "rel_db": -28.5,
+          "amp_lin": 0.0375,
+          "t60_s": 0.54
+        }
+      ]
+    },
+    "tumba_muffled_fm": {
+      "clips": 3,
+      "f0_settled_hz": 86.1,
+      "pitch_drop_semitones": 2.25,
+      "pitch_drop_tau_ms": 10.0,
+      "attack_ms": 18.0,
+      "rt60_s": 0.175,
+      "spectral_centroid_hz": 1070.3,
+      "shell_knock_formant": {
+        "freq_hz": 1161.2,
+        "q": 11.19,
+        "prominence_db": 3.22
+      },
+      "studio_eq_db": {
+        "Sub": -16.78,
+        "Warmth": -0.26,
+        "Mud/LowMid": -15.14,
+        "Body/Mid": -24.76,
+        "Presence": -30.71,
+        "Brilliance": -39.73,
+        "Air": -48.3
+      },
+      "modes_8": [
+        {
+          "freq_hz": 80.7,
+          "ratio": 0.938,
+          "rel_db": 0.0,
+          "amp_lin": 1.0,
+          "t60_s": 0.822
+        },
+        {
+          "freq_hz": 96.9,
+          "ratio": 1.125,
+          "rel_db": -12.8,
+          "amp_lin": 0.2295,
+          "t60_s": 0.552
+        },
+        {
+          "freq_hz": 107.7,
+          "ratio": 1.25,
+          "rel_db": -10.3,
+          "amp_lin": 0.307,
+          "t60_s": 0.469
+        },
+        {
+          "freq_hz": 131.9,
+          "ratio": 1.531,
+          "rel_db": -17.5,
+          "amp_lin": 0.1338,
+          "t60_s": 0.239
+        },
+        {
+          "freq_hz": 145.3,
+          "ratio": 1.688,
+          "rel_db": -17.6,
+          "amp_lin": 0.1322,
+          "t60_s": 0.181
+        },
+        {
+          "freq_hz": 172.3,
+          "ratio": 2.0,
+          "rel_db": -23.3,
+          "amp_lin": 0.0684,
+          "t60_s": 0.179
+        },
+        {
+          "freq_hz": 193.8,
+          "ratio": 2.25,
+          "rel_db": -22.4,
+          "amp_lin": 0.0761,
+          "t60_s": 0.85
+        },
+        {
+          "freq_hz": 312.2,
+          "ratio": 3.625,
+          "rel_db": -17.7,
+          "amp_lin": 0.1304,
+          "t60_s": 0.251
+        }
+      ]
+    },
+    "slap_vs_open_spectral_tilt_db": {
+      "Sub": 14.29,
+      "Warmth": 16.31,
+      "Mud/LowMid": -7.64,
+      "Body/Mid": 17.56,
+      "Presence": 14.44,
+      "Brilliance": 11.02,
+      "Air": 10.73
+    },
+    "recommended_synth_targets": {
+      "quinto_f0_hz": 215.3,
+      "conga_f0_hz": 164.2,
+      "tumba_f0_hz": 137.3,
+      "open_pitch_drop_semitones": 0.81,
+      "open_pitch_drop_tau_ms": 14.0,
+      "slap_pitch_drop_semitones": 4.0,
+      "slap_pitch_drop_tau_ms": 11.0,
+      "open_rt60_s": 0.448,
+      "tumba_bass_rt60_s": 0.365,
+      "muffled_rt60_s": 0.175,
+      "slap_centroid_boost_hz": 416.2,
+      "wooden_shell_knock_hz": 853.3,
+      "wooden_shell_knock_q": 9.88,
+      "membrane_modal_ratios_8": [
+        0.902,
+        1.0,
+        1.098,
+        1.235,
+        1.373,
+        1.529,
+        2.255,
+        4.196
+      ],
+      "membrane_modal_rel_db_8": [
+        -21.6,
+        0.0,
+        -16.7,
+        -28.1,
+        -29.8,
+        -5.7,
+        -22.0,
+        -28.5
+      ],
+      "membrane_modal_t60_s_8": [
+        0.85,
+        0.85,
+        0.85,
+        0.244,
+        0.283,
+        0.85,
+        0.85,
+        0.54
+      ]
+    }
+  }
+}

@@ -129,6 +129,11 @@ pub struct ViolinEnsemble {
     pub humanize: f64,
     wear: Wear,
     last_air: f64,
+    /// Per-note passive bridge-admittance energy balance (prevents artificial +/-14 dB
+    /// spikes/holes where a string aligns with a narrow fitted body mode).
+    admittance_trim: [f64; 128],
+    /// External room-pressure bus (from VRIL / shared stage) for cross-instrument sympathetic bleed.
+    room_pressure_in: f64,
 }
 
 impl ViolinEnsemble {
@@ -212,7 +217,10 @@ impl ViolinEnsemble {
             humanize: 0.5,
             wear: Wear::default(),
             last_air: -1.0,
+            admittance_trim: [1.0; 128],
+            room_pressure_in: 0.0,
         };
+        e.rebuild_admittance_trim();
         e.seat_players();
         e
     }
@@ -227,6 +235,36 @@ impl ViolinEnsemble {
 
     pub fn is_section(&self) -> bool {
         self.players.len() > 1
+    }
+
+    /// Inject external acoustic room pressure (e.g. from VRIL `AcousticStage` or a shared
+    /// ensemble bus) so open sympathetic strings physically respond to the room.
+    #[inline]
+    pub fn inject_room_pressure(&mut self, pressure: f64) {
+        self.room_pressure_in = pressure;
+    }
+
+    /// Recompute per-note passive bridge-admittance loading from the active body's modal table.
+    /// Preserves the natural macro register contour while taming narrow-Q semitone spikes/holes.
+    pub fn rebuild_admittance_trim(&mut self) {
+        let mut log_g = [0.0_f64; 128];
+        for m in 0..128 {
+            let hz = crate::dsp::midi_to_hz(m as f64);
+            log_g[m] = self.bodies[0].modal_rms_gain(hz).max(1e-4).ln();
+        }
+        for m in 0..128 {
+            let mut acc = 0.0;
+            let mut wsum = 0.0;
+            for d in -7_i32..=7 {
+                let idx = (m as i32 + d).clamp(0, 127) as usize;
+                let w = 1.0 - (d.abs() as f64) / 8.0;
+                acc += log_g[idx] * w;
+                wsum += w;
+            }
+            let smooth = acc / wsum;
+            let diff = smooth - log_g[m];
+            self.admittance_trim[m] = (diff * 0.96).exp().clamp(0.18, 4.5);
+        }
     }
 
     /// Seats, gains and intonation scatter after a change of section size or spread.
@@ -510,9 +548,17 @@ impl ViolinEnsemble {
                 }
             }
             let g = pl.gain;
+            let trim0 = pl.held[0].map_or(1.0, |h| self.admittance_trim[h.min(127) as usize]);
+            let trim1 = pl.held[1].map_or(1.0, |h| self.admittance_trim[h.min(127) as usize]);
+            let room_p = self.room_pressure_in * 0.35;
             for i in 0..n {
-                let bridge = pl.strings[0].process_sample(&p) + pl.strings[1].process_sample(&p);
-                let x = if symp_gain > 0.0 && !raw { bridge + pl.symp.process(bridge * symp_gain) } else { bridge };
+                let bridge = pl.strings[0].process_sample(&p) * trim0
+                    + pl.strings[1].process_sample(&p) * trim1;
+                let x = if symp_gain > 0.0 && !raw {
+                    bridge + pl.symp.process(bridge * symp_gain + room_p)
+                } else {
+                    bridge
+                };
                 bus[0][i] += x * g * pl.send[0];
                 bus[1][i] += x * g * pl.send[1];
             }

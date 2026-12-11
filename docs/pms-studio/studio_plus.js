@@ -8,7 +8,8 @@ const { manifest: ART, defaults: DEF } = window.STUDIO_PLUS;
 for (const [id, m] of Object.entries({
   freereeds: { label: "Free Reeds", sub: "Free-Reed Physics", exciterTab: "Reed & Bellows", accent: "#f43f5e", accent2: "#fda4af" },
   organs: { label: "Organs", sub: "Tonewheel & Pipe", exciterTab: "Wheels & Wind", accent: "#e08a3c", accent2: "#fcd39a" },
-  mallets: { label: "Mallets & Hand Drums", sub: "Modal Bars & Skins", exciterTab: "Mallet & Bar", accent: "#14b8a6", accent2: "#99f6e4" } })) FAMILY_META[id] = { ...FAMILY_META.strings, artics: ["Open"], ...m, ...(FAMILY_META[id] || {}) };
+  mallets: { label: "Mallets & Hand Drums", sub: "Modal Bars & Skins", exciterTab: "Mallet & Bar", accent: "#14b8a6", accent2: "#99f6e4" },
+  didgeridoo: { label: "Didgeridoo", sub: "Lip, Mouth & Bore Physics", exciterTab: "Lips & Mouth", accent: "#e2702b", accent2: "#fdba74" } })) FAMILY_META[id] = { ...FAMILY_META.strings, artics: ["Open"], ...m, ...(FAMILY_META[id] || {}) };
 const metaOf = f => FAMILY_META[f] || FAMILY_META.strings, FAMS = [...new Set(["strings", "brass", "flutes", "reeds", "freereeds", "organs", "pianos", "mallets", "drums", "basses", "plucked", ...SCHEMA.map(x => x.family)])].filter(f => SCHEMA.some(x => x.family === f));
 const $ = id => document.getElementById(id);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
@@ -31,6 +32,7 @@ const steps = id => {
   const f = state.inst.family;
   if (id === "mute" && f === "brass") return ["Open", "Straight", "Cup", "Harmon", "Harmon+", "Bucket", "Plunger", "Practice", "Solotone"];
   if (id === "articulation") return f === "strings" ? ["Arco", "Pizz", "Col legno"] : ["Finger", "Pick", "Slap", "Pop", "Palm mute", "Harmonic", "Ghost"];
+  if (id === "breath_pattern") return ["Steady", "Pulse", "Heartbeat", "Gallop", "Traditional", "Huff", "Bounce", "Wa-wa", "Vowels", "Talking", "Diddly", "Throat song", "Growl", "Dingo", "Kookaburra", "Toot bounce", "Scoop", "Fast run", "Warble", "Yips", "Squeal", "Whistle"];
   if (id === "register") return ["Low", "Middle", "Musette", "Full"];
   if (id === "harmonics" && f === "strings") return ["Off", "Octave", "Twelfth", "2 octaves"];
   return null;
@@ -272,6 +274,7 @@ const BANK = {
   drums: ["kick_tune", "snare_tune", "tom_tune", "cymbal_tune", "snare_wires", "cymbal_wash", "overhead_level", "room_level"],
   freereeds: ["bellows_shake", "musette", "register", "hand_wah", "brightness", "air_noise", "reed_stiffness", "attack", "room"],
   organs: ["drawbar_sub", "drawbar_fifth", "drawbar_fund", "drawbar_upper", "drive", "percussion", "vibrato_chorus", "key_click", "chiff", "room"],
+  didgeridoo: ["jaw", "tongue", "voice", "voice_pitch", "growl", "rhythm_rate", "tract_strength", "falsetto"],
   mallets: ["mallet_hardness", "strike_pos", "resonator", "damping", "bloom", "pitch_glide", "slap_amount", "room"] };
 const anyBank = () => state.inst.pro.map(p => p.id).filter(i => !["volume", "expression", "vibrato_depth"].includes(i));
 function bankFor() {
@@ -294,6 +297,7 @@ const PADS = {
   freereeds: [["Straight", {}], ["Bellows shake", { bellows_shake: .75 }], ["Dry reeds", { musette: 0 }], ["Wet musette", { musette: .85, register: .62 }], ["Cupped hands", { hand_wah: .12 }], ["Breathy", { air_noise: .8, attack: .7 }]],
   organs: [["As built", {}], ["Full organ", { drawbar_sub: 1, drawbar_fund: 1, drawbar_upper: 1, drawbar_fifth: 1 }], ["Flutes", { drawbar_sub: .3, drawbar_fund: 1, drawbar_upper: .1, drawbar_fifth: 0 }], ["Jazz", { drawbar_sub: 1, drawbar_fund: 1, drawbar_upper: 0, drawbar_fifth: .9, percussion: .85 }], ["Overdriven", { drive: .85 }], ["Chorus", { vibrato_chorus: .85 }]],
   mallets: [["Open", {}], ["Soft mallets", { mallet_hardness: .1 }], ["Hard mallets", { mallet_hardness: .95 }], ["Near the edge", { strike_pos: .95 }], ["Damped", { damping: .85 }], ["Slap", { slap_amount: .95 }]] };
+PADS.didgeridoo = [["Steady", 0], ["Traditional", 4], ["Talking", 9], ["Dingo", 13], ["Kookaburra", 14], ["Warble", 18], ["Yips", 19], ["Whistle", 21]].map(([n, i]) => [n, { breath_pattern: i / 21 }]);
 const SLAPS = ["bongos", "congas"];
 renderArticPads = () => {
   const box = $("articPads"); box.innerHTML = ""; const sides = [el("div", "pa"), el("div", "pb")]; box.append(...sides); const id = state.inst.id, all = PADS[state.inst.family] || [["Open", {}]], list = all.filter(([n, s]) => Object.keys(s).every(has) && !(n === "Slap" && s.slap_amount && !SLAPS.includes(id)) && !(id === "pipe_organ" && (n === "Jazz" || n === "Overdriven")) && !(n === "Cupped hands" && id !== "harmonica")), keys = [...new Set(all.flatMap(([, s]) => Object.keys(s)))].filter(has);
@@ -414,7 +418,7 @@ const finishes = id => (ART[id] && ART[id].finishes) || [], finishOf = id => fin
 const fileOf = id => { const k = finishOf(id).key; return k ? `finishes/${id}.${k}` : id; };
 function setFinish(id, key) {
   chosen[id] = key; try { localStorage.setItem(FKEY, JSON.stringify(chosen)); } catch {}
-  const im = document.querySelector(".sp-stage > img"); if (im && state.inst.id === id) { const n = new Image(); n.onload = () => { if (state.inst.id === id && finishOf(id).key === key) { im.src = n.src; agePlate(true); } }; n.src = `svg_plates/${fileOf(id)}.svg`; }
+  const im = document.querySelector(".sp-stage > img"); if (im && state.inst.id === id) { const n = new Image(); n.onload = () => { if (state.inst.id === id && finishOf(id).key === key) { im.src = n.src; agePlate(true); } }; n.src = plateSrc(id); if (G && G.slideImg) G.slideImg.setAttribute("href", `svg_plates/${fileOf(id)}.slide.svg`); }
   document.querySelectorAll(`img[data-inst="${id}"]`).forEach(i => i.src = thumb(id)); drawFinishes();
 }
 function drawFinishes() {
@@ -429,6 +433,7 @@ function agePlate(force) {
 }
 
 // ───────────────────────── menus: every instrument shown as itself
+const plateSrc = id => `svg_plates/${fileOf(id)}${ART[id] && ART[id].slide ? ".body" : ""}.svg`;
 const thumb = id => `svg_plates/thumbs/${fileOf(id).replace("finishes/", "")}.webp`;
 const icon0 = getMiniInstIcon; getMiniInstIcon = inst => !ART[inst.id] ? icon0(inst) : `<img data-inst="${inst.id}" src="${thumb(inst.id)}" alt="" loading="lazy" draggable="false">`;
 renderBrowserList = () => {
@@ -443,7 +448,7 @@ renderBrowserList = () => {
 let G = null;                                             // everything drawn over the current plate
 const stage0 = renderDiegeticStage, plate0 = updateStagePlate; updateStagePlate = inst => { if (!ART[inst.id]) return plate0(inst); const w = $("stageSvgWrap"); w.classList.remove("has-plate"); $("stagePlateImg").removeAttribute("src"); };
 const note = () => { const a = [...state.activeNotes]; return a.length ? a[a.length - 1] : null; };
-const OPEN = { solo_violin: [76, 69, 62, 55], solo_viola: [69, 62, 55, 48], solo_cello: [57, 50, 43, 36], solo_bass: [43, 38, 33, 28], classical_guitar: [40, 45, 50, 55, 59, 64], guitar_arpeggios: [40, 45, 50, 55, 59, 64], imperial6: [23, 28, 33, 38, 43, 48] };
+const OPEN = { solo_violin: [76, 69, 62, 55], solo_viola: [69, 62, 55, 48], solo_cello: [57, 50, 43, 36], solo_bass: [43, 38, 33, 28], classical_guitar: [40, 45, 50, 55, 59, 64], guitar_arpeggios: [40, 45, 50, 55, 59, 64], imperial6: [23, 28, 33, 38, 43, 48], steel_guitar: [40, 45, 50, 55, 59, 64], twelve_string_guitar: [40, 45, 50, 55, 59, 64], banjo: [50, 55, 59, 62, 67], mandolin: [55, 62, 69, 76], sitar: [41, 48, 53, 55, 60, 65, 72], oud: [41, 45, 50, 55, 60, 65] };
 const openStrings = (id, n) => OPEN[id] || (n === 5 ? [23, 28, 33, 38, 43] : n === 6 ? OPEN.imperial6 : [28, 33, 38, 43]);
 const part = (name, x, y, w, h, at = {}) => sv("image", { href: `svg_plates/parts/${name}.svg`, x, y, width: w, height: h, ...at }, G.svg);
 
@@ -504,7 +509,17 @@ const STAGE = {
     const mg = sv("g", { transform: at }, G.svg), cg = sv("g", { "clip-path": "url(#spBell)" }, mg), imgs = ["straight", "cup", "harmon"].map(n => sv("image", { href: `svg_plates/parts/${n}.svg`, x: -75, y: -60, width: 150, height: 120, class: "sp-mute" }, cg)); glow(a);
     G.upd.push(() => { const m = Math.round(lane("mute").out * 8), w = [0, 1, 2, 3, 3, 2, 2, 1, 1][m]; imgs.forEach((im, i) => { const on = w === i + 1; im.style.opacity = on ? 1 : 0; im.style.transform = `translateX(${(on ? 0 : 70) - (up ? 34 : 6)}px) scale(${k})`; }); });
     if (a.valves.length) { const vs = a.valves.map(([x, y, r]) => sv("circle", { cx: x, cy: y, r: r + 2.5, class: "sp-key" }, G.svg)), F = [0, 2, 1, 3, 6, 5, 7]; G.upd.push(() => { const n = note(); let m = 0; if (n !== null) { const hs = [0, 7, 12, 16, 19, 24, 28, 31, 36], base = G.low; let k = 0; k = hs.find(h => base + h >= n) ?? 36; m = F[clamp(base + k - n, 0, 6)] || 0; } vs.forEach((v, i) => v.classList.toggle("on", !!(m >> i & 1))); }); G.low = { bb_trumpet: 58, c_trumpet: 60, piccolo_trumpet: 70, bb_flugelhorn: 58, eb_flugelhorn: 63, french_horn_f: 53, french_horn_bb: 58, euphonium: 46, bass_tuba: 41, contrabass_tuba: 34 }[state.inst.id] || 58; }
-    if (a.slide_x0) { const s = sv("g", { class: "sp-slide" }, G.svg); sv("path", { d: `M0 ${a.slide_y - 27}V${a.slide_y + 27}` }, s); const tx = sv("text", { y: a.slide_y + 42 }, s); const lo = { alto_trombone: 51, double_bass_trombone: 34 }[state.inst.id] || 46; let px = a.slide_x0 + 20; G.upd.push((t, dt) => { const n = note(); let pos = 0; if (n !== null) { let k = 0; k = [0, 7, 12, 16, 19, 24, 28, 31, 36].find(h => lo + h >= n) ?? 36; pos = clamp(lo + k - n, 0, 6); } const X = lerp(a.slide_x0 + 12, a.slide_x1 - 30, pos / 6); px += (X - px) * (1 - Math.exp(-dt * 11)); s.setAttribute("transform", `translate(${px} 0)`); tx.textContent = "position " + (pos + 1); s.style.opacity = n === null ? .35 : 1; }); }
+    if (a.slide_x0) { // the outer slide is its own picture: it travels out to the seven positions, and can be played by dragging it
+      const id = state.inst.id, ext = a.slide_ext || (a.slide_x1 - a.slide_x0) * .5, lo = { alto_trombone: 51, double_bass_trombone: 34 }[id] || 46, HS = [0, 7, 12, 16, 19, 24, 28, 31, 36];
+      const g = sv("g", { class: "sp-tslide" }); G.svg.insertBefore(g, G.svg.firstChild); G.slideImg = ART[id].slide ? sv("image", { href: `svg_plates/${fileOf(id)}.slide.svg`, x: 0, y: 0, width: 800, height: 320 }, g) : null;
+      const y0 = a.slide_y0 || a.slide_y - 27, y1 = a.slide_y1 || a.slide_y + 27, lab = sv("text", { class: "sp-tpos", x: a.slide_x1 - 70, y: y1 + 16 }, g), grip = sv("rect", { x: a.slide_x1 - 170, y: y0 - 8, width: 186, height: y1 - y0 + 16, rx: 10, class: "sp-hit sp-tgrip" }, g);
+      sv("title", {}, grip).textContent = "Slide: drag out and in through the seven positions, up/down for the next harmonic";
+      const posOf = n => { const k = HS.find(h => lo + h >= n) ?? 36; return { k, pos: clamp(lo + k - n, 0, 6) }; }; let D = 0, drag = null;
+      const play = s => { const ki = clamp(drag.k + drag.dk, 0, HS.length - 1), n = lo + HS[ki] - Math.round(drag.D / ext * 6) - state.transpose; if (n === s.n) return; if (s.n !== null) noteOff(s.n); s.n = n; noteOn(n); };
+      grab(grip, p => { const n0 = note(); drag = { k: HS.indexOf(n0 !== null ? posOf(n0).k : 12), dk: 0, D0: D, D }; const s = { n: null }; select(first("lip_tension", "air_support") || "lip_tension"); play(s); return s; }, (p, q, s) => { drag.D = clamp(drag.D0 + p[0] - q[0], 0, ext); drag.dk = Math.round((q[1] - p[1]) / 28); play(s); }, s => { if (s.n !== null) noteOff(s.n); drag = null; });
+      G.upd.push((t, dt) => { const n = note(); let T = D; if (drag) T = drag.D; else if (n !== null) T = posOf(n).pos / 6 * ext; D = drag ? T : D + (T - D) * (1 - Math.exp(-dt * 13)); const vib = n !== null && has("vibrato_depth") ? Math.sin(t / 85) * lane("vibrato_depth").out * 4 : 0;
+        g.setAttribute("transform", `translate(${(D + vib).toFixed(2)} 0)`); lab.textContent = "position " + (Math.round(D / ext * 6) + 1); g.style.setProperty("--on", n === null ? .45 : 1); });
+    }
     orb(a.mouth_x + 16, a.mouth_y, 22, "lip_tension", "air_support", "Lips and air"); orb(a.bell_x - d[0] * R * 1.7, a.bell_y - d[1] * R * 1.15, 22, "mute_wah", state.inst.id.startsWith("french") ? "hand_stop" : "brassiness", "Bell");
   },
   winds(a, fl) {
@@ -529,7 +544,7 @@ const STAGE = {
     G.upd.push((t, dt) => { const n = note(); ln.forEach((l, i) => { if (n !== null && pitch(i) === n) heat[i] = 1; heat[i] *= Math.exp(-dt * 2.2); l.style.opacity = heat[i]; }); }); const mid = a.harp[N >> 1]; orb(mid[0] + 12, mid[2] + 16, 17, "body_resonance", "sympathetic", "Soundboard"); orb(a.bridge_x - 110, 168, 22, "pluck_position", "finger_hardness", "Hand: plucking point and fingertip");
   },
   keys(a) {
-    const [p0, p1] = a.keys_line, ep = has("bark"), [lo, hi] = { rhodes: [28, 100], wurlitzer: [33, 96], fortepiano: [29, 89] }[state.inst.id] || [21, 108], at = n => { const u = clamp((n - lo) / (hi - lo), 0, 1); return [lerp(p0[0], p1[0], u), lerp(p0[1], p1[1], u)]; };
+    const [p0, p1] = a.keys_line, ep = has("bark"), [lo, hi] = { rhodes: [28, 100], wurlitzer: [33, 96], fortepiano: [29, 89] }[state.inst.id] || state.inst.range, at = n => { const u = clamp((n - lo) / (hi - lo), 0, 1); return [lerp(p0[0], p1[0], u), lerp(p0[1], p1[1], u)]; };
     const hit = sv("path", { d: `M${p0}L${p1}`, class: "sp-strhit", "stroke-width": 16 }, G.svg), n2k = p => Math.round(lerp(lo, hi, clamp((p[0] - p0[0]) / (p1[0] - p0[0]), 0, 1))), go = (n, s) => { if (s.n === n) return; if (s.n !== undefined) noteOff(s.n); s.n = n; noteOn(n); }; hit.style.strokeWidth = 18; sv("title", {}, hit).textContent = "Play the keys";
     grab(hit, p => { const s = {}; go(n2k(p) - state.transpose, s); return s; }, (p, q, s) => go(n2k(p) - state.transpose, s), s => noteOff(s.n));
     const lamps = [...Array(10)].map(() => sv("ellipse", { rx: 4.5, ry: 7, class: "sp-lamp" }, G.svg)); G.upd.push(() => { const A = [...state.activeNotes]; lamps.forEach((l, i) => { if (A[i] === undefined) { l.style.opacity = 0; return; } const [x, y] = at(A[i]); l.setAttribute("cx", x); l.setAttribute("cy", y); l.style.opacity = 1; }); });
@@ -553,6 +568,11 @@ const STAGE = {
     else if (a.chimes) { spots(a.chimes.map(([n, x, t, b]) => ({ n, x, y: (t + b) / 2, w: 6, h: (b - t) / 2, at: { cx: x, cy: (t + b) / 2, rx: 6, ry: (b - t) / 2 } })), (p, z) => (p[1] - z.y + z.h) / (2 * z.h)); orb(a.damper[0], a.damper[1] + 208, 18, "bloom", "damping", "Damper pedal"); orb(a.hammer[0] + 20, a.hammer[1], 20, "strike_pos", "mallet_hardness", "Hammer"); }
     else { const r = state.inst.range, H = a.heads, N = state.inst.id === "bongos" ? { low: 60, high: 67 } : { low: 55, mid: 60, high: 64 }; spots(Object.entries(H).map(([k, [x, y, rx, ry]]) => ({ n: N[k], x, y, w: rx, h: ry, title: `${k} drum: the middle is round and full, the rim is bright`, at: { cx: x, cy: y, rx, ry } })), (p, z) => Math.hypot((p[0] - z.x) / z.w, (p[1] - z.y) / z.h)); orb(a.shell[0], a.shell[1], 20, "pitch_glide", "resonator", "Shell"); const m = H.mid || H.high; orb(m[0], a.shell[1], 18, "damping", "slap_amount", "Hand"); }
   },
+  didge(a) {
+    glow(a); const [x0, x1] = a.body, y = a.mid[1], hit = sv("path", { d: `M${x0 + 20} ${y}L${x1 - 30} ${y}`, class: "sp-strhit" }, G.svg); hit.style.strokeWidth = 46;
+    sv("title", {}, hit).textContent = "Blow: hold to drone on the last key you played"; let lastDrone = null; G.upd.push(() => { const n = note(); if (n !== null && n < DIDGE_KEYS) lastDrone = n; }); playHit(hit, () => lastDrone || state.inst.range[0] + 6);
+    orb(a.mouth_x + 34, a.mouth_y, 22, "lip_tension", "expression", "Lips and breath"); orb(a.mid[0] - 60, y, 26, "jaw", "tongue", "Mouth shape: jaw left/right, tongue up/down"); orb(a.bell_x - a.bell_r * 1.4, a.bell_y, 22, "voice_pitch", "voice", "Voice: pitch left/right, loudness up/down");
+  },
   drums(a) {
     for (const [id, [x, y, rx, ry]] of Object.entries(a.pieces)) {
       const pid = { tom3: "tom2", floortom2: "floortom" }[id] || id, g = sv("g", { class: "sp-drum" }, G.svg), ring = sv("ellipse", { cx: x, cy: y, rx, ry }, g), cy = /crash|ride|hihat/.test(id), P = DRUM_P[id === "kick" || id === "snare" ? id : cy ? "cym" : "tom"]; let heat = 0;
@@ -561,12 +581,71 @@ const STAGE = {
       G.drum[pid] = [...(G.drum[pid] || []), () => heat = 1]; G.upd.push((t, dt) => { heat *= Math.exp(-dt * (cy ? 2.2 : 6)); ring.style.strokeOpacity = .1 + heat * .9; ring.style.fillOpacity = heat * .3; ring.setAttribute("transform", cy ? `rotate(${Math.sin(t / 90) * heat * 5} ${x} ${y})` : `translate(0 ${heat * 1.2})`); });
     }
   } };
+// hand drums and tuned metals: zones that light and can be struck like keys, a ripple where each stroke lands
+function ripples(zs) {
+  const R = [...Array(8)].map(() => sv("ellipse", { class: "sp-wave sp-ripple" }, G.svg)), born = []; let k = 0;
+  G.hit.push(() => { const n = G.lastN; if (n === null || n === undefined || !zs.length) return; const z = zs.reduce((b, q) => Math.abs(q[0] - n) < Math.abs(b[0] - n) ? q : b); born[k++ % R.length] = { z, t: -1 }; });
+  G.upd.push(t => R.forEach((r, i) => { const b = born[i]; if (!b) { r.style.opacity = 0; return; } if (b.t < 0) b.t = t; const u = (t - b.t) / 650; if (u > 1) { r.style.opacity = 0; return; } const [, x, y, w, h] = b.z; r.setAttribute("cx", x); r.setAttribute("cy", y); r.setAttribute("rx", w * (.25 + u * .95)); r.setAttribute("ry", h * (.25 + u * .95)); r.style.opacity = (1 - u) * .95; r.style.strokeWidth = 2.4 * (1 - u) + .4; }));
+}
+STAGE.zones = a => {
+  const Z = a.zones || [];
+  if (Z.length) spots(Z.map(([n, x, y, w, h]) => ({ n, x, y, w, h, at: { cx: x, cy: y, rx: w, ry: h }, title: `Strike ${midiToName(n)}` })), (p, z) => Math.hypot((p[0] - z.x) / z.w, (p[1] - z.y) / z.h));
+  if (a.keys_line) keybed(a.keys_line[0], a.keys_line[1], ...state.inst.range, a.kw || 18);
+  ripples(a.hitzones || Z);
+};
+// bagpipes: the bag swells while it is played and with every breath, air leaves the drones, the chanter fingers its holes
+STAGE.pipes = a => {
+  const cp = sv("clipPath", { id: "spBag" }, sv("defs", {}, G.svg)); sv("path", { d: "M" + a.bag.map(p => p.join(" ")).join("L") + "Z" }, cp);
+  const bag = sv("g", { "clip-path": "url(#spBag)" }, G.svg); sv("image", { href: `svg_plates/${fileOf(state.inst.id)}.svg`, x: 0, y: 0, width: 800, height: 320 }, bag);
+  const hit = sv("path", { d: "M" + a.bag.map(p => p.join(" ")).join("L") + "Z", class: "sp-hit" }, G.svg); sv("title", {}, hit).textContent = "Squeeze the bag: hold to sound the last note"; playHit(hit, () => state.activeNote || state.inst.range[0] + 7);
+  let inf = .2; const [cx, cy] = a.bag_c;
+  G.upd.push((t, dt) => { const on = state.activeNotes.size > 0; inf += ((on ? 1 : .2) - inf) * (1 - Math.exp(-dt * (on ? 2.4 : .5))); const br = on ? Math.pow(Math.max(0, Math.sin(t / 2600 * 2 * Math.PI)), 6) : 0, s = 1 + .03 * inf + .014 * br + .003 * Math.sin(t / 130) * inf; bag.setAttribute("transform", `translate(${cx} ${cy}) scale(${s} ${1 + (s - 1) * 1.6}) translate(${-cx} ${-cy})`); });
+  const air = []; a.drones.forEach(([x, y, dx, dy, r], j) => { for (let i = 0; i < 8; i++) air.push({ e: sv("circle", { class: "sp-air" }, G.svg), x, y, dx, dy, r, ph: i / 8 + j * .17 }); });
+  G.upd.push(t => { const on = state.activeNotes.size ? .45 + Math.min(.55, level * 8) : 0; air.forEach(p => { const u = (t / 1150 + p.ph) % 1, sw = Math.sin(t / 240 + p.ph * 9) * 7 * u, px = p.x + p.dx * u * 78 - p.dy * sw, py = p.y + p.dy * u * 78 + p.dx * sw; p.e.setAttribute("cx", px); p.e.setAttribute("cy", py); p.e.setAttribute("r", p.r * (.3 + u * 1.2)); p.e.style.opacity = on * (1 - u) * .5; }); });
+  glow(a); keybed(a.chanter[0], a.chanter[1], ...state.inst.range, 16);
+  const ks = a.keys.map(([x, y]) => sv("circle", { cx: x, cy: y, r: 4.8, class: "sp-key" }, G.svg)); G.upd.push(() => { const n = note(), c = n === null ? 0 : ks.length - Math.round(((n - state.inst.range[0]) % 12) / 11 * ks.length); ks.forEach((k, i) => k.classList.toggle("on", n !== null && i < c)); });
+  orb(a.mouth_x + 26, a.mouth_y + 40, 18, "drone_level", "breath", "Blowpipe: drones left/right, breath up/down");
+};
+// didgeridoo performance keys (engine: MIDI 60 and up) as pads, and the same keys by OSC
+const DIDGE_KEYS = 60, DIDGE_CALL = { warble: 72, whistle: 74, yips: 76, squeal: 77, chirps: 79, whoops: 81 }, DIDGE_REF = { warble: 84, whistle: 86, yips: 88, squeal: 89, chirps: 91, whoops: 93 };
+const DIDGE_GEST = { accent: 60, double: 61, wa: 62, huff: 63, ee: 64, oo: 65, sniff: 66, ah: 67, hum: 68, growl: 69, scoop: 70, toot: 71 };
+const keyDown = (k, v) => noteOn(k - state.transpose, v ?? state.meters.velocity), keyUp = k => noteOff(k - state.transpose);
+function didgePads() {
+  const bar = el("div", "sp-padbar"), grp = t => { const g = el("div", "sp-padgrp"); g.appendChild(el("span", "sp-padlab", t)); bar.appendChild(g); return g; }; let q = grp("Calls");
+  const pad = (label, k, tip) => { const b = el("button", "sp-chip sp-pad", label); b.title = `${tip} (${midiToName(k)})`; let down = false; b.onpointerdown = e => { e.preventDefault(); down = true; b.setPointerCapture(e.pointerId); keyDown(k); }; b.onpointerup = b.onpointercancel = () => { if (down) { down = false; keyUp(k); } }; q.appendChild(b); G.upd.push(() => b.classList.toggle("on", state.activeNotes.has(k))); };
+  for (const [n, k] of Object.entries(DIDGE_CALL)) pad(n[0].toUpperCase() + n.slice(1), k, "Falsetto call over the drone: hold for as long as it lasts");
+  pad("Ref 1", DIDGE_REF.warble, "The whole warble of reference 1, as recorded"); q = grp("Mouth");
+  for (const n of ["wa", "ee", "oo", "ah", "growl", "huff"]) pad(n[0].toUpperCase() + n.slice(1), DIDGE_GEST[n], "Mouth gesture");
+  const m = el("button", "sp-chip", "Match recordings"); m.title = "Phone-recording character, steady breath (no automatic calls): drone C#2 for reference 1, F#2 for 2-6, then play the call pads"; m.onclick = () => { setParam("recorded", 1); setParam("breath_pattern", 0); setParam("falsetto_pitch", .5); select("recorded"); save(); }; grp("").appendChild(m); $("diegeticStage").appendChild(bar);
+}
+const OSC_HOLD = { call: 3.2, ref: 6, gesture: .3 };
+function oscDispatch({ a, v = [] }) {
+  const p = a.split("/").filter(Boolean); if (p[0] !== "pms") return; const n0 = v[0], vel = x => x == null ? state.meters.velocity : x > 1 ? x / 127 : x;
+  const hold = (k, x, sec) => { keyDown(k, vel(x)); setTimeout(() => keyUp(k), 1000 * sec); };
+  switch (p[1]) {
+    case "midi": return handleMidiMessage({ data: v.map(x => x | 0) });
+    case "note": return v[1] === 0 ? keyUp(n0 | 0) : keyDown(n0 | 0, vel(v[1]));
+    case "noteoff": return keyUp(n0 | 0);
+    case "cc": return handleMidiMessage({ data: [0xB0, n0 | 0, v[1] > 1 ? v[1] | 0 : Math.round((v[1] || 0) * 127)] });
+    case "bend": { const b = Math.round(clamp(n0 || 0, -1, 1) * 8191 + 8192); return handleMidiMessage({ data: [0xE0, b & 127, b >> 7] }); }
+    case "param": return p[2] && has(p[2]) && setParam(p[2], clamp(+n0, 0, 1));
+    case "instrument": { const i = SCHEMA.find(x => x.id === n0); return i && selectInstrument(i); }
+    case "didge": {
+      const t = p[2], name = p[3];
+      if (t === "drone") return name === "off" ? keyUp(n0 | 0) : keyDown(n0 | 0, vel(v[1]));
+      if (t === "pattern") return setParam("breath_pattern", typeof n0 === "number" ? clamp(n0, 0, 21) / 21 : 0);
+      if (t === "match") return setParam("recorded", 1), setParam("breath_pattern", 0), setParam("falsetto_pitch", .5);
+      const k = { call: DIDGE_CALL, ref: DIDGE_REF, gesture: DIDGE_GEST }[t]?.[name]; if (k) hold(k, n0, v[1] ?? OSC_HOLD[t]);
+    }
+  }
+}
+if (/^https?:/.test(location.protocol)) fetch("api/health").then(r => r.ok && r.json()).then(h => { if (h && h.osc) new EventSource("api/osc").onmessage = e => { try { oscDispatch(JSON.parse(e.data)); } catch { /* a malformed message is dropped */ } }; }).catch(() => {});
 // sound leaving a bell
 function glow(a) { const g = [0, 1, 2].map(() => sv("circle", { class: "sp-wave", cx: a.bell_x, cy: a.bell_y }, G.svg)), r = Math.max(16, a.bell_r); G.upd.push(t => g.forEach((c, i) => { const u = (t / 900 + i / 3) % 1; c.setAttribute("r", r * (.5 + u * 1.5)); c.setAttribute("cx", a.bell_x + a.bell_dir[0] * r * u * 1.4); c.setAttribute("cy", a.bell_y + a.bell_dir[1] * r * u * 1.4); c.style.opacity = Math.min(1, level * 9) * (1 - u) * .5; })); }
 
 // the window takes the shape that shows the instrument largest; tall ones get a tall window with the playing styles either side
 function fitStage() {
-  const id = state.inst.id, art = ART[id]; if (!art || !art.box || !G || !G.svg) return; const [x, y, w, h] = art.box, wide = document.querySelector(".center-col").clientWidth, cl = document.body.classList;
+  const id = state.inst.id, art = ART[id]; if (!art || !art.box || !G || !G.svg) return; let [x, y, w, h] = art.box; if (art.slide && !document.body.classList.contains("sp-tall")) w += art.anchor.slide_ext * .35; const wide = document.querySelector(".center-col").clientWidth, cl = document.body.classList;
   const tw = wide - 2 * (wide > 860 ? 258 : 226), tall = innerWidth > 1180 && tw > 250 && Math.min(tw / (w + 24), 462 / (h + 24)) > 1.2 * Math.min((wide - 284) / (w + 40), (wide - 284) / 2.5 / (h + 16)); cl.toggle("sp-tall", tall);
   const box = $("stageSvgWrap"), W = box.clientWidth, H = box.clientHeight, st = document.querySelector(".sp-stage"); if (!W || !H || !st) return;
   const str = state.inst.family === "strings", px = tall ? 26 : 44, k = Math.min(W / (w + px), H / ((str ? Math.max(h, 296) : h) + (tall ? 22 : 12)), 1.9), cx = x + w / 2, cy = str ? 160 : y + h / 2;
@@ -574,16 +653,17 @@ function fitStage() {
 }
 renderDiegeticStage = () => {
   const inst = state.inst; if (G && G.id === inst.id) return; const host = $("stageSvgContainer"), f = inst.family;
-  if (!ART[inst.id]) { document.body.classList.remove("sp-tall"); host.innerHTML = ""; G = { id: inst.id, upd: [], hit: [], drum: {} }; plate0(inst); try { stage0(); } catch { /* the page has no drawing for it either */ } return; }
+  document.body.classList.toggle("sp-tbone", !!(ART[inst.id] && ART[inst.id].slide)); if (!ART[inst.id]) { document.body.classList.remove("sp-tall"); host.innerHTML = ""; G = { id: inst.id, upd: [], hit: [], drum: {} }; plate0(inst); try { stage0(); } catch { /* the page has no drawing for it either */ } return; }
   $("stageSvgWrap").classList.remove("has-plate"); $("stagePlateImg").removeAttribute("src"); const a = ART[inst.id].anchor;
-  host.innerHTML = `<div class="sp-stage"><img src="svg_plates/${fileOf(inst.id)}.svg" alt="${inst.name}" draggable="false"><svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid meet"></svg><div class="sp-tip"></div></div>`;
+  host.innerHTML = `<div class="sp-stage"><img src="${plateSrc(inst.id)}" alt="${inst.name}" draggable="false"><svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid meet"></svg><div class="sp-tip"></div></div>`;
   G = { id: inst.id, svg: host.querySelector("svg"), tip: host.querySelector(".sp-tip"), upd: [], hit: [], drum: {} }; fitStage(); agePlate(true);
-  if (f === "strings") STAGE.strings(a, !!a.seats); else if (f === "brass") STAGE.brass(a); else if (f === "reeds" || f === "flutes") STAGE.winds(a, f === "flutes"); else if (f === "pianos") STAGE.keys(a); else if (f === "drums") STAGE.drums(a); else if (f === "freereeds") STAGE.free(a); else if (f === "organs") STAGE.organ(a); else if (f === "mallets") STAGE.mallets(a); else if (a.harp) STAGE.harp(a); else if (a.strings) STAGE.fretted(a);
+  if (state.inst.id === "bagpipes" && a.bag) STAGE.pipes(a); else if (a.zones || a.hitzones) STAGE.zones(a); else if (f === "historic_keys" && a.keys_line) STAGE.keys(a); else if (f === "historic_keys" && a.bars) STAGE.mallets(a); else if (f === "strings") STAGE.strings(a, !!a.seats); else if (f === "brass") STAGE.brass(a); else if (f === "reeds" || f === "flutes") STAGE.winds(a, f === "flutes"); else if (f === "pianos") STAGE.keys(a); else if (f === "drums") STAGE.drums(a); else if (f === "freereeds") STAGE.free(a); else if (f === "organs") STAGE.organ(a); else if (f === "mallets") STAGE.mallets(a); else if (f === "didgeridoo") STAGE.didge(a); else if (a.harp) STAGE.harp(a); else if (a.strings) STAGE.fretted(a);
   $("stageFamilyTag").textContent = metaOf(f).label.toUpperCase(); drawFinishes();
-  const q = $("stageQuickControls"); q.innerHTML = ""; const opt = f === "brass" ? ["mute", [["Open", 0], ["Straight", 1 / 8], ["Cup", 2 / 8], ["Harmon", 3 / 8], ["Bucket", 5 / 8], ["Plunger", 6 / 8]]] : f === "strings" ? ["sordino", [["Open", 0], ["Sordino", 1]]] : inst.id === "tonewheel_organ" ? ["rotary_speed", [["Brake", 0], ["Slow", .3], ["Fast", 1]]] : f === "freereeds" && inst.id !== "harmonica" ? ["register", [["Low", 0], ["Middle", 1 / 3], ["Musette", 2 / 3], ["Full", 1]]] : has("sustain_pedal") ? ["sustain_pedal", [["Pedal up", 0], ["Pedal down", 1]]] : null;
+  const q = $("stageQuickControls"); q.innerHTML = ""; const opt = f === "brass" ? ["mute", [["Open", 0], ["Straight", 1 / 8], ["Cup", 2 / 8], ["Harmon", 3 / 8], ["Bucket", 5 / 8], ["Plunger", 6 / 8]]] : f === "strings" ? ["sordino", [["Open", 0], ["Sordino", 1]]] : f === "didgeridoo" ? ["toot", [["Drone", 0], ["Toot", 1]]] : inst.id === "tonewheel_organ" ? ["rotary_speed", [["Brake", 0], ["Slow", .3], ["Fast", 1]]] : f === "freereeds" && inst.id !== "harmonica" ? ["register", [["Low", 0], ["Middle", 1 / 3], ["Musette", 2 / 3], ["Full", 1]]] : has("sustain_pedal") ? ["sustain_pedal", [["Pedal up", 0], ["Pedal down", 1]]] : null;
+  document.querySelectorAll(".sp-padbar").forEach(e => e.remove()); if (f === "didgeridoo") didgePads();
   if (opt) opt[1].forEach(([n, v]) => { const b = el("button", "sp-chip", n); b.onclick = () => { setParam(opt[0], v); select(opt[0]); save(); }; q.appendChild(b); G.upd.push(() => b.classList.toggle("on", Math.abs(lane(opt[0]).out - v) < .06)); });
 };
-const hitAll = (v, n) => { envStage = 1; src.vel = v; if (n !== null) src.key = clamp((n - 60) / 36, -1, 1); G && G.hit.forEach(f => f()); };
+const hitAll = (v, n) => { if (G) G.lastN = n; envStage = 1; src.vel = v; if (n !== null) src.key = clamp((n - 60) / 36, -1, 1); G && G.hit.forEach(f => f()); };
 const on0 = noteOn, off0 = noteOff, dr0 = triggerDrumPiece;
 // the very first note waits for the engine instead of sounding on the page's placeholder tone
 const waiting = new Set(), began = { t: 0 };

@@ -88,10 +88,10 @@ CASES = [
      "tubular_bells", [72], 4.2, 2.2, 118, None, "C5 (ff) · Studio Tubular Bells FLAC"),
     ("Mallets & Idiophones", "Acoustic Bongos — High Open (Macho)",
      f"{ROOT}/ref/hand_perc/bongos/BongoH_Hit1_v2_rr1_Mid.wav",
-     "bongos", [69], 1.6, 0.3, 100, None, "Macho (~460 Hz) · VCSL CC0"),
+     "bongos", [62], 1.6, 0.3, 100, None, "Macho (MIDI 62) · VCSL CC0"),
     ("Mallets & Idiophones", "Acoustic Congas — Open Conga",
      f"{ROOT}/ref/hand_perc/congas/Conga_HitN_v2_rr1_Sum.wav",
-     "congas", [52], 1.8, 0.3, 100, None, "Open Conga (~164 Hz) · VCSL CC0"),
+     "congas", [52], 1.8, 0.3, 100, None, "Open Conga (MIDI 52) · VCSL CC0"),
 
     # Free-Reeds
     ("Free-Reeds", "Chromatic Harmonica — C4",
@@ -129,13 +129,36 @@ CASES = [
      None,
      "acid_didgeridoo", [38], 4.0, 3.5, 110, {"rhythm_depth": 0.72, "acid_drive": 0.7, "acid_reso": 0.65}, "D2 · PMS Acid Drone Mode (No Ref)"),
 
-    # Fixed Brass Check
-    ("Fixed Brass Check", "Bb Trumpet — C4 (Breath/Whistle Fix)",
+    # Fixed High-Brass Check (vs Alto Trombone Benchmark)
+    ("Fixed High-Brass (vs Alto Trombone)", "Alto Trombone — F4 (Benchmark Reference)",
      None,
-     "bb_trumpet", [60], 2.2, 1.5, 100, {"expression": 0.75}, "C4 · Fixed X_NOISE & X_GAM_MAX"),
-    ("Fixed Brass Check", "Bb Flugelhorn — C4 (Breath/Whistle Fix)",
+     "alto_trombone", [65], 2.2, 1.5, 100, {"expression": 0.78}, "F4 · Flagship Brass Benchmark"),
+    ("Fixed High-Brass (vs Alto Trombone)", "Bb Trumpet — F4 (Overhauled)",
      None,
-     "bb_flugelhorn", [60], 2.2, 1.5, 100, {"expression": 0.75}, "C4 · Fixed X_GAM_POW & X_LOOP_G"),
+     "bb_trumpet", [65], 2.2, 1.5, 100, {"expression": 0.78}, "F4 · Overhauled Lip/Shockwave/Bell"),
+    ("Fixed High-Brass (vs Alto Trombone)", "C Trumpet — G4 (Overhauled)",
+     None,
+     "c_trumpet", [67], 2.2, 1.5, 100, {"expression": 0.78}, "G4 · Overhauled Lip/Shockwave/Bell"),
+    ("Fixed High-Brass (vs Alto Trombone)", "Piccolo Trumpet — G5 (Overhauled)",
+     None,
+     "piccolo_trumpet", [79], 2.2, 1.5, 100, {"expression": 0.78}, "G5 · Overhauled Lip/Shockwave/Bell"),
+    ("Fixed High-Brass (vs Alto Trombone)", "Bb Flugelhorn — F4 (Overhauled)",
+     None,
+     "bb_flugelhorn", [65], 2.2, 1.5, 100, {"expression": 0.78}, "F4 · Warm Velvet Flugelhorn"),
+    ("Fixed High-Brass (vs Alto Trombone)", "Eb Flugelhorn — Bb4 (Overhauled)",
+     None,
+     "eb_flugelhorn", [70], 2.2, 1.5, 100, {"expression": 0.78}, "Bb4 · Warm Velvet Flugelhorn"),
+
+    # Piano Overhaul & Preserved Dream Electric Piano
+    ("Concert Grand & New Dream EP", "Concert Grand — C4 (Recalibrated Steinway D)",
+     f"{ROOT}/ref/piano/steinway_d/05_grid_C4_m60_v90.wav",
+     "concert_grand", [60], 3.8, 2.0, 90, None, "C4 (mf) · NY Steinway D Classical Ref"),
+    ("Concert Grand & New Dream EP", "Concert Grand — C5 (Recalibrated Steinway D)",
+     f"{ROOT}/ref/piano/steinway_d/06_grid_C5_m72_v90.wav",
+     "concert_grand", [72], 3.8, 2.0, 90, None, "C5 (mf) · NY Steinway D Classical Ref"),
+    ("Concert Grand & New Dream EP", "Dream Electric Piano — C4 (Saved Original Voice)",
+     None,
+     "dream_ep", [60], 3.8, 2.0, 90, None, "C4 (mf) · 100th PMS Instrument (Exact Original Voice)"),
 ]
 
 rows_by_group = {}
@@ -180,7 +203,7 @@ html = """<!doctype html>
 </style>
 </head>
 <body>
-<div class="nav"><a href="/">← Back to PMS Studio (77 Instruments)</a></div>
+<div class="nav"><a href="/">← Back to PMS Studio (100 Instruments)</a></div>
 <h1>PMS v2.3 — Reference vs. Synth A/B Listening Room</h1>
 <p class="lead">Every clip is loudness-matched to <b>-3 dBFS peak</b> at 48 kHz stereo so you can judge pure tone, attack, modal ringing, and realism without volume bias. Playing any clip automatically pauses others.</p>
 """

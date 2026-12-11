@@ -18,6 +18,8 @@ use std::f64::consts::{LN_10, PI, TAU};
 
 #[path = "voicing_tables.rs"]
 mod tables;
+#[path = "note_trim.rs"]
+mod note_trim;
 
 pub const REGIONS: usize = 13;
 /// Harmonics described one by one.
@@ -487,6 +489,9 @@ pub struct Voiced {
     /// Seconds since the last key was let go; negative while one is held.
     let_go: f64,
     gain: f32,
+    /// Per-note level trim (`note_trim.rs`): now and where it is going, linear.
+    trim: f32,
+    trim_to: f32,
     /// Samples until the next step, whatever block size the host uses.
     left: usize,
 }
@@ -522,13 +527,19 @@ impl Voiced {
             }
         }
         let expr = inner.get_control("expression").map_or(v.mid as f64, |x| 127.0 * x);
-        let mut s = Self { v, inner, fs, solve: inv, r, comb: None, air: Air::new(v, fs, seed), room: Room::new(v.room, fs), note: 60.0, expr, fitted: expr, held: 0, since: 1.0, let_go: 9.0, gain: 1.0, left: 0 };
+        let mut s = Self { v, inner, fs, solve: inv, r, comb: None, air: Air::new(v, fs, seed), room: Room::new(v.room, fs), note: 60.0, expr, fitted: expr, held: 0, since: 1.0, let_go: 9.0, gain: 1.0, trim: 1.0, trim_to: 1.0, left: 0 };
+        s.trim_to = s.note_trim();
+        s.trim = s.trim_to;
         s.aim();
         for x in &mut s.r {
             x.db = x.goal;
             x.c = 10f64.powf(x.db / 20.0) - 1.0;
         }
         s
+    }
+
+    fn note_trim(&self) -> f32 {
+        10f64.powf(note_trim::note_trim_db(self.v.id, self.note) / 20.0) as f32
     }
 
     /// Section gains for the current note and dynamic.
@@ -609,6 +620,7 @@ impl PmsInstrument for Voiced {
             self.held += 1;
             self.let_go = -1.0;
             self.note = note as f64;
+            self.trim_to = self.note_trim();
             self.aim();
             self.refit();
         }
@@ -735,6 +747,15 @@ impl PmsInstrument for Voiced {
             c.run(&mut out_l[..len], &mut out_r[..len]);
         }
         self.air.run(&mut out_l[..len], &mut out_r[..len]);
+        if self.trim != 1.0 || self.trim_to != 1.0 {
+            // a new note's level is reached in about 10 ms, like the region gains
+            let q = (1.0 / (0.01 * self.fs)) as f32;
+            for (x, y) in out_l[..len].iter_mut().zip(out_r[..len].iter_mut()) {
+                self.trim += (self.trim_to - self.trim) * q;
+                *x *= self.trim;
+                *y *= self.trim;
+            }
+        }
         if self.room.p[0] > 0.0 {
             self.room.run(&mut out_l[..len], &mut out_r[..len]);
         }

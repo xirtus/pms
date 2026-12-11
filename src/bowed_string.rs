@@ -435,6 +435,7 @@ pub struct BowedString {
     delay_n: DelayLine, // bow -> nut/finger -> bow
     lp_bridge: OnePole,
     disp_nut: Allpass1,
+    disp_nut2: Allpass1,
     wolf: Biquad,
 
     noise: PinkNoise,
@@ -576,7 +577,8 @@ impl BowedString {
             delay_n: DelayLine::new(max_delay),
             lp_bridge: OnePole::new(),
             disp_nut: Allpass1::new(0.0),
-            wolf: Biquad::bypass(),
+            disp_nut2: Allpass1::new(0.0),
+            wolf: Biquad::bandpass_peak(fs_os, kind.wolf_hz(), 22.0),
             noise: PinkNoise::new(seed),
             hiss_rng: Rng::new(seed ^ 0xB0B0),
             noise_lp,
@@ -932,7 +934,10 @@ impl BowedString {
         let bright = p.brightness.clamp(0.0, 1.0);
         let thick = 1.0 - 0.07 * (3 - self.string) as f64;
         self.lp_bridge.set_cutoff(self.fs_os, (30.0 * f0).min(14_000.0));
-        self.disp_nut.set_coeff(0.04 + 0.3 * w.falseness);
+        let disp_c = (0.04 + 0.3 * w.falseness).clamp(-0.6, 0.6);
+        self.disp_nut.set_coeff(disp_c);
+        // 2nd-stage stiff-string dispersion allpass (stronger on thicker low strings)
+        self.disp_nut2.set_coeff((0.025 * (1.0 + 0.35 * (3 - self.string) as f64) + 0.15 * w.falseness).clamp(-0.5, 0.5));
         let pizz = self.plucked;
         let finger = if stopped > 0.02 || harm_mult > 1.0 {
             vo.finger_db * 4f64.powf(0.5 - p.finger_damping.clamp(0.0, 1.0)) * if pizz { 6.0 } else { 1.0 }
@@ -956,13 +961,17 @@ impl BowedString {
             }
         }
         self.g_b = 10f64.powf(-loss_db / 20.0);
-        let d_filt = self.lp_bridge.phase_delay(self.fs_os, f0) + self.disp_nut.phase_delay(self.fs_os, f0);
+        let d_filt = self.lp_bridge.phase_delay(self.fs_os, f0)
+            + self.disp_nut.phase_delay(self.fs_os, f0)
+            + self.disp_nut2.phase_delay(self.fs_os, f0);
         self.wolf_amt = w.wolf;
         self.target_sum += self.fs_os / f0;
         self.target_n += 1.0;
         // the softened release launches the corner late by the filter's delay
         let soft_lag = 0.2 * self.fs_os * (1.0 / self.kc.max(1.0)).atan() / (TWO_PI * f0);
-        self.d_t = (self.fs_os / f0 - d_filt - JUNCTION_LAG - soft_lag - self.lag_trim).max(8.0);
+        // Kirchhoff-Carrier geometric tension modulation: hard attacks/plucks raise tension briefly
+        let tension_factor = 1.0 - (self.energy * 0.0018).min(0.0022);
+        self.d_t = ((self.fs_os / f0) * tension_factor - d_filt - JUNCTION_LAG - soft_lag - self.lag_trim).max(8.0);
 
         let harm_beta = if p.harmonics == HarmonicsMode::Off { 1.0 } else { 0.8 };
         // The bow keeps its distance from the bridge while the finger shortens the
@@ -1109,11 +1118,11 @@ impl BowedString {
         let raw_b = self.delay_b.read_cubic(db);
         let raw_n = self.delay_n.read_cubic(dn);
         let mut refl = self.lp_bridge.process(raw_b);
-        if self.wolf_amt > 0.0 {
-            refl -= 0.5 * self.wolf_amt * self.wolf.process(raw_b);
-        }
+        // Continuous passive two-way bridge admittance at the main wood body resonance (B1+/wolf)
+        let bridge_load = 0.045 + 0.45 * self.wolf_amt;
+        refl -= bridge_load * self.wolf.process(raw_b);
         let vb_in = -self.g_b * refl;
-        let vn_in = -self.disp_nut.process(raw_n);
+        let vn_in = -self.disp_nut2.process(self.disp_nut.process(raw_n));
         let v_h = vb_in + vn_in;
 
         // Torsion: part of the surface motion is the string rolling under the

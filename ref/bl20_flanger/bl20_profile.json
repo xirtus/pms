@@ -1,0 +1,141 @@
+{
+  "target": {
+    "au_component": "aumf / BL20 / Artu",
+    "sample_rate_hz": 48000,
+    "reported_latency_sec": 0.001,
+    "measured_dry_latency_samples": 48.0,
+    "measured_dry_latency_ms": 1.0,
+    "param_count": 53,
+    "core_dsp_params": [
+      {"id": 1, "name": "Stereo Mode", "min": 0, "max": 1, "default": 0},
+      {"id": 2, "name": "Zero Crossing", "min": 0, "max": 1, "default": 0},
+      {"id": 3, "name": "Mix", "min": 0, "max": 1, "default": 0.5},
+      {"id": 4, "name": "Regen", "min": 0, "max": 1, "default": 0.5},
+      {"id": 5, "name": "Control Manual", "min": 0, "max": 1, "default": 0},
+      {"id": 6, "name": "Control Envelope", "min": 0, "max": 1, "default": 0},
+      {"id": 7, "name": "Control Auto", "min": 0, "max": 1, "default": 1},
+      {"id": 8, "name": "Manual Range", "min": 0, "max": 1, "default": 0.5},
+      {"id": 9, "name": "Env Threshold", "min": 0, "max": 1, "default": 0.444444},
+      {"id": 10, "name": "Env Decay", "min": 0, "max": 1, "default": 0},
+      {"id": 11, "name": "Sidechain", "min": 0, "max": 1, "default": 0},
+      {"id": 12, "name": "Auto Rate", "min": 0, "max": 1, "default": 0.5},
+      {"id": 13, "name": "Auto Rate Synced", "min": 0, "max": 1, "default": 0.148148},
+      {"id": 14, "name": "Auto Midi Sync", "min": 0, "max": 1, "default": 0},
+      {"id": 15, "name": "Auto Depth", "min": 0, "max": 1, "default": 1},
+      {"id": 16, "name": "Reverse Sweep OP 2", "min": 0, "max": 1, "default": 0},
+      {"id": 17, "name": "Input Hi-Pass", "min": 0, "max": 1, "default": 0},
+      {"id": 18, "name": "Function Generator", "min": 0, "max": 1, "default": 0},
+      {"id": 19, "name": "FG Amount", "min": 0, "max": 1, "default": 0.5},
+      {"id": 20, "name": "FG Rate", "min": 0, "max": 1, "default": 0.5},
+      {"id": 21, "name": "Function Rate Synced", "min": 0, "max": 1, "default": 0.0740741},
+      {"id": 22, "name": "FG Sync", "min": 0, "max": 1, "default": 1},
+      {"id": 23, "name": "Auto Shape", "min": 0, "max": 1, "default": 0},
+      {"id": 24, "name": "Stereo Offset", "min": 0, "max": 1, "default": 0.5}
+    ]
+  },
+  "bbd_delay_sweep": {
+    "stages": 512,
+    "manual_min_ms": 0.5611,
+    "manual_mid_ms": 2.3920,
+    "manual_max_ms": 9.8135,
+    "auto_lfo_min_ms": 0.521,
+    "auto_lfo_max_ms": 10.104,
+    "sweep_ratio": 19.39,
+    "bbd_clock_max_hz": 491363.0,
+    "bbd_clock_min_hz": 25336.0,
+    "zero_crossing_dry_delay_ms": 2.3125,
+    "zero_crossing_dry_delay_samples_48k": 111.0,
+    "wet_polarity_zc_off": -1,
+    "wet_polarity_zc_on": 1,
+    "manual_curve_ms": [
+      {"manual": 0.0, "peak_ms": 0.5611, "centroid_ms": 0.6667},
+      {"manual": 0.1, "peak_ms": 0.5794, "centroid_ms": 0.6827},
+      {"manual": 0.2, "peak_ms": 0.7110, "centroid_ms": 0.8245},
+      {"manual": 0.3, "peak_ms": 0.9550, "centroid_ms": 1.0630},
+      {"manual": 0.4, "peak_ms": 1.3767, "centroid_ms": 1.4981},
+      {"manual": 0.5, "peak_ms": 2.3920, "centroid_ms": 2.5213},
+      {"manual": 0.6, "peak_ms": 4.0473, "centroid_ms": 4.2087},
+      {"manual": 0.7, "peak_ms": 5.9240, "centroid_ms": 6.0229},
+      {"manual": 0.8, "peak_ms": 7.8589, "centroid_ms": 7.9890},
+      {"manual": 0.9, "peak_ms": 9.5314, "centroid_ms": 9.6310},
+      {"manual": 1.0, "peak_ms": 9.8135, "centroid_ms": 9.9259}
+    ]
+  },
+  "sallen_key_8th_order_filter": {
+    "stimulus": "steady-state -12 dBFS sine sweep, Mix=1.0, Regen=0.0, InputHP=0.0",
+    "wet_path_preemphasis_shelf_db": 8.0,
+    "wet_path_preemphasis_corner_hz": 650.0,
+    "passband_4khz_to_20khz_db": {
+      "manual_0.00": {
+        "100Hz": -2.91, "250Hz": -1.95, "500Hz": 0.03, "1kHz": 2.62, "2kHz": 4.37,
+        "4kHz": 4.99, "6kHz": 5.18, "8kHz": 5.13, "10kHz": 4.00, "11kHz": 2.61,
+        "12kHz": -0.31, "13kHz": -3.19, "14kHz": -7.86, "15kHz": -14.20,
+        "16kHz": -23.82, "18kHz": -56.54, "20kHz": -95.99,
+        "fc_minus_3db_rel_4khz_hz": 11250.0,
+        "fc_minus_6db_rel_4khz_hz": 12250.0,
+        "rolloff_slope_db_per_oct_14k_to_18k": -134.0
+      },
+      "manual_0.50": {
+        "100Hz": -2.91, "500Hz": 0.03, "1kHz": 2.62, "4kHz": 4.83, "8kHz": 4.58,
+        "10kHz": 3.06, "11kHz": 1.32, "12kHz": -3.56, "14kHz": -10.87,
+        "16kHz": -28.35, "18kHz": -62.87, "20kHz": -97.06,
+        "fc_minus_3db_rel_4khz_hz": 10750.0
+      },
+      "manual_1.00": {
+        "100Hz": -2.91, "500Hz": 0.02, "1kHz": 2.59, "4kHz": 4.24, "6kHz": 4.08,
+        "7kHz": 3.27, "8kHz": 2.04, "9kHz": 1.31, "10kHz": -0.41, "11kHz": -2.90,
+        "12kHz": -7.05, "14kHz": -13.87, "16kHz": -24.13, "18kHz": -45.34, "20kHz": -77.54,
+        "fc_minus_3db_rel_4khz_hz": 9050.0
+      }
+    },
+    "topology_note": "4th-order Sallen-Key AA LPF (~12.0 kHz) + 512-stage BBD CTI/S&H rolloff + 4th-order Sallen-Key reconstruction LPF (~12.0 kHz) = 8th-order total >= 48 dB/oct above 12 kHz"
+  },
+  "regen_comb_resonance": {
+    "manual": 0.5,
+    "delay_ms": 2.392,
+    "sweep": [
+      {"regen_param": 0.00, "echo2_over_echo1": 0.0255, "comb_peak_db": 6.03, "comb_peak_q": 1.27, "comb_notch_db": -37.21, "notch_hz": 1177.7},
+      {"regen_param": 0.25, "echo2_over_echo1": 0.0609, "comb_peak_db": 6.10, "comb_peak_q": 1.29, "comb_notch_db": -29.93, "notch_hz": 1177.7},
+      {"regen_param": 0.50, "echo2_over_echo1": 0.1576, "comb_peak_db": 6.24, "comb_peak_q": 1.35, "comb_notch_db": -33.32, "notch_hz": 1189.5},
+      {"regen_param": 0.75, "echo2_over_echo1": 0.2784, "comb_peak_db": 6.56, "comb_peak_q": 1.53, "comb_notch_db": -41.08, "notch_hz": 1201.2},
+      {"regen_param": 0.90, "echo2_over_echo1": 0.4127, "comb_peak_db": 7.34, "comb_peak_q": 4.25, "comb_notch_db": -35.03, "notch_hz": 1212.9},
+      {"regen_param": 0.95, "echo2_over_echo1": 0.5233, "echo3_over_echo2": 0.5616},
+      {"regen_param": 1.00, "echo2_over_echo1": 0.5351, "comb_peak_db": 9.43, "comb_peak_q": 6.38, "comb_notch_db": -24.98, "notch_hz": 1224.6}
+    ]
+  },
+  "compander_ne570_571": {
+    "stimulus": "1 kHz stepped burst -30 dBFS -> -3 dBFS -> -30 dBFS, Mix=1.0, Manual=0.2, Regen=0.0",
+    "steady_state_low_gain_db": 1.86,
+    "steady_state_high_gain_db": 0.18,
+    "attack_overshoot_peak_db": 1.03,
+    "attack_overshoot_peak_ms": 4.0,
+    "attack_tau_ms": 16.5,
+    "release_undershoot_min_db": -2.93,
+    "release_undershoot_min_ms": 20.0,
+    "release_tau_ms": 24.0
+  },
+  "analog_saturation_harmonics": {
+    "stimulus": "1 kHz sine, Mix=1.0, Manual=0.2, Regen=0.5",
+    "levels": [
+      {"in_dbfs": -24.0, "h1_dbfs": -28.16, "h2_dbc": -49.2, "h3_dbc": -57.3, "h4_dbc": -97.4, "h5_dbc": -79.8, "thd_pct": 0.3727},
+      {"in_dbfs": -12.0, "h1_dbfs": -16.40, "h2_dbc": -43.3, "h3_dbc": -38.3, "h4_dbc": -72.6, "h5_dbc": -71.7, "thd_pct": 1.3990},
+      {"in_dbfs": -6.0, "h1_dbfs": -11.08, "h2_dbc": -40.7, "h3_dbc": -27.2, "h4_dbc": -58.7, "h5_dbc": -52.6, "thd_pct": 4.4783},
+      {"in_dbfs": -3.0, "h1_dbfs": -8.87, "h2_dbc": -39.8, "h3_dbc": -22.2, "h4_dbc": -52.4, "h5_dbc": -42.6, "thd_pct": 7.8353},
+      {"in_dbfs": 0.0, "h1_dbfs": -7.18, "h2_dbc": -39.1, "h3_dbc": -18.0, "h4_dbc": -47.1, "h5_dbc": -33.8, "thd_pct": 12.8181}
+    ]
+  },
+  "stereo_matrix_and_lfo": {
+    "stereo_mode_0": "dual_independent_lr (L->R crosstalk < -60 dB)",
+    "stereo_mode_1": "mono_sum_to_dual_bbd (L->L = L->R = +0.2293, decorrelated via Reverse Sweep OP 2 or Stereo Offset)",
+    "reverse_sweep_op2_lr_corr": -0.885,
+    "stereo_offset_0.0_delay_ms": {"L": 2.392, "R": 5.003},
+    "stereo_offset_0.5_delay_ms": {"L": 2.392, "R": 2.392},
+    "stereo_offset_1.0_delay_ms": {"L": 2.392, "R": 1.101},
+    "auto_lfo_rate_hz": {
+      "rate_0.25": 0.1718,
+      "rate_0.50": 0.2530,
+      "rate_0.75": 1.1189,
+      "rate_1.00": 5.0000
+    }
+  }
+}

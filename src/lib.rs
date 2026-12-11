@@ -14,6 +14,7 @@ pub mod ensemble;
 pub mod ensemble_engine;
 pub mod flute;
 pub mod freereed;
+pub mod historic_keys;
 pub mod instrument;
 pub mod mallet;
 pub mod midi;
@@ -34,6 +35,8 @@ pub mod wav;
 pub mod wasm_rt;
 pub mod voicing;
 pub mod wear;
+pub mod world_plucked;
+pub mod world_winds;
 
 pub use bass::{BassArticulation, BassKind, BassParams, BassSynth, BassVoice, CabType, StringType};
 pub use blender::{BlendLayerConfig, PresetBlender};
@@ -47,6 +50,7 @@ pub use drums::{BeaterType, DrumKitParams, DrumKitPreset, DrumKitSynth};
 pub use ensemble::{Ensemble, Player};
 pub use flute::{FluteAcoustics, FluteKind, FluteParams, FluteSynth, FluteVoice, TubeType};
 pub use freereed::{FreeReedKind, FreeReedSynth};
+pub use historic_keys::{HistoricKeyKind, HistoricKeyParams, HistoricKeySynth};
 pub use instrument::{ControlGroup, ControlSpec, PmsInstrument};
 pub use mallet::{MalletKind, MalletParams, MalletSynth};
 pub use midi::{PolyphonyMode, StringsSynth};
@@ -70,6 +74,8 @@ pub use trumpet::{
 };
 pub use violin::ViolinEnsemble;
 pub use wear::{Wear, WearDomain};
+pub use world_plucked::{WorldPluckedKind, WorldPluckedParams, WorldPluckedSynth};
+pub use world_winds::{WorldWindKind, WorldWindSynth};
 
 #[cfg(test)]
 mod tests {

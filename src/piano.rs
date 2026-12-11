@@ -30,6 +30,7 @@ use crate::wear::{Wear, WearDomain as W};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PianoKind {
     ConcertGrand,
+    DreamEp,
     FeltUpright,
     HonkyTonk,
     Fortepiano,
@@ -40,6 +41,7 @@ pub enum PianoKind {
 impl PianoKind {
     pub fn from_name(s: &str) -> Self {
         match s.to_lowercase().as_str() {
+            "dream" | "dream_ep" | "dreamep" | "studio_ep" => Self::DreamEp,
             "upright" | "felt" | "felt_upright" | "u4" => Self::FeltUpright,
             "honky" | "honkytonk" | "honky_tonk" | "worn" | "saloon" => Self::HonkyTonk,
             "forte" | "fortepiano" | "antique" | "historical" => Self::Fortepiano,
@@ -49,6 +51,8 @@ impl PianoKind {
         }
     }
 
+    /// True for tine/reed electric pianos using the bar-and-pickup engine (`EpVoice`).
+    /// `DreamEp` uses the modal-string engine to exact-preserve its glassy electric-piano voice.
     pub fn is_electric(self) -> bool {
         matches!(self, Self::Rhodes | Self::Wurlitzer)
     }
@@ -142,7 +146,7 @@ impl PianoParams {
         }
         let mut set = |i: C, v: f64| c[i as usize] = v;
         match kind {
-            PianoKind::ConcertGrand => {}
+            PianoKind::ConcertGrand | PianoKind::DreamEp => {}
             PianoKind::FeltUpright => {
                 set(C::FeltMute, 0.65);
                 set(C::Lid, 0.5);
@@ -226,7 +230,8 @@ struct Scale {
     fit: &'static [(usize, f64)],
 }
 
-const GRAND: Scale = Scale {
+/// Exact-preserved original `ConcertGrand` preset, now saved as `PianoKind::DreamEp`.
+const DREAM_EP: Scale = Scale {
     lvl: [-1.18, 1.82, -1.18, -0.68, -1.18, 8.0, 9.0, 20.0],
     db1: [3.0, 4.84, 2.24, 1.9, 4.99, 8.0, 14.0, 24.0],
     dint: [0.08, 0.08, 0.92, 0.82, 1.16, 2.56, 3.5, 5.0],
@@ -247,6 +252,51 @@ const GRAND: Scale = Scale {
     gain: 1.0,
     fit: &[(61, 1.0), (62, 0.42), (64, 1.064), (67, 3244.0), (68, 0.2), (69, 2.6), (70, 0.004), (71, 0.0118), (72, 0.0006), (74, 0.00005), (80, 1.5), (81, 0.00001), (84, 0.0027684), (85, 24.0), (86, 0.3), (87, 0.4), (88, 0.2), (90, 6.0), (91, -0.63), (92, 2220.3), (95, 5.0)],
 };
+const GRAND: Scale = Scale {
+    lvl: [-1.1, 1.8, -1.1, -0.6, -0.9, 7.6, 9.0, 19.0],
+    db1: [3.0, 4.4, 2.4, 2.2, 4.8, 7.8, 13.5, 22.0],
+    dint: [0.08, 0.10, 0.80, 0.76, 1.12, 2.3, 3.3, 4.8],
+    hard: [1.3, -1.1, 1.55, 1.05, 0.45, -0.5, -1.1, -0.2],
+    beta: [0.1235, 0.1229, 0.135, 0.113, 0.117, 0.088, 0.09, 0.072],
+    mass: [260.0, 80.0, 10.6, 4.0, 1.9, 0.87, 0.42, 0.22],
+    hammer: (11.5, 6.0),
+    hf: 1.5,
+    bq: 1.2,
+    detune: 0.90,
+    tri: 41,
+    bi: 29,
+    undamped: 89,
+    board_f: 1.0,
+    rad_fc: 26.0,
+    tilt: 3.6,
+    knock: 1.0,
+    gain: 1.0,
+    fit: &[
+        (61, 0.98),      // direct string gain (balanced with wooden soundboard modes)
+        (62, 0.62),      // soundboard modal resonance (wooden body + natural stereo width)
+        (64, 1.08),      // bridge mobility modulation
+        (67, 3200.0),    // bridge loss corner Hz
+        (68, 0.26),      // internal HF loss growth (natural bright-to-warm decay)
+        (69, 3.6),       // treble tilt above fcrit (tames Bril above 4 kHz)
+        (70, 0.0011),    // keybed / hammer knock into live soundboard
+        (71, 0.017),     // felt-on-string attack air burst
+        (72, 0.0006),    // key release thud
+        (74, 0.00006),   // damper felt noise
+        (75, 0.0004),    // pedal trapwork thud
+        (80, 1.45),      // hall ambience multiplier
+        (81, 0.0000050), // hammer force impulse into wooden soundboard resonator bank
+        (84, 0.0027),    // open harp sympathetic body
+        (85, 26.0),      // soundboard bass radiation corner Hz
+        (86, 0.28),      // open harp pedal-up floor
+        (87, 0.62),      // felt nonlinearity exponent offset (warm pp, crisp ff)
+        (88, 0.18),      // felt hysteresis
+        (90, 6.5),       // board ring-up Q
+        (91, 1.65),      // presence lift below fcrit (1.5-3.5 kHz)
+        (92, 2000.0),    // board coincidence frequency Hz
+        (93, 2.0),       // bass radiation rolloff slope
+        (95, 5.0),       // board RNG seed
+    ],
+};
 const HONKY: Scale = Scale {
     mass: [150.0, 50.0, 9.0, 3.6, 1.8, 0.85, 0.42, 0.22],
     hammer: (9.5, 5.0),
@@ -259,7 +309,7 @@ const HONKY: Scale = Scale {
     tilt: 1.5,
     knock: 1.2,
     fit: &[(62, 0.64), (68, 0.8), (69, 4.6), (80, 1.2), (85, 50.0), (87, 0.4), (88, 0.2), (90, 20.0), (91, 4.2), (92, 1900.0), (94, 2.2), (96, -0.4), (97, 1.52), (98, 2.76), (99, -0.7)],
-    ..GRAND
+    ..DREAM_EP
 };
 const UPRIGHT: Scale = Scale { detune: 0.9, knock: 1.6, tilt: 3.5, fit: &[(97, 1.52), (98, 2.76)], ..HONKY };
 const FORTE: Scale = Scale {
@@ -277,11 +327,12 @@ const FORTE: Scale = Scale {
     knock: 0.8,
     gain: 1.6,
     fit: &[(94, 1.2), (97, 2.8), (98, 2.4)],
-    ..GRAND
+    ..DREAM_EP
 };
 
 fn scale_of(kind: PianoKind) -> &'static Scale {
     match kind {
+        PianoKind::DreamEp => &DREAM_EP,
         PianoKind::HonkyTonk => &HONKY,
         PianoKind::FeltUpright => &UPRIGHT,
         PianoKind::Fortepiano => &FORTE,
@@ -325,7 +376,7 @@ fn railsback_cents(note: u8, stretch: f64) -> f64 {
 fn inharmonicity_b(note: u8, kind: PianoKind) -> f64 {
     let m = note as f64;
     match kind {
-        PianoKind::ConcertGrand => {
+        PianoKind::ConcertGrand | PianoKind::DreamEp => {
             let bass = if m < 44.0 { 2.2e-4 * 2.0_f64.powf((21.0 - m) / 5.2) } else { 0.0 };
             let treble_raw = 4.6e-4 * 2.0_f64.powf((m - 60.0) / 4.8);
             let treble = treble_raw / (1.0 + treble_raw / 0.011);
@@ -810,7 +861,9 @@ impl Voice {
             let o = x.board.resp(&an, fk * size, qs, wide, &mut j);
             let di = dint + hf * (fk / 1000.0).powf(1.6);
             self.loss[k] = (1.0 - 10f64.powf(-di / (20.0 * fs))) as f32;
-            let ymod = (0.6 + sc.t(64, 1.0) * o[4]).clamp(0.4, 2.5);
+            let hf_modal = 1.0 / (1.0 + (fk / 1200.0).powi(2));
+            let o4_eff = o[4] * hf_modal + 1.0 * (1.0 - hf_modal);
+            let ymod = (0.6 + sc.t(64, 1.0) * o4_eff).clamp(0.4, 2.5);
             let bq = |f: f64| 1.0 + (f / sc.t(67, 1500.0)).powf(sc.bq);
             let db = db1 * bq(fk) / bq(f1) * ymod;
             self.kap[k] = (std::f64::consts::LN_10 / 20.0 * db / fs).min(0.03) as f32;
@@ -831,11 +884,27 @@ impl Voice {
             let g = gain0 * rad;
             let om = TWO_PI * fk;
             let mut c = [0.0; 4];
+            // Above ~1.2 kHz a spruce soundboard enters the diffuse Schroeder modal-overlap
+            // regime and lid reflections scatter rather than forming razor-sharp combs.
+            let hf_modal = 1.0 / (1.0 + (fk / 1350.0).powi(2));
+            let cres_k = cres * (0.22 + 0.78 * hf_modal);
+            let refl_k = refl * (0.25 + 0.75 * (1.0 / (1.0 + (fk / 1500.0).powi(2))));
             for m in 0..2 {
-                let (sr, si) = (direct + cres * o[2 * m], cres * o[2 * m + 1]);
+                let (mut sr, mut si) = (direct + cres_k * o[2 * m], cres_k * o[2 * m + 1]);
+                if fk > 1100.0 {
+                    let mag = sr.hypot(si).max(1e-9);
+                    let lo = direct * 0.72;
+                    let hi = direct * 1.42;
+                    let clamped = mag.clamp(lo, hi);
+                    if (clamped - mag).abs() > 1e-9 {
+                        let s = clamped / mag;
+                        sr *= s;
+                        si *= s;
+                    }
+                }
                 let (s1, c1) = (-om * rm[m] / 343.0).sin_cos();
                 let (s2, c2) = (-om * (rm[m] / 343.0 + dlid[m])).sin_cos();
-                let (pr, pim) = (c1 + refl * c2, s1 + refl * s2);
+                let (pr, pim) = (c1 + refl_k * c2, s1 + refl_k * s2);
                 c[2 * m] = g * am[m] * (sr * pr - si * pim);
                 c[2 * m + 1] = g * am[m] * (sr * pim + si * pr);
             }
@@ -915,7 +984,7 @@ impl Voice {
         let n = self.note as f64;
         let d = n - 21.0;
         let felt = p.v(C::FeltMute);
-        let grand = matches!(p.kind, PianoKind::ConcertGrand | PianoKind::Fortepiano);
+        let grand = matches!(p.kind, PianoKind::ConcertGrand | PianoKind::DreamEp | PianoKind::Fortepiano);
         let una = x.una;
         self.we = self.we0;
         if grand && self.nstr >= 2 && (self.nstr == 3 || p.kind == PianoKind::Fortepiano) {
@@ -1652,7 +1721,7 @@ impl PianoSynth {
         let sc = scale_of(p.kind);
         let rev = p.v(C::Reverb);
         let (room, damp, spread) = match p.kind {
-            PianoKind::ConcertGrand => (0.88, 0.44, 0.80),
+            PianoKind::ConcertGrand | PianoKind::DreamEp => (0.88, 0.44, 0.80),
             PianoKind::Fortepiano => (0.78, 0.46, 0.78),
             PianoKind::Rhodes => (0.75, 0.45, 0.90),
             _ => (0.64, 0.50, 0.72),
@@ -1670,6 +1739,7 @@ impl PianoSynth {
         let hfloor = sc.t(86, 0.12);
         let trem_rate = 0.5 + 10.0 * p.v(C::TremRate);
         let trem = p.v(C::TremDepth);
+        let mut prev_wn = 0.0f64;
 
         for i in 0..len {
             self.vol += 0.002 * (vol_t - self.vol);
@@ -1738,7 +1808,10 @@ impl PianoSynth {
                 }
                 self.bus = bus;
                 let wn = self.rng.next_bipolar();
+                let wn_hp = wn - prev_wn;
+                prev_wn = wn;
                 let hn = self.hn_bp.process(wn * self.hn_env as f64);
+                let hn_air = if p.kind == PianoKind::ConcertGrand { wn_hp * self.hn_env as f64 * 0.115 } else { 0.0 };
                 let dn = self.dn_lp.process(wn * self.dn_env as f64);
                 self.hn_env *= 0.9965;
                 self.dn_env *= 0.9993;
@@ -1749,8 +1822,8 @@ impl PianoSynth {
                 }
                 let (hl, hr) = self.harp.tick(harp_in * (hfloor + (1.0 - hfloor) * lift as f64) * bus as f64 + wn * self.whoosh as f64);
                 self.whoosh *= 0.9996;
-                l = (sl + bank_g * bl) as f64 + harp_out * hl + hn * 0.7;
-                r = (sr + bank_g * br) as f64 + harp_out * hr + hn * 0.5;
+                l = (sl + bank_g * bl) as f64 + harp_out * hl + hn * 0.7 + hn_air;
+                r = (sr + bank_g * br) as f64 + harp_out * hr + hn * 0.5 + hn_air * 0.85;
             }
             let (al, ar) = self.ambience.process_stereo(l * self.vol, r * self.vol);
             out_l[i] = soft_limit(self.dc_l.process(al) as f32);
@@ -2142,5 +2215,27 @@ mod tests {
         };
         let (b0, b1, b2, b3) = (bright(&|_| {}), bright(&|s| s.control_change(67, 127)), bright(&|s| s.control_change(70, 0)), bright(&|s| s.note_timbre(60, 1.0)));
         assert!(b0 > 1.15 * b1 && b0 > 1.15 * b2 && b3 > 1.15 * b0, "una corda {b1}, soft voicing {b2}, hard timbre {b3} vs {b0}");
+    }
+
+    #[test]
+    fn dream_ep_speaks_in_tune_and_is_click_free() {
+        assert_eq!(PianoKind::from_name("dream_ep"), PianoKind::DreamEp);
+        let mut s = PianoSynth::new(PianoKind::DreamEp, FS, 16, 7);
+        s.set_control("reverb", 0.0);
+        s.set_control("quadratic_effect", 0.0);
+        for note in [36u8, 48, 60, 72, 84] {
+            s.panic();
+            s.note_on(note, 85);
+            let (l, r) = render(&mut s, if note < 48 { 1.0 } else { 0.4 });
+            let m: Vec<f32> = l.iter().zip(&r).map(|(a, b)| 0.5 * (a + b)).collect();
+            assert!(rms(&m[2400..]) > 3e-5, "dream_ep note {note} silent");
+            let b = inharmonicity_b(note, PianoKind::DreamEp);
+            let k: f64 = if note < 48 { 3.0 } else { 1.0 };
+            let f1 = midi_to_hz(note as f64 + railsback_cents(note, 1.0) / 100.0);
+            let fk = k * f1 * ((1.0 + b * k * k) / (1.0 + b)).sqrt();
+            let c = cents_near(&m[2400..], fk);
+            assert!(c.abs() < 6.0, "dream_ep note {note}: {c} cents off");
+            assert_eq!(clicks(&m), 0, "dream_ep note {note}: clicks");
+        }
     }
 }

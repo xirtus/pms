@@ -17,10 +17,62 @@ import struct
 import subprocess
 import tempfile
 import urllib.parse
+import queue
+import socket
+import threading
+import time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 STUDIO_DIR = os.path.join(ROOT, "docs", "pms-studio")
 PMS_BENCH = os.path.join(ROOT, "target", "release", "pms_bench")
+
+# ---- OSC in: UDP datagrams are parsed here and pushed to every open studio page (Server-Sent Events, /api/osc)
+OSC_SUBS = []
+OSC_LOCK = threading.Lock()
+
+
+def _osc_str(b, i):
+    j = b.index(b"\0", i)
+    return b[i:j].decode("utf-8", "replace"), (j + 4) & ~3
+
+
+def osc_parse(b):
+    """One OSC packet -> list of (address, args). Handles bundles and the i, f, d, s, T, F, N types."""
+    if b.startswith(b"#bundle\0"):
+        out, i = [], 16
+        while i + 4 <= len(b):
+            n = struct.unpack(">i", b[i:i + 4])[0]
+            out += osc_parse(b[i + 4:i + 4 + n])
+            i += 4 + n
+        return out
+    addr, i = _osc_str(b, 0)
+    tags, i = _osc_str(b, i) if i < len(b) else (",", i)
+    args = []
+    for t in tags[1:]:
+        if t == "i": args.append(struct.unpack(">i", b[i:i + 4])[0]); i += 4
+        elif t == "f": args.append(struct.unpack(">f", b[i:i + 4])[0]); i += 4
+        elif t == "d": args.append(struct.unpack(">d", b[i:i + 8])[0]); i += 8
+        elif t == "h": args.append(struct.unpack(">q", b[i:i + 8])[0]); i += 8
+        elif t == "s": v, i = _osc_str(b, i); args.append(v)
+        elif t in "TF": args.append(t == "T")
+        elif t == "N": args.append(None)
+    return [(addr, args)]
+
+
+def osc_listen(host, port):
+    sk = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sk.bind((host, port))
+    print(f"OSC in on udp://{host}:{port} (addresses under /pms/, see docs/DIDGERIDOO_PERFORMANCE.md)", flush=True)
+    while True:
+        data, _ = sk.recvfrom(65536)
+        try:
+            msgs = osc_parse(data)
+        except Exception:
+            continue
+        with OSC_LOCK:
+            for a, v in msgs:
+                for q in OSC_SUBS:
+                    q.put(json.dumps({"a": a, "v": v}))
 
 
 def float32_wav_to_pcm16(raw_wav):
@@ -115,8 +167,30 @@ class PmsStudioHandler(http.server.SimpleHTTPRequestHandler):
         pass  # Keep server output quiet
 
     def do_GET(self):
+        if self.path == "/api/osc":
+            q = queue.Queue(maxsize=512)
+            with OSC_LOCK:
+                OSC_SUBS.append(q)
+            try:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                while True:
+                    try:
+                        self.wfile.write(("data: " + q.get(timeout=15) + "\n\n").encode())
+                    except queue.Empty:
+                        self.wfile.write(b": keep-alive\n\n")
+                    self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                pass
+            finally:
+                with OSC_LOCK:
+                    if q in OSC_SUBS:
+                        OSC_SUBS.remove(q)
+            return
         if self.path == "/api/health":
-            self._send_json({"ok": True, "engine": "rust_pms_v2", "fs": 48000, "bench": os.path.exists(PMS_BENCH)})
+            self._send_json({"ok": True, "engine": "rust_pms_v2", "fs": 48000, "bench": os.path.exists(PMS_BENCH), "osc": OSC_PORT})
             return
         super().do_GET()
 
@@ -156,10 +230,19 @@ class PmsStudioHandler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(data)
 
 
+OSC_PORT = 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--osc-port", type=int, default=9000, help="UDP port for OSC in (0 turns it off)")
+    ap.add_argument("--osc-host", default="127.0.0.1", help="interface for OSC in; 0.0.0.0 lets a phone or tablet on your network send")
     args = ap.parse_args()
+    global OSC_PORT
+    OSC_PORT = args.osc_port
+    if args.osc_port:
+        threading.Thread(target=osc_listen, args=(args.osc_host, args.osc_port), daemon=True).start()
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), PmsStudioHandler)
     print(f"PMS Studio Live Rust Audio Bridge listening at http://127.0.0.1:{args.port}/", flush=True)
     srv.serve_forever()
