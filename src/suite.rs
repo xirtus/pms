@@ -24,6 +24,7 @@ use crate::didgeridoo::{DidgeridooKind, DidgeridooSynth};
 use crate::drums::{DrumKitPreset, DrumKitSynth};
 use crate::flute::{FluteKind, FluteSynth};
 use crate::freereed::{FreeReedKind, FreeReedSynth};
+use crate::historic_keys::{HistoricKeyKind, HistoricKeySynth};
 use crate::instrument::PmsInstrument;
 use crate::mallet::{MalletKind, MalletSynth};
 use crate::midi::StringsSynth;
@@ -33,6 +34,8 @@ use crate::plucked::{PluckedKind, PluckedSynth};
 use crate::reed::{ReedKind, ReedSynth};
 use crate::trumpet::{BrassKind, TrumpetSynth};
 use crate::wear::{Wear, WEAR_DOMAINS};
+use crate::world_plucked::{WorldPluckedKind, WorldPluckedSynth};
+use crate::world_winds::{WorldWindKind, WorldWindSynth};
 
 #[derive(Clone, Copy, Debug)]
 enum Make {
@@ -48,6 +51,9 @@ enum Make {
     Organ(OrganKind),
     Mallet(MalletKind),
     Didgeridoo(DidgeridooKind),
+    WorldPlucked(WorldPluckedKind),
+    WorldWind(WorldWindKind),
+    HistoricKey(HistoricKeyKind),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -142,7 +148,33 @@ pub static CATALOG: &[InstrumentDef] = &[
     d("congas", "Acoustic Congas", "mallets", 55, 64, Make::Mallet(MalletKind::Congas)),
     d("didgeridoo", "Yidaki Didgeridoo", "didgeridoo", 31, 55, Make::Didgeridoo(DidgeridooKind::Yidaki)),
     d("mago_didgeridoo", "Mago Flared Didgeridoo", "didgeridoo", 34, 58, Make::Didgeridoo(DidgeridooKind::Mago)),
-    d("acid_didgeridoo", "Acid Resonant Didgeridoo", "didgeridoo", 28, 60, Make::Didgeridoo(DidgeridooKind::AcidDidge)),
+    d("acid_didgeridoo", "Acid Resonant Didgeridoo", "didgeridoo", 28, 59, Make::Didgeridoo(DidgeridooKind::AcidDidge)),
+    // World & Folk Plucked (8)
+    d("steel_guitar", "Steel-String Acoustic Guitar", "world_plucked", 40, 84, Make::WorldPlucked(WorldPluckedKind::SteelGuitar)),
+    d("twelve_string_guitar", "12-String Acoustic Guitar", "world_plucked", 40, 84, Make::WorldPlucked(WorldPluckedKind::TwelveString)),
+    d("banjo", "5-String Bluegrass Banjo", "world_plucked", 50, 86, Make::WorldPlucked(WorldPluckedKind::Banjo)),
+    d("mandolin", "Bluegrass Mandolin", "world_plucked", 55, 93, Make::WorldPlucked(WorldPluckedKind::Mandolin)),
+    d("sitar", "Concert Sitar", "world_plucked", 45, 84, Make::WorldPlucked(WorldPluckedKind::Sitar)),
+    d("koto", "Japanese 13-String Koto", "world_plucked", 48, 86, Make::WorldPlucked(WorldPluckedKind::Koto)),
+    d("guzheng", "Chinese 21-String Guzheng", "world_plucked", 43, 91, Make::WorldPlucked(WorldPluckedKind::Guzheng)),
+    d("oud", "Middle-Eastern Oud", "world_plucked", 41, 79, Make::WorldPlucked(WorldPluckedKind::Oud)),
+    // World Winds, Bowed & Hand Percussion (6)
+    d("bagpipes", "Great Highland Bagpipes", "world_winds", 55, 81, Make::WorldWind(WorldWindKind::Bagpipes)),
+    d("shakuhachi", "Japanese Shakuhachi", "world_winds", 60, 91, Make::WorldWind(WorldWindKind::Shakuhachi)),
+    d("pan_flute", "Andean Pan Flute", "world_winds", 55, 91, Make::WorldWind(WorldWindKind::PanFlute)),
+    d("erhu", "Chinese Erhu", "world_winds", 62, 96, Make::WorldWind(WorldWindKind::Erhu)),
+    d("tabla", "Indian Tabla", "world_winds", 36, 72, Make::WorldWind(WorldWindKind::Tabla)),
+    d("djembe", "West African Djembe", "world_winds", 36, 72, Make::WorldWind(WorldWindKind::Djembe)),
+    // Historical/Funk Keys & Orchestral Mallets (8)
+    d("pianet_t", "Pianet T (Orion)", "historic_keys", 36, 96, Make::HistoricKey(HistoricKeyKind::PianetT)),
+    d("harpsichord", "French Harpsichord", "historic_keys", 29, 89, Make::HistoricKey(HistoricKeyKind::Harpsichord)),
+    d("clavinet", "Funk Clavinet D6", "historic_keys", 36, 96, Make::HistoricKey(HistoricKeyKind::Clavinet)),
+    d("timpani", "Orchestral Timpani", "historic_keys", 36, 57, Make::HistoricKey(HistoricKeyKind::Timpani)),
+    d("xylophone", "Concert Xylophone", "historic_keys", 53, 96, Make::HistoricKey(HistoricKeyKind::Xylophone)),
+    d("glockenspiel", "Orchestral Glockenspiel", "historic_keys", 67, 103, Make::HistoricKey(HistoricKeyKind::Glockenspiel)),
+    d("kalimba", "African Kalimba", "historic_keys", 55, 88, Make::HistoricKey(HistoricKeyKind::Kalimba)),
+    d("handpan", "Handpan / Hang Drum", "historic_keys", 50, 74, Make::HistoricKey(HistoricKeyKind::Handpan)),
+    d("dream_ep", "Dream Electric Piano", "pianos", 21, 108, Make::Piano(PianoKind::DreamEp)),
 ];
 
 impl InstrumentDef {
@@ -176,6 +208,9 @@ impl InstrumentDef {
             Make::Organ(k) => Box::new(OrganSynth::new(k, fs, seed)),
             Make::Mallet(k) => Box::new(MalletSynth::new(k, fs, seed)),
             Make::Didgeridoo(k) => Box::new(DidgeridooSynth::with_kind(k, fs, seed)),
+            Make::WorldPlucked(k) => Box::new(WorldPluckedSynth::new(k, fs, seed)),
+            Make::WorldWind(k) => Box::new(WorldWindSynth::new(k, fs)),
+            Make::HistoricKey(k) => Box::new(HistoricKeySynth::new(k, fs, seed)),
         }
     }
 }
@@ -225,6 +260,8 @@ pub struct Suite {
     mpe_bend: [f64; 16],
     mpe_bend_range: f64,
     bend_range: f64,
+    /// True once external CC2 (breath) or CC11 (expression) is received.
+    seen_expr_cc: bool,
 }
 
 impl Suite {
@@ -250,6 +287,7 @@ impl Suite {
             mpe_bend: [0.0; 16],
             mpe_bend_range: 48.0,
             bend_range: 2.0,
+            seen_expr_cc: false,
         })
     }
 
@@ -273,6 +311,7 @@ impl Suite {
         self.learn = [None; 128];
         self.pressure_target = None;
         self.mpe_note = [None; 16];
+        self.seen_expr_cc = false;
         self.engine.set_bend_range(self.bend_range);
         if !self.wear.is_mint() {
             self.engine.set_wear(self.wear);
@@ -342,6 +381,17 @@ impl Suite {
                     self.engine.note_bend(n, self.mpe_bend[ch]);
                 }
                 let v = self.shape_velocity(d2);
+                if !self.seen_expr_cc
+                    && matches!(
+                        self.def.family,
+                        "brass" | "reeds" | "flutes" | "strings" | "world_winds"
+                    )
+                {
+                    let vn = (v as f64 / 127.0).clamp(0.02, 1.0);
+                    let expr = (0.24 + 0.76 * vn.powf(0.85)).clamp(0.0, 1.0);
+                    self.engine
+                        .control_change(11, (expr * 127.0).round().clamp(1.0, 127.0) as u8);
+                }
                 self.engine.note_on(n, v);
             }
             0x80 | 0x90 => {
@@ -494,7 +544,12 @@ impl Suite {
             CC_WEAR..=CC_PRESSURE_TARGET => {
                 self.universal(cc, v);
             }
-            _ => self.engine.control_change(cc, value),
+            _ => {
+                if cc == 2 || cc == 11 {
+                    self.seen_expr_cc = true;
+                }
+                self.engine.control_change(cc, value);
+            }
         }
     }
 
@@ -531,7 +586,7 @@ mod tests {
 
     #[test]
     fn catalog_is_consistent_and_everything_speaks() {
-        assert_eq!(CATALOG.len(), 77);
+        assert_eq!(CATALOG.len(), 100);
         for (i, def) in CATALOG.iter().enumerate() {
             assert!(CATALOG[..i].iter().all(|o| o.id != def.id), "duplicate {}", def.id);
             let mut s = Suite::new(def.id, FS, 1).unwrap();

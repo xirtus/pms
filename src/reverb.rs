@@ -27,6 +27,9 @@ pub struct StageAmbience {
     fdn_delays: [DelayLine; N_FDN],
     fdn_lps: [OnePole; N_FDN],
     fdn_hp: Biquad,
+    air_lp_l: OnePole,
+    air_lp_r: OnePole,
+    last_room_pressure: f64,
     lfo_phase: [f64; N_FDN],
     lfo_rate: [f64; N_FDN],
     pub amount: f64,          // 0.0 (dry) .. 1.0 (lush hall)
@@ -55,13 +58,16 @@ impl StageAmbience {
             lfo_rate[i] = 0.21 + i as f64 * 0.067;
         }
 
-        Self {
+        let mut s = Self {
             fs,
             er_l: DelayLine::new(max_er),
             er_r: DelayLine::new(max_er),
             fdn_delays,
             fdn_lps,
             fdn_hp: Biquad::highpass(fs, 110.0, 0.707),
+            air_lp_l: OnePole::new(),
+            air_lp_r: OnePole::new(),
+            last_room_pressure: 0.0,
             lfo_phase,
             lfo_rate,
             amount: 0.45,
@@ -70,7 +76,9 @@ impl StageAmbience {
             source_angle: 0.0,
             source_distance: 0.30,
             mic_spread: 0.70,
-        }
+        };
+        s.update();
+        s
     }
 
     pub fn update(&mut self) {
@@ -78,6 +86,18 @@ impl StageAmbience {
         for lp in &mut self.fdn_lps {
             lp.set_cutoff(self.fs, fc);
         }
+        // Distance-dependent ISO-style air absorption on direct/early field
+        let dist = self.source_distance.clamp(0.0, 1.0);
+        let air_fc = (18_500.0 / (1.0 + 1.8 * dist)).clamp(3800.0, 18_500.0);
+        self.air_lp_l.set_cutoff(self.fs, air_fc);
+        self.air_lp_r.set_cutoff(self.fs, air_fc);
+    }
+
+    /// Band-limited acoustic room pressure from the previous sample (for cross-instrument
+    /// sympathetic string coupling).
+    #[inline]
+    pub fn last_room_pressure(&self) -> f64 {
+        self.last_room_pressure
     }
 
     #[inline]
@@ -90,13 +110,20 @@ impl StageAmbience {
         self.er_l.write(in_l);
         self.er_r.write(in_r);
 
-        // 1. Stereo Early Reflections
+        // 1. Pose-dependent Stereo Early Reflections (angle shifts left/right wall delays & gains;
+        //    distance shifts pre-delay and direct-to-reflection ratio).
+        let ang = self.source_angle.clamp(-1.0, 1.0);
+        let dist = self.source_distance.clamp(0.0, 1.0);
         let mut er_out_l = 0.0;
         let mut er_out_r = 0.0;
-        for &(ms, gl, gr) in &ER_TAPS {
-            let d = (ms * 0.001 * size * self.fs).max(2.0);
-            er_out_l += self.er_l.read_cubic(d) * gl;
-            er_out_r += self.er_r.read_cubic(d) * gr;
+        for (idx, &(ms, gl, gr)) in ER_TAPS.iter().enumerate() {
+            let wall_shift = if idx % 2 == 0 { -ang * 1.8 } else { ang * 1.8 };
+            let d_l = ((ms * size + wall_shift + dist * 2.5) * 0.001 * self.fs).max(2.0);
+            let d_r = ((ms * size - wall_shift + dist * 2.5) * 0.001 * self.fs).max(2.0);
+            let g_ang_l = (1.0 - 0.22 * ang).clamp(0.55, 1.35);
+            let g_ang_r = (1.0 + 0.22 * ang).clamp(0.55, 1.35);
+            er_out_l += self.er_l.read_cubic(d_l) * gl * g_ang_l;
+            er_out_r += self.er_r.read_cubic(d_r) * gr * g_ang_r;
         }
         er_out_l *= 0.42;
         er_out_r *= 0.42;
@@ -134,15 +161,18 @@ impl StageAmbience {
         let tail_l = (x[0] - x[2] + x[4] - x[6]) * 0.32;
         let tail_r = (x[1] - x[3] + x[5] - x[7]) * 0.32;
 
-        // 2D stage positioning: angle pans dry signal, distance shifts dry/wet balance,
-        // mic_spread scales stereo width via M/S matrix.
-        let dist = self.source_distance.clamp(0.0, 1.0);
+        // 2D stage positioning: angle pans dry signal, distance shifts dry/wet balance and
+        // applies ISO air absorption, mic_spread scales stereo width via M/S matrix.
+        let air_l = self.air_lp_l.process(in_l);
+        let air_r = self.air_lp_r.process(in_r);
         let wet = (self.amount * (0.65 + 0.55 * dist)).clamp(0.0, 1.0);
         let dry = ((1.0 - 0.35 * wet) * (1.0 - 0.30 * dist)).max(0.35);
 
-        let pan_ang = (self.source_angle.clamp(-1.0, 1.0) + 1.0) * 0.25 * std::f64::consts::PI;
-        let dry_l = in_l * pan_ang.cos() * 1.41421356 * dry;
-        let dry_r = in_r * pan_ang.sin() * 1.41421356 * dry;
+        let pan_ang = (ang + 1.0) * 0.25 * std::f64::consts::PI;
+        let dry_l = air_l * pan_ang.cos() * 1.41421356 * dry;
+        let dry_r = air_r * pan_ang.sin() * 1.41421356 * dry;
+
+        self.last_room_pressure = 0.25 * (er_out_l + er_out_r + tail_l + tail_r) * wet;
 
         let raw_l = dry_l + (er_out_l * 0.55 + tail_l * 0.65) * wet;
         let raw_r = dry_r + (er_out_r * 0.55 + tail_r * 0.65) * wet;

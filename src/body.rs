@@ -69,6 +69,11 @@ pub struct ViolinBody {
     a2: [f64; MAX_MODES],
     cm: [[f64; 2]; MAX_MODES],
     cs: [[f64; 2]; MAX_MODES],
+    /// Per-mode 1st-order spherical harmonic radiation weights (monopole W, front X, up Z);
+    /// lateral dipole Y is driven by `cs`.
+    rad_w: [f64; MAX_MODES],
+    rad_x: [f64; MAX_MODES],
+    rad_z: [f64; MAX_MODES],
     w1: [f64; MAX_MODES],
     w2: [f64; MAX_MODES],
     direct: [f64; 2],
@@ -101,6 +106,9 @@ impl ViolinBody {
             a2: [0.0; MAX_MODES],
             cm: [[0.0; 2]; MAX_MODES],
             cs: [[0.0; 2]; MAX_MODES],
+            rad_w: [1.0; MAX_MODES],
+            rad_x: [0.0; MAX_MODES],
+            rad_z: [0.0; MAX_MODES],
             w1: [0.0; MAX_MODES],
             w2: [0.0; MAX_MODES],
             direct: [table.direct[0] as f64, table.direct[1] as f64],
@@ -146,6 +154,16 @@ impl ViolinBody {
                 dst[0] = a;
                 dst[1] = r * (-a * c + cc * s);
             }
+            // Frequency-dependent 3D multipole directivity (normalized by body size):
+            // A0 (~280 Hz violin) is omnidirectional (W); B1-/B1+ (~450-1400 Hz) radiates
+            // front-back dipole (X) + lateral f-hole (Y); >1.8 kHz beams off the top plate (+X/+Z).
+            let f_norm = f / self.kind.body_scale().max(0.2);
+            let omni = 1.0 / (1.0 + (f_norm / 460.0).powi(2));
+            let beam = 1.0 - omni;
+            let sign_z = if i % 2 == 0 { 1.0 } else { -0.65 };
+            self.rad_w[i] = 0.38 + 0.62 * omni;
+            self.rad_x[i] = 0.25 + 0.70 * beam;
+            self.rad_z[i] = (0.15 + 0.55 * beam) * sign_z;
         }
         self.buzz = w.buzz;
     }
@@ -201,6 +219,77 @@ impl ViolinBody {
     pub fn process_stereo(&mut self, bridge_force: f64) -> (f64, f64) {
         let (m, s) = self.process_ms(bridge_force);
         (m + s, m - s)
+    }
+
+    /// Bridge force in, 4-channel 1st-order spherical harmonic `[W, X, Y, Z]` acoustic
+    /// radiation out (compatible with VRIL `Radiator4` / 3D Image-Source stages).
+    #[inline]
+    pub fn process_radiator4(&mut self, x: f64) -> [f64; 4] {
+        let mut rw = self.direct[0] * x * 0.85;
+        let mut rx = self.direct[0] * x * 0.45;
+        let mut ry = self.direct[1] * x;
+        let mut rz = self.direct[0] * x * 0.25;
+        for i in 0..self.n {
+            let w = x - self.a1[i] * self.w1[i] - self.a2[i] * self.w2[i];
+            let m_i = self.cm[i][0] * w + self.cm[i][1] * self.w1[i];
+            let s_i = self.cs[i][0] * w + self.cs[i][1] * self.w1[i];
+            rw += m_i * self.rad_w[i];
+            rx += m_i * self.rad_x[i];
+            ry += s_i;
+            rz += m_i * self.rad_z[i];
+            self.w2[i] = self.w1[i];
+            self.w1[i] = w;
+        }
+        let g = self.mute_gain;
+        let rw = self.full[0].process(self.mute_peak[0].process(self.mute_shelf[0].process(rw * g)));
+        let ry = self.full[1].process(self.mute_peak[1].process(self.mute_shelf[1].process(ry * g)));
+        [rw, rx * g, ry, rz * g]
+    }
+
+    /// Exact discrete-time modal transfer magnitude `|H(f)|` of the body at `freq_hz`.
+    pub fn transfer_mag_at(&self, freq_hz: f64) -> f64 {
+        let w = TWO_PI * (freq_hz.clamp(20.0, 0.48 * self.fs)) / self.fs;
+        let (s1, c1) = (-w).sin_cos();
+        let (s2, c2) = (-2.0 * w).sin_cos();
+        let (mut re_m, mut im_m) = (self.direct[0], 0.0);
+        let (mut re_s, mut im_s) = (self.direct[1], 0.0);
+        for i in 0..self.n {
+            let dr = 1.0 + self.a1[i] * c1 + self.a2[i] * c2;
+            let di = self.a1[i] * s1 + self.a2[i] * s2;
+            let inv = 1.0 / (dr * dr + di * di).max(1e-12);
+            let nm_r = self.cm[i][0] + self.cm[i][1] * c1;
+            let nm_i = self.cm[i][1] * s1;
+            re_m += (nm_r * dr + nm_i * di) * inv;
+            im_m += (nm_i * dr - nm_r * di) * inv;
+            let ns_r = self.cs[i][0] + self.cs[i][1] * c1;
+            let ns_i = self.cs[i][1] * s1;
+            re_s += (ns_r * dr + ns_i * di) * inv;
+            im_s += (ns_i * dr - ns_r * di) * inv;
+        }
+        (re_m * re_m + im_m * im_m + 0.5 * (re_s * re_s + im_s * im_s)).sqrt()
+    }
+
+    /// Weighted harmonic RMS body transfer gain for a note at fundamental `f0_hz`
+    /// (used for two-way passive bridge-admittance loading).
+    pub fn modal_rms_gain(&self, f0_hz: f64) -> f64 {
+        let mut num = 0.0;
+        let mut den = 0.0;
+        for h in 1..=6 {
+            let fh = f0_hz * h as f64;
+            if fh >= 0.45 * self.fs {
+                break;
+            }
+            // Helmholtz bowed-string power falls ~1/h^2 across harmonics.
+            let wt = 1.0 / ((h * h) as f64);
+            let m = self.transfer_mag_at(fh);
+            num += wt * m * m;
+            den += wt;
+        }
+        if den <= 0.0 {
+            1.0
+        } else {
+            (num / den).sqrt().max(1e-4)
+        }
     }
 
     pub fn reset(&mut self) {

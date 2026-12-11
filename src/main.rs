@@ -30,6 +30,7 @@ fn main() {
         "controls" => cmd_controls(&args[2..]),
         "schema" => cmd_schema(&args[2..]),
         "play" => cmd_play(&args[2..]),
+        "audit" => cmd_audit(&args[2..]),
         _ => print_usage(),
     }
 }
@@ -46,6 +47,7 @@ fn print_usage() {
            pms-edu schema <id|all>                 export adaptive Easy/Pro UI JSON schema for SYMP/Moan\n\
            pms-edu play song.mid --inst <id>[,<channel>:<id>...] [--wear 0..1] [--seed N] [--tail 4] --out out.wav\n\
            pms-edu play song.mid --ensemble ChamberStringsMed   (or OrchestralBrassFull, CinematicFlutePad, PastoralLead, MidnightBrass)\n\
+           pms-edu audit [<id> ... | --all] [--strict] [--max-jump-db 6.0]\n\
            pms-edu analyze file.wav\n\
            pms-edu compare ref.wav cand.wav"
     );
@@ -1079,6 +1081,161 @@ fn cmd_play(args: &[String]) {
     }
     wav::write_wav_stereo_f32(Path::new(out), 48_000, &l, &r).unwrap_or_else(|e| fail(&e));
     println!("Wrote {out}");
+}
+
+fn cmd_audit(args: &[String]) {
+    let mut strict = false;
+    let mut all = false;
+    let mut max_jump_db = 6.0_f64;
+    let mut ids: Vec<&str> = Vec::new();
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--strict" => strict = true,
+            "--all" => all = true,
+            "--max-jump-db" => {
+                i += 1;
+                if let Some(v) = args.get(i) {
+                    max_jump_db = v.parse().unwrap_or(6.0);
+                }
+            }
+            s if !s.starts_with('-') => ids.push(s),
+            _ => {}
+        }
+        i += 1;
+    }
+
+    let targets: Vec<&InstrumentDef> = if all || ids.is_empty() {
+        CATALOG.iter().filter(|d| d.family != "drums").collect()
+    } else {
+        ids.iter()
+            .map(|id| InstrumentDef::find(id).unwrap_or_else(|| fail(&format!("unknown instrument {id}"))))
+            .collect()
+    };
+
+    let fs = 48_000.0;
+    let block = 240usize;
+    let n_note = (0.80 * fs) as usize / block * block;
+    let n_hold = (0.60 * fs) as usize / block * block;
+    let measure_start = (0.12 * fs) as usize;
+    let measure_end = (0.55 * fs) as usize;
+
+    let mut total_flags = 0usize;
+    for def in targets {
+        let (lo, hi) = def.range;
+        let mut rms_dbs: Vec<(u8, f64)> = Vec::new();
+        let mut flags: Vec<String> = Vec::new();
+        let mut max_peak = 0.0_f32;
+
+        // 1. Detached sweep at mf (vel 96) across full range + soft/loud sanity checks
+        for note in lo..=hi {
+            let mut s = Suite::new(def.id, fs, 7).unwrap();
+            s.note_on(note, 96);
+            let (mut l, mut r) = (vec![0.0_f32; n_note], vec![0.0_f32; n_note]);
+            let mut pos = 0;
+            while pos < n_note {
+                if pos == n_hold {
+                    s.note_off(note);
+                }
+                let m = block.min(n_note - pos);
+                s.render(&mut l[pos..pos + m], &mut r[pos..pos + m]);
+                pos += m;
+            }
+            let mut sum_sq = 0.0_f64;
+            let mut non_finite = false;
+            for k in measure_start..measure_end {
+                let v = 0.5 * (l[k] + r[k]);
+                if !v.is_finite() {
+                    non_finite = true;
+                } else {
+                    max_peak = max_peak.max(l[k].abs()).max(r[k].abs());
+                    sum_sq += (v as f64) * (v as f64);
+                }
+            }
+            if non_finite {
+                flags.push(format!("note {note}: NaN/Inf"));
+            }
+            let rms = (sum_sq / (measure_end - measure_start) as f64).sqrt();
+            let db = 20.0 * rms.max(1e-6).log10();
+            if db < -70.0 {
+                flags.push(format!("note {note}: silent ({db:.1} dB)"));
+            }
+            rms_dbs.push((note, db));
+        }
+
+        // Neighbor-note level jump check
+        let mut worst_jump = 0.0_f64;
+        for w in rms_dbs.windows(2) {
+            let jump = (w[1].1 - w[0].1).abs();
+            worst_jump = worst_jump.max(jump);
+            if jump > max_jump_db {
+                flags.push(format!(
+                    "jump {}->{}: {:+.1} dB ({:.1} -> {:.1} dB)",
+                    w[0].0,
+                    w[1].0,
+                    w[1].1 - w[0].1,
+                    w[0].1,
+                    w[1].1
+                ));
+            }
+        }
+
+        if max_peak > 0.995 {
+            flags.push(format!("clipping peak={max_peak:.3}"));
+        }
+
+        // 2. Quick 3-velocity dynamic spread check on midpoint note
+        let mid = lo + (hi - lo) / 2;
+        let mut vel_dbs = [0.0_f64; 3];
+        for (vi, &vel) in [40u8, 88, 120].iter().enumerate() {
+            let mut s = Suite::new(def.id, fs, 7).unwrap();
+            s.note_on(mid, vel);
+            let (mut l, mut r) = (vec![0.0_f32; n_note], vec![0.0_f32; n_note]);
+            let mut pos = 0;
+            while pos < n_note {
+                if pos == n_hold {
+                    s.note_off(mid);
+                }
+                let m = block.min(n_note - pos);
+                s.render(&mut l[pos..pos + m], &mut r[pos..pos + m]);
+                pos += m;
+            }
+            let sum_sq: f64 = (measure_start..measure_end)
+                .map(|k| {
+                    let v = 0.5 * (l[k] + r[k]) as f64;
+                    v * v
+                })
+                .sum();
+            vel_dbs[vi] = 20.0 * (sum_sq / (measure_end - measure_start) as f64).sqrt().max(1e-6).log10();
+        }
+
+        let min_db = rms_dbs.iter().map(|x| x.1).fold(f64::INFINITY, f64::min);
+        let max_db = rms_dbs.iter().map(|x| x.1).fold(f64::NEG_INFINITY, f64::max);
+        println!(
+            "== {} [{}] {} notes | rms {:.1}..{:.1} dB | max_jump {:.1} dB | vel(40/88/120) {:.1}/{:.1}/{:.1} dB | flags: {}",
+            def.id,
+            def.family,
+            rms_dbs.len(),
+            min_db,
+            max_db,
+            worst_jump,
+            vel_dbs[0],
+            vel_dbs[1],
+            vel_dbs[2],
+            flags.len()
+        );
+        for f in flags.iter().take(6) {
+            println!("    {f}");
+        }
+        if flags.len() > 6 {
+            println!("    ... +{} more", flags.len() - 6);
+        }
+        total_flags += flags.len();
+    }
+
+    if strict && total_flags > 0 {
+        fail(&format!("audit failed with {total_flags} flag(s)"));
+    }
 }
 
 fn fail(msg: &str) -> ! {

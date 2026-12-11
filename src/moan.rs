@@ -79,6 +79,7 @@ pub fn resolve_moan_default(query: &str) -> MoanTarget {
         "fortepiano" => MoanTarget::Solo("fortepiano"),
         "rhodes" | "electric piano" | "ep" | "epiano" => MoanTarget::Solo("rhodes"),
         "wurlitzer" | "wurli" => MoanTarget::Solo("wurlitzer"),
+        "dream ep" | "dream electric piano" | "studio ep" => MoanTarget::Solo("dream_ep"),
         "modern keys" | "grand ep" => {
             MoanTarget::Blend("Grand + Rhodes", &["concert_grand", "rhodes"])
         }
@@ -164,6 +165,34 @@ pub fn resolve_moan_default(query: &str) -> MoanTarget {
         "didgeridoo" | "yidaki" | "didge" => MoanTarget::Solo("didgeridoo"),
         "mago" | "mago didgeridoo" => MoanTarget::Solo("mago_didgeridoo"),
         "acid didgeridoo" | "acid didge" | "electro didge" => MoanTarget::Solo("acid_didgeridoo"),
+
+        // World & Folk Plucked
+        "steel guitar" | "steel string guitar" | "dreadnought" => MoanTarget::Solo("steel_guitar"),
+        "12 string" | "12-string" | "twelve string" => MoanTarget::Solo("twelve_string_guitar"),
+        "banjo" => MoanTarget::Solo("banjo"),
+        "mandolin" => MoanTarget::Solo("mandolin"),
+        "sitar" => MoanTarget::Solo("sitar"),
+        "koto" => MoanTarget::Solo("koto"),
+        "guzheng" => MoanTarget::Solo("guzheng"),
+        "oud" => MoanTarget::Solo("oud"),
+
+        // World Winds, Bowed & Hand Percussion
+        "bagpipes" | "bagpipe" | "pipes" => MoanTarget::Solo("bagpipes"),
+        "shakuhachi" => MoanTarget::Solo("shakuhachi"),
+        "pan flute" | "panflute" | "zampona" => MoanTarget::Solo("pan_flute"),
+        "erhu" => MoanTarget::Solo("erhu"),
+        "tabla" => MoanTarget::Solo("tabla"),
+        "djembe" => MoanTarget::Solo("djembe"),
+
+        // Historical/Funk Keys & Orchestral Mallets
+        "pianet" | "pianet t" | "orion" => MoanTarget::Solo("pianet_t"),
+        "harpsichord" => MoanTarget::Solo("harpsichord"),
+        "clavinet" | "clav" => MoanTarget::Solo("clavinet"),
+        "timpani" | "kettle drum" => MoanTarget::Solo("timpani"),
+        "xylophone" => MoanTarget::Solo("xylophone"),
+        "glockenspiel" | "glock" => MoanTarget::Solo("glockenspiel"),
+        "kalimba" | "mbira" | "thumb piano" => MoanTarget::Solo("kalimba"),
+        "handpan" | "hang" | "hang drum" => MoanTarget::Solo("handpan"),
 
         // Fallback: substring match against catalog names, then concert_grand
         _ => {
@@ -315,14 +344,44 @@ pub fn build_ui_schema(suite: &Suite) -> AdaptiveUiSchema {
             ("Stage Room", &["room"]),
         ],
         "didgeridoo" => &[
-            ("Vocal Vowel", &["vocal_vowel"]),
-            ("Voice in Bore", &["voice_mix"]),
-            ("Throat Growl", &["growl"]),
-            ("Rhythm Speed", &["rhythm_speed"]),
-            ("Rhythm Depth", &["rhythm_depth"]),
-            ("Tongue Slap", &["tongue_slap"]),
-            ("Toot Overblow", &["toot"]),
+            ("Breath", &["expression"]),
+            ("Jaw / Vowel", &["jaw"]),
+            ("Tongue", &["tongue"]),
+            ("Voice", &["voice"]),
+            ("Growl", &["growl"]),
+            ("Rhythm", &["breath_pattern"]),
+            ("Toot", &["toot"]),
             ("Acid Drive", &["acid_drive"]),
+        ],
+        "world_plucked" => &[
+            ("Pick Tone", &["pick_hardness"]),
+            ("Pluck Pos", &["pluck_pos"]),
+            ("Body Wood", &["body_res"]),
+            ("Jawari Buzz", &["jawari_buzz"]),
+            ("Sympathetic", &["sympathetic"]),
+            ("Course Detune", &["course_detune"]),
+            ("Tremolo", &["tremolo"]),
+            ("Stage Room", &["room"]),
+        ],
+        "world_winds" => &[
+            ("Breath / Air", &["breath_noise"]),
+            ("Drone Level", &["drone_level"]),
+            ("Vibrato", &["vibrato_depth"]),
+            ("Portamento", &["portamento"]),
+            ("Bend / Meri", &["bend_depth"]),
+            ("Slap / Tone", &["slap_tone"]),
+            ("Brightness", &["brightness"]),
+            ("Stage Room", &["room"]),
+        ],
+        "historic_keys" => &[
+            ("Hardness", &["hardness"]),
+            ("Brightness", &["brightness"]),
+            ("4' Coupler", &["coupler_4ft"]),
+            ("Damping", &["damping"]),
+            ("Pedal Gliss", &["pedal_gliss"]),
+            ("Tine Buzz", &["buzz_tine"]),
+            ("Tremolo", &["tremolo"]),
+            ("Stage Room", &["room"]),
         ],
         _ => &[],
     };

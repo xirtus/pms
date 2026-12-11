@@ -1,6 +1,8 @@
 # Rust build artifacts
 /target/
+crates/*/target/
 Cargo.lock
+Claude outputs/
 
 # Rendered audio demos & large local WAV reference archives
 # (Keep all ref/**/*.json quantitative reports tracked in git!)

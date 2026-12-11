@@ -14,7 +14,9 @@ def bars(a, lo, hi, mat, res, wide, L0, L1, scale, cxy, frame, rail, motor=False
     for x, t in ((1, 34), (W - 1, 24)):  # back legs
         a.tube(c([(x, 72, 22 + t * .7), (x, 5, 22 + t * .7)]), 2.1 * c.k, frame, .5, step=14); a.ball(*c([(x, 3, 22 + t * .7)])[0], 2.6 * c.k, RUBR)
     a.tube(c([(1, 18, 34), (W - 1, 18, 34)]), 1.5 * c.k, frame, .4, step=20)
-    def tubes(ms, z, top): [(a.tube(c([(X[m], top, z), (X[m], top - R(X[m]) * (1.0 if m in nat else .92), z)]), wide * .36 * c.k, res, .6, step=24), a.ell(*c([(X[m], top - R(X[m]) * (1.0 if m in nat else .92), z)])[0], wide * .36 * c.k, wide * .12 * c.k, "#000", opacity=.55)) for m in ms]
+    def tubes(ms, z, top):
+        if res is None: return
+        [(a.tube(c([(X[m], top, z), (X[m], top - R(X[m]) * (1.0 if m in nat else .92), z)]), wide * .36 * c.k, res, .6, step=24), a.ell(*c([(X[m], top - R(X[m]) * (1.0 if m in nat else .92), z)])[0], wide * .36 * c.k, wide * .12 * c.k, "#000", opacity=.55)) for m in ms]
     tubes(acc, 33, 69); c.box(0, W, 70, 73, 43, 45, rail, .3, "lft"); c.box(0, W, 70, 73, 23, 25, rail, .3, "lft")
     def bar(m, z0, z1, y):
         x, w = X[m], wide * .44; q = c([(x - w, y, z0), (x + w, y, z0), (x + w, y, z1), (x - w, y, z1)]); a.path(P([(p[0] + 3, p[1] + 7) for p in q]), "#000", opacity=.45, filter=a.blur(1.6)); c.box(x - w, x + w, y - 2.2, y, z0, z1, mat, .3, "lft")

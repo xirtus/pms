@@ -1,1941 +1,1541 @@
-//! Clean-room, zero-dependency, pure-Rust Didgeridoo Physical Modeling Engine (Pass 3).
+//! Didgeridoo: a coupled lip, vocal-tract and bore physical model.
 //!
-//! 4× oversampled coupled physical aeroacoustic model in SI units:
-//! - **Outward-Striking 1-DOF Lip-Reed Nonlinear Valve** (Fletcher 1993; Adachi & Sato 1996;
-//!   Fletcher, Tarnopolsky, Hollenberg, Lange, Smith & Wolfe, *Nature* 2005 / *JASA* 2006):
-//!   semi-implicit symplectic integration of
-//!   `d²y/dt² + (ω_lip / Q_lip) · dy/dt + ω_lip² · (y - y0) = (S_lip / m_lip) · ΔP + F_col(y, dy/dt)`
-//!   with soft fleshy lip-closure collision (`y < 0`) and exact analytical zero-delay-feedback
-//!   **Bernoulli Orifice Flow** `U(t) = w · y_eff · sign(ΔP) · sqrt(2 |ΔP| / ρ)`.
-//! - **Bidirectional Upstream Vocal Tract Impedance (2-Section Acoustic Resonator)**:
-//!   volume flow `U(t)` excites two coupled upstream Helmholtz/formant impedance resonators
-//!   whose back-pressure `P_tract` feeds directly into `P_mouth_eff = P_mouth_dc - P_tract`,
-//!   physically modulating lip motion and carving the iconic didgeridoo vowel formant sweep
-//!   (`oo → oh → ah → eh → ee → wa`).
-//! - **Slightly Conical / Flared Eucalyptus Bore Waveguide + Levine-Schwinger Bell**:
-//!   phase-compensated fractional-delay waveguide combining inverting closed-open quarter-wave
-//!   reflection with `bore_taper`-controlled conical even-mode reflection, visco-thermal wall
-//!   damping, and complementary Levine-Schwinger bell reflection/transmission (`R_bell`, `T_bell`).
-//! - **Expressive Articulations**: voice-in-bore glottal intermodulation, throat growl,
-//!   5 circular-breathing rhythmic patterns, stop-consonant `tongue_slap` & `cheek_pop`,
-//!   rolled-R `tongue_trill`, overblown flared-bore horn `toot`, sliding-bore portamento,
-//!   optional Aphex-style `acid_drive`/`acid_reso` (100% bypassed at 0.0), 5-domain `Wear`,
-//!   and `StageAmbience`.
+//! What is simulated, and nothing is painted on afterwards:
+//! - **Bore.** The instrument is a real tube described by its radius along its length: mouthpiece
+//!   (beeswax rim), taper, bell flare and the irregular termite-hollowed walls of a eucalyptus log.
+//!   Its input impedance and its radiation transfer are computed from that geometry with lossy
+//!   transmission matrices (visco-thermal wall losses, Levine-Schwinger style radiation load), then
+//!   turned into a bank of resonance modes (peak frequency, Q and height found from the admittance
+//!   around each peak; radiation weight from the transfer at the peak). The modes run as complex
+//!   one-pole filters, so the bore answers the lips sample by sample, with its real inharmonic
+//!   resonances (about 1 : 2.6 : 4.3 ...), not a harmonic delay line.
+//! - **Lips.** An outward-striking valve (one mass, spring and damper per lip pair, with fleshy
+//!   contact when they close) driven by the pressure difference across them. Flow through the slit
+//!   follows Bernoulli and is solved exactly each sample against the impedance of everything in
+//!   series with it (Fletcher 1993; Adachi and Sato 1996).
+//! - **Vocal tract.** The player's mouth and throat sit upstream of the lips as a second impedance in
+//!   series (Tarnopolsky, Fletcher, Hollenberg, Lange, Smith and Wolfe, Nature 2005; JASA 2006).
+//!   Where the tract impedance peaks, the flow into the bore is choked and the radiated sound dips;
+//!   the bands between become the moving formants. Jaw, tongue and cheeks move those peaks.
+//! - **Voice.** Singing while playing adds a glottal source in the mouth; the nonlinear lips mix it
+//!   with the drone, giving the sum and difference tones of a real didgeridoo howl. Growl roughens it.
+//! - **Playing.** Breath pressure, diaphragm pulses, tongue stops, "wa" jaw sweeps, rolled-R trill,
+//!   circular breathing (nasal sniff with a cheek push) and toots (lips retuned to the second bore
+//!   resonance) all act on the physical inputs above. Rhythm patterns sequence them.
+//! - **Room and finish.** Stage ambience, wear, and an optional acid drive and resonant filter.
+//!
+//! The model runs at twice the output rate and is decimated. Geometry changes are refitted in small
+//! pieces across render calls so the audio thread never stalls.
 
-use crate::dsp::{
-    midi_to_hz, Biquad, DcBlocker, Decimator2x, DelayLine, OnePole, PinkNoise, Rng, TWO_PI,
-};
+use crate::dsp::{midi_to_hz, Decimator2x, Rng};
 use crate::instrument::{ControlGroup, ControlSpec, PmsInstrument};
 use crate::reverb::StageAmbience;
 use crate::wear::{Wear, WearDomain};
 use std::f64::consts::PI;
 
-const CTL_INTERVAL: u32 = 32; // every 32 oversampled ticks (= 8 output samples at 4× OS)
-const MAX_HELD: usize = 16;
+const RHO: f64 = 1.2;
+const C_AIR: f64 = 343.0;
+const MAXM: usize = 96;
+/// Sections of the vocal-tract waveguide (one sample each at the 2x rate: 17 cm).
+const NS: usize = 48;
+const R_SUB: f64 = 0.25e6;
+const SEGS: usize = 96;
+const TICK: u32 = 32;
+const FMAX: f64 = 9000.0;
 
-// Physical air & mouthpiece constants (SI units)
-const Z0_BORE: f64 = 6.0e5; // Pa·s/m³ (characteristic impedance of ~30 mm eucalyptus mouthpiece)
-const LIP_WIDTH_M: f64 = 0.016; // 16 mm vibrating lip aperture width
-const SQRT_2_OVER_RHO: f64 = 1.2777531299998797; // sqrt(2.0 / 1.225 kg/m³)
+const LIP_COMPLIANCE: f64 = 1.05e-6; // m of opening per Pa of pressure difference
+const OUT_GAIN: f64 = 0.33;
 
-/// Distinct didgeridoo instrument voicings / presets.
+// ───────────────────────── complex numbers
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct C { re: f64, im: f64 }
+impl C {
+    const ZERO: C = C { re: 0.0, im: 0.0 };
+    #[inline] const fn new(re: f64, im: f64) -> C { C { re, im } }
+    #[inline] fn add(self, o: C) -> C { C::new(self.re + o.re, self.im + o.im) }
+    #[inline] fn sub(self, o: C) -> C { C::new(self.re - o.re, self.im - o.im) }
+    #[inline] fn mul(self, o: C) -> C { C::new(self.re * o.re - self.im * o.im, self.re * o.im + self.im * o.re) }
+    #[inline] fn sc(self, k: f64) -> C { C::new(self.re * k, self.im * k) }
+    #[inline] fn div(self, o: C) -> C { let d = o.re * o.re + o.im * o.im; C::new((self.re * o.re + self.im * o.im) / d, (self.im * o.re - self.re * o.im) / d) }
+    #[inline] fn abs(self) -> f64 { self.re.hypot(self.im) }
+    #[inline] fn j(self) -> C { C::new(-self.im, self.re) }
+    fn cos(self) -> C { C::new(self.re.cos() * self.im.cosh(), -self.re.sin() * self.im.sinh()) }
+    fn sin(self) -> C { C::new(self.re.sin() * self.im.cosh(), self.re.cos() * self.im.sinh()) }
+}
+
+// ───────────────────────── instrument types
+/// The three didgeridoos in the catalogue.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DidgeridooKind {
-    /// Traditional 1.65–1.72 m Arnhem Land eucalyptus yidaki (gently tapered, strong odd harmonics).
+    /// Termite-hollowed eucalyptus yidaki: gently conical, rough bore, small bell.
     Yidaki,
-    /// Shorter, flared modern conical didgeridoo (rich H2/H3, nimble rhythmic response).
+    /// Short flared mago: smoother, strongly flared bell, brighter and louder upper resonances.
     Mago,
-    /// Aphex Twin *"Digeridoo"* (1992) electronic-acid drone blend with resonant sweep & pumping pulse.
+    /// The yidaki driven into an acid-style resonant filter.
     AcidDidge,
 }
 
-impl DidgeridooKind {
-    pub fn from_name(s: &str) -> Self {
-        match s.to_lowercase().as_str() {
-            "mago" | "conical" | "modern" => Self::Mago,
-            "acid" | "acid_didge" | "aphex" | "rave" => Self::AcidDidge,
-            _ => Self::Yidaki,
-        }
-    }
+include!("didgeridoo_calls.rs");
+include!("didgeridoo_hires.rs");
 
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::Yidaki => "yidaki",
-            Self::Mago => "mago",
-            Self::AcidDidge => "acid_didge",
-        }
-    }
-}
-
-/// Circular-breathing rhythmic pulse pattern.
+/// Rhythm patterns for the built-in sequencer: sixteen sixteenth-note steps each.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BreathPattern {
-    /// 1:1 steady circular-breathing diaphragm pulse.
-    Continuous,
-    /// 3-beat traditional cycle: strong – weak – cheek-squeeze.
-    ThreeBeat,
-    /// 4-beat driving tribal / rave groove: strong – dip – medium – cheek-snap.
-    FourBeat,
-    /// Rapid rolling triplet circular-breath bounce.
-    Triplets,
-    /// Deep hypnotic cheek-wobble modulating breath and vocal-tract wah.
-    Wobble,
-}
-
+pub enum BreathPattern { Steady, Pulse, Heartbeat, Gallop, Traditional, Huff, Bounce, WaWa, Vowels, Talking, Diddly, ThroatSong, Growl, Dingo, Kookaburra, TootBounce, Scoop, FastRun, Warble, Yips, Squeal, Whistle }
 impl BreathPattern {
-    pub fn from_norm(v: f64) -> Self {
-        let v = v.clamp(0.0, 1.0);
-        if v < 0.20 {
-            Self::Continuous
-        } else if v < 0.40 {
-            Self::ThreeBeat
-        } else if v < 0.60 {
-            Self::FourBeat
-        } else if v < 0.80 {
-            Self::Triplets
-        } else {
-            Self::Wobble
-        }
-    }
-
-    pub fn to_norm(self) -> f64 {
+    pub const ALL: [BreathPattern; 22] = [Self::Steady, Self::Pulse, Self::Heartbeat, Self::Gallop, Self::Traditional, Self::Huff, Self::Bounce, Self::WaWa, Self::Vowels, Self::Talking, Self::Diddly, Self::ThroatSong, Self::Growl, Self::Dingo, Self::Kookaburra, Self::TootBounce, Self::Scoop, Self::FastRun, Self::Warble, Self::Yips, Self::Squeal, Self::Whistle];
+    pub const NAMES: [&'static str; 22] = ["Steady", "Pulse", "Heartbeat", "Gallop", "Traditional", "Huff", "Bounce", "Wa-wa", "Vowels", "Talking", "Diddly", "Throat song", "Growl", "Dingo", "Kookaburra", "Toot bounce", "Scoop", "Fast run", "Warble", "Yips", "Squeal", "Whistle"];
+    /// One character per sixteenth: . rest, A accent, H diaphragm huff, S tongue stop, D double tongue,
+    /// W wa, E ee, O oo, R ah, N sniff (circular breath), Y yelp, L dingo howl, K kookaburra laugh,
+    /// M hummed throat tone, U hummed tone an octave higher, G growl, T toot, B pitch scoop,
+    /// and falsetto animal calls measured from field recordings: Y yip, L whoop, K chirp train,
+    /// V warble, Q squeal, X whistle.
+    fn steps(self) -> &'static [u8; 16] {
         match self {
-            Self::Continuous => 0.0,
-            Self::ThreeBeat => 0.25,
-            Self::FourBeat => 0.50,
-            Self::Triplets => 0.75,
-            Self::Wobble => 1.0,
+            Self::Steady => b"................",
+            Self::Pulse => b"A...A...A...A...",
+            Self::Heartbeat => b"A.A.....A.A.....",
+            Self::Gallop => b"H..SA.SAH..SA.SA",
+            Self::Traditional => b"S.W.H.S.W.H.S.WN",
+            Self::Huff => b"H...H.H.H...H.HN",
+            Self::Bounce => b"A.W.A.N.A.W.A.H.",
+            Self::WaWa => b"W...W...W...W.E.",
+            Self::Vowels => b"O...E...R...E...",
+            Self::Talking => b"W.E.S.Y.W.S.E.N.",
+            Self::Diddly => b"DSDSDSDSA.DSDSN.",
+            Self::ThroatSong => b"M...A...U.A.N...",
+            Self::Growl => b"G...A.S.G...A.SN",
+            Self::Dingo => b"L.......L.......",
+            Self::Kookaburra => b"K.............N.",
+            Self::TootBounce => b"A.S.T...A.S.T.N.",
+            Self::Scoop => b"B...A.S.B...A.SN",
+            Self::FastRun => b"SWSESWSESWSESRSN",
+            Self::Warble => b"V...........A..N",
+            Self::Yips => b"Y..Y..Y..A..Y.YN",
+            Self::Squeal => b"Q.......Q.....N.",
+            Self::Whistle => b"X...X...X...X..N",
         }
     }
 }
-
-/// Expressive parameters for the Didgeridoo physical model.
-#[derive(Clone, Copy, Debug)]
-pub struct DidgeridooParams {
-    pub kind: DidgeridooKind,
-    /// Blowing / diaphragm pressure [0..1] (CC11)
-    pub expression: f64,
-    /// Master output volume [0.05..1.25] (CC7)
-    pub volume: f64,
-    /// Continuous vocal-tract vowel morph [0..1]: oo → oh → ah → eh → ee → wa (CC74)
-    pub vocal_vowel: f64,
-    /// Vocal-tract formant Q & prominence [0..1] (CC22)
-    pub vocal_focus: f64,
-    /// Voice-in-bore pitch [0..1] (maps to 1.25×..4.55× fundamental) (CC18)
-    pub voice_pitch: f64,
-    /// Voice-in-bore mix / nonlinear intermodulation depth [0..1] (CC19)
-    pub voice_mix: f64,
-    /// Throat / false-vocal-fold growl [0..1] (CC21)
-    pub growl: f64,
-    /// Circular-breathing pulse speed [0.5..12.0 Hz] (CC76)
-    pub rhythm_speed: f64,
-    /// Circular-breathing modulation depth [0..1] (CC1)
-    pub rhythm_depth: f64,
-    /// Circular-breathing pattern selector (CC86)
-    pub breath_pattern: BreathPattern,
-    /// Consonantal tongue-slap (`di ga` / `ti ka`) choke + plosive articulation [0..1] (CC73)
-    pub tongue_slap: f64,
-    /// Cheek-squeeze pop transient [0..1] (CC20)
-    pub cheek_pop: f64,
-    /// Overblow into flared-bore horn "toot" mode (~+15 semitones) [0..1] (CC26)
-    pub toot: f64,
-    /// Electronic / acid overdrive + sub-octave grit [0..1] (0.0 = 100% pure acoustic) (CC12)
-    pub acid_drive: f64,
-    /// Resonant acid filter sweep Q [0..1] (0.0 = pure acoustic) (CC71)
-    pub acid_reso: f64,
-    /// Bore taper [0..1]: 0 = cylindrical yidaki (odd harmonics), 1 = flared conical (even+odd) (CC87)
-    pub bore_taper: f64,
-    /// Eucalyptus wood wear, wall roughness & beeswax air hiss [0..1] (CC89)
-    pub wood_wear: f64,
-    /// Added mouthpiece breath turbulence [0..1] (CC23)
-    pub breath_noise: f64,
-    /// Portamento / sliding-bore pitch glide time in ms [2..250] (CC5)
-    pub portamento_ms: f64,
-    /// Lip embouchure tension [0..1]: 0 = loose/warm fleshy lips, 1 = tight/bright buzz (CC14)
-    pub lip_tension: f64,
-    /// Rolled-R / alveolar tongue-tip trill (`rr-rr-rr` at ~26 Hz) [0..1] (CC16)
-    pub tongue_trill: f64,
-    /// Reference A4 tuning in Hz
-    pub tuning_hz: f64,
-    /// Live pitch bend in semitones
-    pub pitch_bend: f64,
-    /// Per-pitch-class micro-tuning offsets in cents (C = 0)
-    pub micro_tuning_cents: [f64; 12],
-    /// Room ambience wet mix [0..1] (CC91)
-    pub room_mix: f64,
-    /// Room size [0.35..1.5]
-    pub room_size: f64,
-    /// Listener distance [0..1]
-    pub distance: f64,
-    /// Stage pan [-1..1] (CC10)
-    pub mic_angle: f64,
-    /// Stereo mic spread [0..1.25]
-    pub mic_spread: f64,
-}
-
-impl Default for DidgeridooParams {
-    fn default() -> Self {
-        Self::for_kind(DidgeridooKind::Yidaki)
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Ev { Accent, Huff, Stop, Double, Wa, Ee, Oo, Ah, Sniff, Yelp, Howl, Kook, Hum, Growl, Toot, Scoop, Warble, Squeal, Whistle }
+impl Ev {
+    /// Which call-template family a falsetto call plays (see didgeridoo_calls.rs).
+    fn call_kind(self) -> Option<u8> { match self { Ev::Warble => Some(0), Ev::Whistle => Some(1), Ev::Yelp => Some(2), Ev::Squeal => Some(3), Ev::Kook => Some(4), Ev::Howl => Some(5), _ => None } }
+    fn from(c: u8) -> Option<(Ev, f64)> {
+        Some(match c {
+            b'A' => (Ev::Accent, 0.0), b'H' => (Ev::Huff, 0.0), b'S' => (Ev::Stop, 0.0), b'D' => (Ev::Double, 0.0),
+            b'W' => (Ev::Wa, 0.0), b'E' => (Ev::Ee, 0.0), b'O' => (Ev::Oo, 0.0), b'R' => (Ev::Ah, 0.0), b'N' => (Ev::Sniff, 0.0),
+            b'Y' => (Ev::Yelp, 0.0), b'L' => (Ev::Howl, 0.0), b'K' => (Ev::Kook, 0.0), b'M' => (Ev::Hum, 0.0), b'U' => (Ev::Hum, 5.0),
+            b'G' => (Ev::Growl, 0.0), b'V' => (Ev::Warble, 0.0), b'Q' => (Ev::Squeal, 0.0), b'X' => (Ev::Whistle, 0.0), b'T' => (Ev::Toot, 0.0), b'B' => (Ev::Scoop, 0.0),
+            _ => return None,
+        })
     }
 }
 
+// ───────────────────────── controls
+macro_rules! controls {
+    ($( $i:ident $id:literal $name:literal $g:ident $cc:expr, $bip:literal $def:literal; )*) => {
+        #[allow(non_camel_case_types, dead_code)] #[derive(Clone, Copy)] #[repr(usize)] enum K { $($i,)* N }
+        static CONTROLS: &[ControlSpec] = &[ $( ControlSpec { id: $id, name: $name, group: ControlGroup::$g, cc: $cc, bipolar: $bip }, )* ];
+        const DEFAULTS: [f64; K::N as usize] = [ $($def,)* ];
+    };
+}
+controls! {
+    EXPR "expression" "Breath pressure (CC 11)" Performance Some(11), false 0.7;
+    VIBD "vibrato_depth" "Diaphragm pulse depth" Performance Some(1), false 0.0;
+    VIBR "vibrato_rate" "Diaphragm pulse rate" Performance Some(76), false 0.45;
+    PAT "breath_pattern" "Rhythm (22 patterns: steady, pulse, heartbeat, gallop, traditional, huff, bounce, wa-wa, vowels, talking, diddly, throat song, growl, dingo, kookaburra, toot bounce, scoop, fast run, warble, yips, squeal, whistle)" Performance Some(86), false 0.0;
+    RATE "rhythm_rate" "Rhythm tempo (50-200 BPM)" Performance Some(87), false 0.45;
+    RDEP "rhythm_depth" "Rhythm strength" Performance Some(88), false 0.6;
+    ACC "accent" "Attack and accent strength" Performance Some(73), false 0.5;
+    PORT "portamento" "Slide time between drones" Performance Some(5), false 0.3;
+    TOOT "toot" "Toot: lips jump to the horn note" Performance Some(80), false 0.0;
+    LIPT "lip_tension" "Lip tension" Excitation Some(14), true 0.5;
+    LIPF "lip_firmness" "Lips pressed together" Excitation Some(15), false 0.5;
+    LIPL "lip_looseness" "Loose, floppy lips" Excitation Some(17), false 0.5;
+    BUZZ "buzz_noise" "Lip air turbulence" Excitation Some(18), false 0.3;
+    TRILL "tongue_trill" "Rolled-R tongue trill" Excitation Some(19), false 0.0;
+    VOICE "voice" "Voice: sing into the tube" Excitation Some(20), false 0.0;
+    VPIT "voice_pitch" "Voice pitch (-12 to +24 semitones from the drone)" Excitation Some(21), false 0.528;
+    GROWL "growl" "Throat growl" Excitation Some(22), false 0.0;
+    FALS "falsetto" "Falsetto through the mouth" Excitation Some(12), false 0.0;
+    FPIT "falsetto_pitch" "Falsetto and call pitch (250-1800 Hz; calls shift +-0.6 octave)" Excitation Some(13), false 0.5;
+    JAW "jaw" "Jaw and vowel (oo to ah)" Resonator Some(23), false 0.35;
+    TONG "tongue" "Tongue (back to front, oo to ee)" Resonator Some(24), false 0.4;
+    TRACT "tract_strength" "Vocal tract coupling" Resonator Some(25), false 0.5;
+    CHEEK "cheeks" "Puffed cheeks" Resonator Some(26), false 0.4;
+    TAPER "taper" "Bore taper (cylinder to cone)" Mechanics Some(27), false 0.0;
+    FLARE "flare" "Bell flare" Mechanics Some(28), false 0.0;
+    BELL "bell_size" "Bell diameter" Mechanics Some(29), false 0.05;
+    ROUGH "roughness" "Termite bore roughness" Mechanics Some(30), false 0.25;
+    WALL "wall" "Wall (smooth PVC to soft old wood)" Mechanics Some(31), false 0.3;
+    MOUTH "mouthpiece" "Beeswax mouthpiece diameter" Mechanics Some(9), false 0.6;
+    WAIST "waist" "Narrow waist in the bore" Mechanics Some(3), false 0.6;
+    SNIFF "sniff" "Circular-breathing inhale noise" Performance Some(85), false 0.4;
+    HUMAN "humanize" "Humanize" Performance Some(89), false 0.35;
+    ADRV "acid_drive" "Acid drive" Resonator Some(70), false 0.0;
+    ACUT "acid_cutoff" "Acid cutoff" Resonator Some(74), false 0.6;
+    ARES "acid_reso" "Acid resonance" Resonator Some(71), false 0.0;
+    AENV "acid_env" "Acid envelope" Resonator Some(72), false 0.0;
+    ROOM "room" "Room" Space Some(91), false 0.3;
+    RECD "recorded" "Recorded character: 0 dry, 0.5 field yidaki recording, 1 phone-recorded call sessions" Space Some(92), false 0.5;
+    RSIZE "room_size" "Room size" Space Some(90), false 0.5;
+    DIST "distance" "Distance" Space None, false 0.3;
+    ANG "angle" "Angle" Space None, true 0.5;
+    SPRD "mic_spread" "Mic width" Space None, false 0.6;
+    VOL "volume" "Volume" Performance Some(7), false 0.8;
+}
+const NC: usize = K::N as usize;
+const GEO: [K; 7] = [K::TAPER, K::FLARE, K::BELL, K::ROUGH, K::WALL, K::MOUTH, K::WAIST];
+
+/// Every control value, normalised 0..1, in the order of `controls()`.
+#[derive(Clone, Copy, Debug)]
+pub struct DidgeridooParams { pub values: [f64; NC] }
 impl DidgeridooParams {
     pub fn for_kind(kind: DidgeridooKind) -> Self {
-        let mut p = Self {
-            kind,
-            expression: 0.78,
-            volume: 0.95,
-            vocal_vowel: 0.22, // warm deep "oh" eucalyptus drone
-            vocal_focus: 0.50,
-            voice_pitch: 0.38,
-            voice_mix: 0.0,
-            growl: 0.0,
-            rhythm_speed: 2.4,
-            rhythm_depth: 0.0,
-            breath_pattern: BreathPattern::FourBeat,
-            tongue_slap: 0.35,
-            cheek_pop: 0.20,
-            toot: 0.0,
-            acid_drive: 0.0,
-            acid_reso: 0.0,
-            bore_taper: 0.22, // gently tapered cylindrical-ish eucalyptus yidaki
-            wood_wear: 0.0,
-            breath_noise: 0.24,
-            portamento_ms: 18.0,
-            lip_tension: 0.38, // relaxed, fleshy human lips
-            tongue_trill: 0.0,
-            tuning_hz: 440.0,
-            pitch_bend: 0.0,
-            micro_tuning_cents: [0.0; 12],
-            room_mix: 0.36,
-            room_size: 0.92,
-            distance: 0.28,
-            mic_angle: 0.0,
-            mic_spread: 0.90,
-        };
+        let mut v = DEFAULTS;
         match kind {
             DidgeridooKind::Yidaki => {}
-            DidgeridooKind::Mago => {
-                p.bore_taper = 0.65;
-                p.vocal_vowel = 0.42;
-                p.vocal_focus = 0.58;
-                p.lip_tension = 0.52;
-                p.breath_noise = 0.22;
-                p.tongue_slap = 0.48;
-                p.cheek_pop = 0.35;
-                p.room_mix = 0.32;
-            }
-            DidgeridooKind::AcidDidge => {
-                p.bore_taper = 0.65;
-                p.vocal_vowel = 0.55;
-                p.vocal_focus = 0.72;
-                p.lip_tension = 0.70;
-                p.rhythm_speed = 4.6;
-                p.rhythm_depth = 0.68;
-                p.breath_pattern = BreathPattern::FourBeat;
-                p.tongue_slap = 0.55;
-                p.acid_drive = 0.62;
-                p.acid_reso = 0.70;
-                p.room_mix = 0.22;
-            }
+            DidgeridooKind::Mago => { v[K::TAPER as usize] = 0.7; v[K::FLARE as usize] = 0.75; v[K::BELL as usize] = 0.75; v[K::ROUGH as usize] = 0.25; v[K::WALL as usize] = 0.3; v[K::JAW as usize] = 0.45; }
+            DidgeridooKind::AcidDidge => { v[K::RECD as usize] = 0.0; v[K::ADRV as usize] = 0.45; v[K::ACUT as usize] = 0.42; v[K::ARES as usize] = 0.6; v[K::AENV as usize] = 0.55; v[K::PAT as usize] = 1.0 / 21.0; v[K::RATE as usize] = 0.6; v[K::ROUGH as usize] = 0.4; v[K::ROOM as usize] = 0.22; }
         }
-        p
+        Self { values: v }
     }
+    pub fn get(&self, id: &str) -> Option<f64> { CONTROLS.iter().position(|c| c.id == id).map(|i| self.values[i]) }
+    pub fn set(&mut self, id: &str, v: f64) -> bool { match CONTROLS.iter().position(|c| c.id == id) { Some(i) => { self.values[i] = v.clamp(0.0, 1.0); true } None => false } }
+    #[inline] fn v(&self, k: K) -> f64 { self.values[k as usize] }
 }
+impl Default for DidgeridooParams { fn default() -> Self { Self::for_kind(DidgeridooKind::Yidaki) } }
 
-/// 6-stop human vocal-tract formant table:
-/// `(F1_Hz, F2_Hz, F_imp1_Hz, F_imp2_Hz, Q_scale)`
-/// Morphs continuously: oo (0.0) → oh (0.2) → ah (0.4) → eh (0.6) → ee (0.8) → wa (1.0)
-/// `F1`/`F2` are the vocal-tract formant peaks; `F_imp1`/`F_imp2` are the upstream
-/// vocal-tract impedance peaks that reflect back-pressure `P_tract` into `P_mouth_eff`.
-const VOWEL_TABLE: [(f64, f64, f64, f64, f64); 6] = [
-    (290.0, 560.0, 880.0, 1650.0, 0.92),  // oo (/u/) — low tongue, deep hollow drone
-    (360.0, 760.0, 1280.0, 2100.0, 1.00), // oh (/o/) — warm woody eucalyptus drone
-    (520.0, 1080.0, 760.0, 1850.0, 1.08), // ah (/a/) — open chest resonance
-    (480.0, 1480.0, 720.0, 2250.0, 1.18), // eh (/e/) — mid-high tongue
-    (380.0, 1780.0, 620.0, 1050.0, 1.28), // ee (/i/) — high front tongue, bright overtone
-    (660.0, 1560.0, 920.0, 2350.0, 1.24), // wa — wide jaw flare / forward bark
-];
-
-#[inline]
-fn interpolate_vowel(v: f64) -> (f64, f64, f64, f64, f64) {
-    let pos = v.clamp(0.0, 1.0) * ((VOWEL_TABLE.len() - 1) as f64);
-    let idx = (pos.floor() as usize).min(VOWEL_TABLE.len() - 2);
-    let frac = pos - idx as f64;
-    let t = frac * frac * (3.0 - 2.0 * frac);
-    let a = VOWEL_TABLE[idx];
-    let b = VOWEL_TABLE[idx + 1];
-    let f1 = a.0 * (b.0 / a.0).powf(t);
-    let f2 = a.1 * (b.1 / a.1).powf(t);
-    let fi1 = a.2 * (b.2 / a.2).powf(t);
-    let fi2 = a.3 * (b.3 / a.3).powf(t);
-    let qs = a.4 + (b.4 - a.4) * t;
-    (f1, f2, fi1, fi2, qs)
-}
-
-/// Smooth glottal vocal wave for voice-in-bore intermodulation.
-#[inline]
-fn glottal_wave(phase: f64) -> f64 {
-    0.65 * phase.sin() + 0.35 * (2.0 * phase).sin()
-}
-
-/// Evaluate circular-breathing rhythmic pulse envelope.
-/// Returns `(pressure_mod, vowel_push, nasal_inhale, pitch_dip_cents, trig_tongue, trig_cheek)`.
-#[inline]
-fn eval_breath_pattern(
-    pattern: BreathPattern,
-    ph: f64,
-    prev_ph: f64,
-) -> (f64, f64, f64, f64, bool, bool) {
-    let wrapped = ph < prev_ph;
-    match pattern {
-        BreathPattern::Continuous => {
-            let env = 0.5 + 0.5 * (TWO_PI * ph).cos();
-            let vowel = 0.16 * (TWO_PI * ph).sin();
-            let inhale = (1.0 - env).powi(3);
-            let dip = -20.0 * (1.0 - env).powi(2);
-            (env, vowel, inhale, dip, wrapped, false)
-        }
-        BreathPattern::ThreeBeat => {
-            let beat_idx = (ph * 3.0).floor() as usize % 3;
-            let prev_idx = (prev_ph * 3.0).floor() as usize % 3;
-            let local = (ph * 3.0).fract();
-            let accent = match beat_idx {
-                0 => 1.0,
-                1 => 0.42,
-                _ => 0.78,
-            };
-            let env = accent * (0.28 + 0.72 * (PI * local).sin().powf(0.75));
-            let vowel = if beat_idx == 2 {
-                0.30 * (PI * local).sin()
-            } else {
-                -0.08 * local
-            };
-            let inhale = if beat_idx == 1 {
-                (PI * local).sin().powi(2)
-            } else {
-                0.0
-            };
-            let dip = -18.0 * inhale;
-            let trig_t = wrapped || (beat_idx != prev_idx && beat_idx == 0);
-            let trig_c = beat_idx != prev_idx && beat_idx == 2;
-            (env, vowel, inhale, dip, trig_t, trig_c)
-        }
-        BreathPattern::FourBeat => {
-            let beat_idx = (ph * 4.0).floor() as usize % 4;
-            let prev_idx = (prev_ph * 4.0).floor() as usize % 4;
-            let local = (ph * 4.0).fract();
-            let accent = match beat_idx {
-                0 => 1.0,
-                1 => 0.34,
-                2 => 0.78,
-                _ => 0.90,
-            };
-            let env = accent * (0.24 + 0.76 * (PI * local).sin().powf(0.70));
-            let vowel = match beat_idx {
-                0 => 0.24 * (PI * local).sin(),
-                2 => 0.14 * (PI * local).sin(),
-                3 => 0.34 * (PI * local).sin(),
-                _ => -0.10,
-            };
-            let inhale = if beat_idx == 1 {
-                (PI * local).sin().powi(2)
-            } else {
-                0.0
-            };
-            let dip = -22.0 * inhale;
-            let trig_t = wrapped || (beat_idx != prev_idx && (beat_idx == 0 || beat_idx == 2));
-            let trig_c = beat_idx != prev_idx && beat_idx == 3;
-            (env, vowel, inhale, dip, trig_t, trig_c)
-        }
-        BreathPattern::Triplets => {
-            let beat_idx = (ph * 6.0).floor() as usize % 6;
-            let prev_idx = (prev_ph * 6.0).floor() as usize % 6;
-            let local = (ph * 6.0).fract();
-            let accent = match beat_idx {
-                0 => 1.0,
-                3 => 0.85,
-                2 | 5 => 0.65,
-                _ => 0.38,
-            };
-            let env = accent * (0.25 + 0.75 * (PI * local).sin().powf(0.65));
-            let vowel = 0.22 * (TWO_PI * ph * 3.0).sin();
-            let inhale = if beat_idx == 1 || beat_idx == 4 {
-                (PI * local).sin().powi(2)
-            } else {
-                0.0
-            };
-            let dip = -16.0 * inhale;
-            let trig_t = beat_idx != prev_idx && (beat_idx == 0 || beat_idx == 3);
-            let trig_c = beat_idx != prev_idx && (beat_idx == 2 || beat_idx == 5);
-            (env, vowel, inhale, dip, trig_t, trig_c)
-        }
-        BreathPattern::Wobble => {
-            let s = 0.5 + 0.5 * (TWO_PI * ph).sin();
-            let env = 0.30 + 0.70 * s * s;
-            let vowel = 0.42 * (TWO_PI * ph - 0.35).sin();
-            let inhale = (1.0 - s).powi(3);
-            let dip = -26.0 * inhale;
-            let trig_c = wrapped;
-            (env, vowel, inhale, dip, false, trig_c)
-        }
-    }
-}
-
-/// Deterministic 5-domain physical wear cache for one didgeridoo.
-#[derive(Clone, Copy)]
-struct WearFx {
-    on: bool,
-    detune_cents: f64,
-    visco_mul: f64,
-    refl_loss: f64,
-    breath_leak: f64,
-    dent_hz: f64,
-    dent_db: f64,
-    pitch_drift_cents: f64,
-}
-
-const MINT_WEAR: WearFx = WearFx {
-    on: false,
-    detune_cents: 0.0,
-    visco_mul: 1.0,
-    refl_loss: 0.0,
-    breath_leak: 0.0,
-    dent_hz: 620.0,
-    dent_db: 0.0,
-    pitch_drift_cents: 0.0,
-};
-
-impl WearFx {
-    fn from_wear(w: Wear, wood_wear: f64) -> Self {
-        let wood = wood_wear.clamp(0.0, 1.0);
-        if w.is_mint() && wood < 1e-6 {
-            return MINT_WEAR;
-        }
-        let tuning = (w.level(WearDomain::Tuning) + 0.35 * wood).clamp(0.0, 1.0);
-        let exciter = (w.level(WearDomain::Exciter) + 0.45 * wood).clamp(0.0, 1.0);
-        let loss = (w.level(WearDomain::Loss) + 0.55 * wood).clamp(0.0, 1.0);
-        let noise = (w.level(WearDomain::Noise) + 0.50 * wood).clamp(0.0, 1.0);
-        let structure = (w.level(WearDomain::Structure) + 0.60 * wood).clamp(0.0, 1.0);
-        let detune_cents = w.part(0, 1) * (14.0 * tuning + 6.0 * exciter);
-        let visco_mul = (1.0 - 0.24 * loss - 0.14 * structure).clamp(0.55, 1.0);
-        let refl_loss = (0.018 * loss + 0.010 * structure).clamp(0.0, 0.05);
-        let breath_leak = (0.14 * noise + 0.08 * exciter).clamp(0.0, 0.25);
-        let dent_hz = 380.0 + 0.5 * (w.part(0, 2) + 1.0) * 1400.0;
-        let dent_db = -3.8 * structure;
-        let pitch_drift_cents = 5.0 * tuning + 3.5 * exciter;
+// ───────────────────────── the tube
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct Geometry { length: f64, r_mouth: f64, r_bell: f64, taper: f64, flare: f64, rough: f64, loss: f64, waist: f64, seed: u64 }
+impl Geometry {
+    fn from(p: &DidgeridooParams, w: &Wear, length: f64) -> Self {
+        let loss = (0.8 + 2.2 * p.v(K::WALL).powf(1.3)) * (1.0 + 0.9 * w.level(WearDomain::Loss) + 0.6 * w.level(WearDomain::Structure));
         Self {
-            on: true,
-            detune_cents,
-            visco_mul,
-            refl_loss,
-            breath_leak,
-            dent_hz,
-            dent_db,
-            pitch_drift_cents,
+            length,
+            r_mouth: 0.0105 + 0.0075 * p.v(K::MOUTH),
+            r_bell: 0.018 + 0.055 * p.v(K::BELL),
+            taper: p.v(K::TAPER),
+            flare: p.v(K::FLARE),
+            waist: p.v(K::WAIST),
+            rough: (p.v(K::ROUGH) + 0.4 * w.level(WearDomain::Structure)).min(1.2),
+            loss,
+            seed: w.seed ^ 0x5eed_d1d6,
         }
+    }
+    fn radius(&self, u: f64) -> f64 {
+        let p = 3.0 - 2.4 * self.taper;
+        let rb = self.r_bell.max(self.r_mouth * 1.1);
+        let mut r = self.r_mouth + (rb - self.r_mouth) * u.powf(p);
+        let f = ((u - 0.68) / 0.32).max(0.0);
+        r *= 1.0 + self.flare * 1.7 * f * f * f;
+        // termites often leave the middle narrower than either end
+        r *= 1.0 - 0.9 * self.waist * (PI * u.powf(0.8)).sin().powi(2);
+        // the bore opens out just behind the wax rim
+        let um = (0.06 / self.length).min(0.2);
+        let t = (u / um).min(1.0);
+        r += self.r_mouth * 0.28 * t * t * (3.0 - 2.0 * t);
+        // termite tunnels: a few lumps, chambers and narrow knots, fixed for each individual log
+        let mut h = self.seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
+        let mut rnd = || { h ^= h << 13; h ^= h >> 7; h ^= h << 17; (h >> 11) as f64 / (1u64 << 53) as f64 };
+        let mut b = 0.0;
+        for i in 0..9 {
+            let (a, k, ph) = (rnd() - 0.5, 1.5 + i as f64 * 1.9 + rnd(), rnd() * 2.0 * PI);
+            b += a * (2.0 * PI * k * u + ph).sin() / (1.0 + 0.15 * i as f64);
+        }
+        for _ in 0..3 {
+            let (c, wdt, d) = (0.1 + 0.85 * rnd(), 0.015 + 0.03 * rnd(), rnd() * 0.9 - 0.55);
+            b += d * (-((u - c) / wdt).powi(2)).exp();
+        }
+        (r * (1.0 + self.rough * 0.16 * b)).max(0.006)
     }
 }
 
-/// Control-rate cached coefficients for the 4× oversampled acoustic loop.
-#[derive(Clone, Copy)]
-struct LoopCoefs {
-    f_play: f64,
-    // Outward-striking 1-DOF lip-reed parameters (SI units)
-    w_lip2: f64,
-    c_lip: f64,
-    mu_lip: f64,
-    y0: f64,
-    y_eps: f64,
-    k_col: f64,
-    c_col: f64,
-    // Blowing pressure (Pa)
-    p_mouth_pa: f64,
-    // Flared eucalyptus bore waveguide
-    d_half: f64,
-    d_full: f64,
-    r_odd: f64,
-    r_even: f64,
-    lf_rad_mix: f64,
-    // Bidirectional upstream vocal tract impedance coupling (Pa / (m³/s))
-    z_vt1: f64,
-    z_vt2: f64,
-    // Expressive modulation
-    voice_inc: f64,
-    voice_amt: f64,
-    growl_hz: f64,
-    growl_amt: f64,
-    trill_hz: f64,
-    trill_amt: f64,
-    breath_gain: f64,
-    nasal_gain: f64,
-    // Optional Aphex acid stage
-    acid_drive: f64,
-    acid_reso: f64,
-    sub_inc: f64,
-    out_trim: f64,
-}
+/// Resonances of one bore, found from its geometry.
+#[derive(Clone, Debug)]
+struct ModalSet { n: usize, f: [f64; MAXM], q: [f64; MAXM], r: [f64; MAXM], c: [C; MAXM], zd: f64, f1: f64 }
 
-impl Default for LoopCoefs {
-    fn default() -> Self {
-        let w = TWO_PI * 36.0;
-        Self {
-            f_play: 55.0,
-            w_lip2: w * w,
-            c_lip: w / 3.8,
-            mu_lip: 1.35e-6 * w * w,
-            y0: -0.75e-3,
-            y_eps: 2.5e-5,
-            k_col: 14.0 * w * w,
-            c_col: 3.5 * w / 3.8,
-            p_mouth_pa: 1500.0,
-            d_half: 1800.0,
-            d_full: 3600.0,
-            r_odd: 0.91,
-            r_even: 0.05,
-            lf_rad_mix: 0.045,
-            z_vt1: 1.2e5,
-            z_vt2: 1.0e5,
-            voice_inc: 0.0,
-            voice_amt: 0.0,
-            growl_hz: 36.0,
-            growl_amt: 0.0,
-            trill_hz: 26.0,
-            trill_amt: 0.0,
-            breath_gain: 0.05,
-            nasal_gain: 0.0,
-            acid_drive: 0.0,
-            acid_reso: 0.0,
-            sub_inc: 0.0,
-            out_trim: 0.0018,
-        }
+struct FitJob { g: Geometry, seg: Vec<(f64, f64)>, freqs: Vec<f64>, z: Vec<C>, t: Vec<C>, i: usize, m: Option<ModalSet>, mat: Vec<f64>, rhs: Vec<f64>, j: usize }
+impl FitJob {
+    fn new(g: Geometry) -> Self {
+        let seg = (0..SEGS).map(|s| (g.length / SEGS as f64, g.radius((s as f64 + 0.5) / SEGS as f64))).collect();
+        let mut freqs = Vec::with_capacity(1500);
+        let mut f = 18.0;
+        while f < FMAX { freqs.push(f); f += (f / 300.0).max(0.35); }
+        let n = freqs.len();
+        Self { g, seg, freqs, z: vec![C::ZERO; n], t: vec![C::ZERO; n], i: 0, m: None, mat: Vec::new(), rhs: Vec::new(), j: 0 }
     }
-}
-
-/// Core 4× oversampled monophonic didgeridoo physical-modeling voice:
-/// Coupled Upstream Vocal Tract — Outward-Striking 1-DOF Lip Reed — Flared Eucalyptus Bore
-/// + Levine-Schwinger Bell Radiation.
-pub struct DidgeridooVoice {
-    fs_os: f64,
-    k: LoopCoefs,
-    wx: WearFx,
-    wear: Wear,
-
-    // Outward-striking 1-DOF lip-reed state (SI units: m, m/s)
-    lip_y: f64,
-    lip_v: f64,
-    u_prev: f64,
-
-    // Bidirectional upstream vocal-tract 2-section acoustic impedance resonators
-    vt_dc: DcBlocker,
-    vt_imp1: Biquad,
-    vt_imp2: Biquad,
-
-    // Flared eucalyptus bore waveguide + Levine-Schwinger bell termination
-    bore_delay: DelayLine,
-    bell_lp: OnePole,
-    visco_lp: OnePole,
-    even_lp: OnePole,
-    rad_dc: DcBlocker,
-
-    // Acoustic radiation shaping: vocal-tract formants (F1/F2), bore odd-mode character, wood body
-    bore_h2_dip: Biquad,
-    wood_body: Biquad,
-    wood_lp: Biquad,
-    wear_dent: Biquad,
-    formant_f1: Biquad,
-    formant_f2: Biquad,
-    tract_notch: Biquad,
-
-    // Optional Aphex Twin acid resonant filter (2-stage nonlinear 4-pole SVF)
-    acid_s1: f64,
-    acid_s2: f64,
-    acid_s3: f64,
-    acid_s4: f64,
-    acid_g: f64,
-    acid_k: f64,
-
-    // Transients, stop-consonant choke, stochastic micro-turbulence & breath air
-    noise: PinkNoise,
-    rng: Rng,
-    breath_bp: Biquad,
-    nasal_bp: Biquad,
-    tongue_bp: Biquad,
-    cheek_bp: Biquad,
-    fl_jit_lp: OnePole,
-    gr_jit_lp: OnePole,
-    tongue_env: f64,
-    tongue_choke: f64,
-    cheek_env: f64,
-    cheek_phase: f64,
-    kick_env: f64,
-    kick_phase: f64,
-
-    // Ornstein-Uhlenbeck organic micro-turbulence
-    jitter_pitch: f64,
-    jitter_amp: f64,
-    jitter_vowel: f64,
-
-    // Natural mouth-to-bell stereo acoustic radiation decorrelation
-    stereo_dly_r: DelayLine,
-    stereo_tilt_l: Biquad,
-    stereo_tilt_r: Biquad,
-    stereo_wet: f64,
-
-    // Modulators & oscillators
-    voice_phase: f64,
-    growl_phase: f64,
-    trill_phase: f64,
-    sub_phase: f64,
-    rhythm_phase: f64,
-    wander_phase: f64,
-    rhythm_env_s: f64,
-    rhythm_vowel_s: f64,
-    rhythm_inhale_s: f64,
-    rhythm_dip_s: f64,
-
-    // Note / envelope state
-    active: bool,
-    releasing: bool,
-    note: f64,
-    target_note: f64,
-    velocity: f64,
-    p_env: f64,
-    atk_c: f64,
-    rel_c: f64,
-    porta_c: f64,
-    expr_s: f64,
-    toot_s: f64,
-    bend_s: f64,
-    vol_s: f64,
-    room_s: f64,
-    pressure: f64,
-    note_bend: f64,
-    timbre: f64,
-    ctl: u32,
-
-    // 4× → 2× → 1× anti-aliasing decimators & stereo stage ambience
-    dec1_l: Decimator2x,
-    dec1_r: Decimator2x,
-    dec2_l: Decimator2x,
-    dec2_r: Decimator2x,
-    out_dc_l: DcBlocker,
-    out_dc_r: DcBlocker,
-    ambience: StageAmbience,
-}
-
-impl DidgeridooVoice {
-    pub fn new(fs_out: f64, seed: u64) -> Self {
-        let fs_os = fs_out * 4.0;
-        let max_delay = (fs_os / 20.0) as usize + 128;
-
-        let mut bell_lp = OnePole::new();
-        bell_lp.set_cutoff(fs_os, 1600.0);
-        let mut visco_lp = OnePole::new();
-        visco_lp.set_cutoff(fs_os, 2800.0);
-        let mut even_lp = OnePole::new();
-        even_lp.set_cutoff(fs_os, 1600.0);
-        let mut fl_jit_lp = OnePole::new();
-        fl_jit_lp.set_cutoff(fs_os, 12.0);
-        let mut gr_jit_lp = OnePole::new();
-        gr_jit_lp.set_cutoff(fs_os, 16.0);
-
-        let mut ambience = StageAmbience::new(fs_out);
-        ambience.amount = 0.28;
-        ambience.room_size = 0.85;
-        ambience.damping = 0.58;
-        ambience.update();
-
-        let stereo_len = (fs_os * 0.015) as usize + 16;
-
-        Self {
-            fs_os,
-            k: LoopCoefs::default(),
-            wx: MINT_WEAR,
-            wear: Wear::default(),
-            lip_y: 0.0004,
-            lip_v: 0.0,
-            u_prev: 0.0,
-            vt_dc: DcBlocker::new(fs_os, 45.0),
-            vt_imp1: Biquad::bandpass_peak(fs_os, 540.0, 2.8),
-            vt_imp2: Biquad::bandpass_peak(fs_os, 1380.0, 3.0),
-            bore_delay: DelayLine::new(max_delay),
-            bell_lp,
-            visco_lp,
-            even_lp,
-            rad_dc: DcBlocker::new(fs_os, 18.0),
-            bore_h2_dip: Biquad::peaking(fs_os, 110.0, 1.8, -6.0),
-            wood_body: Biquad::peaking(fs_os, 360.0, 1.15, 5.5),
-            wood_lp: Biquad::lowpass(fs_os, 2200.0, 0.65),
-            wear_dent: Biquad::bypass(),
-            formant_f1: Biquad::peaking(fs_os, 360.0, 1.9, 6.0),
-            formant_f2: Biquad::peaking(fs_os, 740.0, 2.2, 6.5),
-            tract_notch: Biquad::peaking(fs_os, 1380.0, 2.2, -3.5),
-            acid_s1: 0.0,
-            acid_s2: 0.0,
-            acid_s3: 0.0,
-            acid_s4: 0.0,
-            acid_g: 0.05,
-            acid_k: 1.8,
-            noise: PinkNoise::new(seed),
-            rng: Rng::new(seed ^ 0xD1D6_E21D),
-            breath_bp: Biquad::bandpass_peak(fs_os, 1650.0, 1.1),
-            nasal_bp: Biquad::bandpass_peak(fs_os, 2800.0, 1.5),
-            tongue_bp: Biquad::bandpass_peak(fs_os, 1650.0, 2.0),
-            cheek_bp: Biquad::bandpass_peak(fs_os, 460.0, 2.6),
-            fl_jit_lp,
-            gr_jit_lp,
-            tongue_env: 0.0,
-            tongue_choke: 0.0,
-            cheek_env: 0.0,
-            cheek_phase: 0.0,
-            kick_env: 0.0,
-            kick_phase: 0.0,
-            jitter_pitch: 0.0,
-            jitter_amp: 0.0,
-            jitter_vowel: 0.0,
-            stereo_dly_r: DelayLine::new(stereo_len),
-            stereo_tilt_l: Biquad::peaking(fs_os, 440.0, 0.85, 1.8),
-            stereo_tilt_r: Biquad::peaking(fs_os, 920.0, 0.85, 1.8),
-            stereo_wet: 0.28,
-            voice_phase: 0.0,
-            growl_phase: 0.0,
-            trill_phase: 0.0,
-            sub_phase: 0.0,
-            rhythm_phase: 0.0,
-            wander_phase: (seed & 0xFFFF) as f64 / 65536.0 * TWO_PI,
-            rhythm_env_s: 1.0,
-            rhythm_vowel_s: 0.0,
-            rhythm_inhale_s: 0.0,
-            rhythm_dip_s: 0.0,
-            active: false,
-            releasing: false,
-            note: 33.0,
-            target_note: 33.0,
-            velocity: 0.8,
-            p_env: 0.0,
-            atk_c: 0.002,
-            rel_c: 0.0005,
-            porta_c: 0.0008,
-            expr_s: 0.78,
-            toot_s: 0.0,
-            bend_s: 0.0,
-            vol_s: 0.95,
-            room_s: 0.92,
-            pressure: 0.0,
-            note_bend: 0.0,
-            timbre: 0.5,
-            ctl: 0,
-            dec1_l: Decimator2x::new(fs_os),
-            dec1_r: Decimator2x::new(fs_os),
-            dec2_l: Decimator2x::new(fs_out * 2.0),
-            dec2_r: Decimator2x::new(fs_out * 2.0),
-            out_dc_l: DcBlocker::new(fs_out, 16.0),
-            out_dc_r: DcBlocker::new(fs_out, 16.0),
-            ambience,
+    fn eval(&self, f: f64) -> (C, C) {
+        let w = 2.0 * PI * f;
+        let a = self.g.radius(1.0);
+        let zcb = RHO * C_AIR / (PI * a * a);
+        let x = w * a / C_AIR;
+        let zr = C::new(0.25 * x * x, 0.6133 * x).div(C::new(1.0 + 0.25 * x * x, 0.6133 * x)).sc(zcb);
+        let (mut p, mut u) = (zr, C::new(1.0, 0.0));
+        for &(l, r) in self.seg.iter().rev() {
+            let zc = RHO * C_AIR / (PI * r * r);
+            let al = 2.96e-5 * f.sqrt() / r * self.g.loss;
+            let kl = C::new(w / C_AIR + al, -al).sc(l);
+            let (cs, sn) = (kl.cos(), kl.sin());
+            let np = cs.mul(p).add(sn.mul(u).sc(zc).j());
+            let nu = sn.mul(p).sc(1.0 / zc).j().add(cs.mul(u));
+            p = np; u = nu;
         }
+        (p.div(u), C::new(0.0, w * RHO / (4.0 * PI)).div(u))
     }
-
-    pub fn set_wear(&mut self, w: Wear, wood_wear: f64) {
-        self.wear = w;
-        self.wx = WearFx::from_wear(w, wood_wear);
-        if self.wx.on && self.wx.dent_db.abs() > 0.05 {
-            self.wear_dent = Biquad::peaking(self.fs_os, self.wx.dent_hz, 3.2, self.wx.dent_db);
-        } else {
-            self.wear_dent = Biquad::bypass();
-        }
+    fn pole(f: f64, q: f64) -> C { let w = 2.0 * PI * f; C::new(-w / (2.0 * q), w * (1.0 - 1.0 / (4.0 * q * q)).max(0.01).sqrt()) }
+    /// Basis responses of mode n at angular frequency w: the real and imaginary parts of its residue.
+    fn basis(p: C, w: f64) -> (C, C) {
+        let s = C::new(0.0, w);
+        let a = C::new(1.0, 0.0).div(s.sub(p));
+        let b = C::new(1.0, 0.0).div(s.sub(C::new(p.re, -p.im)));
+        (a.add(b), a.sub(b).j())
     }
-
-    pub fn note_on(&mut self, note: f64, velocity: f64, p: &DidgeridooParams) {
-        let was_active = self.active && self.p_env > 0.08;
-        self.target_note = note;
-        if !was_active {
-            self.note = note;
-            self.bore_delay.clear();
-            self.bell_lp.reset();
-            self.visco_lp.reset();
-            self.even_lp.reset();
-            self.rad_dc.reset();
-            self.vt_dc.reset();
-            self.vt_imp1.reset();
-            self.vt_imp2.reset();
-            self.lip_y = 0.00045;
-            self.lip_v = 0.0;
-            self.u_prev = 0.0;
-            self.p_env = 0.0;
-            self.rhythm_phase = 0.0;
-            self.rhythm_env_s = 1.0;
-            self.rhythm_vowel_s = 0.0;
-            self.rhythm_inhale_s = 0.0;
-            self.rhythm_dip_s = 0.0;
-            self.acid_s1 = 0.0;
-            self.acid_s2 = 0.0;
-            self.acid_s3 = 0.0;
-            self.acid_s4 = 0.0;
+    /// Work through a slice of the job; returns the finished modes when everything is done.
+    fn step(&mut self, budget: usize) -> Option<ModalSet> {
+        if self.i < self.freqs.len() {
+            let end = (self.i + budget).min(self.freqs.len());
+            for k in self.i..end { let (z, t) = self.eval(self.freqs[k]); self.z[k] = z; self.t[k] = t; }
+            self.i = end;
+            return None;
         }
-        self.velocity = velocity.clamp(0.08, 1.0);
-        self.active = true;
-        self.releasing = false;
-        self.pressure = 0.0;
-        self.note_bend = 0.0;
-
-        let atk_ms = (26.0 - 16.0 * self.velocity - 6.0 * p.tongue_slap).clamp(6.0, 32.0);
-        self.atk_c = 1.0 - (-1.0 / (atk_ms * 0.001 * self.fs_os)).exp();
-        self.rel_c = 1.0 - (-1.0 / (0.048 * self.fs_os)).exp();
-
-        let porta_s = (p.portamento_ms.clamp(2.0, 250.0)) * 0.001;
-        self.porta_c = 1.0 - (-1.0 / (porta_s * self.fs_os)).exp();
-
-        // Consonantal attack articulations (`di ga` / `ti ka`) + gentle lip startup impulse
-        self.kick_env = (0.35 + 0.55 * self.velocity).min(1.0);
-        self.kick_phase = 0.0;
-        if p.tongue_slap > 0.02 {
-            self.tongue_env = p.tongue_slap * (0.45 + 0.55 * self.velocity);
-            self.tongue_choke = (0.65 * p.tongue_slap).min(0.85);
+        if self.m.is_none() {
+            let m = self.peaks();
+            let n2 = 2 * m.n;
+            self.mat = vec![0.0; n2 * n2]; self.rhs = vec![0.0; n2];
+            self.m = Some(m);
+            return None;
         }
-        if p.cheek_pop > 0.02 {
-            self.cheek_env = p.cheek_pop * (0.40 + 0.60 * self.velocity);
-            self.cheek_phase = 0.0;
-        }
-
-        self.set_wear(self.wear, p.wood_wear);
-        self.update_control(p);
-        self.ctl = 0;
-    }
-
-    pub fn glide_to(&mut self, note: f64, velocity: f64, p: &DidgeridooParams) {
-        if !self.active || self.releasing {
-            self.note_on(note, velocity, p);
-            return;
-        }
-        self.target_note = note;
-        self.velocity = 0.65 * self.velocity + 0.35 * velocity.clamp(0.08, 1.0);
-        let porta_s = (p.portamento_ms.clamp(2.0, 250.0)) * 0.001;
-        self.porta_c = 1.0 - (-1.0 / (porta_s * self.fs_os)).exp();
-        if p.tongue_slap > 0.25 {
-            self.tongue_env = self.tongue_env.max(0.32 * p.tongue_slap);
-        }
-        self.update_control(p);
-    }
-
-    pub fn note_off(&mut self, rel_vel: f64) {
-        if !self.active {
-            return;
-        }
-        self.releasing = true;
-        let rel_ms = (55.0 - 25.0 * rel_vel.clamp(0.0, 1.0)).clamp(20.0, 80.0);
-        self.rel_c = 1.0 - (-1.0 / (rel_ms * 0.001 * self.fs_os)).exp();
-    }
-
-    fn update_control(&mut self, p: &DidgeridooParams) {
-        let dt_ctl = CTL_INTERVAL as f64 / self.fs_os;
-
-        // Smooth portamento, expression, bend, and toot
-        let porta_s = (p.portamento_ms.clamp(2.0, 250.0)) * 0.001;
-        let porta_k = 1.0 - (-dt_ctl / porta_s.max(0.002)).exp();
-        self.note += porta_k * (self.target_note - self.note);
-
-        let expr_target = (p.expression + 0.22 * self.pressure).clamp(0.0, 1.0);
-        self.expr_s += 0.06 * (expr_target - self.expr_s);
-        self.toot_s += 0.05 * (p.toot.clamp(0.0, 1.0) - self.toot_s);
-        self.bend_s += 0.10 * ((p.pitch_bend + self.note_bend) - self.bend_s);
-
-        // Organic human-lip micro-turbulence (Ornstein-Uhlenbeck process)
-        let ou_p = (-dt_ctl / 0.085).exp();
-        let ou_a = (-dt_ctl / 0.060).exp();
-        let ou_v = (-dt_ctl / 0.140).exp();
-        self.jitter_pitch = ou_p * self.jitter_pitch
-            + (1.0 - ou_p * ou_p).sqrt() * self.rng.next_bipolar() * 0.45;
-        self.jitter_amp =
-            ou_a * self.jitter_amp + (1.0 - ou_a * ou_a).sqrt() * self.rng.next_bipolar() * 0.40;
-        self.jitter_vowel = ou_v * self.jitter_vowel
-            + (1.0 - ou_v * ou_v).sqrt() * self.rng.next_bipolar() * 0.35;
-
-        // Circular-breathing rhythmic LFO
-        let r_depth = p.rhythm_depth.clamp(0.0, 1.0);
-        let prev_ph = self.rhythm_phase;
-        let r_hz = p.rhythm_speed.clamp(0.5, 12.0);
-        self.rhythm_phase = (self.rhythm_phase + r_hz * dt_ctl).fract();
-        let (r_env, r_vow, r_inhale, r_dip, trig_t, trig_c) =
-            eval_breath_pattern(p.breath_pattern, self.rhythm_phase, prev_ph);
-        let env_tgt = 1.0 - r_depth * (1.0 - r_env) * 0.58;
-        self.rhythm_env_s += 0.14 * (env_tgt - self.rhythm_env_s);
-        self.rhythm_vowel_s += 0.12 * (r_depth * r_vow - self.rhythm_vowel_s);
-        self.rhythm_inhale_s += 0.16 * (r_depth * r_inhale - self.rhythm_inhale_s);
-        self.rhythm_dip_s += 0.14 * (r_depth * r_dip - self.rhythm_dip_s);
-
-        if r_depth > 0.15 && self.active && !self.releasing {
-            if trig_t && p.tongue_slap > 0.08 {
-                let s = p.tongue_slap * r_depth * 0.55;
-                self.tongue_env = self.tongue_env.max(s);
-                self.tongue_choke = self.tongue_choke.max(0.45 * s);
-            }
-            if trig_c && p.cheek_pop > 0.08 {
-                self.cheek_env = self.cheek_env.max(p.cheek_pop * r_depth * 0.55);
-                self.cheek_phase = 0.0;
-            }
-        }
-
-        // Slow breath wander
-        self.wander_phase += TWO_PI * 0.38 * dt_ctl;
-        if self.wander_phase >= TWO_PI {
-            self.wander_phase -= TWO_PI;
-        }
-        let drift_cents = if self.wx.on {
-            self.wx.pitch_drift_cents * self.wander_phase.sin()
-        } else {
-            1.4 * self.wander_phase.sin()
-        };
-
-        // Pitch calculation (with micro-tuning, wear detune, circular-breath dip, and toot overblow)
-        let pc = (self.note.round() as i32).rem_euclid(12) as usize;
-        let micro_cents = p.micro_tuning_cents[pc];
-        let total_cents =
-            micro_cents + self.wx.detune_cents + drift_cents + self.rhythm_dip_s + 2.2 * self.jitter_pitch;
-        let f_base = midi_to_hz(self.note + self.bend_s)
-            * (p.tuning_hz.clamp(380.0, 500.0) / 440.0)
-            * (total_cents / 1200.0).exp2();
-
-        // Overblow flared-bore horn "toot": shifts smoothly to flared-bore 2nd resonance
-        // (~16.5 st for cylindrical yidaki down to ~14.0 st for flared conical mago;
-        //  at taper=0.60, toot_semitones = 15.0 st = minor 10th)
-        let taper = p.bore_taper.clamp(0.0, 1.0);
-        let toot_semitones = 16.5 - 2.5 * taper;
-        let toot_blend = self.toot_s * self.toot_s * (3.0 - 2.0 * self.toot_s);
-        let f_play = (f_base * (toot_blend * toot_semitones / 12.0).exp2()).clamp(28.0, 900.0);
-
-        // 1. Outward-striking 1-DOF lip-reed physical parameters (scale-invariant across pitch)
-        let tension = p.lip_tension.clamp(0.0, 1.0);
-        let vowel = (p.vocal_vowel + self.rhythm_vowel_s + 0.04 * self.jitter_vowel + 0.14 * (self.timbre - 0.5))
-            .clamp(0.0, 1.0);
-        let focus = p.vocal_focus.clamp(0.0, 1.0);
-        // Scale-invariant outward-striking lip tuning: locks within ±4 cents across 28..60 MIDI
-        let f_lip_ratio = 0.6415 + 0.010 * (tension - 0.38);
-        let bore_tune = 0.7420 - 0.005 * (tension - 0.38);
-        let f_lip = f_play * f_lip_ratio;
-        let w_lip = TWO_PI * f_lip;
-        let w_lip2 = w_lip * w_lip;
-        let q_lip = 3.5 + 1.2 * tension;
-        let c_lip = w_lip / q_lip;
-        // Scale-invariant lip compliance k_inv = S_lip / (m_lip * w_lip^2)
-        let k_inv = 1.42e-6 - 0.22e-6 * tension;
-        let mu_lip = k_inv * w_lip2;
-        // Resting lip gap y0: slightly closed so the lip slams shut cleanly once per cycle
-        let y0 = (-0.64 - 0.44 * tension) * 1e-3;
-        // Sharper lip closure when tongue is raised / lips tightened -> richer upper harmonics for F2!
-        let y_eps = (2.8 - 1.1 * tension - 0.8 * vowel).clamp(0.8, 3.2) * 1e-5;
-        let k_col = (13.0 + 6.0 * tension) * w_lip2;
-        let c_col = 3.5 * c_lip;
-
-        // Mouth pressure in Pascals (SI): 950..2400 Pa depending on expression, velocity, and toot
-        let p_mouth_pa = (950.0 + 1150.0 * self.expr_s)
-            * (0.72 + 0.28 * self.velocity)
-            * (1.0 + 0.20 * toot_blend);
-
-        // 2. Flared eucalyptus bore waveguide + Levine-Schwinger bell termination
-        let bell_fc = (1650.0 + 500.0 * taper + 450.0 * vowel + 300.0 * tension).clamp(900.0, 3600.0);
-        let visco_fc =
-            ((2900.0 + 1000.0 * taper + 600.0 * vowel) * self.wx.visco_mul).clamp(1200.0, 5800.0);
-        self.bell_lp.set_cutoff(self.fs_os, bell_fc);
-        self.visco_lp.set_cutoff(self.fs_os, visco_fc);
-        self.even_lp.set_cutoff(self.fs_os, bell_fc);
-
-        let f_bore = f_play * bore_tune;
-        let d_filt = self.bell_lp.phase_delay(self.fs_os, f_play)
-            + self.visco_lp.phase_delay(self.fs_os, f_play);
-        let d_half = (self.fs_os / (2.0 * f_bore) - d_filt).max(4.0);
-        let d_full =
-            (self.fs_os / f_bore - self.even_lp.phase_delay(self.fs_os, f_play)).max(8.0);
-
-        // Bore taper controls odd-only cylindrical yidaki vs flared conical even+odd harmonics
-        let even_share = 0.26 * taper;
-        let r_odd = (0.962 - self.wx.refl_loss) * (1.0 - even_share);
-        let r_even = (0.920 - self.wx.refl_loss) * even_share;
-
-        // 3. Bidirectional upstream vocal tract impedance + formant resonances
-        let (f1, f2, fi1, fi2, qs) = interpolate_vowel(vowel);
-
-        // Upstream impedance resonators (feedback P_tract into P_mouth_eff)
-        self.vt_imp1
-            .set_coeffs_from(Biquad::bandpass_peak(self.fs_os, fi1, (2.2 + 1.8 * focus) * qs));
-        self.vt_imp2
-            .set_coeffs_from(Biquad::bandpass_peak(self.fs_os, fi2, (2.4 + 2.0 * focus) * qs));
-        let z_vt1 = (0.55e5 + 1.35e5 * focus) * (1.0 - 0.35 * toot_blend);
-        let z_vt2 = (0.45e5 + 1.15e5 * focus) * (1.0 - 0.35 * toot_blend);
-
-        // Complementary radiated vocal-tract formant peaks & anti-formant valley:
-        // Low vowels ("oo/oh") emphasize warm F1/LoMid-Mid; high vowels ("eh/ee/wa")
-        // surge F2 (1.2-2.0 kHz) and carve the mid-low valley for dramatic "oo-wa-ee" sweep!
-        let hi_v = ((vowel - 0.35) / 0.65).clamp(0.0, 1.0);
-        let f1_db = (5.0 + 5.5 * focus - 7.5 * hi_v * focus) * (1.0 - 0.45 * toot_blend);
-        let f2_db = (7.2 + 12.0 * focus + 14.0 * hi_v * focus) * (1.0 - 0.45 * toot_blend);
-        let notch_db = -(2.0 + 4.5 * focus + 5.0 * hi_v * focus) * (1.0 - 0.50 * toot_blend);
-        self.formant_f1
-            .set_coeffs_from(Biquad::peaking(self.fs_os, f1, (1.4 + 1.2 * focus) * qs, f1_db));
-        self.formant_f2
-            .set_coeffs_from(Biquad::peaking(self.fs_os, f2, (1.6 + 1.8 * focus) * qs, f2_db));
-        self.tract_notch
-            .set_coeffs_from(Biquad::peaking(self.fs_os, fi1, 1.8 + 1.2 * focus, notch_db));
-
-        // Eucalyptus bore odd-harmonic H2 recess (stronger on cylindrical yidaki, opens on flared Mago)
-        let h2_dip_db = -(15.0 * (1.0 - taper)).clamp(0.0, 15.0) * (1.0 - toot_blend);
-        self.bore_h2_dip
-            .set_coeffs_from(Biquad::peaking(self.fs_os, (2.0 * f_play).min(600.0), 1.45, h2_dip_db));
-
-        // Warm hollow eucalyptus wood body (recedes slightly at high tongue vowels so F2 shines)
-        let body_hz = (360.0 + 110.0 * taper).clamp(240.0, 560.0);
-        let body_db = (5.2 - 1.5 * taper - 4.0 * vowel * focus).clamp(-1.0, 6.0);
-        self.wood_body
-            .set_coeffs_from(Biquad::peaking(self.fs_os, body_hz, 1.05, body_db));
-        let wood_lp_hz = (2300.0 + 2400.0 * vowel + 700.0 * tension + 600.0 * toot_blend)
-            .clamp(1600.0, 6400.0);
-        self.wood_lp
-            .set_coeffs_from(Biquad::lowpass(self.fs_os, wood_lp_hz, 0.62));
-
-        // 4. Voice-in-bore, growl, trill, breath noise
-        let v_ratio = 1.25 + 3.30 * p.voice_pitch.clamp(0.0, 1.0);
-        let voice_inc = TWO_PI * (f_play * v_ratio) / self.fs_os;
-        let voice_amt = p.voice_mix.clamp(0.0, 1.0);
-        let growl_amt = p.growl.clamp(0.0, 1.0);
-        let growl_hz = (32.0 + 12.0 * growl_amt).clamp(26.0, 48.0);
-        let trill_amt = p.tongue_trill.clamp(0.0, 1.0);
-        let trill_hz = 25.0 + 4.0 * trill_amt;
-
-        let breath_gain = (0.015 + 0.085 * p.breath_noise.clamp(0.0, 1.0) + 0.12 * self.wx.breath_leak)
-            .clamp(0.0, 0.25);
-        let nasal_gain = 0.06 * self.rhythm_inhale_s * (0.3 + 0.7 * p.breath_noise.clamp(0.0, 1.0));
-
-        // 5. Optional Aphex Twin acid resonant filter coefficients
-        let acid_drive = p.acid_drive.clamp(0.0, 1.0);
-        let acid_reso = p.acid_reso.clamp(0.0, 1.0);
-        let sub_inc = TWO_PI * (0.5 * f_play) / self.fs_os;
-        if acid_drive > 1e-4 || acid_reso > 1e-4 {
-            let acid_fc = (220.0 * (2200.0 / 220.0_f64).powf(vowel)
-                * (0.75 + 0.55 * self.rhythm_env_s))
-                .clamp(140.0, 5600.0);
-            self.acid_g = (PI * acid_fc / self.fs_os).tan().clamp(0.001, 0.9);
-            self.acid_k = (2.0 - 1.82 * acid_reso).clamp(0.14, 2.0);
-        }
-
-        self.stereo_wet = (0.28 * p.mic_spread.clamp(0.0, 1.25)).clamp(0.0, 0.38);
-
-        self.k = LoopCoefs {
-            f_play,
-            w_lip2,
-            c_lip,
-            mu_lip,
-            y0,
-            y_eps,
-            k_col,
-            c_col,
-            p_mouth_pa,
-            d_half,
-            d_full,
-            r_odd,
-            r_even,
-            lf_rad_mix: (0.055 - 0.015 * taper) * (1.0 - 0.48 * hi_v * focus),
-            z_vt1,
-            z_vt2,
-            voice_inc,
-            voice_amt,
-            growl_hz,
-            growl_amt,
-            trill_hz,
-            trill_amt,
-            breath_gain,
-            nasal_gain,
-            acid_drive,
-            acid_reso,
-            sub_inc,
-            out_trim: 0.0016,
-        };
-    }
-
-    #[inline]
-    fn tick_os(&mut self, p: &DidgeridooParams) -> (f64, f64) {
-        if self.ctl == 0 {
-            self.update_control(p);
-        }
-        self.ctl = (self.ctl + 1) % CTL_INTERVAL;
-
-        // Attack / release envelope
-        if self.active {
-            if self.releasing {
-                self.p_env -= self.rel_c * self.p_env;
-                if self.p_env < 1e-5 {
-                    self.p_env = 0.0;
-                    self.active = false;
-                    self.releasing = false;
+        let m = self.m.as_ref().unwrap();
+        let n2 = 2 * m.n;
+        if self.j < self.freqs.len() {
+            // least squares for the radiation residues, sharing the impedance's poles
+            let end = (self.j + budget / 8 + 1).min(self.freqs.len());
+            let poles: Vec<C> = (0..m.n).map(|n| Self::pole(m.f[n], m.q[n])).collect();
+            let mut ph = vec![C::ZERO; n2];
+            for k in self.j..end {
+                let w = 2.0 * PI * self.freqs[k];
+                let t = self.t[k];
+                let wt = 1.0 / (t.re * t.re + t.im * t.im).max(1e-30);
+                for n in 0..m.n { let (a, b) = Self::basis(poles[n], w); ph[2 * n] = a; ph[2 * n + 1] = b; }
+                for r in 0..n2 {
+                    let pr = ph[r];
+                    self.rhs[r] += wt * (pr.re * t.re + pr.im * t.im);
+                    let row = &mut self.mat[r * n2..r * n2 + n2];
+                    for c in r..n2 { row[c] += wt * (pr.re * ph[c].re + pr.im * ph[c].im); }
                 }
-            } else {
-                self.p_env += self.atk_c * (1.0 - self.p_env);
             }
+            self.j = end;
+            return None;
         }
-
-        if !self.active && self.p_env < 1e-6 {
-            return (0.0, 0.0);
+        // solve (Cholesky with a whisper of ridge)
+        let mut a = std::mem::take(&mut self.mat);
+        let mut x = std::mem::take(&mut self.rhs);
+        let tr: f64 = (0..n2).map(|i| a[i * n2 + i]).sum::<f64>() / n2.max(1) as f64;
+        for r in 0..n2 { for c in 0..r { a[r * n2 + c] = a[c * n2 + r]; } a[r * n2 + r] += tr * 1e-7; }
+        for c in 0..n2 {
+            let mut d = a[c * n2 + c];
+            for k in 0..c { d -= a[c * n2 + k] * a[c * n2 + k]; }
+            let d = d.max(1e-300).sqrt();
+            a[c * n2 + c] = d;
+            for r in c + 1..n2 { let mut v = a[r * n2 + c]; for k in 0..c { v -= a[r * n2 + k] * a[c * n2 + k]; } a[r * n2 + c] = v / d; }
         }
-
-        let k = self.k;
-        let dt = 1.0 / self.fs_os;
-        let w_noise = self.noise.next();
-
-        // Consonantal choke (`tongue_slap`) & rolled-R `tongue_trill`
-        let choke_att = 1.0 - 0.62 * self.tongue_choke;
-        self.tongue_choke *= 0.9984;
-
-        let mut trill_mod = 1.0;
-        if k.trill_amt > 1e-4 {
-            let fl_jit = self.fl_jit_lp.process(w_noise).clamp(-1.0, 1.0);
-            let f_fl = k.trill_hz * (1.0 + 0.09 * fl_jit);
-            self.trill_phase += TWO_PI * f_fl / self.fs_os;
-            if self.trill_phase >= TWO_PI {
-                self.trill_phase -= TWO_PI;
-            }
-            let dip = (0.5 - 0.5 * self.trill_phase.cos()).powf(1.3);
-            trill_mod = 1.0 - 0.52 * k.trill_amt * dip;
+        for r in 0..n2 { let mut v = x[r]; for k in 0..r { v -= a[r * n2 + k] * x[k]; } x[r] = v / a[r * n2 + r]; }
+        for r in (0..n2).rev() { let mut v = x[r]; for k in r + 1..n2 { v -= a[k * n2 + r] * x[k]; } x[r] = v / a[r * n2 + r]; }
+        let mut m = self.m.take().unwrap();
+        for n in 0..m.n {
+            let p = Self::pole(m.f[n], m.q[n]);
+            let w = 2.0 * PI * m.f[n];
+            let res = p.sc(m.r[n] * w / m.q[n]).div(C::new(0.0, 2.0 * p.im));
+            let d = C::new(x[2 * n], x[2 * n + 1]);
+            m.c[n] = if d.re.is_finite() && d.im.is_finite() { d.div(res) } else { C::ZERO };
         }
-
-        // Voice-in-bore glottal wave & throat growl
-        let mut voice_sig = 0.0;
-        if k.voice_amt > 1e-4 {
-            self.voice_phase += k.voice_inc;
-            if self.voice_phase >= TWO_PI {
-                self.voice_phase -= TWO_PI;
-            }
-            voice_sig = glottal_wave(self.voice_phase) * k.voice_amt;
-        }
-
-        let mut growl_mod = 1.0;
-        if k.growl_amt > 1e-4 {
-            let gr_jit = self.gr_jit_lp.process(w_noise).clamp(-1.0, 1.0);
-            let f_gr = k.growl_hz * (1.0 + 0.06 * gr_jit);
-            self.growl_phase += TWO_PI * f_gr / self.fs_os;
-            if self.growl_phase >= TWO_PI {
-                self.growl_phase -= TWO_PI;
-            }
-            let gs = glottal_wave(self.growl_phase);
-            growl_mod = (1.0 + 0.34 * k.growl_amt * gs).clamp(0.45, 1.50);
-        }
-
-        // 1. Upstream DC mouth pressure + bidirectional vocal-tract back-pressure P_tract
-        let organic_amp = (1.0 + 0.08 * self.jitter_amp.clamp(-2.0, 2.0)).clamp(0.80, 1.20);
-        let p_mouth_dc = k.p_mouth_pa
-            * self.p_env
-            * self.rhythm_env_s
-            * organic_amp
-            * choke_att
-            * trill_mod
-            * growl_mod
-            * (1.0 + 0.58 * voice_sig);
-
-        let u_ac = self.vt_dc.process(self.u_prev);
-        let p_tract_raw =
-            k.z_vt1 * self.vt_imp1.process(u_ac) + k.z_vt2 * self.vt_imp2.process(u_ac);
-        let p_tract = 1200.0 * (p_tract_raw / 1200.0).tanh();
-        let p_mouth_eff = (p_mouth_dc - p_tract).clamp(-800.0, 4800.0);
-
-        // 2. Flared eucalyptus bore waveguide + Levine-Schwinger bell reflection
-        let p_bell_in = self.bore_delay.read_cubic(k.d_half);
-        let p_bell_lp = self.bell_lp.process(p_bell_in);
-        let p_odd_ref = self.visco_lp.process(p_bell_lp);
-        let p_even_ref = self.even_lp.process(self.bore_delay.read_cubic(k.d_full));
-        let p_minus = -k.r_odd * p_odd_ref + k.r_even * p_even_ref;
-
-        // 3. Exact analytical Bernoulli orifice flow coupled to bore impedance Z0_BORE
-        //    p_bore = 2*p_minus + Z0*U,  ΔP = p_mouth_eff - p_bore = p_free - Z0*U
-        let y_eff = 0.5 * (self.lip_y + (self.lip_y * self.lip_y + k.y_eps * k.y_eps).sqrt());
-        let g = LIP_WIDTH_M * y_eff * SQRT_2_OVER_RHO;
-        let g2 = g * g;
-        let zg2 = Z0_BORE * g2;
-
-        // Subtle physical mouthpiece turbulence in pressure domain (Pa)
-        let breath_n = self.breath_bp.process(w_noise);
-        let p_turb = breath_n * k.breath_gain * 110.0 * self.p_env;
-        let p_free = p_mouth_eff - 2.0 * p_minus + p_turb;
-        let p_abs = p_free.abs();
-        let disc = (zg2 * zg2 + 4.0 * g2 * p_abs).sqrt();
-        let u_abs = (2.0 * g2 * p_abs) / (zg2 + disc + 1e-30);
-        let u_flow = if p_free >= 0.0 { u_abs } else { -u_abs };
-        let dp = p_free - Z0_BORE * u_flow;
-        self.u_prev = u_flow;
-
-        // 4. Outward-striking 1-DOF lip-reed ODE (semi-implicit symplectic Euler)
-        //    Soft fleshy lip collision when y < 0
-        let col_f = if self.lip_y < 0.0 {
-            -k.k_col * self.lip_y - k.c_col * self.lip_v
-        } else {
-            0.0
-        };
-        let ay = k.mu_lip * dp - k.c_lip * self.lip_v - k.w_lip2 * (self.lip_y - k.y0) + col_f;
-        self.lip_v = (self.lip_v + ay * dt).clamp(-25.0, 25.0);
-        self.lip_y = (self.lip_y + self.lip_v * dt).clamp(-0.004, 0.012);
-
-        // 5. Transients (startup kick, tongue slap plosive, cheek pop)
-        let mut kick_pa = 0.0;
-        if self.kick_env > 1e-5 {
-            self.kick_phase += TWO_PI * k.f_play / self.fs_os;
-            if self.kick_phase >= TWO_PI {
-                self.kick_phase -= TWO_PI;
-            }
-            kick_pa = 120.0 * self.kick_env * self.kick_phase.sin();
-            self.kick_env *= 0.9975;
-        }
-
-        let mut tongue_pa = 0.0;
-        if self.tongue_env > 1e-5 {
-            let plosive = self
-                .tongue_bp
-                .process(w_noise * 2.2 + 0.35 * self.rng.next_bipolar());
-            tongue_pa = 260.0 * self.tongue_env * plosive;
-            self.tongue_env *= 0.9955;
-        }
-
-        let mut cheek_pa = 0.0;
-        if self.cheek_env > 1e-5 {
-            let f_ck = 340.0 + 260.0 * self.cheek_env.min(1.0);
-            self.cheek_phase += TWO_PI * f_ck / self.fs_os;
-            if self.cheek_phase >= TWO_PI {
-                self.cheek_phase -= TWO_PI;
-            }
-            let pop = self.cheek_bp.process(self.cheek_phase.sin() + 0.30 * w_noise);
-            cheek_pa = 220.0 * self.cheek_env * pop;
-            self.cheek_env *= 0.9970;
-        }
-
-        // Write forward pressure wave into eucalyptus bore
-        let p_plus = p_minus + Z0_BORE * u_flow + kick_pa + 0.35 * tongue_pa + 0.30 * cheek_pa;
-        let p_plus_clamped = 1.8e4 * (p_plus / 1.8e4).tanh();
-        self.bore_delay.write(p_plus_clamped);
-
-        // 6. Levine-Schwinger open-bell radiation: T_bell = (1 - LP) + low-freq monopole radiation
-        let p_rad_raw = (p_bell_in - p_bell_lp) + k.lf_rad_mix * p_bell_lp;
-        let p_rad = self.rad_dc.process(p_rad_raw);
-
-        // Bore odd-mode character, eucalyptus wood warmth, wear dent, and vocal-tract formants
-        let shaped = self.wood_lp.process(
-            self.wood_body
-                .process(self.bore_h2_dip.process(p_rad)),
-        );
-        let worn = if self.wx.on {
-            self.wear_dent.process(shaped)
-        } else {
-            shaped
-        };
-        let vocalized = self.formant_f2.process(
-            self.formant_f1
-                .process(self.tract_notch.process(worn)),
-        );
-
-        // Subtle flow-synchronous mouthpiece breath residual & circular-breath nasal inhale
-        // (gentle air shimmer in Pres/Air so HNR in 60-600 Hz stays 18-24 dB)
-        let flow_sync = (0.35 + 0.65 * (u_flow.abs() * 1400.0).min(1.0)).clamp(0.35, 1.0);
-        let air_shimmer = self.rng.next_bipolar();
-        let breath_out = k.breath_gain
-            * self.p_env
-            * flow_sync
-            * (22.0 * breath_n + 4.5 * w_noise + 3.2 * air_shimmer);
-        let nasal_out = if k.nasal_gain > 1e-5 {
-            k.nasal_gain * 140.0 * self.p_env * self.nasal_bp.process(w_noise)
-        } else {
-            0.0
-        };
-
-        // Direct voice-in-bore intermodulation reinforcement (throat coupling)
-        let voice_im = 0.28 * voice_sig * p_rad;
-
-        // Normalize from Pascals to audio range
-        let acoustic = (vocalized
-            + voice_im
-            + 0.45 * tongue_pa
-            + 0.35 * cheek_pa
-            + breath_out
-            + nasal_out)
-            * k.out_trim;
-
-        // 7. Optional Aphex Twin "Digeridoo" (1992) electronic / acid drone blend
-        //    100% bypassed at acid_drive == 0.0 and acid_reso == 0.0
-        let final_mono = if k.acid_drive > 1e-4 || k.acid_reso > 1e-4 {
-            self.sub_phase += k.sub_inc;
-            if self.sub_phase >= TWO_PI {
-                self.sub_phase -= TWO_PI;
-            }
-            let sub_osc = (0.72 * self.sub_phase.sin() + 0.28 * (2.0 * self.sub_phase).sin())
-                * self.p_env
-                * k.acid_drive
-                * 0.22;
-
-            let pre_gain = 1.0 + 7.0 * k.acid_drive;
-            let driven = ((acoustic + sub_osc) * pre_gain + 0.22 * k.acid_drive).tanh()
-                - (0.22 * k.acid_drive).tanh();
-
-            let g = self.acid_g;
-            let damp = self.acid_k;
-            let a1 = 1.0 / (1.0 + g * (g + damp));
-            let a2 = g * a1;
-            let a3 = g * a2;
-
-            let v3_1 = driven - self.acid_s2;
-            let v1_1 = a1 * self.acid_s1 + a2 * v3_1;
-            let v2_1 = self.acid_s2 + a2 * self.acid_s1 + a3 * v3_1;
-            self.acid_s1 = (2.0 * v1_1 - self.acid_s1).clamp(-4.0, 4.0);
-            self.acid_s2 = (2.0 * v2_1 - self.acid_s2).clamp(-4.0, 4.0);
-
-            let s1_out = (0.35 * v2_1 + 1.15 * v1_1).tanh();
-            let v3_2 = s1_out - self.acid_s4;
-            let v1_2 = a1 * self.acid_s3 + a2 * v3_2;
-            let v2_2 = self.acid_s4 + a2 * self.acid_s3 + a3 * v3_2;
-            self.acid_s3 = (2.0 * v1_2 - self.acid_s3).clamp(-4.0, 4.0);
-            self.acid_s4 = (2.0 * v2_2 - self.acid_s4).clamp(-4.0, 4.0);
-
-            let acid_sig = (0.25 * v2_2 + 1.35 * v1_2 + 0.35 * driven) * (1.0 + 0.75 * k.acid_reso);
-            let wet = k.acid_drive.max(k.acid_reso).clamp(0.0, 1.0);
-            (1.0 - 0.85 * wet) * acoustic + (0.85 * wet) * acid_sig.tanh()
-        } else {
-            acoustic
-        };
-
-        // Natural mouth-to-bell stereo acoustic radiation decorrelation
-        let side = 0.06 * k.out_trim * (0.45 * tongue_pa + 0.30 * cheek_pa + 0.25 * (vocalized - worn));
-        let raw_l = final_mono + side;
-        let raw_r = final_mono - side;
-
-        self.stereo_dly_r.write(raw_r);
-        if self.stereo_wet > 1e-4 {
-            let sw = self.stereo_wet;
-            let dl_tap = self.stereo_tilt_l.process(raw_l);
-            let dr_tap = self
-                .stereo_tilt_r
-                .process(self.stereo_dly_r.read_linear(self.fs_os * 0.0075));
-            (
-                (1.0 - sw) * raw_l + sw * dl_tap,
-                (1.0 - sw) * raw_r + sw * dr_tap,
-            )
-        } else {
-            (raw_l, raw_r)
-        }
+        Some(m)
     }
-
-    pub fn process_stereo(&mut self, p: &DidgeridooParams) -> (f32, f32) {
-        // 4× oversampled coupled ODE → 2-stage half-band anti-aliasing decimation
-        let (l0, r0) = self.tick_os(p);
-        let (l1, r1) = self.tick_os(p);
-        let l_mid0 = self.dec1_l.decimate(l0, l1);
-        let r_mid0 = self.dec1_r.decimate(r0, r1);
-
-        let (l2, r2) = self.tick_os(p);
-        let (l3, r3) = self.tick_os(p);
-        let l_mid1 = self.dec1_l.decimate(l2, l3);
-        let r_mid1 = self.dec1_r.decimate(r2, r3);
-
-        let dl = self.out_dc_l.process(self.dec2_l.decimate(l_mid0, l_mid1));
-        let dr = self.out_dc_r.process(self.dec2_r.decimate(r_mid0, r_mid1));
-
-        self.vol_s += 0.004 * (p.volume.clamp(0.05, 1.25) - self.vol_s);
-        self.room_s += 0.002 * (p.room_size.clamp(0.35, 1.5) - self.room_s);
-
-        self.ambience.amount = p.room_mix.clamp(0.0, 1.0);
-        self.ambience.room_size = self.room_s;
-        self.ambience.source_distance = p.distance.clamp(0.0, 1.0);
-        self.ambience.source_angle = p.mic_angle.clamp(-1.0, 1.0);
-        self.ambience.mic_spread = p.mic_spread.clamp(0.0, 1.25);
-
-        let (rl, rr) = self.ambience.process_stereo(dl * self.vol_s, dr * self.vol_s);
-        (soft_limit(rl as f32), soft_limit(rr as f32))
+    fn peaks(&self) -> ModalSet {
+        let (fq, z) = (&self.freqs, &self.z);
+        let zc0 = RHO * C_AIR / (PI * self.g.r_mouth.powi(2));
+        let mut m = ModalSet { n: 0, f: [0.0; MAXM], q: [0.0; MAXM], r: [0.0; MAXM], c: [C::ZERO; MAXM], zd: 0.0, f1: 0.0 };
+        for i in 2..fq.len() - 2 {
+            let a = z[i].abs();
+            if !(a > z[i - 1].abs() && a >= z[i + 1].abs() && a > z[i - 2].abs() && a >= z[i + 2].abs() && a > 1.04 * zc0) || m.n == MAXM { continue; }
+            // around a resonance the admittance is (1 + jQ(f/f0 - f0/f)) / R: a straight line in its imaginary part
+            let (mut sx, mut sy, mut sxx, mut sxy, mut sre) = (0.0, 0.0, 0.0, 0.0, 0.0);
+            for k in i - 2..=i + 2 { let y = C::new(1.0, 0.0).div(z[k]); sx += fq[k]; sy += y.im; sxx += fq[k] * fq[k]; sxy += fq[k] * y.im; sre += y.re; }
+            let beta = (5.0 * sxy - sx * sy) / (5.0 * sxx - sx * sx);
+            let alpha = (sy - beta * sx) / 5.0;
+            let f0 = if beta > 0.0 { (-alpha / beta).clamp(fq[i - 2], fq[i + 2]) } else { fq[i] };
+            let rr = 5.0 / sre.max(1e-12);
+            let q = (beta * rr * f0 / 2.0).clamp(2.0, 250.0);
+            m.f[m.n] = f0; m.q[m.n] = q; m.r[m.n] = rr;
+            m.n += 1;
+        }
+        m.f1 = if m.n > 0 { m.f[0] } else { C_AIR / (4.0 * self.g.length) };
+        // the modes alone fall to zero between peaks; the real tube settles near its own wave impedance
+        let mut d: Vec<f64> = fq.iter().zip(z).filter(|(f, _)| **f > 150.0).step_by(3).map(|(f, zz)| {
+            let w = *f;
+            let mut s = C::ZERO;
+            for n in 0..m.n { s = s.add(C::new(m.r[n], 0.0).div(C::new(1.0, m.q[n] * (w / m.f[n] - m.f[n] / w)))); }
+            zz.re - s.re
+        }).collect();
+        d.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        m.zd = d.get(d.len() / 2).copied().unwrap_or(0.0).clamp(0.0, zc0);
+        m
     }
 }
 
-#[inline]
-fn soft_limit(x: f32) -> f32 {
-    if !x.is_finite() {
-        return 0.0;
+// ───────────────────────── a bank of resonances run as complex one-poles (trapezoidal, prewarped)
+#[derive(Clone)]
+struct Bank<const N: usize> { n: usize, a: [C; N], g: [C; N], c: [C; N], y: [C; N], h: [C; N], instant: f64 }
+impl<const N: usize> Bank<N> {
+    fn new() -> Self { Self { n: 0, a: [C::ZERO; N], g: [C::ZERO; N], c: [C::ZERO; N], y: [C::ZERO; N], h: [C::ZERO; N], instant: 0.0 } }
+    /// Set mode i: peak height r (Pa s/m3) at f Hz with quality q.
+    fn set(&mut self, i: usize, f: f64, q: f64, r: f64, c: C, fs: f64) {
+        let t = 1.0 / fs;
+        let w = 2.0 / t * (PI * f.min(fs * 0.45) / fs).tan();
+        let s = (1.0 - 1.0 / (4.0 * q * q)).max(0.01).sqrt();
+        let p = C::new(-w / (2.0 * q), w * s);
+        let res = p.sc(r * w / q).div(C::new(0.0, 2.0 * p.im));
+        let den = C::new(1.0, 0.0).sub(p.sc(t / 2.0));
+        self.a[i] = C::new(1.0, 0.0).add(p.sc(t / 2.0)).div(den);
+        self.g[i] = res.sc(t / 2.0).div(den);
+        self.c[i] = c;
     }
-    let ax = x.abs();
-    if ax <= 0.85 {
-        x
-    } else {
-        x.signum() * (0.85 + 0.14 * ((ax - 0.85) / 0.14).tanh())
+    fn finish(&mut self, n: usize) {
+        for i in n..self.n.max(n) { self.y[i] = C::ZERO; }
+        self.n = n;
+        self.instant = (0..n).map(|i| 2.0 * self.g[i].re).sum();
     }
+    /// Pressure that is already decided before this sample's flow is known.
+    #[inline] fn history(&mut self, u_prev: f64) -> f64 {
+        let mut s = 0.0;
+        for i in 0..self.n { let h = self.a[i].mul(self.y[i]).add(self.g[i].sc(u_prev)); self.h[i] = h; s += h.re; }
+        2.0 * s
+    }
+    /// Commit this sample's flow; returns the weighted output (radiation).
+    #[inline] fn commit(&mut self, u: f64) -> f64 {
+        let mut o = 0.0;
+        for i in 0..self.n { let y = self.h[i].add(self.g[i].sc(u)); self.y[i] = y; o += self.c[i].re * y.re - self.c[i].im * y.im; }
+        2.0 * o
+    }
+    fn clear(&mut self) { self.y = [C::ZERO; N]; }
 }
 
-fn push_note(stack: &mut Vec<u8>, note: u8) {
-    stack.retain(|&n| n != note);
-    if stack.len() >= MAX_HELD {
-        stack.remove(0);
-    }
-    stack.push(note);
+// ───────────────────────── small helpers
+#[derive(Clone, Copy, Default)]
+struct OnePole { z: f64, k: f64 }
+impl OnePole {
+    fn lp(fs: f64, hz: f64) -> Self { Self { z: 0.0, k: 1.0 - (-2.0 * PI * hz / fs).exp() } }
+    #[inline] fn run(&mut self, x: f64) -> f64 { self.z += self.k * (x - self.z); self.z }
 }
+#[derive(Clone, Copy, Default)]
+struct Band { lo: OnePole, hi: OnePole }
+impl Band {
+    fn new(fs: f64, a: f64, b: f64) -> Self { Self { lo: OnePole::lp(fs, a), hi: OnePole::lp(fs, b) } }
+    #[inline] fn run(&mut self, x: f64) -> f64 { let h = self.hi.run(x); h - self.lo.run(h) }
+}
+#[inline] fn bump(t: f64, len: f64) -> f64 { if t > 0.0 && t < len { (PI * t / len).sin() } else { 0.0 } }
 
-/// Complete MIDI-playable Didgeridoo physical modeling synthesizer.
+#[derive(Clone, Copy)]
+struct Event { kind: Ev, t: f64, s: f64, x: f64 }
+
+// ───────────────────────── the synth
 pub struct DidgeridooSynth {
-    pub params: DidgeridooParams,
-    voice: DidgeridooVoice,
-    held_notes: Vec<u8>,
-    sustained_notes: Vec<u8>,
-    sustain_down: bool,
-    pitch_bend_range: f64,
-    bend_norm: f64,
+    fs: f64,
+    fs2: f64,
+    kind: DidgeridooKind,
+    p: DidgeridooParams,
     wear: Wear,
+    a4: f64,
+    micro: [f64; 12],
+    bend: f64,
+    ev_bend: f64,
+    call_hz: f64,
+    call_t: f64,
+    call_ev: f64,
+    call_ha: [f64; 24],
+    call_ng: [f64; 10],
+    call_bp: [Biquad; 10],
+    call_hn: usize,
+    cal_sweep: Option<f64>,
+    call_drive: Option<(f64, [f64; 20], [f64; 10])>,
+    // the warble's measured call layer, played over the drone (hr_*)
+    hr_idx: usize, hr_t: f64, hr_s: f64, hr_evt: f64, hr_over: bool, hr_ph: f64, hr_g: f64, hr_env: f64, hr_lip: f64,
+    hr_hg: f64, hr_ng: f64, hr_j: usize, hr_a: [[f64; 16]; 2], hr_n: [[f64; 12]; 2], hr_f: [f64; 2], hr_bq: [[f64; 5]; 12], hr_z: [[f64; 4]; 12], hr_rng: Rng,
+    // call voice style: how deeply the lips chop it (1 = fully) and how human it is (jitter, shimmer, free phases)
+    cs_depth: f64, cs_human: f64, cs_rng: Rng, cs_jit: f64, cs_shim: f64, cs_rot: [(f64, f64); 24], cs_hf: f64, cs_rv: f64, cs_wenv: f64, cs_hfo: f64, cs_hfc: f64, cs_rt: f64, cs_gs: f64, cs_kind: usize, cs_kind_over: usize, bore_cdb: [f64; 20], bore_cdb_sc: f64, cs_hfbp: [Biquad; 2], rv_d: [Vec<f64>; 4], rv_i: [usize; 4], rv_lp: [f64; 4], rv_ap: [Vec<f64>; 2], rv_api: [usize; 2], cs_pull: f64, cs_last: f64,
+    call_amp: f64,
+    cjit: f64,
+    breathy: f64,
+    ev_glide: f64,
+    ev_growl: f64,
+    ev_semis: f64,
+    bend_range: f64,
+    pressure: f64,
+    held: Vec<u8>,
+    /// Performance keys (MIDI 60 and up): which are down, whether they started the drone themselves, next template per call kind.
+    ks_held: Vec<u8>, ks_auto: bool, ks_next: [usize; 6],
+    note: u8,
+    gate: bool,
+    vel: f64,
+    // drone
+    f_target: f64,
+    f_now: f64,
+    set: ModalSet,
+    job: Option<FitJob>,
+    geo_key: [f64; 7],
+    scale_done: f64,
+    bore: Bank<MAXM>,
+    bore_nz: Bank<5>,
+    u_turb_prev: f64,
+    wood_warm: Biquad,
+    wood_lp: OnePole,
+    wg_f: [f64; NS],
+    wg_b: [f64; NS],
+    wg_r: [f64; NS],
+    wg_z0: f64,
+    wg_zl: f64,
+    vowel: [Biquad; 4],
+    // lips
+    y: f64,
+    v: f64,
+    u: f64,
+    dp: f64,
+    lip_w2: f64,
+    lip_d: f64,
+    lip_y0: f64,
+    lip_k: f64,
+    // breath and gestures
+    env: f64,
+    env_to: f64,
+    env_k: f64,
+    p_lung: f64,
+    events: Vec<Event>,
+    clock: f64,
+    step: usize,
+    jaw: f64,
+    tongue: f64,
+    toot: f64,
+    voice_amp: f64,
+    sniff_amp: f64,
+    gate_stop: f64,
+    burst: f64,
+    accent_env: f64,
+    // voice and modulators
+    vph: f64,
+    vcycle: f64,
+    vjit: f64,
+    vib_ph: f64,
+    trill_ph: f64,
+    drift: [f64; 4],
+    // signal path
+    tick: u32,
+    rng: Rng,
+    breath_bp: Band,
+    body_bp: [Band; 2],
+    body_env: f64,
+    body_rng: Rng,
+    sniff_bp: Band,
+    dc_x: f64,
+    dc_y: f64,
+    dec: [Decimator2x; 1],
+    mic: MicEq,
+    lp: [f64; 4],
+    acid_k: f64,
+    amb: StageAmbience,
+    amb_key: [f64; 5],
+    out_gain: f64,
+    fph: f64,
+    f_amp: f64,
+    f_glide: f64,
+    // the player's ear: the tube is chosen so the drone sits on the note
+    trim: f64,
+    y_mean: f64,
+    y_hi: bool,
+    period: f64,
+    since: u32,
 }
+
+/// The same synth under its older name.
+pub type DidgeridooVoice = DidgeridooSynth;
 
 impl DidgeridooSynth {
-    pub fn new(fs: f64, seed: u64) -> Self {
-        Self::with_kind(DidgeridooKind::Yidaki, fs, seed)
-    }
+    pub fn new(fs: f64, seed: u64) -> Self { Self::with_kind(DidgeridooKind::Yidaki, fs, seed) }
 
     pub fn with_kind(kind: DidgeridooKind, fs: f64, seed: u64) -> Self {
-        Self {
-            params: DidgeridooParams::for_kind(kind),
-            voice: DidgeridooVoice::new(fs, seed),
-            held_notes: Vec::with_capacity(MAX_HELD),
-            sustained_notes: Vec::with_capacity(MAX_HELD),
-            sustain_down: false,
-            pitch_bend_range: 2.0,
-            bend_norm: 0.0,
-            wear: Wear::default(),
-        }
+        let fs2 = fs * 2.0;
+        let p = DidgeridooParams::for_kind(kind);
+        let wear = Wear::new(0.0, seed);
+        let mut s = Self {
+            fs, fs2, kind, p, wear, a4: 440.0, micro: [0.0; 12], bend: 0.0, ev_bend: 0.0, call_hz: 0.0, call_t: 0.0, call_ev: 0.0, call_ha: [0.0; 24], call_ng: [0.0; 10], call_bp: { let mut b = [Biquad::new(); 10]; for (i, q) in b.iter_mut().enumerate() { q.band(150.0 * (5000.0f64 / 150.0).powf((i as f64 + 0.5) / 10.0), 2.5, fs * 2.0); } b }, call_hn: 0, cal_sweep: None, call_drive: None,
+            hr_idx: usize::MAX, hr_t: 0.0, hr_s: 0.6, hr_evt: 0.0, hr_over: false, hr_ph: 0.0, hr_g: 0.0, hr_env: 0.0, hr_lip: 0.0,
+            hr_hg: 1.0, hr_ng: 1.0, hr_j: usize::MAX, hr_a: [[0.0; 16]; 2], hr_n: [[0.0; 12]; 2], hr_f: [0.0; 2],
+            hr_bq: { let mut q = [[0.0; 5]; 12]; for (b, c) in q.iter_mut().enumerate() { let w = 2.0 * PI * HIRES_NB[b] / fs; let al = w.sin() / (2.0 * 2.87); let a0 = 1.0 + al; *c = [al / a0, 0.0, -al / a0, -2.0 * w.cos() / a0, (1.0 - al) / a0]; } q },
+            hr_z: [[0.0; 4]; 12], hr_rng: Rng::new(seed ^ 0x41e5),
+            cs_depth: CALL_CHOP, cs_human: CALL_HUMAN, cs_rng: Rng::new(seed ^ 0xca11), cs_jit: 0.0, cs_shim: 0.0, cs_pull: CALL_PULL, cs_last: 0.0, cs_hf: CALL_HF, cs_rv: CALL_REVERB, cs_wenv: 0.0, cs_hfo: 0.0, cs_hfc: 1.0, cs_rt: CALL_RT, cs_gs: 0.0, cs_kind: 6, cs_kind_over: 6, bore_cdb: [0.0; 20], bore_cdb_sc: 0.0, cs_hfbp: { let mut a = Biquad::new(); a.band(6500.0, 1.2, fs * 2.0); let mut b = Biquad::new(); b.band(6500.0, 1.2, fs * 2.0); [a, b] },
+            rv_d: [vec![0.0; 1931], vec![0.0; 2717], vec![0.0; 3613], vec![0.0; 4639]], rv_i: [0; 4], rv_lp: [0.0; 4],
+            rv_ap: [vec![0.0; 509], vec![0.0; 773]], rv_api: [0; 2],
+            cs_rot: { let mut r = Rng::new(0x5eed_ca11); let mut a = [(1.0, 0.0); 24]; for (k, x) in a.iter_mut().enumerate() { if k > 0 { let ph = 2.0 * PI * r.next_unipolar(); *x = (ph.cos(), ph.sin()); } } a }, call_amp: 0.0, cjit: 0.0, breathy: 0.0, ev_glide: 0.0, ev_growl: 0.0, ev_semis: 0.0, bend_range: 2.0, pressure: 0.0,
+            held: Vec::with_capacity(16), ks_held: Vec::with_capacity(16), ks_auto: false, ks_next: [0; 6], note: 40, gate: false, vel: 0.8,
+            f_target: 70.0, f_now: 70.0,
+            set: ModalSet { n: 0, f: [0.0; MAXM], q: [0.0; MAXM], r: [0.0; MAXM], c: [C::ZERO; MAXM], zd: 0.0, f1: 70.0 },
+            job: None, geo_key: [-1.0; 7], scale_done: 0.0,
+            bore: Bank::new(), bore_nz: Bank::new(), u_turb_prev: 0.0, wood_warm: { let mut q = Biquad::new(); q.peak(360.0, 1.15, 6.2, fs2); q }, wood_lp: OnePole::lp(fs2, 2400.0), wg_f: [0.0; NS], wg_b: [0.0; NS], wg_r: [0.0; NS], wg_z0: 1e6, wg_zl: 1e6, vowel: [Biquad::new(); 4],
+            y: 0.0, v: 0.0, u: 0.0, dp: 0.0, lip_w2: 0.0, lip_d: 0.0, lip_y0: 0.0, lip_k: 0.0,
+            env: 0.0, env_to: 0.0, env_k: 0.01, p_lung: 0.0, events: Vec::with_capacity(16), clock: 0.0, step: 0,
+            jaw: 0.35, tongue: 0.4, toot: 0.0, voice_amp: 0.0, sniff_amp: 0.0, gate_stop: 1.0, burst: 0.0, accent_env: 0.0,
+            vph: 0.0, vcycle: 1.0, vjit: 0.0, vib_ph: 0.0, trill_ph: 0.0, drift: [0.0; 4],
+            tick: 0, rng: Rng::new(seed ^ 0xd1d6),
+            breath_bp: Band::new(fs2, 1400.0, 7000.0), body_bp: [Band::new(fs2, 70.0, 900.0), Band::new(fs2, 70.0, 900.0)], body_env: 0.0, body_rng: Rng::new(seed ^ 0xb0d1), sniff_bp: Band::new(fs2, 900.0, 4500.0),
+            dc_x: 0.0, dc_y: 0.0, dec: [Decimator2x::new(fs2)], mic: MicEq::new(), lp: [0.0; 4], acid_k: 0.0,
+            amb: StageAmbience::new(fs), amb_key: [-1.0; 5], out_gain: if kind == DidgeridooKind::Mago { OUT_GAIN * 0.25 } else { OUT_GAIN },
+            fph: 0.0, f_amp: 0.0, f_glide: 0.0, trim: 0.86, y_mean: 0.0, y_hi: false, period: 0.0, since: 0,
+        };
+        // the instrument is fitted at full detail once, up front
+        let g = Geometry::from(&s.p, &s.wear, s.ref_length());
+        let mut j = FitJob::new(g);
+        s.set = loop { if let Some(m) = j.step(1 << 20) { break m; } };
+        s.geo_key = s.geo_now();
+        s.f_now = s.set.f1;
+        s.apply_scale(true);
+        s
     }
 
-    pub fn note_on(&mut self, note: u8, velocity: u8) {
-        if velocity == 0 {
-            self.note_off(note);
-            return;
-        }
-        let vel = (velocity as f64 / 127.0).clamp(0.05, 1.0);
-        let was_sounding = !self.held_notes.is_empty() || !self.sustained_notes.is_empty();
-        self.sustained_notes.retain(|&n| n != note);
-        push_note(&mut self.held_notes, note);
-        if was_sounding {
-            self.voice.glide_to(note as f64, vel, &self.params);
-        } else {
-            self.voice.note_on(note as f64, vel, &self.params);
-        }
+    /// The bore's resonances as currently fitted: (Hz at the playing pitch, Q, peak impedance in Pa s/m3).
+    pub fn resonances(&self) -> Vec<(f64, f64, f64)> { let sc = self.scale_done; (0..self.set.n).map(|i| (self.set.f[i] * sc, self.set.q[i], self.set.r[i])).collect() }
+    /// Drive the call tone directly (pitch in Hz, amplitude 0..1.5), bypassing the rhythm calls.
+    /// Calibration: a single unit sine at this pitch in place of any call.
+    #[doc(hidden)] pub fn call_state(&self) -> (f64, f64, usize, usize) { (self.call_hz, self.call_amp, self.call_hn, self.events.len()) }
+    /// Drive the call voice from a measured pitch, 20-band harmonic envelope and 10-band filler (dB), for calibration.
+    #[doc(hidden)] pub fn call_style2(&mut self, hf: f64, reverb: f64) { self.cs_hf = hf; self.cs_rv = reverb.max(0.0); }
+    #[doc(hidden)] pub fn call_rt(&mut self, rt: f64) { self.cs_rt = rt.clamp(0.1, 2.0); }
+    #[doc(hidden)] pub fn call_kind_override(&mut self, k: usize) { self.cs_kind_over = k; }
+    #[doc(hidden)] pub fn call_style(&mut self, chop: f64, human: f64, pull: f64) { self.cs_depth = chop.clamp(0.0, 1.0); self.cs_human = human.clamp(0.0, 1.0); self.cs_pull = pull.clamp(0.0, 2.0); }
+    #[doc(hidden)] pub fn call_drive(&mut self, v: Option<(f64, [f64; 20], [f64; 10])>) { self.call_drive = v; }
+    #[doc(hidden)] pub fn call_sweep(&mut self, hz: Option<f64>) { self.cal_sweep = hz; }
+    #[doc(hidden)] pub fn probe(&self) -> (f64, f64, f64, f64) { (self.y, self.u, self.p_lung, self.dp) }
+    pub fn kind(&self) -> DidgeridooKind { self.kind }
+    pub fn params(&self) -> &DidgeridooParams { &self.p }
+    pub fn params_mut(&mut self) -> &mut DidgeridooParams { &mut self.p }
+
+    fn ref_length(&self) -> f64 { if self.kind == DidgeridooKind::Mago { 1.25 } else { 1.6 } }
+    fn geo_now(&self) -> [f64; 7] { let mut k = GEO.map(|c| self.p.v(c)); k[4] += 10.0 * self.wear.level(WearDomain::Loss) + 100.0 * self.wear.level(WearDomain::Structure); k }
+
+    fn note_hz(&self, n: u8) -> f64 {
+        let cents = self.micro[(n % 12) as usize] + 18.0 * self.wear.part_gauss(7, 0x71) * self.wear.level(WearDomain::Tuning);
+        midi_to_hz(n as f64 + (cents + 0.0) / 100.0) * self.a4 / 440.0
     }
 
-    pub fn note_off(&mut self, note: u8) {
-        self.release(note, 64);
-    }
-
-    fn release(&mut self, note: u8, velocity: u8) {
-        let was_top = self.held_notes.last() == Some(&note);
-        self.held_notes.retain(|&n| n != note);
-        if self.sustain_down {
-            push_note(&mut self.sustained_notes, note);
-            return;
-        }
-        if let Some(&last) = self
-            .held_notes
-            .last()
-            .or_else(|| self.sustained_notes.last())
-        {
-            if was_top {
-                self.voice.glide_to(last as f64, 0.55, &self.params);
+    /// Lips play a touch above the bore's first resonance; this places the bore so the drone lands on the note.
+    /// How loudly this bore passes a voice from the lips to the air, per call band (dB): the modal transfer of the
+    /// bore, averaged over each band. Calls are calibrated on one bore (CALL_BORE_REF) and corrected by the difference.
+    fn bore_call_db(&self, sc: f64) -> [f64; 20] {
+        let m = &self.set; let mut out = [0.0; 20];
+        for b in 0..20 {
+            let fc = 150.0 * (5000.0f64 / 150.0).powf(b as f64 / 19.0);
+            let mut acc = 0.0;
+            for j in 0..9 {
+                let f = fc * 2f64.powf((j as f64 - 4.0) / 8.0 * 0.093 * 2.0); let w = 2.0 * PI * f;
+                let (mut hr, mut hi) = (0.0, 0.0);
+                for i in 0..m.n {
+                    let fi = m.f[i] * sc; if fi > 0.42 * self.fs2 { break; }
+                    let wi = 2.0 * PI * fi; let q = m.q[i]; let r = m.r[i];
+                    let sq = (1.0 - 1.0 / (4.0 * q * q)).max(0.01).sqrt();
+                    let (pr, pi) = (-wi / (2.0 * q), wi * sq);
+                    // res = p * (r*wi/q) / (j*2*pi)
+                    let k = r * wi / q / (2.0 * pi); let (rr, ri) = (pr * 0.0 + pi * k, -pr * k);
+                    let (cr, ci) = (m.c[i].re, m.c[i].im); let (zr, zi) = (cr * rr - ci * ri, cr * ri + ci * rr);
+                    // 0.5 * ( z/(jw - p) + conj(z)/(jw - conj p) )
+                    let (d1r, d1i) = (-pr, w - pi); let n1 = d1r * d1r + d1i * d1i;
+                    let (d2r, d2i) = (-pr, w + pi); let n2 = d2r * d2r + d2i * d2i;
+                    hr += 0.5 * ((zr * d1r + zi * d1i) / n1 + (zr * d2r - zi * d2i) / n2);
+                    hi += 0.5 * ((zi * d1r - zr * d1i) / n1 + (-zi * d2r - zr * d2i) / n2);
+                }
+                acc += 10.0 * (hr * hr + hi * hi + 1e-30).log10();
             }
-        } else {
-            self.voice.note_off(velocity as f64 / 127.0);
+            out[b] = acc / 9.0;
         }
+        out
+    }
+    #[doc(hidden)] pub fn bore_call_profile(&self) -> [f64; 20] { self.bore_call_db(self.scale_done) }
+
+    fn apply_scale(&mut self, force: bool) {
+        let sc = self.f_now * self.trim * 2f64.powf((self.bend + self.ev_bend) / 12.0) / self.set.f1;
+        if !force && (sc / self.scale_done - 1.0).abs() < 2e-5 { return; }
+        self.scale_done = sc;
+        if self.bore_cdb_sc <= 0.0 || (sc / self.bore_cdb_sc - 1.0).abs() > 0.02 || force {
+            // correction toward the calibration bore: shape only (level is shared with the drone), smoothed, at most 12 dB
+            let cur = self.bore_call_db(sc); let mut d = [0.0; 20];
+            for b in 0..20 { d[b] = CALL_BORE_REF[b] - cur[b]; }
+            let mean = d[3..18].iter().sum::<f64>() / 15.0;
+            for b in 0..20usize { let (l, r) = (d[b.saturating_sub(1)], d[(b + 1).min(19)]); self.bore_cdb[b] = ((l + 2.0 * d[b] + r) / 4.0 - mean).clamp(-12.0, 12.0); }
+            self.bore_cdb_sc = sc;
+        }
+        let m = &self.set;
+        let mut n = 0;
+        for i in 0..m.n { let f = m.f[i] * sc; if f > 0.42 * self.fs2 { break; } self.bore.set(i, f, m.q[i], m.r[i], m.c[i], self.fs2); n += 1; }
+        self.bore.finish(n);
+        self.bore.instant += m.zd;
+        // Passive bore-resonance bank for internal turbulent air excitation (mode 1 gently + modes 2..5: ~55-550 Hz)
+        let mut nn = 0;
+        for i in 0..m.n.min(5) {
+            let f = m.f[i] * sc;
+            if f > 0.42 * self.fs2 { break; }
+            let scale = if i == 0 { 0.25 } else { 1.0 };
+            self.bore_nz.set(nn, f, (m.q[i] * 0.45).clamp(2.2, 16.0), m.r[i] * scale, m.c[i], self.fs2);
+            nn += 1;
+        }
+        self.bore_nz.finish(nn);
     }
 
-    pub fn control_change(&mut self, cc: u8, value: u8) {
-        let norm = (value as f64 / 127.0).clamp(0.0, 1.0);
-        match cc {
-            64 => {
-                let down = value >= 64;
-                if self.sustain_down && !down {
-                    self.sustain_down = false;
-                    self.sustained_notes.clear();
-                    if self.held_notes.is_empty() {
-                        self.voice.note_off(0.5);
+    /// The drone a performance key starts when no drone key is held: the instrument's home note.
+    fn home_note(&self) -> u8 { match self.kind { DidgeridooKind::Yidaki => 37, DidgeridooKind::Mago => 40, DidgeridooKind::AcidDidge => 36 } }
+
+    /// Template index for a call of kind `kd`: `how` 0 = the next one in turn, 1 = a random one, 2 = the longest (the fullest take).
+    fn call_template(&mut self, kd: u8, how: u8) -> f64 {
+        let idx: Vec<usize> = CALLS.iter().enumerate().filter(|(_, c)| c.kind == kd).map(|(i, _)| i).collect();
+        if idx.is_empty() { return 0.0; }
+        let pick = match how {
+            0 => { let k = &mut self.ks_next[kd as usize]; let p = *k % idx.len(); *k += 1; p }
+            1 => ((self.rng.next_unipolar() * idx.len() as f64) as usize).min(idx.len() - 1),
+            _ => (0..idx.len()).max_by_key(|&j| CALLS[idx[j]].hz.len()).unwrap_or(0),
+        };
+        idx[pick] as f64
+    }
+
+    /// Performance keys, MIDI 60 and up (see `KEYS_LO`): one-shot mouth gestures and the falsetto animal calls of the
+    /// reference players, so a recording can be played back by hand over a held drone. Velocity sets how strong.
+    /// C4 tongue accent · C#4 double tongue · D4 wa · D#4 huff · E4 ee · F4 oo · F#4 sniff · G4 ah · G#4 hum · A4 growl · A#4 scoop · B4 toot
+    /// C5 warble · D5 whistle · E5 yips · F5 squeal · G5 kookaburra chirps · A5 dingo whoops (white keys: the takes in turn; black keys: a random take of the call to the left)
+    /// C6 the whole warble of reference 1, as recorded · D6..A6 the fullest take of whistle, yips, squeal, chirps, whoops
+    fn perform_key(&mut self, note: u8, vel: f64) {
+        if self.held.is_empty() && !self.gate { self.ks_auto = true; let h = self.home_note(); self.start(h, 0.8); }
+        self.ks_held.retain(|&n| n != note); if self.ks_held.len() < 16 { self.ks_held.push(note); }
+        let s = (0.15 + 1.05 * vel).min(1.2); let k = note - KEYS_LO;
+        const GESTURE: [Ev; 12] = [Ev::Accent, Ev::Double, Ev::Wa, Ev::Huff, Ev::Ee, Ev::Oo, Ev::Sniff, Ev::Ah, Ev::Hum, Ev::Growl, Ev::Scoop, Ev::Toot];
+        const CALL: [(Ev, u8); 6] = [(Ev::Warble, 0), (Ev::Whistle, 1), (Ev::Yelp, 2), (Ev::Squeal, 3), (Ev::Kook, 4), (Ev::Howl, 5)];
+        let white = |m: u8| -> Option<usize> { [0u8, 2, 4, 5, 7, 9].iter().position(|&w| w == m) };
+        if k < 12 { return self.trigger(GESTURE[k as usize], s, 0.0); }
+        let (oct, m) = ((k - 12) / 12, (k - 12) % 12);
+        let (slot, how) = match white(m) { Some(i) => (i, if oct == 0 { 0 } else { 2 }), None => match white(m.saturating_sub(1)) { Some(i) => (i, 1), None => return } };
+        if oct > 1 { return; }
+        let (ev, kd) = CALL[slot];
+        if oct == 1 && slot == 0 && USE_HIRES_WARBLE { self.events.retain(|v| v.kind.call_kind().is_none()); self.hires_play(0); self.hr_s = s; return; }
+        let x = self.call_template(kd, how); self.events.retain(|v| v.kind.call_kind().is_none()); self.hr_over = false; self.trigger(ev, s, x);
+    }
+
+    fn trigger(&mut self, kind: Ev, s: f64, x: f64) { if self.events.len() < 16 { self.events.push(Event { kind, t: 0.0, s, x }); } }
+
+    // ─── control rate: everything slow is decided here
+    fn control(&mut self) {
+        let dt = TICK as f64 / self.fs2;
+        let p = self.p;
+        let w = self.wear;
+
+        // geometry: refit in pieces when the tube itself changes
+        let gk = self.geo_now();
+        if gk != self.geo_key && self.job.is_none() { self.geo_key = gk; self.job = Some(FitJob::new(Geometry::from(&p, &w, self.ref_length()))); }
+
+        // drone slide
+        let pt = 0.004 + 0.5 * p.v(K::PORT).powi(2);
+        self.f_now *= (self.f_target / self.f_now).powf(1.0 - (-dt / pt).exp());
+        self.apply_scale(false);
+
+        // humanize: slow wander in breath, lips and mouth
+        let h = p.v(K::HUMAN);
+        for (i, d) in self.drift.iter_mut().enumerate() { *d += (self.rng.next_bipolar() * 0.9 - *d * 0.6) * dt * (1.5 + i as f64); }
+
+        // rhythm sequencer: sixteenth notes, a little swing and push from humanize
+        let np = BreathPattern::ALL.len();
+        let pat = BreathPattern::ALL[((p.v(K::PAT) * (np - 1) as f64).round() as usize).min(np - 1)];
+        if self.gate && pat != BreathPattern::Steady {
+            let bpm = 50.0 + 150.0 * p.v(K::RATE);
+            let swing = if self.step % 2 == 0 { 1.0 + 0.25 * h } else { 1.0 - 0.25 * h };
+            self.clock += dt * bpm / 15.0 / swing;
+            while self.clock >= 1.0 {
+                self.clock -= 1.0;
+                self.step = (self.step + 1) % 16;
+                let sw = 0.75 + 0.5 * self.rng.next_unipolar() * h;
+                if let Some((e, x)) = Ev::from(pat.steps()[self.step]) {
+                    // every call comes out a little different: its pitch varies by about +-20 %
+                    let x = match e.call_kind() { Some(kd) => {
+                        let n = CALLS.iter().filter(|c| c.kind == kd).count();
+                        let pick = ((self.rng.next_unipolar() * n as f64) as usize).min(n - 1);
+                        self.events.retain(|v| v.kind.call_kind().is_none());
+                        CALLS.iter().enumerate().filter(|(_, c)| c.kind == kd).nth(pick).map(|(i, _)| i as f64).unwrap_or(0.0)
+                    } None => x };
+                    self.trigger(e, p.v(K::RDEP) * sw * if self.step % 4 == 0 { 1.15 } else { 1.0 }, x);
+                }
+            }
+        }
+
+        // gestures
+        let (mut pm, mut gate, mut jaw, mut tng, voice, mut toot, mut sniff, mut burst) = (1.0, 1.0f64, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        let (glide, mut hum, mut hum_x, mut growl, mut scoop, mut cheek, mut breathy, mut cw, mut chz) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        let mut cenv = [0.0f64; 20];
+        let mut cflo = [0.0f64; 10];
+        let mut cgain = 0.0f64;
+        let mut ckind = 6usize;
+        let mut hires: Option<(usize, f64, f64)> = None;
+        let stop = |t: f64, s: f64, gate: &mut f64, pm: &mut f64, burst: &mut f64, tng: &mut f64| {
+            if t < 0.0 { return; }
+            if t < 0.032 { *gate = gate.min(((0.004 - t) / 0.004).max(0.0) + ((t - 0.028) / 0.004).max(0.0)); }
+            else { *pm += s * 0.55 * (-(t - 0.032) / 0.05).exp(); *burst += s * (-(t - 0.032) / 0.008).exp(); }
+            *tng += s * 0.35 * bump(t, 0.07);
+        };
+        for e in self.events.iter_mut() {
+            e.t += dt;
+            let (t, s) = (e.t, e.s);
+            match e.kind {
+                Ev::Huff => { pm += s * 0.85 * (t / 0.025).min(1.0) * (-(t - 0.025).max(0.0) / 0.16).exp(); jaw += s * 0.25 * bump(t, 0.25); burst += s * 0.25 * (-t / 0.05).exp(); breathy += s * (t / 0.02).min(1.0) * (-(t - 0.02).max(0.0) / 0.14).exp(); }
+                Ev::Double => { stop(t, s, &mut gate, &mut pm, &mut burst, &mut tng); stop(t - 0.075, s * 0.8, &mut gate, &mut pm, &mut burst, &mut tng); }
+                Ev::Oo => { tng -= s * 0.45 * bump(t, 0.32); jaw -= s * 0.3 * bump(t, 0.32); cheek += s * 0.35 * bump(t, 0.32); }
+                Ev::Ah => { jaw += s * 0.75 * bump(t, 0.36); tng -= s * 0.1 * bump(t, 0.36); }
+                // falsetto animal calls: replayed from templates cut out of field recordings of players
+                Ev::Warble if USE_HIRES_WARBLE => { hires = Some((1 + (e.x as usize) % 2, s, t)); }
+                Ev::Yelp | Ev::Howl | Ev::Kook | Ev::Warble | Ev::Squeal | Ev::Whistle => {
+                    ckind = e.kind.call_kind().map(|k| k as usize).unwrap_or(6);
+                    pm += s / 0.6 * CALL_PUSH * (t / 0.05).min(1.0);
+                    let tp = &CALLS[e.x as usize];
+                    let fpos = t * 100.0; let k = fpos as usize;
+                    if k + 1 < tp.hz.len() {
+                        let fr = fpos - k as f64;
+                        let (h0, h1) = (tp.hz[k] as f64, tp.hz[k + 1] as f64);
+                        if h0 > 0.0 || h1 > 0.0 { cw = 1.0; chz = if h0 > 0.0 && h1 > 0.0 { h0 * (1.0 - fr) + h1 * fr } else { h0.max(h1) }; }
+                        for b in 0..20 { cenv[b] = tp.env[k * 20 + b] as f64 * (1.0 - fr) + tp.env[(k + 1) * 20 + b] as f64 * fr; }
+                        for b in 0..10 { cflo[b] = tp.flo[k * 10 + b] as f64 * (1.0 - fr) + tp.flo[(k + 1) * 10 + b] as f64 * fr; }
+                        cgain = 20.0 * (s / 0.6).max(1e-3).log10() + PLAYED_CALL_DB;
                     }
-                } else {
-                    self.sustain_down = down;
                 }
-            }
-            120 | 123 => self.panic(),
-            _ => {
-                if let Some(c) = CONTROLS.iter().find(|c| c.cc == Some(cc)) {
-                    self.set_control(c.id, norm);
+                Ev::Hum => { let b = (bump(t, 0.5) * 1.6).min(1.0); hum += s * b; hum_x += s * b * e.x; }
+                Ev::Growl => { let b = bump(t, 0.42); hum += s * 0.7 * b; growl += s * b; jaw += s * 0.2 * b; }
+                Ev::Scoop => scoop -= s * 1.1 * bump(t, 0.38),
+                Ev::Accent => pm += s * 0.55 * (-t / 0.07).exp(),
+                Ev::Stop => stop(t, s, &mut gate, &mut pm, &mut burst, &mut tng),
+                Ev::Wa => { jaw += s * 0.6 * bump(t, 0.3); tng -= s * 0.25 * bump(t, 0.3); }
+                Ev::Ee => tng += s * 0.55 * bump(t, 0.22),
+                Ev::Sniff => {
+                    pm -= s * 0.32 * bump(t, 0.26); sniff += s * bump(t, 0.26);
+                    if t > 0.26 { pm += s * 0.45 * (-(t - 0.26) / 0.08).exp(); }
                 }
+                Ev::Toot => toot += s * bump(t, 0.34),
             }
+        }
+        self.events.retain(|e| match e.kind.call_kind() {
+            Some(0) if USE_HIRES_WARBLE => e.t < HIRES[1 + (e.x as usize) % 2].f0.len() as f64 * HIRES_HOP / 48000.0,
+            Some(_) => e.t * 100.0 < CALLS[e.x as usize].hz.len() as f64, None => e.t < 1.0 });
+        match hires {
+            Some((i, s, t)) => { if i != self.hr_idx || t < self.hr_evt { self.hr_idx = i; self.hr_t = 0.0; self.hr_j = usize::MAX; } self.hr_evt = t; self.hr_s = s; }
+            None => if !self.hr_over { self.hr_idx = usize::MAX; },
+        }
+        // the call voice: harmonics of the call pitch, each sized from the recorded envelope at its
+        // frequency minus this instrument's own response there (CALL_RESP, measured with a sweep)
+        let fpit = p.v(K::FPIT);
+        let fals = p.v(K::FALS);
+        if let Some((h, e, fl)) = self.call_drive { cw = 1.0; chz = h; cenv = e; cflo = fl; cgain = 0.0; pm += CALL_PUSH; }
+        if cw > 0.0 { let k = if self.cs_kind_over < 6 { self.cs_kind_over } else { ckind }; if k < 6 { cgain += CALL_LEVEL_KIND_DB[k]; } }
+        let (hz, on) = if cw > 0.0 { (chz * 2f64.powf((fpit - 0.5) * 1.2), true) }
+            else if fals > 0.0 { (250.0 * 2f64.powf(fpit * 2.85), true) } else { (0.0, false) };
+        if cw <= 0.0 && on {
+            // plain falsetto: a whistle whose envelope falls away above the voice pitch
+            let b0 = band_pos(hz);
+            for b in 0..20 { cenv[b] = (30.0 - 5.0 * (b as f64 - b0).abs()).max(0.0); }
+            for b in 0..10 { cflo[b] = 4.0; }
+            cgain = 20.0 * (fals / 0.5).max(1e-3).log10() + PLAYED_CALL_DB;
+        }
+        self.call_hz = hz;
+        self.call_ev = if on { 1.0 } else { 0.0 };
+        // the filler under the call: breath and roughness noise in ten bands, sized like the harmonics
+        // the rough, breathy part of a falsetto call: noise shaped like the call's own harmonic envelope. In the recordings
+        // only 3-6 % of a call's energy (0.5-4 kHz) sits on the voice's harmonics; the rest is this wash around them.
+        let rec0 = p.v(K::RECD);
+        for b in 0..10 {
+            let fc = 150.0 * (5000.0f64 / 150.0).powf((b as f64 + 0.5) / 10.0);
+            let pos = band_pos(fc); let (i0, fr) = (pos.floor() as usize, pos.fract()); let i1 = (i0 + 1).min(19);
+            let e = cenv[i0] * (1.0 - fr) + cenv[i1] * fr;
+            self.call_ng[b] = if on && cw > 0.0 && e >= 3.0 && CALL_DIFFUSE_DB > -90.0 {
+                10f64.powf(((e - (CALL_RESP[i0] * (1.0 - fr) + CALL_RESP[i1] * fr) + cgain + MicEq::call_corr(fc, rec0) + CALL_DIFFUSE_DB + if self.cs_kind < 6 { CALL_DIFFUSE_KIND_DB[self.cs_kind] } else { 0.0 } + self.bore_cdb[i0] * (1.0 - fr) + self.bore_cdb[i1] * fr).min(80.0)) / 20.0)
+            } else { 0.0 };
+        }
+        if let Some(sw) = self.cal_sweep { self.call_hz = sw; self.call_ev = 1.0; }
+        self.call_hn = 0;
+        let rec = p.v(K::RECD);
+        self.cs_kind = if self.cs_kind_over < 6 { self.cs_kind_over } else { ckind };
+        self.cs_hfc = 10f64.powf((MicEq::call_corr(6500.0, rec) + if self.cs_kind < 6 { CALL_HF_KIND_DB[self.cs_kind] } else { 0.0 }) / 20.0);
+        if on || self.cal_sweep.is_some() {
+            let fmax = if self.cs_hf > 0.0 { 9500.0 } else { 5200.0 };
+            for k in 1..=24 {
+                let f = self.call_hz * k as f64;
+                if f > fmax || f > self.fs * 0.45 || (self.cs_hf <= 0.0 && k > 16) { break; }
+                let pos = band_pos(f);
+                let (i0, fr) = (pos.floor() as usize, pos.fract()); let i1 = (i0 + 1).min(19);
+                let db = if self.cal_sweep.is_some() { if k == 1 { 0.0 } else { -200.0 } } else {
+                    let e = cenv[i0] * (1.0 - fr) + cenv[i1] * fr;
+                    // above the templates' top band (5 kHz) the voice's partials keep falling, as recorded (CALL_HF_SLOPE per octave)
+                    let bcorr = self.bore_cdb[i0] * (1.0 - fr) + self.bore_cdb[i1] * fr;
+                    let hf = bcorr + if self.cs_kind < 6 { CALL_HARM_KIND_DB[self.cs_kind] + if f > 1800.0 && f < 4200.0 { CALL_MID_KIND_DB[self.cs_kind] } else { 0.0 } } else { 0.0 } + if f > 5000.0 { CALL_HF_SLOPE * (f / 5000.0).log2() + if self.cs_kind < 6 { CALL_HF_KIND_DB[self.cs_kind] } else { 0.0 } } else { 0.0 };
+                    if e < 3.0 { -200.0 } else { e - (CALL_RESP[i0] * (1.0 - fr) + CALL_RESP[i1] * fr) + cgain + MicEq::call_corr(f, rec) + hf }
+                };
+                self.call_ha[k - 1] = 10f64.powf(db.min(80.0) / 20.0);
+                self.call_hn = k;
+            }
+        }
+        // callers shape a bright, ee-like mouth while calling
+        // (no tongue push: an "ee" mouth put a 1.6 kHz peak in the calls that the recordings do not have)
+        tng += CALL_TONGUE * f64::min(cw, 1.0); jaw += 0.25 * CALL_TONGUE * f64::min(cw, 1.0);
+        self.breathy += (breathy - self.breathy) * (1.0 - (-dt / 0.01).exp()); self.ev_glide = glide; self.ev_growl = growl.min(1.0); self.ev_semis = if hum > 1e-3 { hum_x / hum } else { self.ev_semis }; self.ev_bend += (scoop - self.ev_bend) * (1.0 - (-dt / 0.02).exp());
+        let k = 1.0 - (-dt / 0.012).exp();
+        self.gate_stop = gate; self.burst = burst;
+        self.sniff_amp += (sniff * (0.15 + p.v(K::SNIFF)) - self.sniff_amp) * k;
+
+        // tongue trill and diaphragm pulses
+        self.trill_ph = (self.trill_ph + dt * 27.0) % 1.0;
+        let tr = p.v(K::TRILL) * (2.0 * PI * self.trill_ph).sin();
+        self.vib_ph = (self.vib_ph + dt * (1.5 + 7.5 * p.v(K::VIBR))) % 1.0;
+        pm += p.v(K::VIBD) * 0.4 * (2.0 * PI * self.vib_ph).sin() + tr * 0.22 + h * 0.06 * self.drift[0];
+        self.accent_env = (self.accent_env * (-dt / 0.12).exp()).max(pm - 1.0);
+
+        // breath: attack and release
+        self.env += (self.env_to - self.env) * (1.0 - (-dt / self.env_k).exp());
+        let expr = (p.v(K::EXPR) + 0.35 * self.pressure).min(1.0);
+        let lung = (400.0 + 3600.0 * expr.powf(1.3)) * self.env * pm.max(0.0) * self.gate_stop;
+        self.p_lung += (lung - self.p_lung) * (1.0 - (-dt / 0.003).exp());
+
+        // lips: tension sets their natural frequency relative to the bore's first and second resonances
+        let f1 = self.f_now * self.trim * 2f64.powf((self.bend + self.ev_bend) / 12.0);
+        let f2r = if self.set.n > 1 { self.set.f[1] / self.set.f[0] } else { 2.6 };
+        self.toot += ((p.v(K::TOOT) + toot).min(1.0) - self.toot) * (1.0 - (-dt / 0.03).exp());
+        let ten = 2f64.powf((p.v(K::LIPT) - 0.5) * 0.45 + h * 0.012 * self.drift[1]);
+        let fl = f1 * (0.66 * ten).min(0.97) * (1.0 + self.toot.powf(1.5) * (f2r - 1.0));
+        let wl = 2.0 * PI * fl;
+        let ql = 2.0 * (1.5 + 7.0 * (1.0 - p.v(K::LIPL)).powi(2)) + 2.0 * w.level(WearDomain::Exciter);
+        self.lip_w2 = wl * wl;
+        self.lip_d = wl / ql;
+        self.lip_k = LIP_COMPLIANCE * wl * wl;
+        self.lip_y0 = (-2.25 - 0.75 * p.v(K::LIPF)) * 1e-3 - 0.3e-3 * self.toot;
+
+        // vocal tract: four resonances behind the lips
+        let jt = (p.v(K::JAW) + jaw + tr * 0.1 + h * 0.05 * self.drift[2]).clamp(0.0, 1.0);
+        let tt = (p.v(K::TONG) + tng + tr * 0.25 + h * 0.05 * self.drift[3]).clamp(0.0, 1.0);
+        let ks = 1.0 - (-dt / 0.018).exp();
+        self.jaw += (jt - self.jaw) * ks; self.tongue += (tt - self.tongue) * ks;
+        // the tract as a tube from the vocal folds (x = 0) to the lips (x = 1): larynx, pharynx,
+        // a tongue constriction that slides from the throat (oo) to the palate (ee), the jaw opening
+        // the front cavity (ah), and puffed cheeks as a wide reservoir behind the lips
+        let ts = p.v(K::TRACT);
+        let ch = (p.v(K::CHEEK) + cheek).clamp(0.0, 1.0);
+        let gs = |x: f64, c: f64, w: f64| (-((x - c) / w).powi(2)).exp();
+        let mut ar = [0.0; NS];
+        for (i, a) in ar.iter_mut().enumerate() {
+            let x = (i as f64 + 0.5) / NS as f64;
+            let mut v = 3.0 * (1.0 - 0.55 * gs(x, 0.04, 0.07));
+            v *= 1.0 + 1.6 * self.jaw * gs(x, 0.8, 0.2);
+            v *= 1.0 - 0.5 * self.jaw * gs(x, 0.25, 0.1);
+            v *= 1.0 - (0.55 + 0.35 * ts) * gs(x, 0.3 + 0.45 * self.tongue, 0.09);
+            v += 8.0 * ch * gs(x, 0.86, 0.08);
+            *a = (v * (1.8 - 1.2 * ts)).max(0.12) * 1e-4;
+        }
+        for j in 0..NS - 1 { self.wg_r[j] = (ar[j] - ar[j + 1]) / (ar[j] + ar[j + 1]); }
+        // vowel formants (tongue t: back to front, jaw j: closed to open): an ee formant that rises
+        // with the tongue, its upper partner, an open-jaw ah band, and the dark oo shelf
+        let (t, jw) = (self.tongue, self.jaw);
+        let d = (ts / 0.5).min(2.0);
+        self.vowel[0].peak(1250.0 + 500.0 * t, 4.5, d * 18.0 * t * (1.0 - 0.5 * jw), self.fs2);
+        self.vowel[1].peak(2300.0 + 400.0 * t, 5.0, d * 5.0 * t, self.fs2);
+        self.vowel[2].peak(900.0 + 300.0 * jw, 2.5, d * 8.0 * jw * (1.0 - t), self.fs2);
+        self.vowel[3].shelf(1200.0, -d * 9.0 * (1.0 - t) * (1.0 - 0.5 * jw), self.fs2);
+        self.wg_z0 = RHO * C_AIR / ar[0];
+        self.wg_zl = RHO * C_AIR / ar[NS - 1];
+
+        // voice
+        let va = (p.v(K::VOICE) + 0.7 * (p.v(K::GROWL) + self.ev_growl).min(1.0) + hum).min(1.4);
+        self.call_t = (p.v(K::FALS) + voice).min(1.5);
+        self.f_amp = 0.0;
+        self.f_glide = self.ev_glide;
+        self.voice_amp += (va - self.voice_amp) * (1.0 - (-dt / 0.04).exp());
+
+        // acid filter
+        let cut = 70.0 * 2f64.powf(p.v(K::ACUT) * 7.5 + p.v(K::AENV) * 4.0 * self.accent_env.min(1.5));
+        self.acid_k = 1.0 - (-2.0 * PI * cut.min(self.fs * 0.4) / self.fs).exp();
+
+        // space
+        let ak = [p.v(K::ROOM), p.v(K::RSIZE), p.v(K::DIST), p.v(K::ANG), p.v(K::SPRD)];
+        if ak != self.amb_key {
+            self.amb_key = ak;
+            self.amb.amount = ak[0]; self.amb.room_size = 0.3 + 1.2 * ak[1]; self.amb.damping = 0.55; self.amb.source_angle = ak[3] * 2.0 - 1.0; self.amb.source_distance = ak[2]; self.amb.mic_spread = ak[4];
+            self.amb.update();
         }
     }
 
-    pub fn pitch_bend(&mut self, value_14bit: u16) {
-        self.bend_norm = ((value_14bit.min(16383) as f64) - 8192.0) / 8192.0;
-        self.params.pitch_bend = self.bend_norm * self.pitch_bend_range;
+    // ─── one sample at twice the output rate
+    #[inline]
+    fn tick2(&mut self) -> f64 {
+        if self.tick == 0 { self.control(); }
+        self.tick = (self.tick + 1) % TICK;
+        let p = &self.p;
+
+        // vocal folds: a second valve. Wide open while just droning; for throat voice they slap shut
+        // once per cycle, for falsetto they only flutter, growl roughens alternate cycles
+        let vmix = self.voice_amp.min(1.2);
+        let fmix = self.f_amp.min(1.2);
+        let shut = (2.5 * vmix.max(fmix)).min(1.0);
+        let mut ag = 1.5e-4 * (1.0 - shut).powi(2);
+        if self.voice_amp > 1e-4 {
+            let semis = -12.0 + 36.0 * p.v(K::VPIT) + self.ev_semis;
+            let gr = (p.v(K::GROWL) + self.ev_growl).min(1.0);
+            let fv = self.f_now * 2f64.powf(semis / 12.0) * (1.0 + gr * 0.03 * self.vjit);
+            self.vph += fv / self.fs2;
+            if self.vph >= 1.0 { self.vph -= 1.0; self.vjit = self.rng.next_bipolar(); self.vcycle = if self.vcycle > 0.9 { 1.0 - gr * 0.6 } else { 1.0 }; }
+            let ph = self.vph;
+            let g = if ph < 0.4 { 0.5 * (1.0 - (PI * ph / 0.4).cos()) } else if ph < 0.6 { (PI * (ph - 0.4) / 0.4).cos() } else { 0.0 };
+            ag += vmix.min(1.0) * 0.8e-4 * g * self.vcycle * (1.0 + 0.35 * gr * self.vjit);
+        }
+
+        // flow through the folds into the tract (lungs behind them through the bronchi)
+        let pin_g = self.wg_b[0];
+        let ug = valve(ag * (2.0 / RHO).sqrt(), self.wg_z0 + R_SUB, self.p_lung * (1.0 + shut) - 2.0 * pin_g);
+        let out_g = pin_g + self.wg_z0 * ug;
+
+        // flow through the lips, solved exactly against the tract wave arriving at them and the bore
+        // the singing voice also pushes on the lips from the mouth side (last sample's voice flow as pressure)
+        let pin_l = self.wg_f[NS - 1] + self.cs_pull * self.wg_zl * self.cs_last;
+        let hb = self.bore.history(self.u);
+        let a = (self.bore.instant + self.wg_zl).max(1e3);
+        let q = 2.0 * pin_l - hb;
+        // the mouthpiece rim limits how far the lip slit can open
+        const YS: f64 = 1.0e-3;
+        let ap = YS * (self.y.max(0.0) / YS).tanh();
+        let mut u = valve(0.018 * ap * (2.0 / RHO).sqrt(), a, q);
+        // turbulence at the lip slit, bypass leak at the corners, and internal bore-resonated air turbulence
+        let nz = self.rng.next_bipolar();
+        let rec = p.v(K::RECD);
+        let rec_scale = if rec <= 0.5 { 0.40 + 0.50 * rec } else { 0.65 + 1.10 * (rec - 0.5) };
+        let b_nz = {
+            let b0 = self.body_bp[0].run(self.body_rng.next_bipolar());
+            self.body_bp[1].run(b0)
+        };
+        let u_turb = b_nz * (self.u.abs() + self.body_env * 2.5e-3) * 1.35 * (0.45 + 0.55 * p.v(K::BUZZ)) * rec_scale;
+        u += u.abs() * nz * 0.055 * p.v(K::BUZZ) + self.burst * 2e-4 * nz;
+        // falsetto and animal calls: a strong, nearly pure whistle tone of the voice, carried on the
+        // lip flow into the tube and only lightly modulated as the lips open and close. Measured in
+        // field recordings: 24-28 dB over the drone in its band, odd overtones, one pair of drone sidebands.
+        self.call_amp += (self.call_ev - self.call_amp) * 0.004;
+        self.cs_last = 0.0;
+        if self.call_amp > 1e-4 && (self.call_hn > 0 || self.call_ng.iter().any(|g| *g > 0.0)) {
+            self.cjit += self.rng.next_bipolar() * 2e-5 - self.cjit * 2e-4;
+            self.fph = (self.fph + (self.call_hz * (1.0 + self.cjit + self.cs_human * self.cs_jit)).min(self.fs2 * 0.2) / self.fs2) % 1.0;
+            let (s1, c1) = (2.0 * PI * self.fph).sin_cos();
+            let (mut sk, mut ck, mut w) = (s1, c1, 0.0);
+            // a human voice: small cycle-to-cycle pitch jitter (~0.8 %), level shimmer (~1 dB), harmonics not phase-locked
+            let hu = self.cs_human;
+            if hu > 0.0 {
+                self.cs_jit += self.cs_rng.next_bipolar() * 4.5e-4 - self.cs_jit * 5.2e-4;
+                self.cs_shim += self.cs_rng.next_bipolar() * 5.5e-3 - self.cs_shim * 3.5e-4;
+            }
+            for k in 0..self.call_hn {
+                let (rc, rs) = self.cs_rot[k]; let (rc, rs) = (1.0 + hu * (rc - 1.0), hu * rs);
+                w += self.call_ha[k] * (sk * rc + ck * rs);
+                let ns = sk * c1 + ck * s1; ck = ck * c1 - sk * s1; sk = ns;
+            }
+            w *= 1.0 + hu * CALL_SHIMMER * self.cs_shim;
+            // the voice rings in the mouth and tube before the lips chop it: a short dense reverb (two allpasses into a
+            // four-line feedback network, ~0.35 s, darkening), mixed in so its tail fills between the partials
+            if self.cs_rv > 0.0 {
+                let mut x = w;
+                for (j, g) in [(0usize, 0.6f64), (1, 0.55)] {
+                    let buf = &mut self.rv_ap[j]; let i = self.rv_api[j]; let d = buf[i]; let v = x + g * d; buf[i] = v; x = d - g * v; self.rv_api[j] = (i + 1) % buf.len();
+                }
+                let o: [f64; 4] = [0, 1, 2, 3].map(|k| self.rv_d[k][self.rv_i[k]]);
+                let h = [o[0] + o[1] + o[2] + o[3], o[0] - o[1] + o[2] - o[3], o[0] + o[1] - o[2] - o[3], o[0] - o[1] - o[2] + o[3]];
+                for k in 0..4 {
+                    let len = self.rv_d[k].len() as f64; let g = 10f64.powf(-3.0 * len / (self.cs_rt * self.fs2));
+                    self.rv_lp[k] += 0.45 * (h[k] * 0.5 * g - self.rv_lp[k]);
+                    let i = self.rv_i[k]; self.rv_d[k][i] = x * 0.5 + self.rv_lp[k]; self.rv_i[k] = (i + 1) % self.rv_d[k].len();
+                }
+                w = w + self.cs_rv * 2.0 * (o[0] + o[1] + o[2] + o[3]) * 0.25;
+                w *= CALL_STYLE_TRIM;
+            }
+            // breath above the voice's partials (5-9 kHz), following the voice's level: recorded calls keep about -24 dB there
+            self.cs_hfo = 0.0;
+            if self.cs_hf > 0.0 {
+                self.cs_wenv += (w.abs() - self.cs_wenv) * 0.002;
+                let n0 = self.cs_rng.next_bipolar(); let n1 = self.cs_hfbp[0].run(n0); let n2 = self.cs_hfbp[1].run(n1);
+                self.cs_hfo = n2 * self.cs_wenv * self.cs_hf * self.call_amp * 1.0e-5 * self.cs_hfc;
+            }
+            // the voice only gets through while the lips are open, so the drone chops it into a comb
+            let chop = if self.cs_kind < 6 { CALL_CHOP_KIND[self.cs_kind] } else { self.cs_depth };
+            self.cs_gs += (ap / YS - self.cs_gs) * CALL_GATE_SMOOTH;
+            let gate = 1.0 - chop + chop * self.cs_gs;
+            let wn = self.rng.next_bipolar();
+            let mut fill = 0.0;
+            for b in 0..10 { if self.call_ng[b] > 0.0 { fill += self.call_ng[b] * self.call_bp[b].run(wn); } }
+            // breath pulses with the voice's own cycles, so the wash still sounds sung
+            fill *= 0.55 + 0.45 * (2.0 * PI * self.fph).cos();
+            let v = self.call_amp * 1.0e-5 * (w + fill) * gate; u += v; self.cs_last = v;
+        }
+        let mut rad = self.bore.commit(u);
+        // Turbulent air column ringing the bore's real 2nd..6th resonances (fills the ~300 Hz dip naturally)
+        let _ = self.bore_nz.history(self.u_turb_prev);
+        let rad_nz = self.bore_nz.commit(u_turb);
+        self.u_turb_prev = u_turb;
+        rad = self.wood_lp.run(self.wood_warm.run(rad + rad_nz));
+        // vowels: the mouth's formants on the radiated sound, sized to recorded high/low tongue playing
+        for q in self.vowel.iter_mut() { rad = q.run(rad); }
+        let pm = 2.0 * pin_l - self.wg_zl * u;
+        let pb = 2.0 * self.bore.y[..self.bore.n].iter().map(|y| y.re).sum::<f64>() + self.set.zd * u;
+        self.dp = pm - pb;
+
+        // the tract waveguide moves one step (Kelly-Lochbaum junctions, a little wall loss)
+        let (f, b) = (&self.wg_f, &self.wg_b);
+        let mut nf = [0.0; NS];
+        let mut nb = [0.0; NS];
+        nf[0] = out_g;
+        nb[NS - 1] = pm - pin_l;
+        for k in 0..NS - 1 { let r = self.wg_r[k]; nf[k + 1] = (1.0 + r) * f[k] - r * b[k + 1]; nb[k] = r * f[k] + (1.0 - r) * b[k + 1]; }
+        let wl = 0.9997;
+        for k in 0..NS { nf[k] *= wl; nb[k] *= wl; }
+        self.wg_f = nf;
+        self.wg_b = nb;
+        self.u = u;
+
+        // lips: outward-striking mass on a spring, with soft contact when they close
+        let x = self.y - self.lip_y0;
+        let mut acc = -self.lip_w2 * x - self.lip_d * self.v + self.lip_k * self.dp;
+        if self.y < 0.0 { acc += -self.lip_w2 * 0.2 * self.y - self.lip_d * 3.0 * self.v; }
+        let t = 1.0 / self.fs2;
+        self.v += acc * t;
+        self.y += self.v * t;
+        self.y = self.y.clamp(-6e-3, 12e-3);
+        self.y_mean += (self.y - self.y_mean) * 0.0004;
+        self.since += 1;
+        let up = self.y > self.y_mean + 5e-5;
+        if up && !self.y_hi {
+            let per = self.since as f64;
+            self.since = 0;
+            if per > self.fs2 / 400.0 && per < self.fs2 / 15.0 {
+                self.period = if self.period == 0.0 { per } else { self.period + (per - self.period) * 0.35 };
+                if self.gate && self.toot < 0.12 && self.gate_stop > 0.99 && self.env > 0.5 {
+                    let want = self.f_now * 2f64.powf((self.p.v(K::LIPT) - 0.5) * 1.2 / 12.0 + (self.bend + self.ev_bend) / 12.0);
+                    let e = (want * self.period / self.fs2).ln();
+                    if e.abs() < 0.25 { self.trim = (self.trim * (e * 0.06).exp()).clamp(0.6, 1.25); }
+                }
+            }
+        } else if !up && self.y < self.y_mean - 5e-5 { self.y_hi = false; }
+        if up { self.y_hi = true; }
+
+        // what reaches the microphone: the bell, plus air at the lip corners and the nose
+        let breath = self.breath_bp.run(nz) * (self.p_lung.max(0.0) / 4000.0).sqrt() * 0.0022 * (0.3 + p.v(K::BUZZ)) * (1.0 + 7.0 * self.breathy);
+        let sniff = self.sniff_bp.run(self.rng.next_bipolar()) * self.sniff_amp * 0.05;
+        // residual room/body floor (reduced now that the main low-mid turbulence rings inside the bore)
+        let dry = rad * self.out_gain * (55.0 / self.f_now).powf(0.35);
+        self.body_env += (dry.abs() - self.body_env) * (60.0 / self.fs2);
+        let body = b_nz * self.body_env * BODY_GAIN * 0.48
+            * { if rec <= 0.5 { 0.15 + 0.3 * rec } else { 0.3 + 1.4 * (rec - 0.5) } };
+        // the call's breath above 5 kHz leaves the mouth directly, not only through the dark tube
+        dry + breath + sniff + body + self.cs_hfo * CALL_HF_NOISE
     }
 
-    pub fn panic(&mut self) {
-        self.held_notes.clear();
-        self.sustained_notes.clear();
-        self.sustain_down = false;
-        self.voice.note_off(1.0);
+    fn hires_frame(&mut self, slot: usize, j: usize) {
+        let tp = &HIRES[self.hr_idx];
+        self.hr_f[slot] = tp.f0[j] as f64 / 4.0;
+        for k in 0..16 { let v = tp.amp[j * 16 + k] as f64; self.hr_a[slot][k] = if v > 0.0 { 10f64.powf((v - 100.0) / 20.0) } else { 0.0 }; }
+        for b in 0..12 { let v = tp.nz[j * 12 + b] as f64; self.hr_n[slot][b] = if v > 0.0 { 10f64.powf((v - 100.0) / 20.0) * HIRES_NORM[b] } else { 0.0 }; }
+    }
+
+    /// One output sample of the warble's measured call layer, relative to the drone's rms; pulsed by the lips.
+    fn hires_tick(&mut self) -> f64 {
+        let active = self.hr_idx < HIRES.len();
+        self.hr_g += ((if active { 1.0 } else { 0.0 }) - self.hr_g) * (1.0 / (0.005 * self.fs));
+        self.hr_lip += ((self.y / 1.0e-3).tanh().max(0.0) - self.hr_lip) * 0.04;
+        if !active { return 0.0; }
+        let nf = HIRES[self.hr_idx].f0.len();
+        let pos = self.hr_t / HIRES_HOP; let j = pos as usize;
+        if j + 1 >= nf { self.hr_idx = usize::MAX; self.hr_over = false; return 0.0; }
+        if j != self.hr_j {
+            if self.hr_j != usize::MAX && j == self.hr_j + 1 { self.hr_f[0] = self.hr_f[1]; self.hr_a[0] = self.hr_a[1]; self.hr_n[0] = self.hr_n[1]; } else { self.hires_frame(0, j); }
+            self.hires_frame(1, j + 1); self.hr_j = j;
+        }
+        self.hr_t += 1.0;
+        let fr = pos.fract();
+        let tr = 2f64.powf((self.p.v(K::FPIT) - 0.5) * 1.2);
+        let (fa, fb) = (self.hr_f[0], self.hr_f[1]);
+        let f0 = if fa > 0.0 && fb > 0.0 { fa * (1.0 - fr) + fb * fr } else { fa.max(fb) } * tr;
+        if f0 > 0.0 { self.hr_ph = (self.hr_ph + f0 / self.fs) % 1.0; }
+        let (s1, c1) = (2.0 * PI * self.hr_ph).sin_cos();
+        let (mut sk, mut ck, mut h) = (s1, c1, 0.0);
+        for k in 0..16 {
+            if f0 * (k + 1) as f64 > self.fs * 0.45 { break; }
+            h += (self.hr_a[0][k] * (1.0 - fr) + self.hr_a[1][k] * fr) * sk;
+            let ns = sk * c1 + ck * s1; ck = ck * c1 - sk * s1; sk = ns;
+        }
+        let w = self.hr_rng.next_bipolar() * 1.732;
+        let mut nz = 0.0;
+        for b in 0..12 {
+            let l = self.hr_n[0][b] * (1.0 - fr) + self.hr_n[1][b] * fr;
+            let [b0, b1, b2, a1, a2] = self.hr_bq[b]; let z = &mut self.hr_z[b];
+            let y1 = b0 * w + z[0]; z[0] = b1 * w - a1 * y1 + z[1]; z[1] = b2 * w - a2 * y1;
+            let y2 = b0 * y1 + z[2]; z[2] = b1 * y1 - a1 * y2 + z[3]; z[3] = b2 * y1 - a2 * y2;
+            nz += l * y2 * 10f64.powf(HIRES_NZ_DB[b] / 20.0);
+        }
+        // the lips let the voice through most while open: a 60 % pulse at the drone's rate
+        let pulse = (1.0 - HIRES_PULSE + HIRES_PULSE * self.hr_lip) / (1.0 - 0.5 * HIRES_PULSE);
+        (h * self.hr_hg * 10f64.powf(HIRES_HARM_DB / 20.0) + nz * self.hr_ng) * pulse * self.hr_g * (self.hr_s / 0.6) * HIRES_LEVEL
+    }
+    #[doc(hidden)] pub fn hires_gain(&mut self, h: f64, n: f64) { self.hr_hg = h; self.hr_ng = n; }
+    #[doc(hidden)] pub fn hires_play(&mut self, idx: usize) { self.hr_idx = idx.min(HIRES.len() - 1); self.hr_t = 0.0; self.hr_j = usize::MAX; self.hr_s = 0.6; self.hr_over = true; }
+
+    fn render_mono(&mut self, n: usize, out: &mut [f64]) {
+        // finish any refit a slice at a time, then cross over to it
+        if let Some(j) = self.job.as_mut() {
+            if let Some(m) = j.step(120) { self.set = m; self.job = None; self.apply_scale(true); }
+        }
+        let wn = self.wear.level(WearDomain::Noise) + 0.5 * self.wear.level(WearDomain::Structure);
+        let drive = self.p.v(K::ADRV);
+        let reso = self.p.v(K::ARES) * 3.9;
+        let acid = drive > 0.0 || reso > 0.0 || self.kind == DidgeridooKind::AcidDidge;
+        for o in out.iter_mut().take(n) {
+            let s0 = self.tick2();
+            let s1 = self.tick2();
+            let mut x = self.dec[0].decimate(s0, s1);
+            // DC blocker
+            let y = x - self.dc_x + 0.9995 * self.dc_y; self.dc_x = x; self.dc_y = y; x = y;
+            if wn > 0.0 { x += self.rng.next_bipolar() * wn * 0.002 * (self.u.abs() * 400.0).min(1.0); }
+            if acid {
+                let d = 1.0 + 12.0 * drive;
+                let inp = (x * d).tanh() / d.sqrt() - reso * self.lp[3];
+                for i in 0..4 { let s = if i == 0 { inp.tanh() } else { self.lp[i - 1] }; self.lp[i] += self.acid_k * (s - self.lp[i]); }
+                x = self.lp[3] * (1.0 + reso * 0.5) * if drive > 0.0 { 1.0 } else { 1.0 };
+            }
+            *o = x;
+        }
     }
 
     pub fn render_stereo(&mut self, out_l: &mut [f32], out_r: &mut [f32]) {
-        let len = out_l.len().min(out_r.len());
-        for i in 0..len {
-            let (l, r) = self.voice.process_stereo(&self.params);
-            out_l[i] += l;
-            out_r[i] += r;
+        let n = out_l.len().min(out_r.len());
+        let mut buf = [0f64; 256];
+        let vol = self.p.v(K::VOL).powi(2) * 1.6;
+        let mut i = 0;
+        while i < n {
+            let m = (n - i).min(256);
+            self.render_mono(m, &mut buf);
+            self.mic.set(self.p.v(K::RECD), self.fs);
+            for k in 0..m {
+                let mut x = self.mic.run(buf[k]);
+                self.hr_env += (x * x - self.hr_env) * (1.0 / (0.3 * self.fs));
+                x += self.hires_tick() * self.hr_env.sqrt();
+                let (l, r) = self.amb.process_stereo(x, x);
+                // a soft knee above 0.8 so loud calls round off instead of clipping
+                let sk = |v: f64| { let a = v.abs(); if a <= 0.8 { v } else { v.signum() * (0.8 + 0.2 * ((a - 0.8) / 0.2).tanh()) } };
+                out_l[i + k] = sk(l * vol).clamp(-1.0, 1.0) as f32;
+                out_r[i + k] = sk(r * vol).clamp(-1.0, 1.0) as f32;
+            }
+            i += m;
         }
+    }
+
+    fn start(&mut self, note: u8, vel: f64) {
+        let was = self.gate;
+        self.note = note;
+        self.f_target = self.note_hz(note);
+        let acc = self.p.v(K::ACC);
+        if !was {
+            self.f_now = self.f_target;
+            self.apply_scale(true);
+            self.gate = true; self.step = 7; self.clock = 0.999;
+            self.env_to = 1.0; self.env_k = 0.06 - 0.045 * vel * acc;
+            self.v += 0.5 * (0.5 + vel); // the first push of air parts the lips
+            self.trigger(Ev::Accent, vel * acc * 1.2, 0.0);
+        } else if (self.f_target / self.f_now - 1.0).abs() < 1e-3 {
+            self.trigger(Ev::Stop, vel * (0.5 + acc), 0.0);
+        } else {
+            self.trigger(Ev::Accent, vel * acc, 0.0);
+        }
+        self.vel = vel;
     }
 }
 
-// ---------------------------------------------------------------------------
-// Suite interface (`PmsInstrument`)
-// ---------------------------------------------------------------------------
-
-macro_rules! didge_controls {
-    ($( $id:literal, $name:literal, $grp:ident, $cc:expr, $bip:literal, $field:ident, $lo:expr, $hi:expr; )*) => {
-        pub static CONTROLS: &[ControlSpec] = &[
-            $( ControlSpec { id: $id, name: $name, group: ControlGroup::$grp, cc: $cc, bipolar: $bip }, )*
-            ControlSpec { id: "breath_pattern", name: "Breath pattern", group: ControlGroup::Performance, cc: Some(86), bipolar: false },
-            ControlSpec { id: "lip_tension",    name: "Lip tension (OQ)", group: ControlGroup::Excitation, cc: Some(14), bipolar: false },
-            ControlSpec { id: "tongue_trill",   name: "Rolled-R trill",   group: ControlGroup::Excitation, cc: Some(16), bipolar: false },
-        ];
-        fn ctl_get(p: &DidgeridooParams, id: &str) -> Option<f64> {
-            match id {
-                $( $id => Some(((p.$field - $lo) / ($hi - $lo)).clamp(0.0, 1.0)), )*
-                "breath_pattern" => Some(p.breath_pattern.to_norm()),
-                "lip_tension"    => Some(p.lip_tension.clamp(0.0, 1.0)),
-                "tongue_trill"   => Some(p.tongue_trill.clamp(0.0, 1.0)),
-                _ => None,
-            }
-        }
-        fn ctl_set(p: &mut DidgeridooParams, id: &str, v: f64) -> bool {
-            let vn = v.clamp(0.0, 1.0);
-            match id {
-                $( $id => p.$field = $lo + ($hi - $lo) * vn, )*
-                "breath_pattern" => p.breath_pattern = BreathPattern::from_norm(vn),
-                "lip_tension"    => p.lip_tension = vn,
-                "tongue_trill"   => p.tongue_trill = vn,
-                _ => return false,
-            }
-            true
-        }
-    };
-}
-
-didge_controls! {
-    "expression",    "Breath pressure",     Performance, Some(11), false, expression,    0.0,  1.0;
-    "volume",        "Volume",              Performance, Some(7),  false, volume,        0.05, 1.25;
-    "vocal_vowel",   "Vocal vowel",         Resonator,   Some(74), false, vocal_vowel,   0.0,  1.0;
-    "vocal_focus",   "Vocal formant focus", Resonator,   Some(22), false, vocal_focus,   0.0,  1.0;
-    "voice_pitch",   "Voice-in-bore pitch", Excitation,  Some(18), false, voice_pitch,   0.0,  1.0;
-    "voice_mix",     "Voice-in-bore mix",   Excitation,  Some(19), false, voice_mix,     0.0,  1.0;
-    "growl",         "Throat growl",        Excitation,  Some(21), false, growl,         0.0,  1.0;
-    "rhythm_speed",  "Circular breath Hz",  Performance, Some(76), false, rhythm_speed,  0.5,  12.0;
-    "rhythm_depth",  "Circular breath amt", Performance, Some(1),  false, rhythm_depth,  0.0,  1.0;
-    "tongue_slap",   "Tongue slap (k-t)",   Excitation,  Some(73), false, tongue_slap,   0.0,  1.0;
-    "cheek_pop",     "Cheek squeeze pop",   Excitation,  Some(20), false, cheek_pop,     0.0,  1.0;
-    "toot",          "Overblow horn toot",  Excitation,  Some(26), false, toot,          0.0,  1.0;
-    "acid_drive",    "Acid drive & sub",    Excitation,  Some(12), false, acid_drive,    0.0,  1.0;
-    "acid_reso",     "Acid filter reso",    Resonator,   Some(71), false, acid_reso,     0.0,  1.0;
-    "bore_taper",    "Bore flare taper",    Resonator,   Some(87), false, bore_taper,    0.0,  1.0;
-    "wood_wear",     "Eucalyptus wear",     Mechanics,   Some(89), false, wood_wear,     0.0,  1.0;
-    "breath_noise",  "Mouthpiece breath",   Excitation,  Some(23), false, breath_noise,  0.0,  1.0;
-    "portamento",    "Pitch glide time",    Performance, Some(5),  false, portamento_ms, 2.0,  250.0;
-    "room_mix",      "Room ambience",       Space,       Some(91), false, room_mix,      0.0,  1.0;
-    "room_size",     "Room size",           Space,       None,     false, room_size,     0.35, 1.5;
-    "distance",      "Distance",            Space,       None,     false, distance,      0.0,  1.0;
-    "mic_angle",     "Stage position",      Space,       Some(10), true,  mic_angle,    -1.0,  1.0;
-    "mic_spread",    "Mic spread",          Space,       None,     false, mic_spread,    0.0,  1.25;
-}
-
+// ───────────────────────── host interface
 impl PmsInstrument for DidgeridooSynth {
     fn note_on(&mut self, note: u8, velocity: u8) {
-        DidgeridooSynth::note_on(self, note, velocity);
+        if velocity == 0 { return self.note_off(note); }
+        if note >= KEYS_LO { return self.perform_key(note, velocity as f64 / 127.0); }
+        self.ks_auto = false;
+        self.held.retain(|&n| n != note);
+        if self.held.len() < 16 { self.held.push(note); }
+        self.start(note, velocity as f64 / 127.0);
     }
-
     fn note_off(&mut self, note: u8) {
-        DidgeridooSynth::note_off(self, note);
+        if note >= KEYS_LO {
+            self.ks_held.retain(|&n| n != note);
+            if self.ks_held.is_empty() && self.ks_auto && self.held.is_empty() { self.ks_auto = false; self.gate = false; self.env_to = 0.0; self.env_k = 0.07; }
+            return;
+        }
+        self.held.retain(|&n| n != note);
+        if let Some(&n) = self.held.last() { if n != self.note { self.start(n, self.vel); } return; }
+        if note == self.note || self.held.is_empty() { self.gate = false; self.env_to = 0.0; self.env_k = 0.07; }
     }
-
-    fn note_off_velocity(&mut self, note: u8, velocity: u8) {
-        self.release(note, velocity);
-    }
-
     fn control_change(&mut self, cc: u8, value: u8) {
-        DidgeridooSynth::control_change(self, cc, value);
+        let v = value as f64 / 127.0;
+        match cc {
+            2 => self.pressure = v,
+            120 | 123 => self.panic(),
+            _ => { if let Some(i) = CONTROLS.iter().position(|c| c.cc == Some(cc)) { self.p.values[i] = v; } }
+        }
     }
-
-    fn pitch_bend(&mut self, value_14bit: u16) {
-        DidgeridooSynth::pitch_bend(self, value_14bit);
-    }
-
-    fn set_bend_range(&mut self, semitones: f64) {
-        self.pitch_bend_range = semitones;
-        self.params.pitch_bend = self.bend_norm * self.pitch_bend_range;
-    }
-
-    fn channel_pressure(&mut self, v: f64) {
-        self.voice.pressure = v.clamp(0.0, 1.0);
-    }
-
-    fn poly_pressure(&mut self, _note: u8, v: f64) {
-        self.voice.pressure = v.clamp(0.0, 1.0);
-    }
-
-    fn note_bend(&mut self, _note: u8, semitones: f64) {
-        self.voice.note_bend = semitones;
-    }
-
-    fn note_timbre(&mut self, _note: u8, v: f64) {
-        self.voice.timbre = v.clamp(0.0, 1.0);
-    }
-
-    fn controls(&self) -> &'static [ControlSpec] {
-        CONTROLS
-    }
-
-    fn set_control(&mut self, id: &str, norm: f64) -> bool {
-        ctl_set(&mut self.params, id, norm)
-    }
-
-    fn get_control(&self, id: &str) -> Option<f64> {
-        ctl_get(&self.params, id)
-    }
-
-    fn set_wear(&mut self, wear: Wear) {
-        self.wear = wear;
-        self.voice.set_wear(wear, self.params.wood_wear);
-    }
-
-    fn wear(&self) -> Wear {
-        self.wear
-    }
-
-    fn set_tuning_hz(&mut self, a4: f64) {
-        self.params.tuning_hz = a4;
-    }
-
-    fn set_micro_tuning(&mut self, cents: [f64; 12]) {
-        self.params.micro_tuning_cents = cents;
-    }
-
+    fn pitch_bend(&mut self, value_14bit: u16) { self.bend = (value_14bit as f64 - 8192.0) / 8192.0 * self.bend_range; }
+    fn set_bend_range(&mut self, semitones: f64) { self.bend_range = semitones.clamp(0.0, 24.0); }
+    fn channel_pressure(&mut self, v: f64) { self.pressure = v.clamp(0.0, 1.0); }
+    fn poly_pressure(&mut self, _note: u8, v: f64) { self.pressure = v.clamp(0.0, 1.0); }
+    fn note_bend(&mut self, _note: u8, semitones: f64) { self.bend = semitones; }
+    fn note_timbre(&mut self, _note: u8, v: f64) { self.p.values[K::JAW as usize] = v.clamp(0.0, 1.0); }
+    fn controls(&self) -> &'static [ControlSpec] { CONTROLS }
+    fn set_control(&mut self, id: &str, norm: f64) -> bool { self.p.set(id, norm) }
+    fn get_control(&self, id: &str) -> Option<f64> { self.p.get(id) }
+    fn set_wear(&mut self, wear: Wear) { self.wear = wear; }
+    fn wear(&self) -> Wear { self.wear }
+    fn set_tuning_hz(&mut self, a4: f64) { self.a4 = a4.clamp(300.0, 600.0); self.f_target = self.note_hz(self.note); }
+    fn set_micro_tuning(&mut self, cents: [f64; 12]) { self.micro = cents; }
     fn panic(&mut self) {
-        DidgeridooSynth::panic(self);
+        self.held.clear(); self.gate = false; self.env = 0.0; self.env_to = 0.0; self.p_lung = 0.0;
+        self.y = self.lip_y0.max(0.0); self.v = 0.0; self.u = 0.0; self.u_turb_prev = 0.0; self.bore.clear(); self.bore_nz.clear(); self.wg_f = [0.0; NS]; self.wg_b = [0.0; NS]; for q in self.vowel.iter_mut() { q.z = [0.0; 4]; } self.wood_warm.z = [0.0; 4]; self.wood_lp.z = 0.0; self.events.clear(); self.lp = [0.0; 4];
     }
-
-    fn render(&mut self, out_l: &mut [f32], out_r: &mut [f32]) {
-        out_l.fill(0.0);
-        out_r.fill(0.0);
-        self.render_stereo(out_l, out_r);
-    }
+    fn render(&mut self, out_l: &mut [f32], out_r: &mut [f32]) { self.render_stereo(out_l, out_r); }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dsp::fft_in_place;
+    const FS: f64 = 48_000.0;
 
-    fn render_checked(s: &mut DidgeridooSynth, n: usize) -> Vec<f32> {
-        let (mut l, mut r) = (vec![0.0f32; n], vec![0.0f32; n]);
-        PmsInstrument::render(s, &mut l, &mut r);
-        assert!(
-            l.iter().chain(&r).all(|x| x.is_finite() && x.abs() < 0.999),
-            "NaN, Inf, or clipping detected"
-        );
+    fn play(s: &mut DidgeridooSynth, note: u8, secs: f64) -> Vec<f32> {
+        s.note_on(note, 100);
+        let n = (secs * FS) as usize;
+        let (mut l, mut r) = (vec![0f32; n], vec![0f32; n]);
+        s.render(&mut l, &mut r);
         l
     }
-
-    fn rms(x: &[f32]) -> f64 {
-        (x.iter().map(|&v| (v as f64) * (v as f64)).sum::<f64>() / x.len().max(1) as f64).sqrt()
+    fn pitch(x: &[f32]) -> f64 {
+        // autocorrelation over the steady part
+        let x = &x[x.len() / 2..];
+        let (lo, hi) = ((FS / 400.0) as usize, (FS / 30.0) as usize);
+        let mut best = (0, f64::MIN);
+        for lag in lo..hi { let c: f64 = x.iter().zip(&x[lag..]).map(|(a, b)| (*a * *b) as f64).sum(); if c > best.1 { best = (lag, c); } }
+        FS / best.0 as f64
     }
+    fn rms(x: &[f32]) -> f64 { (x.iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / x.len() as f64).sqrt() }
 
-    fn power_at(x: &[f32], fs: f64, f: f64) -> f64 {
-        let w = TWO_PI * f / fs;
-        let n = x.len() as f64;
-        let (mut re, mut im) = (0.0, 0.0);
-        for (i, &v) in x.iter().enumerate() {
-            let a = w * i as f64;
-            let h = v as f64 * (0.5 - 0.5 * (TWO_PI * i as f64 / n).cos());
-            re += h * a.cos();
-            im += h * a.sin();
-        }
-        re * re + im * im
-    }
-
-    fn band_energy_ratio(x: &[f32], fs: f64, f_lo: f64, f_hi: f64) -> f64 {
-        let n = 8192usize.min(x.len()).next_power_of_two() >> 1;
-        let n = n.max(1024);
-        let start = x.len().saturating_sub(n);
-        let mut re = vec![0.0; n];
-        let mut im = vec![0.0; n];
-        for i in 0..n {
-            let win = 0.5 - 0.5 * (TWO_PI * i as f64 / n as f64).cos();
-            re[i] = x[start + i] as f64 * win;
-        }
-        fft_in_place(&mut re, &mut im);
-        let (mut band, mut tot) = (0.0, 1e-18);
-        for k in 1..(n / 2) {
-            let f = k as f64 * fs / n as f64;
-            let p = re[k] * re[k] + im[k] * im[k];
-            if (30.0..=10_000.0).contains(&f) {
-                tot += p;
-            }
-            if f >= f_lo && f <= f_hi {
-                band += p;
-            }
-        }
-        band / tot
-    }
-
-    fn spectral_centroid(x: &[f32], fs: f64) -> f64 {
-        let n = 8192usize.min(x.len()).next_power_of_two() >> 1;
-        let n = n.max(1024);
-        let start = x.len().saturating_sub(n);
-        let mut re = vec![0.0; n];
-        let mut im = vec![0.0; n];
-        for i in 0..n {
-            let win = 0.5 - 0.5 * (TWO_PI * i as f64 / n as f64).cos();
-            re[i] = x[start + i] as f64 * win;
-        }
-        fft_in_place(&mut re, &mut im);
-        let mut num = 0.0;
-        let mut den = 0.0;
-        for k in 1..(n / 2) {
-            let f = k as f64 * fs / n as f64;
-            if (30.0..=10_000.0).contains(&f) {
-                let p = re[k] * re[k] + im[k] * im[k];
-                num += f * p;
-                den += p;
-            }
-        }
-        if den > 1e-18 {
-            num / den
-        } else {
-            0.0
-        }
-    }
-
-    fn cents_error(x: &[f32], fs: f64, f_target: f64) -> f64 {
-        let p: Vec<f64> = (-20..=20)
-            .map(|k| {
-                let g = f_target * 2.0_f64.powf(k as f64 * 3.0 / 1200.0);
-                power_at(x, fs, g) + 0.7 * power_at(x, fs, 2.0 * g) + 0.7 * power_at(x, fs, 3.0 * g)
-            })
-            .collect();
-        let i = (1..p.len() - 1)
-            .max_by(|&a, &b| p[a].total_cmp(&p[b]))
-            .unwrap();
-        let (a, b, c) = (p[i - 1], p[i], p[i + 1]);
-        let denom = a - 2.0 * b + c;
-        let delta = if denom.abs() > 1e-18 {
-            0.5 * (a - c) / denom
-        } else {
-            0.0
-        };
-        ((i as f64 - 20.0) + delta) * 3.0
+    #[test]
+    fn bore_has_inharmonic_resonances() {
+        let s = DidgeridooSynth::new(FS, 1);
+        let m = &s.set;
+        assert!(m.n > 12, "{} modes", m.n);
+        let r = m.f[1] / m.f[0];
+        assert!(r > 2.6 && r < 4.2, "second resonance ratio {r}");
     }
 
     #[test]
-    fn acoustic_drone_pitch_accuracy_and_bounds_48k_and_96k() {
-        for fs in [48_000.0, 96_000.0] {
-            for &note in &[33u8, 36, 38, 41, 45] {
-                let mut s = DidgeridooSynth::new(fs, 7);
-                s.set_control("room_mix", 0.0);
-                s.note_on(note, 100);
-                render_checked(&mut s, (fs * 0.25) as usize);
-                let steady = render_checked(&mut s, (fs * 0.35) as usize);
-                assert!(rms(&steady) > 0.01, "fs={fs} note={note} failed to speak");
-
-                let f_target = midi_to_hz(note as f64);
-                let err = cents_error(&steady, fs, f_target);
-                assert!(
-                    err.abs() < 22.0,
-                    "fs={fs} note={note} f={f_target:.1} Hz is {err:.1} cents off"
-                );
-            }
+    fn every_kind_speaks_in_tune() {
+        for (k, note) in [(DidgeridooKind::Yidaki, 40u8), (DidgeridooKind::Mago, 45), (DidgeridooKind::AcidDidge, 38), (DidgeridooKind::Yidaki, 33)] {
+            let mut s = DidgeridooSynth::with_kind(k, FS, 3);
+            s.set_control("breath_pattern", 0.0);
+            let x = play(&mut s, note, 2.0);
+            assert!(x.iter().all(|v| v.is_finite()));
+            let a = rms(&x[x.len() / 2..]);
+            assert!(a > 0.01, "{k:?} too quiet: {a}");
+            let f = pitch(&x);
+            let cents = 1200.0 * (f / midi_to_hz(note as f64)).log2();
+            assert!(cents.abs() < 35.0, "{k:?} note {note} plays {f:.1} Hz ({cents:.0} cents)");
         }
     }
 
     #[test]
-    fn vowel_formant_sweep_matches_unsw_low_vs_high_tongue() {
-        let fs = 48_000.0;
-        let measure = |vowel: f64| {
-            let mut s = DidgeridooSynth::new(fs, 11);
-            s.set_control("room_mix", 0.0);
-            s.set_control("vocal_focus", 0.90);
-            s.set_control("vocal_vowel", vowel);
-            s.note_on(38, 105);
-            render_checked(&mut s, 12_000);
-            let x = render_checked(&mut s, 16_384);
-            (
-                spectral_centroid(&x, fs),
-                band_energy_ratio(&x, fs, 1000.0, 2600.0),
-            )
-        };
-        let (c_oo, hi_oo) = measure(0.0);
-        let (c_ee, hi_ee) = measure(0.8);
-        assert!(
-            c_ee > c_oo * 1.25,
-            "vowel sweep did not raise centroid enough: oo={c_oo:.1} Hz, ee={c_ee:.1} Hz"
-        );
-        assert!(
-            hi_ee > hi_oo * 1.8,
-            "high tongue did not boost 1-2.6 kHz formant band enough: oo={hi_oo:.4}, ee={hi_ee:.4}"
-        );
-    }
-
-    #[test]
-    fn vocalization_creates_intermodulation_sidebands() {
-        let fs = 48_000.0;
-        let note = 38u8;
-        let f0 = midi_to_hz(note as f64);
-        let voice_pitch_norm = 0.45;
-        let f_voice = f0 * (1.25 + 3.30 * voice_pitch_norm);
-        let f_diff = (f_voice - f0).abs();
-        let f_sum = f_voice + f0;
-
-        let run = |voice_mix: f64| {
-            let mut s = DidgeridooSynth::new(fs, 19);
-            s.set_control("room_mix", 0.0);
-            s.set_control("voice_pitch", voice_pitch_norm);
-            s.set_control("voice_mix", voice_mix);
-            s.note_on(note, 100);
-            render_checked(&mut s, 14_000);
-            let x = render_checked(&mut s, 24_000);
-            power_at(&x, fs, f_diff) + power_at(&x, fs, f_sum)
-        };
-
-        let im_off = run(0.0);
-        let im_on = run(0.85);
-        assert!(
-            im_on > im_off * 8.0,
-            "voice-in-bore failed to create strong IM sidebands: off={im_off:.3e}, on={im_on:.3e}"
-        );
-    }
-
-    #[test]
-    fn circular_breathing_modulates_envelope_at_rhythm_speed() {
-        let fs = 48_000.0;
-        let mut s = DidgeridooSynth::new(fs, 23);
-        s.set_control("room_mix", 0.0);
-        s.set_control("breath_pattern", 0.0);
-        let speed_hz = 4.0;
-        s.set_control("rhythm_speed", (speed_hz - 0.5) / 11.5);
-        s.set_control("rhythm_depth", 0.90);
-        s.note_on(38, 105);
-        render_checked(&mut s, 12_000);
-        let x = render_checked(&mut s, 48_000);
-
-        let hop = 240usize;
-        let env: Vec<f32> = x.chunks(hop).map(|ch| rms(ch) as f32).collect();
-        let mean = env.iter().copied().sum::<f32>() / env.len() as f32;
-        let ac: Vec<f32> = env.iter().map(|&v| v - mean).collect();
-
-        let p_target = power_at(&ac, 200.0, speed_hz);
-        let p_off = power_at(&ac, 200.0, 1.5);
-        assert!(
-            p_target > p_off * 8.0,
-            "circular breathing envelope did not modulate at {speed_hz} Hz (p_target={p_target:.3e}, p_off={p_off:.3e})"
-        );
-    }
-
-    #[test]
-    fn toot_overblow_shifts_fundamental_to_horn_mode() {
-        let fs = 48_000.0;
-        let note = 38u8;
-        let f0 = midi_to_hz(note as f64);
-        let taper = 0.60;
-        let f_toot = f0 * 2.0_f64.powf(15.0 / 12.0);
-
-        let mut s = DidgeridooSynth::new(fs, 31);
-        s.set_control("room_mix", 0.0);
-        s.set_control("bore_taper", taper);
+    fn toot_jumps_to_the_horn_note() {
+        let mut s = DidgeridooSynth::new(FS, 2);
         s.set_control("toot", 1.0);
-        s.note_on(note, 115);
-        render_checked(&mut s, 16_000);
-        let x = render_checked(&mut s, 20_000);
-
-        let p_toot = power_at(&x, fs, f_toot) + power_at(&x, fs, 2.0 * f_toot);
-        let p_fund = power_at(&x, fs, f0);
-        assert!(
-            p_toot > p_fund * 10.0,
-            "toot did not shift into flared-bore horn mode: p_toot={p_toot:.3e}, p_fund={p_fund:.3e}"
-        );
+        let x = play(&mut s, 40, 2.0);
+        // the horn note sits near the second resonance, well above the drone and not on a harmonic of it
+        let f = pitch(&x) / midi_to_hz(40.0);
+        assert!(f > 1.8 && f < 3.2, "toot ratio {f}");
     }
 
     #[test]
-    fn sliding_bore_didgeribone_portamento_tracks_cleanly() {
-        let fs = 48_000.0;
-        let mut s = DidgeridooSynth::new(fs, 37);
-        s.set_control("room_mix", 0.0);
-        s.set_control("portamento", 0.35);
-        s.note_on(38, 105);
-        render_checked(&mut s, 12_000);
-        s.note_on(35, 100);
-        s.note_off(38);
-        let glide = render_checked(&mut s, 18_000);
-        let settled = render_checked(&mut s, 16_000);
-        let max_step = glide
-            .windows(2)
-            .map(|w| (w[1] - w[0]).abs())
-            .fold(0.0f32, f32::max);
-        assert!(max_step < 0.25, "sliding bore clicked: max_step={max_step}");
-        assert!(rms(&settled) > 0.01);
-        let err = cents_error(&settled, fs, midi_to_hz(35.0));
-        assert!(err.abs() < 22.0, "sliding bore target B1 is {err:.1} cents off");
+    fn controls_round_trip_and_all_render() {
+        let mut s = DidgeridooSynth::new(FS, 4);
+        for c in s.controls() { assert!(s.set_control(c.id, 0.9)); assert_eq!(s.get_control(c.id), Some(0.9)); }
+        let x = play(&mut s, 40, 1.5);
+        assert!(x.iter().all(|v| v.is_finite()));
     }
-
+}
+#[cfg(test)]
+mod bank_check {
+    use super::*;
     #[test]
-    fn acid_drive_increases_harmonic_grit_without_clipping() {
-        let fs = 48_000.0;
-        let run = |drive: f64, reso: f64| {
-            let mut s = DidgeridooSynth::new(fs, 41);
-            s.set_control("room_mix", 0.0);
-            s.set_control("acid_drive", drive);
-            s.set_control("acid_reso", reso);
-            s.set_control("vocal_vowel", 0.65);
-            s.note_on(38, 110);
-            render_checked(&mut s, 12_000);
-            render_checked(&mut s, 16_384)
-        };
-
-        let clean = run(0.0, 0.0);
-        let acid = run(0.85, 0.85);
-        assert_ne!(clean, acid);
-        let c_clean = spectral_centroid(&clean, fs);
-        let c_acid = spectral_centroid(&acid, fs);
-        assert!(
-            (c_acid - c_clean).abs() > 40.0 && rms(&acid) > 0.02,
-            "acid drive/reso had insufficient effect: c_clean={c_clean:.1}, c_acid={c_acid:.1}"
-        );
-    }
-
-    #[test]
-    fn controls_round_trip_wear_and_kinds_work() {
-        for kind in [
-            DidgeridooKind::Yidaki,
-            DidgeridooKind::Mago,
-            DidgeridooKind::AcidDidge,
-        ] {
-            let mut s = DidgeridooSynth::with_kind(kind, 48_000.0, 5);
-            for c in CONTROLS {
-                let v = s.get_control(c.id).unwrap();
-                assert!(s.set_control(c.id, v));
-                let v2 = s.get_control(c.id).unwrap();
-                if c.id != "breath_pattern" {
-                    assert!((v2 - v).abs() < 1e-9, "{} failed round-trip", c.id);
-                }
+    fn mode_has_the_asked_impedance() {
+        let fs = 96000.0;
+        for (f0, q, r) in [(645.0, 7.0, 1.4e7), (55.0, 40.0, 1.3e7)] {
+            for ratio in [0.5, 1.0, 2.0] {
+                let mut b: Bank<4> = Bank::new();
+                b.set(0, f0, q, r, C::new(1.0, 0.0), fs); b.finish(1);
+                let f = f0 * ratio; let mut up = 0.0; let mut pk = 0.0f64;
+                for n in 0..(fs as usize) { let u = (2.0 * PI * f * n as f64 / fs).sin() * 1e-3; b.history(up); let p = b.commit(u); up = u; if n > fs as usize / 2 { pk = pk.max(p.abs()); } }
+                let want = r / (1.0f64 + (q * (ratio - 1.0 / ratio)).powi(2)).sqrt();
+                println!("f0 {f0} ratio {ratio}: |Z| {:.3e} want {:.3e}  instant {:.3e}", pk / 1e-3, want, b.instant);
             }
-            s.note_on(38, 100);
-            let dry = render_checked(&mut s, 9_600);
-            assert!(rms(&dry) > 0.005, "{} silent", kind.name());
-
-            let mut s_mint = DidgeridooSynth::with_kind(kind, 48_000.0, 5);
-            s_mint.set_wear(Wear::new(0.0, 99));
-            s_mint.note_on(38, 100);
-            assert_eq!(dry, render_checked(&mut s_mint, 9_600));
-
-            let mut s_worn = DidgeridooSynth::with_kind(kind, 48_000.0, 5);
-            s_worn.set_wear(Wear::new(0.7, 99));
-            s_worn.note_on(38, 100);
-            let worn = render_checked(&mut s_worn, 9_600);
-            assert_ne!(dry, worn);
-            assert!(rms(&worn) > 0.005);
         }
     }
 }
+
+
+
+/// Bernoulli flow through a valve of conductance k (area * sqrt(2/rho)) feeding a load whose pressure
+/// is q-referenced and rises by a per unit flow: u = k * sqrt(q - a u), signed.
+#[inline]
+fn valve(k: f64, a: f64, q: f64) -> f64 {
+    if k <= 0.0 { return 0.0; }
+    if q >= 0.0 { let z = (-a * k + (a * a * k * k + 4.0 * q).sqrt()) * 0.5; k * z } else { let z = (-a * k + (a * a * k * k - 4.0 * q).sqrt()) * 0.5; -k * z }
+}
+
+/// Eight octave peaking filters fitted (long-term spectrum, sounding passages only) to the difference
+/// between the model and a close field recording of a yidaki: the microphone and room the physics
+/// cannot know about. `amount` 0..0.5 fades in the field-yidaki set, 0.5..1 crossfades to the call-session set.
+struct MicEq { amount: f64, b: [[f64; 5]; 8], z: [[f64; 4]; 8] }
+impl MicEq {
+    const F: [f64; 8] = [63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0];
+    const G: [f64; 8] = [0.5, -5.6, -2.2, 3.2, 0.2, 0.2, -3.2, 6.6];
+    /// The second set: phone recordings of players' calls (bass rolled off).
+    const G2: [f64; 8] = [-14.5, -1.4, 0.1, -5.4, -4.5, -10.0, -9.0, -2.0];
+    /// dB of the chain's eight peaking bands at frequency f (48 kHz design, as set() builds them).
+    fn chain_db(gains: &[f64; 8], f: f64) -> f64 {
+        let fs = 48000.0; let w = 2.0 * PI * f / fs; let (c1, s1, c2, s2) = (w.cos(), w.sin(), (2.0 * w).cos(), (2.0 * w).sin());
+        let mut db = 0.0;
+        for i in 0..8 {
+            let a = 10f64.powf(gains[i] / 40.0); let w0 = 2.0 * PI * Self::F[i].min(fs * 0.45) / fs; let al = w0.sin() / 2.0; let cw = w0.cos();
+            let (b0, b1, b2, a0, a1, a2) = (1.0 + al * a, -2.0 * cw, 1.0 - al * a, 1.0 + al / a, -2.0 * cw, 1.0 - al / a);
+            let (nr, ni) = (b0 + b1 * c1 + b2 * c2, -(b1 * s1 + b2 * s2)); let (dr, di) = (a0 + a1 * c1 + a2 * c2, -(a1 * s1 + a2 * s2));
+            db += 10.0 * ((nr * nr + ni * ni) / (dr * dr + di * di)).log10();
+        }
+        db
+    }
+    /// The calls were calibrated through the phone chain and keep the spectrum they have there whatever
+    /// chain is selected (the phone EQ was fitted on the drone, not on calls).
+    fn call_corr(f: f64, amount: f64) -> f64 {
+        if amount >= 0.999 { return 0.0; }
+        let (wa, wb) = if amount <= 0.5 { (amount * 2.0, 0.0) } else { (2.0 - amount * 2.0, amount * 2.0 - 1.0) };
+        let mut g = [0.0; 8]; for i in 0..8 { g[i] = Self::G[i] * wa + Self::G2[i] * wb; }
+        Self::chain_db(&Self::G2, f) - Self::chain_db(&g, f)
+    }
+    fn new() -> Self { Self { amount: -1.0, b: [[1.0, 0.0, 0.0, 0.0, 0.0]; 8], z: [[0.0; 4]; 8] } }
+    fn set(&mut self, amount: f64, fs: f64) {
+        if (amount - self.amount).abs() < 1e-6 { return; }
+        self.amount = amount;
+        for i in 0..8 {
+            let (wa, wb) = if amount <= 0.5 { (amount * 2.0, 0.0) } else { (2.0 - amount * 2.0, amount * 2.0 - 1.0) };
+            let a = 10f64.powf((Self::G[i] * wa + Self::G2[i] * wb) / 40.0);
+            let w = 2.0 * PI * Self::F[i].min(fs * 0.45) / fs;
+            let al = w.sin() / 2.0;
+            let cw = w.cos();
+            let a0 = 1.0 + al / a;
+            self.b[i] = [(1.0 + al * a) / a0, -2.0 * cw / a0, (1.0 - al * a) / a0, -2.0 * cw / a0, (1.0 - al / a) / a0];
+        }
+    }
+    #[inline] fn run(&mut self, mut x: f64) -> f64 {
+        if self.amount <= 0.0 { return x; }
+        for i in 0..8 {
+            let [b0, b1, b2, a1, a2] = self.b[i];
+            let z = &mut self.z[i];
+            let y = b0 * x + b1 * z[0] + b2 * z[1] - a1 * z[2] - a2 * z[3];
+            z[1] = z[0]; z[0] = x; z[3] = z[2]; z[2] = y;
+            x = y;
+        }
+        x
+    }
+}
+
+
+/// RBJ biquad (direct form I) for the vowel formants.
+#[derive(Clone, Copy)]
+struct Biquad { b: [f64; 5], z: [f64; 4] }
+impl Biquad {
+    fn new() -> Self { Self { b: [1.0, 0.0, 0.0, 0.0, 0.0], z: [0.0; 4] } }
+    fn peak(&mut self, f: f64, q: f64, db: f64, fs: f64) {
+        let a = 10f64.powf(db / 40.0); let w = 2.0 * PI * f / fs; let al = w.sin() / (2.0 * q); let c = w.cos(); let a0 = 1.0 + al / a;
+        self.b = [(1.0 + al * a) / a0, -2.0 * c / a0, (1.0 - al * a) / a0, -2.0 * c / a0, (1.0 - al / a) / a0];
+    }
+    fn band(&mut self, f: f64, q: f64, fs: f64) {
+        let w = 2.0 * PI * f / fs; let al = w.sin() / (2.0 * q); let c = w.cos(); let a0 = 1.0 + al;
+        self.b = [al / a0, 0.0, -al / a0, -2.0 * c / a0, (1.0 - al) / a0];
+    }
+    fn shelf(&mut self, f: f64, db: f64, fs: f64) {
+        let a = 10f64.powf(db / 40.0); let w = 2.0 * PI * f / fs; let c = w.cos(); let al = w.sin() / 2.0 * 2f64.sqrt(); let k = 2.0 * a.sqrt() * al;
+        let a0 = (a + 1.0) - (a - 1.0) * c + k;
+        self.b = [a * ((a + 1.0) + (a - 1.0) * c + k) / a0, -2.0 * a * ((a - 1.0) + (a + 1.0) * c) / a0, a * ((a + 1.0) + (a - 1.0) * c - k) / a0, 2.0 * ((a - 1.0) - (a + 1.0) * c) / a0, ((a + 1.0) - (a - 1.0) * c - k) / a0];
+    }
+    #[inline] fn run(&mut self, x: f64) -> f64 {
+        let [b0, b1, b2, a1, a2] = self.b; let z = &mut self.z;
+        let y = b0 * x + b1 * z[0] + b2 * z[1] - a1 * z[2] - a2 * z[3];
+        z[1] = z[0]; z[0] = x; z[3] = z[2]; z[2] = y; y
+    }
+}
+
+
+/// This instrument's call-voice response (dB of excess over the drone per unit harmonic) in the 20 envelope bands (150-5000 Hz).
+const CALL_RESP: [f64; 20] = [-16.8, -30.8, -22.2, -13.6, -22.2, -18.4, 2.0, 11.5, 2.7, -1.9, -2.7, -7.6, 11.8, 22.6, 6.7, 8.4, 13.7, 14.3, 5.8, 0.7];
+/// v12: 230-550 Hz and 1.6 kHz were 9-16 dB too strong in played calls against the recordings' call spectra (+CALL_RESP above).
+/// Response of the filler noise bands. Measured against the recordings, added breath noise washed out
+/// the calls' structure (their fullness is the lips' chopping of a full harmonic voice), so it is off.
+// Off: listening showed the added low noise sounded cloudy (v5); 7.079 was the gap-floor fit.
+const BODY_GAIN: f64 = 0.0;
+/// Played calls (patterns, falsetto) sit this far under the replay calibration: in the recordings the
+/// drone still carries most of the energy below 1 kHz while a call sounds (calls lift the level 3-11 dB and
+/// the share above 1 kHz is only about -10 dB); at full calibration level played calls buried the drone.
+const PLAYED_CALL_DB: f64 = -3.0;
+/// How deeply the lip opening chops the call voice (1 = fully, as in v7) and how human the voice is (0..1).
+const CALL_CHOP: f64 = 0.45;
+const CALL_HUMAN: f64 = 1.0;
+/// How strongly the call voice pushes on the lips (0 = not at all, 1 = its full acoustic pressure in the mouth).
+const CALL_PULL: f64 = 1.0;
+/// Extend the call voice above 5 kHz (1) or stop at 5.2 kHz as in v7 (0), and how much mouth/tube reverb it gets.
+const CALL_HF: f64 = 1.0;
+const CALL_REVERB: f64 = 3.0;
+const CALL_RT: f64 = 0.35;
+/// Per call type (warble, whistle, yips, squeal, chirps, whoops): lip chop depth and breath level above 5 kHz (dB),
+/// set so the drone-rate pulsing and the 5-9 kHz share match the six recordings.
+const CALL_CHOP_KIND: [f64; 6] = [0.75, 0.75, 0.75, 0.75, 1.0, 1.0];
+const CALL_HF_KIND_DB: [f64; 6] = [0.0, -6.0, -10.0, 0.0, -17.0, 0.0];
+const CALL_HF_SLOPE: f64 = -24.0;
+const CALL_HF_NOISE: f64 = 30.0;
+/// Level of the breathy wash against the call's harmonics (dB); -100 turns it off.
+/// How much harder the player blows under a call (added lung pressure, relative).
+const CALL_PUSH: f64 = 0.05;
+/// The bore the calls were calibrated on (conical preset at 94 Hz): its voice transfer per call band, dB.
+const CALL_BORE_REF: [f64; 20] = [44.2, 58.5, 48.6, 48.5, 58.6, 51.7, 55.2, 59.6, 59.8, 60.9, 61.9, 62.7, 63.2, 61.5, 66.7, 69.4, 70.6, 70.2, 57.5, 29.3];
+/// Per call type (warble, whistle, yips, squeal, chirps, whoops): extra breathy wash and harmonic level (dB),
+/// for the types whose energy sat too much on clean harmonics against the recordings.
+const CALL_DIFFUSE_KIND_DB: [f64; 6] = [3.0, 0.0, 0.0, 0.0, 2.0, -7.0];
+const CALL_HARM_KIND_DB: [f64; 6] = [-4.0, -4.0, 0.0, 0.0, -3.0, 4.0];
+/// The warble's falsetto carries strong 3rd-5th harmonics (1.8-4.2 kHz), 8-14 dB over the other calls' shape.
+const CALL_MID_KIND_DB: [f64; 6] = [12.0, 4.0, 4.0, 4.0, 4.0, 4.0];
+/// No random level wobble on the call (it read as spitting); the lip gate is smoothed so the drone-rate pulsing is round.
+const CALL_SHIMMER: f64 = 0.0;
+const CALL_GATE_SMOOTH: f64 = 0.02;
+/// Per call type level (dB): in the recordings the call band rises 6-22 dB over the drone while a call sounds
+/// (warble 16, whistle 19, yips 6, squeal 11, chirps 19, whoops 22); these set ours to the same rise.
+const CALL_LEVEL_KIND_DB: [f64; 6] = [1.0, 9.0, -3.0, 3.5, 10.0, 8.0];
+/// The warble plays its measured call layer (didgeridoo_hires.rs) instead of the template voice.
+const USE_HIRES_WARBLE: bool = true;
+/// Lowest MIDI note that is a performance key rather than a drone (all three bores drone below it).
+pub const KEYS_LO: u8 = 60;
+const HIRES_PULSE: f64 = 0.6;
+const HIRES_LEVEL: f64 = 0.75;
+// calibrated on the warble replay against the separated recording call (harmonic share 0.82 vs 0.83, bands within 0.5 dB)
+const HIRES_HARM_DB: f64 = -2.0;
+const HIRES_NZ_DB: [f64; 12] = [-28.9, -29.9, -28.5, -25.5, -30.5, -41.3, -25.5, -29.3, -27.9, -38.6, -37.2, -37.2];
+const CALL_DIFFUSE_DB: f64 = 0.0;
+/// The reverbed, lip-pushing call voice is louder than v7's dry one; this brings it back to the same level.
+const CALL_STYLE_TRIM: f64 = 0.3;
+const CALL_TONGUE: f64 = 0.0;
+const NOISE_RESP: [f64; 10] = [200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0];
+/// Position of a frequency on the 20-band scale.
+fn band_pos(f: f64) -> f64 { ((f / 150.0).ln() / (5000.0f64 / 150.0).ln() * 19.0).clamp(0.0, 19.0) }

@@ -1,6 +1,6 @@
 import sys, importlib, os, json
 from studio import Art
-MODS = [m for m in ("bowed", "brass", "reeds", "flutes", "guitars", "keys", "freereeds", "drums", "mallets", "sections") if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), m + ".py"))]
+MODS = [m for m in ("bowed", "brass", "reeds", "flutes", "guitars", "keys", "freereeds", "drums", "mallets", "didge", "sections") if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), m + ".py"))]
 def catalog():
     c = {}
     for m in MODS: c.update(importlib.import_module(m).ALL)

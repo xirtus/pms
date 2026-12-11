@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A playable physical model of the didgeridoo: drone, voice and animal calls</title>
+<style>
+@page { size: A4; margin: 20mm 20mm 22mm 20mm; }
+:root { --ink:#1d1d1f; --muted:#5a5a5f; --rule:#d9d9de; --accent:#1f4f8a; }
+html { font-size: 10.5pt; }
+body { font-family: "Charter","Georgia","DejaVu Serif",serif; color: var(--ink); line-height: 1.45; max-width: 170mm; margin: 0 auto; padding: 14mm 0; }
+h1 { font-family: "Helvetica Neue","Arial","DejaVu Sans",sans-serif; font-size: 19pt; line-height: 1.2; margin: 0 0 4mm; font-weight: 600; }
+h2 { font-family: "Helvetica Neue","Arial","DejaVu Sans",sans-serif; font-size: 12.5pt; margin: 7mm 0 2mm; font-weight: 600; break-after: avoid; }
+h3 { font-family: "Helvetica Neue","Arial","DejaVu Sans",sans-serif; font-size: 10.5pt; margin: 4mm 0 1mm; font-weight: 600; break-after: avoid; }
+p { margin: 0 0 2.4mm; text-align: justify; hyphens: auto; }
+.byline { font-family: "Helvetica Neue","Arial","DejaVu Sans",sans-serif; color: var(--muted); font-size: 10pt; margin-bottom: 5mm; }
+.abstract { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 3mm 0; margin: 0 0 5mm; }
+.abstract p { margin: 0; }
+.kw { color: var(--muted); font-size: 9.5pt; margin-top: 2mm !important; }
+figure { margin: 4mm 0 5mm; break-inside: avoid; }
+figure img { width: 100%; display: block; }
+figcaption { font-size: 9pt; color: #333; line-height: 1.38; margin-top: 1.5mm; }
+figcaption b { color: var(--ink); }
+.eq { text-align: center; margin: 2.5mm 0 3mm; font-style: italic; }
+.eq .n { float: right; font-style: normal; color: var(--muted); }
+table { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 2mm 0 4mm; break-inside: avoid; }
+th, td { border-bottom: 1px solid var(--rule); padding: 1.2mm 2mm; text-align: left; vertical-align: top; }
+th { font-family: "Helvetica Neue","Arial","DejaVu Sans",sans-serif; font-weight: 600; border-bottom: 1.5px solid #999; }
+td.num { text-align: right; white-space: nowrap; }
+.tcap { font-size: 9pt; color: #333; margin-bottom: 1mm; }
+.note { font-size: 9pt; color: var(--muted); }
+ol.refs { font-size: 9pt; padding-left: 6mm; }
+ol.refs li { margin-bottom: 1.2mm; }
+a { color: var(--accent); text-decoration: none; }
+.box { background: #f4f6fa; border-left: 3px solid var(--accent); padding: 2.5mm 3.5mm; margin: 3mm 0 4mm; break-inside: avoid; }
+.box p:last-child { margin-bottom: 0; }
+ul { margin: 0 0 2.5mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+@media print { body { padding: 0; max-width: none; } }
+code { font-family: "DejaVu Sans Mono","Menlo",monospace; font-size: 8.8pt; }
+</style>
+</head>
+<body>
+
+<h1>A playable physical model of the didgeridoo: drone, voice and animal calls, calibrated against recordings</h1>
+<div class="byline">Andreas &middot; PMS Education project &middot; Draft, December 2026</div>
+
+<div class="abstract">
+<p><b>Abstract.</b> We describe a real-time synthesizer of the didgeridoo (yidaki) that couples physical sub-models of the player and the instrument and adds two small data-driven layers where physics alone fell short. The physical core is a lung pressure source, a vocal-fold valve, a 48-section waveguide mouth tube, an outward-striking lip valve and a modal model of the bore. A narrow &ldquo;waist&rdquo; in the bore moves its second and third resonances from 2.79 and 4.58 to 2.91 and 4.84 times the first. A tongue-driven formant filter raises a band near 1.75&nbsp;kHz by 20&nbsp;dB, as measured &ldquo;ee&rdquo; tongue shapes do in players. Switching on the vocal folds gives the sum and difference tones that players use: a hum a fifth above the drone produces a tone an octave below it. Animal calls (warbles, whistles, yips, squeals, chirps and whoops) are played by 45 short templates extracted from six recordings. These add a pitch track and a 20-band harmonic envelope, injected into the lip flow so that the lips chop them as in real playing. We then calibrate the whole chain against the recordings in three stages. In third-octave bands from 100&nbsp;Hz to 4&nbsp;kHz, the mean difference between recording and model fell from 9.2 to 3.8&nbsp;dB during calls and from 8.7 to 4.0&nbsp;dB between calls. The last stage was a low breath and body noise floor about 29&nbsp;dB under the fundamental; without it a listener heard &ldquo;only half of the sound&rdquo;. The engine runs 32 times faster than real time on one core. We report what failed as well as what worked, as lessons for physical modelling of other instruments.</p>
+<p class="kw">Keywords: physical modelling synthesis, didgeridoo, yidaki, lip valve, vocal tract, waveguide, modal synthesis, calibration</p>
+</div>
+
+<h2>1. Introduction</h2>
+<p>The didgeridoo is the yidaki of the Yolŋu people of north-east Arnhem Land. Its acoustics are simple to state and hard to reproduce. A player buzzes the lips into a termite-hollowed tube 1.2&ndash;1.5&nbsp;m long, and the pitch hardly changes. What changes is the timbre. The vocal tract shapes formants into the drone, circular breathing adds rhythmic accents, and the voice, sounded together with the lips, adds growls and the high calls that imitate animals. Measurements at UNSW showed that vocal-tract impedance peaks cut antiformants into the radiated spectrum, leaving formants near the tract&rsquo;s impedance minima [<a href="https://doi.org/10.1038/43639a">Tarnopolsky et&nbsp;al. 2005</a> (not read in full); <a href="https://doi.org/10.1121/1.2146089">Tarnopolsky et&nbsp;al. 2006</a> (not read in full); <a href="https://doi.org/10.1121/1.2146090">Fletcher et&nbsp;al. 2006</a> (not read in full)]. Vocalising while playing produces heterodyne components at <i>mf</i>&nbsp;&plusmn;&nbsp;<i>ng</i>, and gliding the voice makes them glide too, which players use to imitate animal cries [<a href="https://doi.org/10.1121/2.0001868">Wolfe 2024</a>].</p>
+<p>Those studies modelled the instrument to explain it: lip auto-oscillation, harmonic balance and circuit analyses [<a href="https://doi.org/10.1121/2.0001868">Wolfe 2024</a>; <a href="https://doi.org/10.1071/ph00100">Hollenberg 2001</a> (not read in full)]. Synthesis is a different problem. The model must run in real time, stay stable under any control setting, and sound right to a player. Existing electronic approaches drive a real tube with a loudspeaker [<a href="https://doi.org/10.5281/zenodo.1176228">Hindle &amp; Posnett 2017</a> (not read in full)] or approximate the drone with filtered oscillators. In the UNSW review and a targeted search we found no published real-time physical-model synthesizer of the didgeridoo that includes the voice and animal calls and is checked against recordings. This paper describes one, built in Rust for a desktop and web synthesizer suite. We give the model (&sect;2), the data-driven layers (&sect;3) and the calibration (&sect;4), then results (&sect;5), what failed (&sect;6) and lessons (&sect;7).</p>
+
+<figure>
+<img src="{{fig1}}" alt="Signal-flow diagram of the model">
+<figcaption><b>Figure 1. Signal flow of the model.</b> Air flows from the lungs through the vocal folds, the mouth tube and the lips into the bore (top row). The radiated sound passes a tongue-and-jaw formant filter, gains a low breath/body noise floor and a fitted recording EQ (bottom row). Call templates from recordings drive an extra voice component in the lip flow. Blue: physical sub-models; orange: layers fitted to recordings.</figcaption>
+</figure>
+
+<h2>2. The physical model</h2>
+<p>The engine runs internally at 96&nbsp;kHz and decimates to 48&nbsp;kHz. Each internal sample solves the two valves (vocal folds and lips) against the instantaneous pressures from the mouth tube and the bore, then advances both acoustic systems one step.</p>
+
+<h3>2.1 Bore</h3>
+<p>The bore is represented by its input impedance as a sum of second-order modes,</p>
+<p class="eq">Z(f) = &Sigma;<sub>k</sub> r<sub>k</sub> / [1 + jQ<sub>k</sub>(f/f<sub>k</sub> &minus; f<sub>k</sub>/f)] <span class="n">(1)</span></p>
+<p>Each mode is run as a two-pole resonator driven by the lip flow. The modal set (about 80 modes, kept up to 0.42 of the internal sample rate) is computed from a transmission-line model of a profile set by a few musical controls: taper, flare, bell size, mouthpiece, wall loss, roughness and a &ldquo;waist&rdquo;, a narrowing about a third of the way down the tube. The radiation load at the bell was fitted by least squares to a reference radiation impedance, with a small ridge term (10<sup>&minus;7</sup> relative) to keep the fit well-conditioned. One bug is worth reporting: when modes above the band limit were cut <i>after</i> scaling the bore to the played note, low notes lost loudness. Cutting after scaling fixed it.</p>
+<p>Real yidakis are irregular truncated cones whose resonances are far from harmonic [<a href="https://doi.org/10.1121/2.0001868">Wolfe 2024</a>]. With a straight profile our bore&rsquo;s upper resonances fell well below odd-harmonic positions, and the drone lacked the strong third and fifth harmonics heard in recordings. A narrow waist raises them toward 3 and 5 times the first resonance (Fig.&nbsp;2), and the drone then locks more firmly and brightens. It is the default (waist&nbsp;0.6).</p>
+
+<figure>
+<img src="{{fig2}}" alt="Bore input impedance with and without the waist">
+<figcaption><b>Figure 2. Input impedance of the default yidaki bore with and without the waist.</b> Magnitude rebuilt from the engine&rsquo;s modal set with Eq.&nbsp;(1). With waist&nbsp;0.6 the second and third resonances sit at 2.91 and 4.84 times the first, against 2.79 and 4.58 for a straight bore; the first resonance also gains impedance.</figcaption>
+</figure>
+
+<h3>2.2 Lips</h3>
+<p>The lips are a single mass&ndash;spring valve of the outward-striking (&ldquo;swinging door&rdquo;) type used for low brass notes [<a href="https://doi.org/10.1121/1.414601">Adachi &amp; Sato 1996</a> (not read in full)]. Mouth pressure pushes the opening <i>y</i> wider, bore pressure pushes it shut. The rest position is slightly closed (&minus;2.25&nbsp;mm), and a soft contact spring (0.2 of the lip stiffness) acts when the lips are pressed together. A real mouthpiece rim limits how far the slit can open, so the effective opening saturates smoothly:</p>
+<p class="eq">a<sub>p</sub> = Y<sub>S</sub> tanh(y / Y<sub>S</sub>),&nbsp;&nbsp; Y<sub>S</sub> = 1&nbsp;mm <span class="n">(2)</span></p>
+<p>The volume flow follows from Bernoulli&rsquo;s law with the bore&rsquo;s instantaneous impedance in series. Solving the resulting quadratic each sample, rather than iterating, keeps the valve stable at any setting. Turbulence at the slit adds noise proportional to |<i>u</i>|. Without the rim cap the lips opened too far at high pressure and the drone turned into a blare. With it, the lips stay shut for about half of each cycle (46&nbsp;% in Fig.&nbsp;3a), and the flow comes in short pulses.</p>
+
+<h3>2.3 Mouth tube and vocal folds</h3>
+<p>Between the vocal folds and the lips, a Kelly&ndash;Lochbaum waveguide of 48 conical sections (17&nbsp;cm at 96&nbsp;kHz) carries pressure waves in both directions [<a href="https://doi.org/10.2307/3680470">Smith 1992</a> (not read in full)], with a little wall loss at each junction. The vocal folds are a second valve at its far end. Their open area is</p>
+<p class="eq">A<sub>g</sub> = 1.5&times;10<sup>&minus;4</sup>(1 &minus; s)<sup>2</sup> + v &middot; 0.8&times;10<sup>&minus;4</sup> &middot; P(t),&nbsp;&nbsp; s = min(1, 2.5v) <span class="n">(3)</span></p>
+<p>Here <i>v</i> is the voice amount and <i>P</i>(<i>t</i>) a glottal pulse train at the sung pitch. When the player sings, the folds close fully between pulses (<i>s</i>&nbsp;=&nbsp;1). Lung pressure is raised to keep the drone going, and a subglottal resistance (0.25&nbsp;MPa&middot;s/m<sup>3</sup>) stops the lungs from acting as an ideal source. Full closure was the key. With the folds only partly closed, the voice merely added a quiet tone. With full closure, the two valves modulate each other and give the heterodyne series that defines didgeridoo singing (Figs.&nbsp;3b and 6).</p>
+
+<figure>
+<img src="{{fig3}}" alt="Lip opening and flow waveforms">
+<figcaption><b>Figure 3. Lip opening and lip flow over 40&nbsp;ms at 79&nbsp;Hz.</b> (a) Drone alone. The lips are shut (negative opening) for 46&nbsp;% of the time, and flow peaks at 0.80&nbsp;L/s. (b) Drone with humming (voice 0.7). The opening alternates between larger and smaller cycles, flow reaches 1.64&nbsp;L/s and briefly reverses, and the lips are shut for 33&nbsp;% of the time. Recording EQ off.</figcaption>
+</figure>
+
+<h3>2.4 Vowels: the tongue and jaw</h3>
+<p>We first let the waveguide tract shape the vowels on its own. It coupled too weakly to the bore to produce the strong formants heard in recordings, because our lip valve isolates the two sides more than real lips do. We therefore added a filter on the radiated sound whose shape was fitted to recordings and is driven by two articulatory controls, tongue height <i>t</i> and jaw opening <i>j</i>, scaled by a strength <i>d</i>. It has four biquads:</p>
+<ul>
+<li>an &ldquo;ee&rdquo; peak at 1250&nbsp;+&nbsp;500<i>t</i>&nbsp;Hz, Q&nbsp;4.5, gain 18<i>d&middot;t</i>(1&nbsp;&minus;&nbsp;0.5<i>j</i>)&nbsp;dB;</li>
+<li>a second peak at 2300&nbsp;+&nbsp;400<i>t</i>&nbsp;Hz, Q&nbsp;5, gain 5<i>d&middot;t</i>&nbsp;dB;</li>
+<li>an &ldquo;ah&rdquo; peak at 900&nbsp;+&nbsp;300<i>j</i>&nbsp;Hz, Q&nbsp;2.5, gain 8<i>d&middot;j</i>(1&nbsp;&minus;&nbsp;<i>t</i>)&nbsp;dB;</li>
+<li>a low shelf at 1.2&nbsp;kHz cutting 9<i>d</i>(1&nbsp;&minus;&nbsp;<i>t</i>)(1&nbsp;&minus;&nbsp;0.5<i>j</i>)&nbsp;dB.</li>
+</ul>
+<p>Raising the tongue from 0 to 1 lifts the band at 1.75&nbsp;kHz by 20&nbsp;dB (Fig.&nbsp;5). This matches the formant near 1.8&nbsp;kHz that UNSW measured when the tongue is close to the hard palate, flanked by antiformants near 1.5 and 2.0&nbsp;kHz [<a href="https://doi.org/10.1121/2.0001868">Wolfe 2024</a>]. The filter is a phenomenological stand-in for that coupling, and we say so plainly (&sect;8).</p>
+
+<figure>
+<img src="{{fig5}}" alt="Spectra at three tongue positions">
+<figcaption><b>Figure 5. Long-term spectra of the drone at three tongue heights</b> (79&nbsp;Hz, 1/6-octave smoothing, one shared reference). The high tongue (&ldquo;ee&rdquo;) adds a formant at 1.6&ndash;1.8&nbsp;kHz, 20&nbsp;dB above the open tongue at 1.75&nbsp;kHz; tongue&nbsp;0.5 lies 7.8&nbsp;dB above it. Below 1&nbsp;kHz the drone&rsquo;s harmonics are almost unchanged.</figcaption>
+</figure>
+
+<h3>2.5 Rhythm and expression</h3>
+<p>Rhythm is part of the instrument, so the engine includes a 16-step sequencer with 22 patterns (50&ndash;200&nbsp;BPM, swing from a humanise control). Its events are accents, huffs, stops, double tonguing, vowel shapes (wa, ee, oo, ah), sniffs, hums, growls, toots (overblown horn notes) and six call types. Events move the same physical controls a player would move: lung pressure, tongue, jaw, voice amount and lip tension. Patterns therefore sound different on different bores. Only one call sounds at a time; a new call cancels earlier call events but keeps the rhythm.</p>
+
+<h2>3. Data-driven layers</h2>
+<h3>3.1 Animal calls from templates</h3>
+<p>The falsetto calls go beyond what our vocal-fold model can produce. They have fast pitch glides up to 3&ndash;4&nbsp;kHz, warbles at several hertz and strong upper partials. We therefore learned them from six phone recordings of players&rsquo; calls over a drone, supplied by the author. For each recording:</p>
+<ul>
+<li>We tracked the call pitch. A harmonic-scoring tracker avoided octave errors on warbles; a strongest-peak tracker with a 3.6&nbsp;kHz ceiling was used for the whoops.</li>
+<li>Every 10&nbsp;ms we measured two envelopes of the &ldquo;excess&rdquo; spectrum, i.e. the spectrum minus the 20th-percentile background of each bin, which removes the steady drone: a 20-band harmonic envelope (150&ndash;5000&nbsp;Hz, log-spaced; 90th percentile in each band) and a 10-band floor (30th percentile).</li>
+<li>We split the track into calls, joining gaps of up to 0.15&nbsp;s and enforcing a minimum length per type.</li>
+</ul>
+<p>This gave 45 templates: 2 warbles, 11 whistles, 17 yips, 8 squeals, 1 chirp and 6 whoops.</p>
+<p>At playback, a template drives an additive voice of up to 16 harmonics below 5.2&nbsp;kHz. Each harmonic&rsquo;s amplitude is the template envelope at its frequency, minus a fitted response curve (&sect;4), plus a gain set by the call strength. The voice is added to the lip flow and multiplied by the lip opening, <i>a</i><sub>p</sub>/<i>Y</i><sub>S</sub>. Real calls get through only while the lips are open, so the drone chops them into a comb of sidebands. This gating is what makes the calls sound played <i>through</i> the didgeridoo rather than over it. Calls also raise the tongue and jaw, as players do, and can be transposed by about &plusmn;0.6 octave.</p>
+
+<figure>
+<img src="{{fig7}}" alt="Excess spectrograms of six calls, recording and model">
+<figcaption><b>Figure 7. Six call types: player recordings (left) and the model replaying the same pitch and envelope tracks (right).</b> Spectrograms are shown 0&ndash;40&nbsp;dB above each bin&rsquo;s 20th-percentile level, so the drone drops out and the calls stand out. The model keeps each call&rsquo;s shape: the warble&rsquo;s harmonic stack, the whistle&rsquo;s low partials, the squeal&rsquo;s upper band and the whoops&rsquo; arches. It is weaker in the recording&rsquo;s brightest upper partials and in some broadband onsets.</figcaption>
+</figure>
+
+<h3>3.2 Recording chains</h3>
+<p>No synthesized sound is heard without a microphone, and the recordings we compared against were made with very different ones. Rather than calibrate the instrument to each microphone, we fitted two eight-band recording EQs (peaking filters at 63&nbsp;Hz&ndash;8&nbsp;kHz, Q&nbsp;1, Fig.&nbsp;9): one to a field recording of a yidaki and one to the phone recordings of calls. A single &ldquo;recorded&rdquo; control cross-fades from flat (0) to field (0.5, the default) to phone (1). Keeping the recording chain separate let us calibrate the instrument once and listen to it either way.</p>
+
+<figure>
+<img src="{{fig9}}" alt="Recording EQ responses">
+<figcaption><b>Figure 9. The two fitted recording chains.</b> The phone chain removes up to 15&nbsp;dB around 63&nbsp;Hz and 5&ndash;15&nbsp;dB from 400&nbsp;Hz to 4&nbsp;kHz. The field chain is gentler, with a presence lift near 8&nbsp;kHz.</figcaption>
+</figure>
+
+<h3>3.3 The body-noise floor</h3>
+<p>After the harmonic calibration (&sect;4), a listener described the calls as &ldquo;only half of the sound&rdquo;: the top was there, the bass and width were not. The recordings explained why. Between the drone&rsquo;s harmonics they carry a broadband floor about 29&nbsp;dB under the fundamental from 50&nbsp;Hz to about 1&nbsp;kHz. It is breath and body noise, radiated and picked up with the tone. The model&rsquo;s gaps were 25&ndash;40&nbsp;dB quieter. We added band-limited noise (70&ndash;900&nbsp;Hz, two cascaded first-order band-passes) whose level follows the envelope of the radiated drone (about 17&nbsp;ms smoothing). It therefore swells, accents and stops with the playing, and its level scales with the recording-chain setting. It runs on its own random-number stream (&sect;6). Its gain was fitted in three iterations so that the floor in the gaps between harmonics matched the recordings.</p>
+
+<h2>4. Calibration method</h2>
+<p>Calibration compared a recording with the model <i>replaying</i> that recording&rsquo;s own pitch and envelope track on a matched drone: 94&nbsp;Hz on a conical preset for five recordings and 70&nbsp;Hz on the default yidaki for one, both through the phone chain. Comparing like with like, frame by frame, removed the player&rsquo;s choices from the comparison and left only the model&rsquo;s errors. Each iteration rendered all six replays, measured each band, and moved the 20-point response curve by most of the remaining error. There were three stages:</p>
+<ul>
+<li><b>Templates only</b> (engine v8): 16-band envelopes and a response curve from a frequency sweep.</li>
+<li><b>Harmonics recalibrated</b> (v10): 20 bands, the 90th-percentile envelope, and iterative replay-based correction of the response curve. The harmonic amplitude cap was raised from 60 to 80&nbsp;dB so that the upper bands could converge.</li>
+<li><b>With body noise</b> (v11, final): the noise floor of &sect;3.3.</li>
+</ul>
+<p>We scored each stage on third-octave band power from 100&nbsp;Hz to 4&nbsp;kHz, normalised to each signal&rsquo;s total power from 50&nbsp;Hz to 6&nbsp;kHz. Call frames and drone-only frames were scored separately.</p>
+
+<h2>5. Results</h2>
+<h3>5.1 Calibration</h3>
+<p>Table&nbsp;1 and Fig.&nbsp;8 show the three stages. Recalibrating the harmonics brought the call bands close above 400&nbsp;Hz but left the drone between calls 25&ndash;30&nbsp;dB too quiet at 125&ndash;160&nbsp;Hz. These bands fall between the 94&nbsp;Hz drone&rsquo;s harmonics, where the recordings have their noise floor. The body noise closed that gap. The largest remaining error is a dip near 250&ndash;400&nbsp;Hz. In a real tube the noise is injected inside the bore and rings its resonances; ours is added after it (&sect;8).</p>
+
+<div class="tcap"><b>Table 1.</b> Mean absolute difference, recording minus model, over six recordings and third-octave bands 100&nbsp;Hz&ndash;4&nbsp;kHz (dB).</div>
+<table>
+<tr><th>Engine stage</th><th class="num">During calls</th><th class="num">Calls, bands below 400&nbsp;Hz</th><th class="num">Drone between calls</th></tr>
+<tr><td>Templates only (v8)</td><td class="num">9.2</td><td class="num">11.5</td><td class="num">8.7</td></tr>
+<tr><td>Harmonics recalibrated (v10)</td><td class="num">5.6</td><td class="num">9.6</td><td class="num">9.2</td></tr>
+<tr><td>With body noise, final (v11)</td><td class="num">3.8</td><td class="num">4.8</td><td class="num">4.0</td></tr>
+</table>
+
+<figure>
+<img src="{{fig8}}" alt="Band errors per calibration stage">
+<figcaption><b>Figure 8. Where each calibration stage left the model too loud or too quiet.</b> Mean over six recordings of recording minus model, per third-octave band; positive means the model is too quiet. (a) Call frames. (b) Drone-only frames between calls. The final stage removes the 25&ndash;30&nbsp;dB shortfall at 125&ndash;160&nbsp;Hz between calls.</figcaption>
+</figure>
+
+<h3>5.2 The drone</h3>
+<p>On the drone frames of recording&nbsp;2, harmonics 2&ndash;12 of the replay lie on average 5.9&nbsp;dB from the recording (Fig.&nbsp;4a). The model reproduces the strong second harmonic and the fall of the upper harmonics, but gives too much to harmonics 3, 7 and 11. Against a public-domain drone from an instrument we never fitted, the default bore differs by 7.4&nbsp;dB on average (Fig.&nbsp;4b). Most of that comes from the reference&rsquo;s much stronger second harmonic and its formant near the sixth and seventh. A didgeridoo&rsquo;s timbre is specific to its bore, and the model reproduces an instrument only after its bore and recording chain are set.</p>
+
+<figure>
+<img src="{{fig4}}" alt="Drone harmonic levels">
+<figcaption><b>Figure 4. Drone harmonics, recording against model.</b> (a) Drone-only frames of player recording&nbsp;2 (94&nbsp;Hz) and of the model&rsquo;s replay; mean absolute difference over harmonics 2&ndash;12 is 5.9&nbsp;dB. (b) A public-domain didgeridoo drone (Internet Archive, &ldquo;yogis_trip&rdquo;, 79&nbsp;Hz) against the model&rsquo;s default yidaki at the same pitch, not fitted; mean difference 7.4&nbsp;dB.</figcaption>
+</figure>
+
+<h3>5.3 Voice: humming and difference tones</h3>
+<p>With the vocal folds sounding at 117&nbsp;Hz over a 79&nbsp;Hz drone (close to a fifth), the spectrum fills with components at 117&nbsp;&plusmn;&nbsp;<i>n</i>&middot;79&nbsp;Hz: 38, 196, 275 and 355&nbsp;Hz (Fig.&nbsp;6). The lowest, 38&nbsp;Hz, lies an octave below the drone. Wolfe&nbsp;(2024) reports the same effect in players, where a sung fifth gives a difference tone an octave below the drone. In the model it arises from the two coupled valves alone, with nothing added for it. Near-coincident components also beat, which gives the hum its rough, moving texture.</p>
+
+<figure>
+<img src="{{fig6}}" alt="Spectra with and without humming">
+<figcaption><b>Figure 6. Long-term spectra of the drone alone and with humming</b> (79&nbsp;Hz drone, voice 0.7, recording EQ off). The voice tone at 117&nbsp;Hz and its sum and difference tones with the drone (38, 196, 275, 355&nbsp;Hz) appear between the drone harmonics; components near the harmonics form beating pairs.</figcaption>
+</figure>
+
+<h3>5.4 Cost</h3>
+<p>Ten seconds of audio render in 0.31&nbsp;s on one core of the development machine, 32 times faster than real time. The worst 128-sample block took 0.42&nbsp;ms against a 2.67&nbsp;ms budget. The engine has no dependencies and compiles to WebAssembly for the browser. All 102 unit tests of the synthesizer suite pass.</p>
+
+<h2>6. What failed, and why</h2>
+<div class="box">
+<p><b>Noise &ldquo;filler&rdquo; in the call bands washed out the calls.</b> The recordings&rsquo; calls were 8&ndash;17&nbsp;dB stronger than ours at 300&ndash;1200&nbsp;Hz, and their peaks stood less far above their valleys. Adding band-limited noise under the calls matched the levels but smeared the harmonic structure into hiss. The listener heard it at once, though the band levels said it was better. The real fullness of a call comes from the lips chopping a full harmonic voice (&sect;3.1) and from a <i>low</i> body floor (&sect;3.3), not from noise in the call&rsquo;s own band. Lesson: match structure first; a band-level score can reward the wrong fix.</p>
+</div>
+<div class="box">
+<p><b>Calibrating with a sine sweep was 20&nbsp;dB off.</b> A sweep through the voice path measured a response curve that, applied to real templates, missed by about 20&nbsp;dB. The lip gating, the bore and the recording EQ interact with a harmonic-rich voice differently than with a single sine. Replaying each recording&rsquo;s own track and correcting iteratively (&sect;4) converged where the sweep could not.</p>
+</div>
+<div class="box">
+<p><b>Pitch tracking set the ceiling on everything after it.</b> A tracker capped at 2.2&nbsp;kHz clipped the tops of the whoop arches, and a peak-picking tracker jumped an octave on warbles, whose second partial can be the strongest. Both errors went straight into the templates. A harmonic-scoring tracker, with the cap raised to 3.6&nbsp;kHz, fixed them.</p>
+</div>
+<div class="box">
+<p><b>One shared random-number stream made a test fail for an unrelated reason.</b> When the body noise drew from the engine&rsquo;s main random stream, the overblown horn note stopped sounding in a unit test, even with the noise gain at zero. Every later random draw had shifted, and the horn note is a chaotic regime sensitive to them. Giving the noise its own stream restored the test. Lesson: in a nonlinear model, give each noise source its own stream so that adding one feature does not reshuffle the randomness of all others.</p>
+</div>
+<div class="box">
+<p><b>The vocal tract alone did not make vowels.</b> Our waveguide tract was physically reasonable but coupled too weakly through the lip valve to give 15&ndash;20&nbsp;dB formants. Rather than over-tune the lip model, we added a fitted formant filter (&sect;2.4) and are open about it.</p>
+</div>
+
+<h2>7. Lessons for physical modelling</h2>
+<ul>
+<li><b>Build the physics first, then measure what is missing.</b> The coupled valves gave the difference tones for free. Data-driven layers were added only where measurement showed that the physics fell short, and each layer is small and named.</li>
+<li><b>Compare like with like.</b> Replaying a recording&rsquo;s own pitch and envelope through the model isolates the model&rsquo;s error from the performer&rsquo;s choices.</li>
+<li><b>Model the microphone separately.</b> A fitted recording chain lets one instrument match recordings made very differently, and keeps calibration honest.</li>
+<li><b>Look at the gaps between harmonics.</b> Harmonic-only scores missed the floor that listeners heard as body and depth.</li>
+<li><b>Trust the listener over a single number</b>, and give each listener complaint a measurement that can confirm or refute it.</li>
+</ul>
+
+<h2>8. Limitations</h2>
+<p>The vowel filter and the call templates are fitted, not derived. A tract model that couples strongly enough through the lips would replace the first; a vocal-fold model capable of falsetto glides would replace the second. The body noise is added after the bore rather than injected inside it, which leaves a dip near the bore&rsquo;s second resonance and overshoots the floor on the one recording made on a different bore. All calibration used six phone recordings and one field recording. There was no listening test, so our claims are about measured spectra, not perceived equivalence. The yidaki belongs to the Yolŋu and other Aboriginal peoples. A model like this one is a tool for study and composition, not a substitute for the instrument, its players or its cultural setting.</p>
+
+<h2>Code and data availability</h2>
+<p>The engine is <code>src/didgeridoo.rs</code> and <code>src/didgeridoo_calls.rs</code> in the PMS Education repository. The figures were made from engine exports and renders, with the analysis recorded in the accompanying notebook. The six call recordings are not redistributed. The public-domain comparison drone is from the Internet Archive item &ldquo;musician&rdquo; (<code>yogis_trip.ogg</code>, Creative Commons public-domain dedication).</p>
+
+<h2>Acknowledgements</h2>
+<p>The model was developed and this paper drafted with the help of an AI assistant (Claude, Anthropic), under the author&rsquo;s direction and listening judgement. We thank the UNSW Music Acoustics group, whose public measurements and sound examples were the starting point.</p>
+
+<h2>References</h2>
+<ol class="refs">
+<li>Adachi, S., &amp; Sato, M. (1996). Trumpet sound simulation using a two-dimensional lip vibration model. <i>J. Acoust. Soc. Am.</i> 99, 1200&ndash;1209. <a href="https://doi.org/10.1121/1.414601">doi:10.1121/1.414601</a></li>
+<li>Fletcher, N. H., Hollenberg, L. C. L., Smith, J., Tarnopolsky, A. Z., &amp; Wolfe, J. (2006). Vocal tract resonances and the sound of the Australian didjeridu (yidaki) II. Theory. <i>J. Acoust. Soc. Am.</i> 119, 1205&ndash;1213. <a href="https://doi.org/10.1121/1.2146090">doi:10.1121/1.2146090</a></li>
+<li>Hindle, A., &amp; Posnett, D. (2017). Performance with an electronically excited didgeridoo. <i>Proc. NIME 2017</i>, 222&ndash;226. <a href="https://doi.org/10.5281/zenodo.1176228">doi:10.5281/zenodo.1176228</a></li>
+<li>Hollenberg, L. C. L. (2001). The didjeridu: lip motion and low frequency harmonic generation. <i>Aust. J. Phys.</i> <a href="https://doi.org/10.1071/ph00100">doi:10.1071/ph00100</a></li>
+<li>Smith, J. O. (1992). Physical modeling using digital waveguides. <i>Computer Music Journal</i> 16(4), 74&ndash;91. <a href="https://doi.org/10.2307/3680470">doi:10.2307/3680470</a></li>
+<li>Tarnopolsky, A., Fletcher, N., Hollenberg, L., Lange, B., Smith, J., &amp; Wolfe, J. (2005). The vocal tract and the sound of a didgeridoo. <i>Nature</i> 436, 39. <a href="https://doi.org/10.1038/43639a">doi:10.1038/43639a</a></li>
+<li>Tarnopolsky, A. Z., Fletcher, N. H., Hollenberg, L. C. L., Lange, B. D., Smith, J., &amp; Wolfe, J. (2006). Vocal tract resonances and the sound of the Australian didjeridu (yidaki) I. Experiment. <i>J. Acoust. Soc. Am.</i> 119, 1194&ndash;1204. <a href="https://doi.org/10.1121/1.2146089">doi:10.1121/1.2146089</a></li>
+<li>Wolfe, J. (2024). A review of didjeridu (didgeridoo) acoustics. <i>Proc. Meetings on Acoustics</i> 52, 035004. <a href="https://doi.org/10.1121/2.0001868">doi:10.1121/2.0001868</a></li>
+<li>UNSW Music Acoustics. Acoustics of the yidaki or didjeridu (web appendix with sound files). <a href="https://newt.phys.unsw.edu.au/jw/yidakididjeridu.html">newt.phys.unsw.edu.au/jw/yidakididjeridu.html</a></li>
+</ol>
+<p class="note">References marked &ldquo;(not read in full)&rdquo; in the text were checked from their abstracts and records only; read them before submission.</p>
+
+</body>
+</html>

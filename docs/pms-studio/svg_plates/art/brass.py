@@ -91,11 +91,15 @@ def trombone(a, m, R=62, bx=512, end=752, rotors=0, r=8.2, trim=SILV, yt=104, ga
             a.ring(x - w * .1, y0 + 3, 2, r, 3.4, trim)
         for k in range(rotors):
             x = 168 + 58 * k; a.tube([(x, yb - 15), (x, yb + 15)], 17, trim, .5, step=6); a.dome(x, yb, 16.5, trim); a.dome(x, yb, 10.5, m); a.dome(x, yb, 3, trim); a.wire([(x + 3, yb + 4), (x + 26, yb + 14), (x + 30 - 60 * k, yb + 26)], 2.6, trim); a.dome(x + 30 - 60 * k, yb + 26, 4.6, trim)
-    # hand slide
-    a.tube([(rec - 8, ye), (end - 60, ye)], sl * .82, trim, .6, step=14); bow = rounded([(rec + 70, ys), (end, ys), (end, ye), (rec + 70, ye)], (ye - ys) / 2 * .98); a.tube([(214, ys), (end - 60, ys)], sl * .82, trim, .5, step=14); a.tube(bow, sl, m, .55)
-    for y in (ys, ye): a.ring(rec + 72, y, 0, sl * 1.5, 7, trim); a.ring(rec + 8, y, 0, sl * 1.45, 10, trim); a.ring(end - 70, y, 0, sl * 1.3, 4, trim)
-    brace2(a, rec + 14, ys, ye, trim, 3.6); brace2(a, rec + 92, ys, ye, trim, 3.6); a.dome(rec, ye, r * 1.5, trim); a.tube([(rec - 14, ye), (rec + 4, ye)], [r * 1.1, r * 1.35, r * 1.35], trim, step=3); waterkey(a, end - 12, ye + sl + 2, trim); a.ball(end + (ye - ys) * .02 + sl, (ys + ye) / 2, 3.6, RUBR)
+    # hand slide: the inner tubes stay with the bell section, the outer slide is one piece that can be drawn apart
+    a.tube([(rec - 8, ye), (end - 60, ye)], sl * .82, trim, .6, step=14); a.tube([(214, ys), (end - 60, ys)], sl * .82, trim, .5, step=14)
+    for y in (ys, ye): a.ring(rec + 8, y, 0, sl * 1.45, 10, trim)
+    brace2(a, rec + 14, ys, ye, trim, 3.6); a.dome(rec, ye, r * 1.5, trim); a.tube([(rec - 14, ye), (rec + 4, ye)], [r * 1.1, r * 1.35, r * 1.35], trim, step=3)
+    i0 = len(a.out); bow = rounded([(rec + 70, ys), (end, ys), (end, ye), (rec + 70, ye)], (ye - ys) / 2 * .98); a.tube(bow, sl, m, .55)
+    for y in (ys, ye): a.ring(rec + 72, y, 0, sl * 1.5, 7, trim); a.ring(end - 70, y, 0, sl * 1.3, 4, trim)
+    brace2(a, rec + 92, ys, ye, trim, 3.6); waterkey(a, end - 12, ye + sl + 2, trim); a.ball(end + (ye - ys) * .02 + sl, (ys + ye) / 2, 3.6, RUBR)
     if dbl: a.tube(rounded([(rec + 100, ys - 15), (end - 70, ys - 15), (end - 70, ys - 2)], 7), sl * .7, m, .4)
+    a.slide_chunk = (i0, len(a.out)); a.anchor.update(slide_ext=round(.62 * (end - 60 - rec - 70), 1), slide_y0=round(ys - sl * 1.6, 1), slide_y1=round(ye + sl * 2.4, 1))
     mouthpiece(a, 172, ys, 1.15 * big, trim); rim(a, bx, yt, R, m, .17); a.anchor.update(bell_x=bx, bell_y=yt, bell_r=R, bell_dir=[1, 0], mouth_x=172, mouth_y=round(ys, 1), slide_x0=rec + 72, slide_x1=end, slide_y=round((ys + ye) / 2, 1), valves=[[168 + 58 * k, yb, 17] for k in range(rotors)])
 
 
