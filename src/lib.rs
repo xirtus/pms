@@ -66,8 +66,8 @@ pub use moan::{
 };
 pub use organ::{OrganKind, OrganSynth};
 pub use sexos::{
-    ModRoute, SexosBellAudioRing, SexosMidiEvent, SexosMidiRing, SexosModBus, SexosPmsHost,
-    SexosTelemetry,
+    CycleBudgetGuard, FaultPolicy, L1FusedBlock, ModRoute, SexosBellAudioRing, SexosMidiEvent,
+    SexosMidiRing, SexosModBus, SexosPmsHost, SexosResonatorHost, SexosTelemetry,
 };
 pub use piano::{PianoKind, PianoParams, PianoSynth};
 pub use plucked::{PluckedKind, PluckedParams, PluckedSynth};
