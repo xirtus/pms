@@ -1,0 +1,634 @@
+{
+ "celesta": {
+  "note060_v040": {
+   "ref": "celesta/note060_v040.wav",
+   "dur": 4.0,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     60,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note060_v080": {
+   "ref": "celesta/note060_v080.wav",
+   "dur": 4.0,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     60,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note060_v115": {
+   "ref": "celesta/note060_v115.wav",
+   "dur": 4.0,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     60,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note067_v040": {
+   "ref": "celesta/note067_v040.wav",
+   "dur": 4.0,
+   "note": 67,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     67,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     67
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note067_v080": {
+   "ref": "celesta/note067_v080.wav",
+   "dur": 4.0,
+   "note": 67,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     67,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     67
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note067_v115": {
+   "ref": "celesta/note067_v115.wav",
+   "dur": 4.0,
+   "note": 67,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     67,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     67
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note072_v040": {
+   "ref": "celesta/note072_v040.wav",
+   "dur": 4.0,
+   "note": 72,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     72,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     72
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note072_v080": {
+   "ref": "celesta/note072_v080.wav",
+   "dur": 4.0,
+   "note": 72,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     72,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     72
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note072_v115": {
+   "ref": "celesta/note072_v115.wav",
+   "dur": 4.0,
+   "note": 72,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     72,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     72
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note079_v040": {
+   "ref": "celesta/note079_v040.wav",
+   "dur": 4.0,
+   "note": 79,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     79,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     79
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note079_v080": {
+   "ref": "celesta/note079_v080.wav",
+   "dur": 4.0,
+   "note": 79,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     79,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     79
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note079_v115": {
+   "ref": "celesta/note079_v115.wav",
+   "dur": 4.0,
+   "note": 79,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     79,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     79
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note084_v040": {
+   "ref": "celesta/note084_v040.wav",
+   "dur": 4.0,
+   "note": 84,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     84,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     84
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note084_v080": {
+   "ref": "celesta/note084_v080.wav",
+   "dur": 4.0,
+   "note": 84,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     84,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     84
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note084_v115": {
+   "ref": "celesta/note084_v115.wav",
+   "dur": 4.0,
+   "note": 84,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     84,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     84
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note091_v040": {
+   "ref": "celesta/note091_v040.wav",
+   "dur": 4.0,
+   "note": 91,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     91,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     91
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note091_v080": {
+   "ref": "celesta/note091_v080.wav",
+   "dur": 4.0,
+   "note": 91,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     91,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     91
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note091_v115": {
+   "ref": "celesta/note091_v115.wav",
+   "dur": 4.0,
+   "note": 91,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     91,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     91
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note096_v040": {
+   "ref": "celesta/note096_v040.wav",
+   "dur": 4.0,
+   "note": 96,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     96,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     96
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note096_v080": {
+   "ref": "celesta/note096_v080.wav",
+   "dur": 4.0,
+   "note": 96,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     96,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     96
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note096_v115": {
+   "ref": "celesta/note096_v115.wav",
+   "dur": 4.0,
+   "note": 96,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     96,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     96
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  }
+ }
+}
