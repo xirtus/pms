@@ -1,0 +1,454 @@
+{
+ "timpani": {
+  "note042_v040": {
+   "ref": "timpani/note042_v040.wav",
+   "dur": 4.0,
+   "note": 42,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     42,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     42
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note042_v080": {
+   "ref": "timpani/note042_v080.wav",
+   "dur": 4.0,
+   "note": 42,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     42,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     42
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note042_v115": {
+   "ref": "timpani/note042_v115.wav",
+   "dur": 4.0,
+   "note": 42,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     42,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     42
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note046_v040": {
+   "ref": "timpani/note046_v040.wav",
+   "dur": 4.0,
+   "note": 46,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     46,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     46
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note046_v080": {
+   "ref": "timpani/note046_v080.wav",
+   "dur": 4.0,
+   "note": 46,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     46,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     46
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note046_v115": {
+   "ref": "timpani/note046_v115.wav",
+   "dur": 4.0,
+   "note": 46,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     46,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     46
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note049_v040": {
+   "ref": "timpani/note049_v040.wav",
+   "dur": 4.0,
+   "note": 49,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     49,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     49
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note049_v080": {
+   "ref": "timpani/note049_v080.wav",
+   "dur": 4.0,
+   "note": 49,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     49,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     49
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note049_v115": {
+   "ref": "timpani/note049_v115.wav",
+   "dur": 4.0,
+   "note": 49,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     49,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     49
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note052_v040": {
+   "ref": "timpani/note052_v040.wav",
+   "dur": 4.0,
+   "note": 52,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     52,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     52
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note052_v080": {
+   "ref": "timpani/note052_v080.wav",
+   "dur": 4.0,
+   "note": 52,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     52,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     52
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note052_v115": {
+   "ref": "timpani/note052_v115.wav",
+   "dur": 4.0,
+   "note": 52,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     52,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     52
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note054_v040": {
+   "ref": "timpani/note054_v040.wav",
+   "dur": 4.0,
+   "note": 54,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     54,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     54
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note054_v080": {
+   "ref": "timpani/note054_v080.wav",
+   "dur": 4.0,
+   "note": 54,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     54,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     54
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note054_v115": {
+   "ref": "timpani/note054_v115.wav",
+   "dur": 4.0,
+   "note": 54,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     54,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     54
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  }
+ }
+}

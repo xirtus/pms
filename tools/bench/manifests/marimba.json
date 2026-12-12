@@ -1,0 +1,487 @@
+{
+ "marimba": {
+  "note048_v040": {
+   "ref": "marimba/note048_v040.wav",
+   "dur": 3.5,
+   "note": 48,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     48,
+     40
+    ],
+    [
+     1.5,
+     "off",
+     48
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note048_v080": {
+   "ref": "marimba/note048_v080.wav",
+   "dur": 3.5,
+   "note": 48,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     48,
+     80
+    ],
+    [
+     1.5,
+     "off",
+     48
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note048_v115": {
+   "ref": "marimba/note048_v115.wav",
+   "dur": 3.5,
+   "note": 48,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     48,
+     115
+    ],
+    [
+     1.5,
+     "off",
+     48
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note055_v040": {
+   "ref": "marimba/note055_v040.wav",
+   "dur": 3.5,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     55,
+     40
+    ],
+    [
+     1.5,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note055_v080": {
+   "ref": "marimba/note055_v080.wav",
+   "dur": 3.5,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     55,
+     80
+    ],
+    [
+     1.5,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note055_v115": {
+   "ref": "marimba/note055_v115.wav",
+   "dur": 3.5,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     55,
+     115
+    ],
+    [
+     1.5,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note060_v040": {
+   "ref": "marimba/note060_v040.wav",
+   "dur": 3.5,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     60,
+     40
+    ],
+    [
+     1.5,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note060_v080": {
+   "ref": "marimba/note060_v080.wav",
+   "dur": 3.5,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     60,
+     80
+    ],
+    [
+     1.5,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note060_v115": {
+   "ref": "marimba/note060_v115.wav",
+   "dur": 3.5,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     60,
+     115
+    ],
+    [
+     1.5,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note067_v040": {
+   "ref": "marimba/note067_v040.wav",
+   "dur": 3.5,
+   "note": 67,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     67,
+     40
+    ],
+    [
+     1.5,
+     "off",
+     67
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note067_v080": {
+   "ref": "marimba/note067_v080.wav",
+   "dur": 3.5,
+   "note": 67,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     67,
+     80
+    ],
+    [
+     1.5,
+     "off",
+     67
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note067_v115": {
+   "ref": "marimba/note067_v115.wav",
+   "dur": 3.5,
+   "note": 67,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     67,
+     115
+    ],
+    [
+     1.5,
+     "off",
+     67
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note072_v040": {
+   "ref": "marimba/note072_v040.wav",
+   "dur": 3.5,
+   "note": 72,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     72,
+     40
+    ],
+    [
+     1.5,
+     "off",
+     72
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note072_v080": {
+   "ref": "marimba/note072_v080.wav",
+   "dur": 3.5,
+   "note": 72,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     72,
+     80
+    ],
+    [
+     1.5,
+     "off",
+     72
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note072_v115": {
+   "ref": "marimba/note072_v115.wav",
+   "dur": 3.5,
+   "note": 72,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     72,
+     115
+    ],
+    [
+     1.5,
+     "off",
+     72
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note079_v040": {
+   "ref": "marimba/note079_v040.wav",
+   "dur": 3.5,
+   "note": 79,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     79,
+     40
+    ],
+    [
+     1.5,
+     "off",
+     79
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note079_v080": {
+   "ref": "marimba/note079_v080.wav",
+   "dur": 3.5,
+   "note": 79,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     79,
+     80
+    ],
+    [
+     1.5,
+     "off",
+     79
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note079_v115": {
+   "ref": "marimba/note079_v115.wav",
+   "dur": 3.5,
+   "note": 79,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     79,
+     115
+    ],
+    [
+     1.5,
+     "off",
+     79
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note084_v040": {
+   "ref": "marimba/note084_v040.wav",
+   "dur": 3.5,
+   "note": 84,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     84,
+     40
+    ],
+    [
+     1.5,
+     "off",
+     84
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note084_v080": {
+   "ref": "marimba/note084_v080.wav",
+   "dur": 3.5,
+   "note": 84,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     84,
+     80
+    ],
+    [
+     1.5,
+     "off",
+     84
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note084_v115": {
+   "ref": "marimba/note084_v115.wav",
+   "dur": 3.5,
+   "note": 84,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     84,
+     115
+    ],
+    [
+     1.5,
+     "off",
+     84
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  }
+ }
+}
