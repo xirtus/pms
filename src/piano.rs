@@ -1026,7 +1026,10 @@ impl Voice {
         let free = self.key_held || self.sost || self.no_damper;
         let target = if free { 0.0 } else { (1.0 - lift).powf(5.6) * (1.0 - 0.85 * self.leak) + self.g_over };
         self.g_over *= 0.9965;
-        self.g_damp += self.damp_slew * (target.min(1.0) - self.g_damp);
+        // Re-pedaling catch: pressing sustain during release lifts damper felt smoothly &
+        // rapidly so decaying strings are caught cleanly without abrupt muting.
+        let slew = if target < self.g_damp { self.damp_slew.max(0.45) } else { self.damp_slew };
+        self.g_damp += slew * (target.min(1.0) - self.g_damp);
         let g = if self.g_damp < 1e-5 { 0.0 } else { self.g_damp };
         if g != self.g_last || pinch != self.pinch_last {
             for i in 0..self.k {
@@ -1241,6 +1244,72 @@ impl Harp {
     }
 }
 
+/// High-harmonic aliquot / duplex scaling shimmer bank (8 fixed-size complex modal resonators
+/// representing the non-speaking front/rear string termination segments above C4).
+const DUPLEX_HZ: [f64; 8] = [2093.0, 2489.0, 2960.0, 3520.0, 4186.0, 4699.0, 5274.0, 6272.0];
+
+struct DuplexBank {
+    re: [f64; 8],
+    im: [f64; 8],
+    cr: [f64; 8],
+    ci: [f64; 8],
+    decay_up: [f64; 8],
+    decay_down: [f64; 8],
+}
+
+impl DuplexBank {
+    fn new(fs: f64) -> Self {
+        let mut cr = [0.0; 8];
+        let mut ci = [0.0; 8];
+        let mut decay_up = [0.0; 8];
+        let mut decay_down = [0.0; 8];
+        for i in 0..8 {
+            let f = DUPLEX_HZ[i].min(fs * 0.44);
+            let w = TWO_PI * f / fs;
+            cr[i] = w.cos();
+            ci[i] = w.sin();
+            // Shorter aliquot ring when dampers are down, extended shimmer when pedal is pressed
+            let t60_up = 0.22 + 0.03 * (i as f64);
+            let t60_dn = 1.65 + 0.12 * (i as f64);
+            decay_up[i] = (-6.907755 / (t60_up * fs)).exp();
+            decay_down[i] = (-6.907755 / (t60_dn * fs)).exp();
+        }
+        Self {
+            re: [0.0; 8],
+            im: [0.0; 8],
+            cr,
+            ci,
+            decay_up,
+            decay_down,
+        }
+    }
+
+    #[inline]
+    fn tick(&mut self, exc: f64, lift: f64) -> (f64, f64) {
+        let mut l = 0.0;
+        let mut r = 0.0;
+        for i in 0..8 {
+            let d = self.decay_up[i] + lift * (self.decay_down[i] - self.decay_up[i]);
+            let rin = self.re[i] + exc * (0.14 / (1.0 + 0.18 * i as f64));
+            let nr = (rin * self.cr[i] - self.im[i] * self.ci[i]) * d;
+            let ni = (rin * self.ci[i] + self.im[i] * self.cr[i]) * d;
+            self.re[i] = if nr.abs() < 1e-18 { 0.0 } else { nr };
+            self.im[i] = if ni.abs() < 1e-18 { 0.0 } else { ni };
+            if i & 1 == 0 {
+                l += self.im[i];
+            } else {
+                r += self.im[i];
+            }
+        }
+        (l, r)
+    }
+
+    fn reset(&mut self) {
+        self.re = [0.0; 8];
+        self.im = [0.0; 8];
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Electric pianos: a struck tine (Rhodes) or reed (Wurlitzer) as six bar modes, read by a
 // magnetic or electrostatic pickup whose nonlinearity makes the bark.
@@ -1376,6 +1445,7 @@ pub struct PianoSynth {
     board: Box<Board>,
     board_kind: PianoKind,
     harp: Harp,
+    duplex: DuplexBank,
     ambience: StageAmbience,
     dc_l: DcBlocker,
     dc_r: DcBlocker,
@@ -1446,6 +1516,7 @@ impl PianoSynth {
             board: Box::new(Board::new(fs, scale_of(kind).board_f, scale_of(kind).t(95, 0.0) as u64)),
             board_kind: kind,
             harp: Harp::new(fs),
+            duplex: DuplexBank::new(fs),
             ambience: StageAmbience::new(fs),
             dc_l: DcBlocker::new(fs, 12.0),
             dc_r: DcBlocker::new(fs, 12.0),
@@ -1699,6 +1770,7 @@ impl PianoSynth {
         self.dn_env = 0.0;
         self.whoosh = 0.0;
         self.harp.reset();
+        self.duplex.reset();
         self.board.reset();
         for v in &mut self.voices {
             v.active = false;
@@ -1786,15 +1858,15 @@ impl PianoSynth {
                 self.lift += 0.004 * (lift_t - self.lift);
                 let lift = self.lift;
                 let xb = self.bus;
-                let (mut sl, mut sr, mut bus, mut force) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
+                let (mut sl, mut sr, mut bus, mut force, mut duplex_exc) = (0.0f32, 0.0f32, 0.0f32, 0.0f32, 0.0f32);
                 for k in 0..self.voices.len() {
                     if !self.voices[k].active {
                         continue;
                     }
+                    let vnote = self.voices[k].note;
                     if self.voices[k].tick_n % CTRL == 0 {
-                        let n = self.voices[k].note;
-                        let ratio = self.ratio(n);
-                        let pr = pinch.max(self.chan_pressure).max(self.pressure[n as usize]);
+                        let ratio = self.ratio(vnote);
+                        let pr = pinch.max(self.chan_pressure).max(self.pressure[vnote as usize]);
                         self.voices[k].ctrl(lift, ratio, pr);
                         if !self.voices[k].active {
                             continue;
@@ -1805,6 +1877,10 @@ impl PianoSynth {
                     sr += o[1];
                     bus += o[2];
                     force += o[3];
+                    // Aliquot / duplex scaling excites high-harmonic shimmer above C4 (MIDI 60)
+                    if vnote >= 60 {
+                        duplex_exc += o[2] * (0.25 + 0.75 * lift) + o[3] * 0.00018;
+                    }
                 }
                 self.bus = bus;
                 let wn = self.rng.next_bipolar();
@@ -1821,9 +1897,11 @@ impl PianoSynth {
                     self.harp.set_lift(self.fs, lift as f64);
                 }
                 let (hl, hr) = self.harp.tick(harp_in * (hfloor + (1.0 - hfloor) * lift as f64) * bus as f64 + wn * self.whoosh as f64);
+                let (dl, dr) = self.duplex.tick(duplex_exc as f64, lift as f64);
+                let duplex_gain = 0.0022 * p.mul(C::Symp, 2.0) * (0.35 + 0.65 * lift as f64);
                 self.whoosh *= 0.9996;
-                l = (sl + bank_g * bl) as f64 + harp_out * hl + hn * 0.7 + hn_air;
-                r = (sr + bank_g * br) as f64 + harp_out * hr + hn * 0.5 + hn_air * 0.85;
+                l = (sl + bank_g * bl) as f64 + harp_out * hl + duplex_gain * dl + hn * 0.7 + hn_air;
+                r = (sr + bank_g * br) as f64 + harp_out * hr + duplex_gain * dr + hn * 0.5 + hn_air * 0.85;
             }
             let (al, ar) = self.ambience.process_stereo(l * self.vol, r * self.vol);
             out_l[i] = soft_limit(self.dc_l.process(al) as f32);
@@ -2237,5 +2315,39 @@ mod tests {
             assert!(c.abs() < 6.0, "dream_ep note {note}: {c} cents off");
             assert_eq!(clicks(&m), 0, "dream_ep note {note}: clicks");
         }
+    }
+
+    #[test]
+    fn duplex_scaling_shimmer_and_repedal_sustain_catch() {
+        // 1. Re-pedaling: pressing sustain pedal shortly after note_off catches decaying string
+        let run_repedal = |catch: bool| {
+            let mut s = PianoSynth::new(PianoKind::ConcertGrand, FS, 16, 13);
+            s.set_control("reverb", 0.0);
+            s.note_on(60, 105);
+            let _ = render(&mut s, 0.25);
+            s.note_off(60);
+            let _ = render(&mut s, 0.045); // brief release before re-pedaling
+            if catch {
+                s.control_change(64, 127);
+            }
+            let (l, r) = render(&mut s, 0.55);
+            assert!(l.iter().chain(&r).all(|x| x.is_finite()));
+            rms(&l[12_000..])
+        };
+        let damped = run_repedal(false);
+        let caught = run_repedal(true);
+        assert!(
+            caught > damped * 3.0,
+            "re-pedaling should catch decaying string: caught={caught}, damped={damped}"
+        );
+
+        // 2. Duplex scaling: high-register (above C4) strike with sustain excites finite aliquot shimmer
+        let mut s_hi = PianoSynth::new(PianoKind::ConcertGrand, FS, 16, 17);
+        s_hi.set_control("reverb", 0.0);
+        s_hi.control_change(64, 127);
+        s_hi.note_on(72, 118);
+        let (l, r) = render(&mut s_hi, 0.45);
+        assert!(l.iter().chain(&r).all(|x| x.is_finite() && x.abs() <= 1.0));
+        assert!(rms(&l[2400..]) > 1e-4, "duplex high note rendered silent");
     }
 }

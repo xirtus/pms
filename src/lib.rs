@@ -24,6 +24,7 @@ mod modal_bank;
 pub mod organ;
 pub mod piano;
 pub mod plucked;
+pub mod presets;
 pub mod reed;
 pub mod resonator_fx;
 pub mod reverb;
@@ -71,6 +72,7 @@ pub use sexos::{
 };
 pub use piano::{PianoKind, PianoParams, PianoSynth};
 pub use plucked::{PluckedKind, PluckedParams, PluckedSynth};
+pub use presets::{FactoryPreset, FACTORY_PRESETS};
 pub use reed::{BoreType, ReedAcoustics, ReedKind, ReedParams, ReedSynth, ReedType, ReedVoice};
 pub use resonator_fx::{BodyResonatorFx, BodyResonatorPreset};
 pub use suite::{InstrumentDef, Suite, CATALOG};
