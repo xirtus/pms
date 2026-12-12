@@ -1,0 +1,418 @@
+{
+ "bongos": {
+  "note060_v040": {
+   "ref": "bongos/note060_v040.wav",
+   "dur": 4.0,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     60,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note060_v080": {
+   "ref": "bongos/note060_v080.wav",
+   "dur": 4.0,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     60,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note060_v115": {
+   "ref": "bongos/note060_v115.wav",
+   "dur": 4.0,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     60,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note061_v040": {
+   "ref": "bongos/note061_v040.wav",
+   "dur": 4.0,
+   "note": 61,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     61,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     61
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note061_v080": {
+   "ref": "bongos/note061_v080.wav",
+   "dur": 4.0,
+   "note": 61,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     61,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     61
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note061_v115": {
+   "ref": "bongos/note061_v115.wav",
+   "dur": 4.0,
+   "note": 61,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     61,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     61
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note062_v040": {
+   "ref": "bongos/note062_v040.wav",
+   "dur": 4.0,
+   "note": 62,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     62,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     62
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note062_v080": {
+   "ref": "bongos/note062_v080.wav",
+   "dur": 4.0,
+   "note": 62,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     62,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     62
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note062_v115": {
+   "ref": "bongos/note062_v115.wav",
+   "dur": 4.0,
+   "note": 62,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     62,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     62
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note063_v040": {
+   "ref": "bongos/note063_v040.wav",
+   "dur": 4.0,
+   "note": 63,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     63,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     63
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note063_v080": {
+   "ref": "bongos/note063_v080.wav",
+   "dur": 4.0,
+   "note": 63,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     63,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     63
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note063_v115": {
+   "ref": "bongos/note063_v115.wav",
+   "dur": 4.0,
+   "note": 63,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     63,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     63
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note064_v040": {
+   "ref": "bongos/note064_v040.wav",
+   "dur": 4.0,
+   "note": 64,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     64,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     64
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note064_v080": {
+   "ref": "bongos/note064_v080.wav",
+   "dur": 4.0,
+   "note": 64,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     64,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     64
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note064_v115": {
+   "ref": "bongos/note064_v115.wav",
+   "dur": 4.0,
+   "note": 64,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     64,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     64
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note065_v040": {
+   "ref": "bongos/note065_v040.wav",
+   "dur": 4.0,
+   "note": 65,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     65,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     65
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note065_v080": {
+   "ref": "bongos/note065_v080.wav",
+   "dur": 4.0,
+   "note": 65,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     65,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     65
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note065_v115": {
+   "ref": "bongos/note065_v115.wav",
+   "dur": 4.0,
+   "note": 65,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     65,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     65
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  }
+ }
+}
