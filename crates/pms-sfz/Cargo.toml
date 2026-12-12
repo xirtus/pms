@@ -1,0 +1,15 @@
+[package]
+name = "pms-sfz"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "SFZ instrument loading and reference rendering for the PMS CC0 re-fit, following sfizz semantics"
+
+[workspace]
+
+[dependencies]
+# Pure-Rust FLAC decoder (Apache-2.0); many CC0 SFZ sets ship FLAC samples.
+claxon = "0.4.3"
+
+[profile.release]
+opt-level = 3

@@ -243,6 +243,7 @@ pub struct Suite {
     fs: f64,
     seed: u64,
     def: &'static InstrumentDef,
+    external: bool,
     engine: Box<dyn PmsInstrument>,
     wear: Wear,
     a4: f64,
@@ -271,6 +272,7 @@ impl Suite {
             fs,
             seed,
             def,
+            external: false,
             engine: def.build(fs, seed),
             wear: Wear::default(),
             a4: 440.0,
@@ -307,7 +309,27 @@ impl Suite {
     /// Swap the loaded instrument, keeping wear, tuning and velocity settings.
     pub fn load(&mut self, def: &'static InstrumentDef) {
         self.def = def;
+        self.external = false;
         self.engine = def.build(self.fs, self.seed);
+        self.learn = [None; 128];
+        self.pressure_target = None;
+        self.mpe_note = [None; 16];
+        self.seen_expr_cc = false;
+        self.engine.set_bend_range(self.bend_range);
+        if !self.wear.is_mint() {
+            self.engine.set_wear(self.wear);
+        }
+        self.apply_tuning();
+        if self.temperament != 0 {
+            self.engine.set_micro_tuning(TEMPERAMENTS[self.temperament].cents());
+        }
+    }
+
+    /// Swap the loaded instrument for an external [`PmsInstrument`] (such as `pms-choir`),
+    /// keeping wear, tuning, temperament and velocity settings.
+    pub fn load_external(&mut self, engine: Box<dyn PmsInstrument>) {
+        self.external = true;
+        self.engine = engine;
         self.learn = [None; 128];
         self.pressure_target = None;
         self.mpe_note = [None; 16];
@@ -382,6 +404,7 @@ impl Suite {
                 }
                 let v = self.shape_velocity(d2);
                 if !self.seen_expr_cc
+                    && !self.external
                     && matches!(
                         self.def.family,
                         "brass" | "reeds" | "flutes" | "strings" | "world_winds"

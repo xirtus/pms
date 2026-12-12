@@ -1,0 +1,18 @@
+[package]
+name = "pms-choir"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later AND LGPL-2.1-or-later"
+description = "PMS voice family: physically modelled solo voice and SATB choir (fork of Chorus Ex Machina)"
+
+[workspace]
+
+[dependencies]
+pms-education = { path = "../.." }
+# Pure-Rust FLAC decoder for the bundled consonant and resonance recordings (Apache-2.0).
+claxon = "0.4.3"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
