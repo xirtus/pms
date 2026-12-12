@@ -13,6 +13,7 @@ Metrics (lower is better unless noted):
   h1rel   the legacy definition (every harmonic relative to H1), for old numbers
   cents   pitch error, absolute cents
   spec    log-mel spectrogram error over the whole note, dB (includes envelope)
+  mss     multi-resolution STFT loss (spectral convergence + log-mag, FFT 128/512/2048, 50% hop)
   atk     same, first 80 ms only
   env     loudness envelope error, dB
   noise   error in between-harmonics (breath, bow, hiss) level, dB
@@ -367,6 +368,50 @@ def melgram(m):
     return db(np.abs(np.fft.rfft(m[idx] * HANN, axis=1)) ** 2 @ MEL.T / (2048 * 2048 / 16))
 
 
+MSS_FFTS = (128, 512, 2048)
+_MSS_WIN = {n: np.hanning(n).astype(np.float32) for n in MSS_FFTS}
+_MSS_NORM = {n: float(_MSS_WIN[n].sum() / 2.0) for n in MSS_FFTS}
+
+
+def mss_specs(a):
+    """Multi-resolution STFT magnitude spectra across FFT sizes [128, 512, 2048] with 50% hop."""
+    x = np.asarray(a, dtype=np.float32)
+    if x.ndim == 1:
+        x = x[:, None]
+    out = {}
+    for n in MSS_FFTS:
+        hop = n // 2
+        w = _MSS_WIN[n]
+        norm = _MSS_NORM[n]
+        pad = np.pad(x, ((0, n - len(x)), (0, 0))) if len(x) < n else x
+        pwr = None
+        for ch in range(pad.shape[1]):
+            frames = np.lib.stride_tricks.sliding_window_view(pad[:, ch], n)[::hop]
+            mag2 = np.abs(np.fft.rfft(frames * w, axis=1)) ** 2
+            pwr = mag2 if pwr is None else pwr + mag2
+        out[n] = (np.sqrt(pwr / pad.shape[1]) / norm).astype(np.float32)
+    return out
+
+
+def mss_loss(sr, sc, gain, s):
+    """Average (spectral convergence + log-magnitude L1) STFT error over MSS_FFTS."""
+    g = float(10.0 ** (gain / 20.0))
+    eps_log, eps_sc = 1e-5, 1e-7
+    losses = []
+    for n in MSS_FFTS:
+        X = sr[n]
+        sh = int(round(s * 480 / (n // 2)))
+        Y = shifted(sc[n], sh) * g
+        m = min(len(X), len(Y))
+        if m == 0:
+            continue
+        X, Y = X[:m], Y[:m]
+        sc_err = float(np.linalg.norm(X - Y) / (np.linalg.norm(X) + eps_sc))
+        lm_err = float(np.mean(np.abs(np.log(X + eps_log) - np.log(Y + eps_log))))
+        losses.append(sc_err + lm_err)
+    return float(np.mean(losses)) if losses else 0.0
+
+
 def spectrum(m, n):
     if m.ndim == 2: return 0.5 * (spectrum(m[:, 0], n) + spectrum(m[:, 1], n))
     if len(m) < n: m = np.pad(m, (0, n - len(m)))
@@ -424,7 +469,7 @@ def window(c):
 
 def features(a, c, shift=0.0):
     bad = not np.isfinite(a).all(); a = np.nan_to_num(a, nan=0.0, posinf=0.0, neginf=0.0)
-    m = a.mean(1); r = {"mel": melgram(a).astype(np.float32), "env": db(0.5 * (10 ** (envelope(a[:, 0], 480, 960) / 10) + 10 ** (envelope(a[:, 1], 480, 960) / 10))).astype(np.float32), "clk": clicks(m) + 100 * bad}
+    m = a.mean(1); r = {"mel": melgram(a).astype(np.float32), "mss": mss_specs(a), "env": db(0.5 * (10 ** (envelope(a[:, 0], 480, 960) / 10) + 10 ** (envelope(a[:, 1], 480, 960) / 10))).astype(np.float32), "clk": clicks(m) + 100 * bad}
     k = c["kind"]
     t0, t1 = window(c) if k == "note" else (0.2, c["dur"] - 1.2)
     i, j = max(0, int((t0 + shift) * FS)), int((t1 + shift) * FS)
@@ -486,6 +531,8 @@ def compare(fr, fc, c, gain):
     d = np.abs(np.maximum(M[:n], fl) - np.maximum(N[:n], fl))
     on = M[:n].max(1) > pk - 45; bands = np.maximum(M[:n], N[:n]).max(0) > fl + 6
     r["spec"] = float(d[on][:, bands].mean())
+    if "mss" in fr and "mss" in fc:
+        r["mss"] = mss_loss(fr["mss"], fc["mss"], gain, s)
     e0 = int(np.argmax(M.max(1) > pk - 35)); r["atk"] = float(d[max(0, e0 - 1):e0 + 8][:, bands].mean())
     r["level"] = float(fc["rms"] + gain - fr["rms"]); r["corr"] = float(fc["corr"] - fr["corr"]); r["sm"] = float(fc["sm"] - fr["sm"])
     r["cent"] = float(fc["cent"] - fr["cent"]); r["clk"] = max(0, fc["clk"] - fr["clk"]); r["lag"] = s * 10
@@ -517,7 +564,7 @@ def _cand(job):
     c, p = job; a = load(p); os.unlink(p); return features(a, c)
 
 
-KEYS = ["harm", "h1rel", "cents", "spec", "atk", "env", "noise", "level", "corr", "sm", "sharp", "line", "beat", "knock"]
+KEYS = ["harm", "h1rel", "cents", "spec", "mss", "atk", "env", "noise", "level", "corr", "sm", "sharp", "line", "beat", "knock"]
 def summarize(clips, kinds=("note",)):
     s = {}
     for k in KEYS:
@@ -591,7 +638,7 @@ def run(ids=(), pat=None, binary=None, jobs=4, seed=2026, wear=None, sets=(), fi
 
 
 def table(res):
-    cols = ["harm", "harm_ho", "cents", "tune", "spec", "spec_ho", "atk", "env", "noise", "level", "corr", "sm", "sharp", "line", "beat", "knock", "perf", "clk", "n", "cpu"]
+    cols = ["harm", "harm_ho", "cents", "tune", "spec", "spec_ho", "mss", "atk", "env", "noise", "level", "corr", "sm", "sharp", "line", "beat", "knock", "perf", "clk", "n", "cpu"]
     print(f"{'instrument':22}" + "".join(f"{c:>8}" for c in cols))
     for i, r in res.items():
         s = r["summary"]; print(f"{i:22}" + "".join(f"{s[c]:8.2f}" if isinstance(s.get(c), float) else f"{s.get(c, '-'):>8}" for c in cols))
@@ -608,7 +655,7 @@ def cmd_score(a):
 
 
 def cmd_compare(a):
-    A, B = json.load(open(a.a)), json.load(open(a.b)); ks = ["harm", "cents", "spec", "atk", "env", "noise", "level", "sharp", "line", "beat", "knock", "perf", "clk"]
+    A, B = json.load(open(a.a)), json.load(open(a.b)); ks = ["harm", "cents", "spec", "mss", "atk", "env", "noise", "level", "sharp", "line", "beat", "knock", "perf", "clk"]
     print(f"{'instrument':22}" + "".join(f"{k:>14}" for k in ks)); worse = []
     for i in B:
         if i not in A: continue
