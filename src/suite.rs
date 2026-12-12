@@ -349,6 +349,27 @@ impl Suite {
         self.engine.set_wear(w);
     }
 
+    /// Apply a curated preset from [`crate::presets::FACTORY_PRESETS`] by index.
+    /// Zero heap allocations when the preset targets the currently loaded instrument.
+    pub fn apply_factory_preset(&mut self, idx: usize) -> bool {
+        let Some(preset) = crate::presets::FACTORY_PRESETS.get(idx) else {
+            return false;
+        };
+        let Some(target) = CATALOG.get(preset.instrument_idx) else {
+            return false;
+        };
+        if self.def.id != target.id {
+            self.load(target);
+        }
+        self.vel_gamma = preset.velocity_curve.clamp(0.4, 2.5);
+        self.temperament = preset.temperament.min(TEMPERAMENTS.len() - 1);
+        self.engine
+            .set_micro_tuning(TEMPERAMENTS[self.temperament].cents());
+        self.set_wear(preset.wear());
+        self.engine.set_control("room", preset.room_mix);
+        true
+    }
+
     /// Route a CC to a control of the current instrument. False if the id is unknown.
     pub fn learn(&mut self, cc: u8, id: &str) -> bool {
         match self.engine.controls().iter().find(|c| c.id == id) {

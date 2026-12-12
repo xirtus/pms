@@ -1,0 +1,814 @@
+{
+ "tonewheel_organ": {
+  "note036_v040": {
+   "ref": "tonewheel_organ/note036_v040.wav",
+   "dur": 4.0,
+   "note": 36,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     36,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     36
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note036_v080": {
+   "ref": "tonewheel_organ/note036_v080.wav",
+   "dur": 4.0,
+   "note": 36,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     36,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     36
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note036_v115": {
+   "ref": "tonewheel_organ/note036_v115.wav",
+   "dur": 4.0,
+   "note": 36,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     36,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     36
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note043_v040": {
+   "ref": "tonewheel_organ/note043_v040.wav",
+   "dur": 4.0,
+   "note": 43,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     43,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     43
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note043_v080": {
+   "ref": "tonewheel_organ/note043_v080.wav",
+   "dur": 4.0,
+   "note": 43,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     43,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     43
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note043_v115": {
+   "ref": "tonewheel_organ/note043_v115.wav",
+   "dur": 4.0,
+   "note": 43,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     43,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     43
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note048_v040": {
+   "ref": "tonewheel_organ/note048_v040.wav",
+   "dur": 4.0,
+   "note": 48,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     48,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     48
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note048_v080": {
+   "ref": "tonewheel_organ/note048_v080.wav",
+   "dur": 4.0,
+   "note": 48,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     48,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     48
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note048_v115": {
+   "ref": "tonewheel_organ/note048_v115.wav",
+   "dur": 4.0,
+   "note": 48,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     48,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     48
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note055_v040": {
+   "ref": "tonewheel_organ/note055_v040.wav",
+   "dur": 4.0,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     55,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note055_v080": {
+   "ref": "tonewheel_organ/note055_v080.wav",
+   "dur": 4.0,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     55,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note055_v115": {
+   "ref": "tonewheel_organ/note055_v115.wav",
+   "dur": 4.0,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     55,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note060_v040": {
+   "ref": "tonewheel_organ/note060_v040.wav",
+   "dur": 4.0,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     60,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note060_v080": {
+   "ref": "tonewheel_organ/note060_v080.wav",
+   "dur": 4.0,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     60,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note060_v115": {
+   "ref": "tonewheel_organ/note060_v115.wav",
+   "dur": 4.0,
+   "note": 60,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     60,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     60
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note067_v040": {
+   "ref": "tonewheel_organ/note067_v040.wav",
+   "dur": 4.0,
+   "note": 67,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     67,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     67
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note067_v080": {
+   "ref": "tonewheel_organ/note067_v080.wav",
+   "dur": 4.0,
+   "note": 67,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     67,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     67
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note067_v115": {
+   "ref": "tonewheel_organ/note067_v115.wav",
+   "dur": 4.0,
+   "note": 67,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     67,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     67
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note072_v040": {
+   "ref": "tonewheel_organ/note072_v040.wav",
+   "dur": 4.0,
+   "note": 72,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     72,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     72
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note072_v080": {
+   "ref": "tonewheel_organ/note072_v080.wav",
+   "dur": 4.0,
+   "note": 72,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     72,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     72
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note072_v115": {
+   "ref": "tonewheel_organ/note072_v115.wav",
+   "dur": 4.0,
+   "note": 72,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     72,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     72
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note079_v040": {
+   "ref": "tonewheel_organ/note079_v040.wav",
+   "dur": 4.0,
+   "note": 79,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     79,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     79
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note079_v080": {
+   "ref": "tonewheel_organ/note079_v080.wav",
+   "dur": 4.0,
+   "note": 79,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     79,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     79
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note079_v115": {
+   "ref": "tonewheel_organ/note079_v115.wav",
+   "dur": 4.0,
+   "note": 79,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     79,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     79
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note084_v040": {
+   "ref": "tonewheel_organ/note084_v040.wav",
+   "dur": 4.0,
+   "note": 84,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     84,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     84
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note084_v080": {
+   "ref": "tonewheel_organ/note084_v080.wav",
+   "dur": 4.0,
+   "note": 84,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     84,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     84
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note084_v115": {
+   "ref": "tonewheel_organ/note084_v115.wav",
+   "dur": 4.0,
+   "note": 84,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     84,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     84
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  }
+ }
+}

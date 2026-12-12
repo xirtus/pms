@@ -572,6 +572,8 @@ pub struct BassVoice {
     tens: f64,
     bend: f64,
     age: u64,
+    /// Velocity-coupled unilateral fret-buzz envelope for hard low-register strikes (`vel > 0.78`).
+    vel_buzz_env: f32,
 }
 
 impl BassVoice {
@@ -638,6 +640,7 @@ impl BassVoice {
             tens: 0.0,
             bend: 0.0,
             age: 0,
+            vel_buzz_env: 0.0,
         }
     }
 
@@ -725,6 +728,14 @@ impl BassVoice {
         }
         let amp = m.gain * vel.powf(m.vel_exp) * e.gain * 10f64.powf(m.trim[self.idx] / 20.0);
         self.tens = m.tension * vel.powf(2.0 * m.vel_exp);
+        // Velocity-coupled unilateral fret-buzz / fingerboard rattle on hard low-register strikes
+        let midi_pitch = self.open_midi as f64 + fret;
+        self.vel_buzz_env = if vel > 0.78 && midi_pitch <= 45.0 {
+            let low_w = ((46.0 - midi_pitch) / 18.0).clamp(0.25, 1.0);
+            (((vel - 0.78) / 0.22).clamp(0.0, 1.0) * low_w) as f32
+        } else {
+            0.0
+        };
         // a strike delivers its momentum in one short pulse; a pluck holds the force until the slip
         self.exc_f = (amp * self.w1 * if e.strike { 0.5 / (self.w1 * self.exc_rel as f64) } else { 1.0 }) as f32;
         // a thumb is thrown off by the returning wave (periods); a popping finger takes its own
@@ -1038,6 +1049,23 @@ impl BassVoice {
             }
         }
         let mut out = if self.bridge { dot(&self.gout[..n], &self.im[..n]) } else { dot(&self.gout[..n], &self.re[..n]) };
+        // Velocity-coupled unilateral fret-buzz / fingerboard rattle on hard low-register strikes
+        if self.vel_buzz_env > 1e-4 {
+            let nc = n.min(NC);
+            let y = dot(&self.dcon[..nc], &self.im[..nc]);
+            // Unilateral barrier: string rattles only on the negative half-cycle toward the frets
+            let pen = (-y - 0.002 * (1.2 - self.vel_buzz_env)).max(0.0);
+            if pen > 0.0 {
+                let buzz = (pen * 42.0 * self.vel_buzz_env).tanh();
+                // Crisp metallic fret-rattle nonlinearity injected into upper modes & output
+                let hi_lo = 6.min(n);
+                for i in hi_lo..n.min(20) {
+                    self.re[i] += self.gcon[i] * buzz * 0.022;
+                }
+                out += buzz * 0.055 * self.vel_buzz_env;
+            }
+            self.vel_buzz_env *= 0.9994;
+        }
         if self.pol > 0.0 {
             let nh = n.min(NH);
             let fp = f * self.pol;
@@ -1998,5 +2026,32 @@ mod tests {
         let x = render(&mut s, 48_000);
         let f = f0_of(&x[36_000..], 55.0, 0.0);
         assert!((1200.0 * (f / 55.0).log2()).abs() < 15.0, "slide landed at {f} Hz");
+    }
+
+    #[test]
+    fn hard_low_e1_exhibits_unilateral_fret_buzz_while_soft_stays_clean() {
+        let hf_ratio = |vel: u8| {
+            let mut b = BassSynth::new(BassKind::PBass, FS, 9);
+            b.note_on(28, vel); // Low E1
+            let x = render(&mut b, 14_400);
+            assert!(x.iter().all(|s| s.is_finite()));
+            let seg = &x[480..7200];
+            let rms = (seg.iter().map(|&v| (v * v) as f64).sum::<f64>() / seg.len() as f64).sqrt();
+            let hf = (seg
+                .windows(3)
+                .map(|w| ((w[2] - 2.0 * w[1] + w[0]) as f64).powi(2))
+                .sum::<f64>()
+                / (seg.len() - 2) as f64)
+                .sqrt();
+            (rms, hf / rms.max(1e-9))
+        };
+
+        let (soft_rms, soft_hf) = hf_ratio(50);
+        let (hard_rms, hard_hf) = hf_ratio(122);
+        assert!(soft_rms > 1e-4 && hard_rms > soft_rms);
+        assert!(
+            hard_hf > soft_hf * 1.15,
+            "hard low E1 should exhibit unilateral fret-buzz harmonic rattle: hard_hf={hard_hf}, soft_hf={soft_hf}"
+        );
     }
 }
