@@ -7,6 +7,7 @@ pub mod bass;
 pub mod blender;
 pub mod body;
 pub mod bowed_string;
+pub mod coupled_resonator;
 pub mod didgeridoo;
 pub mod drums;
 pub mod dsp;
@@ -43,6 +44,10 @@ pub use bass::{BassArticulation, BassKind, BassParams, BassSynth, BassVoice, Cab
 pub use blender::{BlendLayerConfig, PresetBlender};
 pub use bowed_string::{
     Articulation, BowLift, HarmonicsMode, InstrumentKind, MicroTuningPreset, ViolinParams,
+};
+pub use coupled_resonator::{
+    CoupledResonator, ExciterType, ResonatorAKind, ResonatorBKind, RESONATOR_A_MODES,
+    RESONATOR_B_MODES,
 };
 pub use didgeridoo::{
     BreathPattern, DidgeridooKind, DidgeridooParams, DidgeridooSynth, DidgeridooVoice,
