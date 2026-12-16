@@ -1,4 +1,4 @@
-# Sources for the residue study (docs/RESIDUE.md)
+# Sources for the residue study (docs/pms-atlas/RESIDUE.md)
 
 The audio itself is not in the repository; these are the files the study used and where to get them.
 

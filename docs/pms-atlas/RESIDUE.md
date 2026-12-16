@@ -111,7 +111,7 @@ too bright.
 
 ## Rows for the atlas
 
-These fit `docs/pms-atlas/cloning.py` EARS (listener complaint, measurement, reference / ours):
+These rows are now in the EARS table of `cloning.py` (listener complaint, measurement, reference / ours):
 
 - "Violin sounds filtered, no rosin" - residual half-power frequency - violin 3.4 kHz / 1.1 kHz
 - "Bowing too smooth" - 1-10 kHz kurtosis of the residual in the sustain - violin f 62 / 3.3
