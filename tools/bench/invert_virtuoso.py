@@ -1098,6 +1098,7 @@ class VirtuosoSession:
 
         # Shift each note's `on` (and any immediately preceding `pb` at identical timestamp, plus
         # adjacent `off` that was tightly coupled to that transition)
+        drop_indices = set()
         for n_i, ev_idx in enumerate(on_indices):
             if n_i >= len(shifts):
                 break
@@ -1110,18 +1111,26 @@ class VirtuosoSession:
             # Shift matching initial `pb` emitted at the exact same timestamp right before `on`
             if ev_idx > 0 and parsed[ev_idx - 1][2].startswith("pb ") and abs(parsed[ev_idx - 1][0] - old_t) < 1e-4:
                 parsed[ev_idx - 1][0] = new_t
-            # Keep previous note's `off` consistent if it was within 25 ms of this `on` (legato/bow_change)
+            # Keep previous note's `off` consistent if it was within 25 ms of this `on` (legato/bow_change/brass_retongue)
             if n_i > 0:
                 prev_on_idx = on_indices[n_i - 1]
                 prev_midi = parsed[prev_on_idx][2].split()[1]
                 for k in range(prev_on_idx + 1, len(parsed)):
                     if parsed[k][2] == f"off {prev_midi}":
                         if abs(parsed[k][0] - old_t) <= 0.025:
-                            parsed[k][0] = float(
+                            new_off_t = float(
                                 np.clip(parsed[k][0] + dt_s, parsed[prev_on_idx][0] + 0.015, render_dur_s - 0.002)
                             )
+                            parsed[k][0] = new_off_t
+                            # Drop any stray `pb` that now falls inside the shifted breath-break gap
+                            for pb_k in range(prev_on_idx + 1, ev_idx):
+                                if parsed[pb_k][2].startswith("pb ") and parsed[pb_k][0] >= new_off_t - 1e-4:
+                                    if abs(parsed[pb_k][0] - old_t) >= 1e-4:
+                                        drop_indices.add(pb_k)
                         break
 
+        if drop_indices:
+            parsed = [item for j, item in enumerate(parsed) if j not in drop_indices]
         parsed.sort(key=lambda e: (round(e[0], 6), e[1]))
         out_lines = [hdr] + [f"{t:.4f} {cmd}" for (t, _ord, cmd) in parsed]
         return "\n".join(out_lines) + "\n"
@@ -1452,6 +1461,8 @@ class VirtuosoSession:
         vp = perf_pms["voiced"][:m_len]
         mr = self.perf["midi_f0"][:m_len]
         mp = perf_pms["midi_f0"][:m_len]
+        cm_r = self.perf["min_cmndf"][:m_len]
+        cm_p = perf_pms["min_cmndf"][:m_len]
         both = vr & vp & np.isfinite(mr) & np.isfinite(mp)
         if int(np.sum(both)) < 5:
             return pb_offset, best_sc, best_raw, best_st, med_c, gt50_pct, bias_c, False
@@ -1459,7 +1470,10 @@ class VirtuosoSession:
         err_frame = np.zeros(n_f, dtype=np.float64)
         valid_err = np.zeros(n_f, dtype=bool)
         diff_all = mr - mp
-        ok = both & (np.abs(diff_all) <= 1.35)
+        # Prefer periodic frames so re-tongued/legato transition YIN spikes do not whip PB
+        ok = both & (np.abs(diff_all) <= 1.35) & (cm_r < 0.14) & (cm_p < 0.14)
+        if int(np.sum(ok)) < 5:
+            ok = both & (np.abs(diff_all) <= 1.35)
         err_frame[:m_len][ok] = diff_all[ok]
         valid_err[:m_len][ok] = True
 
@@ -1496,8 +1510,9 @@ class VirtuosoSession:
                     vals_tg = gaussian_smooth_1d(raw_vals, 0.35) if len(raw_vals) >= 3 else raw_vals.copy()
                 else:
                     vals_tg = gaussian_smooth_1d(raw_vals, 0.45)
-                    # Preserve sharp >45c outlier fixes directly on boundary/ornament frames
-                    big = np.abs(raw_vals) > 0.45
+                    # Preserve sharp >45c outlier fixes strictly on clean periodic frames (never transition breaks)
+                    cm_seg = cm_r[np.minimum(s0 + seg_ok, m_len - 1)]
+                    big = (np.abs(raw_vals) > 0.45) & (cm_seg < 0.08)
                     vals_tg = np.where(big, 0.70 * raw_vals + 0.30 * vals_tg, vals_tg)
                 delta_tight[s0:s1] = np.interp(x_all, x_ok, vals_tg)
 

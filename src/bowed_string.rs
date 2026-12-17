@@ -85,7 +85,7 @@ impl InstrumentKind {
                 0 => (0.50, 0.80, 0.90, 1.35, 1.18), // G3: silver-wound warm low, bass-bar pumping
                 1 => (0.44, 0.92, 0.96, 1.15, 1.08), // D4: aluminum-wound
                 2 => (0.38, 1.00, 1.00, 0.95, 0.94), // A4: warm synthetic/core
-                _ => (0.28, 0.58, 0.72, 0.78, 0.84), // E5: plain steel singing top over soundpost
+                _ => (0.28, 0.48, 0.62, 0.78, 0.84), // E5: plain steel singing top with tamed HF glare
             },
             _ => (TORSION, 1.0, 1.0, 1.0, 1.0),
         }
@@ -827,6 +827,10 @@ pub struct BowedString {
     disp_v: Allpass1,
     disp_v2: Allpass1,
     wolf: Biquad,
+    // Coupled 2-axis bridge-foot rocking vs compression hill resonators (~2.5-4.1 kHz)
+    bridge_rock_lo: Biquad,
+    bridge_island_hi: Biquad,
+    rock_tilt_s: f64,
 
     // 5-tap finite bow-ribbon spatial averaging & matched writeback ring buffers
     vb_ribbon: [f64; RIBBON_LEN],
@@ -858,6 +862,7 @@ pub struct BowedString {
     noise: PinkNoise,
     hiss_rng: Rng,
     hiss_lp: OnePole,
+    hiss_lp2: OnePole,
     hiss_hp: Biquad,
     noise_lp: OnePole,
     friction_hp: Biquad,
@@ -1047,7 +1052,15 @@ impl BowedString {
         let fs_os = fs_out * 2.0;
         let max_delay = (fs_os / 22.0) as usize + 32;
         let mut hiss_lp = OnePole::new();
-        hiss_lp.set_cutoff(fs_os, (kind.string_family_physics().2 * 1.8).clamp(1500.0, 4500.0));
+        let hiss_lp_hz: f64 = match kind {
+            InstrumentKind::Violin => 7_200.0,
+            InstrumentKind::Viola => 4_800.0,
+            InstrumentKind::Cello => 3_200.0,
+            InstrumentKind::Bass => 2_000.0,
+        };
+        hiss_lp.set_cutoff(fs_os, hiss_lp_hz.min(0.42 * fs_os));
+        let mut hiss_lp2 = OnePole::new();
+        hiss_lp2.set_cutoff(fs_os, (hiss_lp_hz * 1.15).min(0.42 * fs_os));
         let fam_scale = (kind.string_family_physics().2 / 2400.0).clamp(0.45, 1.0);
         let init_f0 = midi_to_hz(kind.open_midi()[2]);
         let bw_q = std::f64::consts::FRAC_1_SQRT_2;
@@ -1087,6 +1100,9 @@ impl BowedString {
             disp_v: Allpass1::new(0.0),
             disp_v2: Allpass1::new(0.0),
             wolf: Biquad::bandpass_peak(fs_os, kind.wolf_hz(), kind.wolf_q()),
+            bridge_rock_lo: Biquad::bandpass_peak(fs_os, (2500.0 * fam_scale).clamp(850.0, 3200.0), 3.8),
+            bridge_island_hi: Biquad::bandpass_peak(fs_os, (4100.0 * fam_scale).clamp(1300.0, 5200.0), 1.85),
+            rock_tilt_s: 0.0,
             vb_ribbon: [0.0; RIBBON_LEN],
             vn_ribbon: [0.0; RIBBON_LEN],
             f_ribbon: [0.0; RIBBON_LEN],
@@ -1111,6 +1127,7 @@ impl BowedString {
             noise: PinkNoise::new(seed),
             hiss_rng: Rng::new(seed ^ 0xB0B0),
             hiss_lp,
+            hiss_lp2,
             hiss_hp,
             noise_lp,
             friction_hp,
@@ -1381,6 +1398,9 @@ impl BowedString {
         self.disp_v.reset();
         self.disp_v2.reset();
         self.wolf.reset();
+        self.bridge_rock_lo.reset();
+        self.bridge_island_hi.reset();
+        self.rock_tilt_s = 0.0;
         self.vb_ribbon = [0.0; RIBBON_LEN];
         self.vn_ribbon = [0.0; RIBBON_LEN];
         self.f_ribbon = [0.0; RIBBON_LEN];
@@ -1396,6 +1416,7 @@ impl BowedString {
         self.long_dc = 0.0;
         self.long_energy = 0.0;
         self.hiss_lp.reset();
+        self.hiss_lp2.reset();
         self.hiss_hp.reset();
         self.friction_hp.reset();
         self.preslip_hp.reset();
@@ -1722,8 +1743,13 @@ impl BowedString {
         let nn = self.non_note.tick(self.non_note_phase, target_env, sounding, nn_amt);
         // Pitch-tracked 2nd-order Butterworth high-pass (~0.85 * f0) keeps broadband rosin
         // and mechanical scrape in the bridge-hill/air bands without dumping sub-f0 mud.
+        let air_gain = if self.kind == InstrumentKind::Violin && !self.section {
+            0.0074
+        } else {
+            0.0045
+        };
         let nn_filtered = self.non_note_hp.process(
-            nn.resonator_in * 0.015 + (nn.direct_out + nn.taper_air * 0.85) * 0.0045,
+            nn.resonator_in * 0.015 + (nn.direct_out + nn.taper_air * 0.85) * air_gain,
         );
         let mut out = bridge + nn_filtered * self.out_gain;
         // Inject brief detached pre-slip rosin bite (0-20 ms, band-limited 1.1-3.4 kHz)
@@ -1880,8 +1906,8 @@ impl BowedString {
         let (arm_v, arm_f, arm_x) = (self.arm[0].next(dt, 2.3), self.arm[1].next(dt, 1.7), self.arm[2].next(dt, 0.9));
         // Subtle orthogonal bow-contact & hair-tilt micro-dance during sustain (wakes partial CV_h2_4
         // without disturbing fundamental pitch).
-        let dance_pos = (0.62 * self.dance_phase_a.sin() + 0.38 * (self.dance_phase_a * 1.618).cos() + 0.45 * arm_x) * self.bow_env;
-        let dance_tilt = (0.60 * self.dance_phase_b.sin() + 0.40 * (self.dance_phase_b * 1.414).cos() + 0.45 * arm_f) * self.bow_env;
+        let dance_pos = (0.58 * self.dance_phase_a.sin() + 0.36 * (self.dance_phase_a * 1.618).cos() + 0.42 * arm_x) * self.bow_env;
+        let dance_tilt = (0.56 * self.dance_phase_b.sin() + 0.36 * (self.dance_phase_b * 1.414).cos() + 0.24 * (self.dance_phase_b * 2.47).sin() + 0.42 * arm_f) * self.bow_env;
 
         // Pitch.
         // Detect active external pitch bend (e.g. controller or real-performance vibrato)
@@ -2053,7 +2079,12 @@ impl BowedString {
         } else {
             0.0
         };
-        let beta_dance = (0.015 + 0.012 * unsteady) * dance_pos;
+        let dance_pos_scale = if self.kind == InstrumentKind::Violin && !self.section {
+            0.018 + 0.013 * unsteady
+        } else {
+            0.015 + 0.012 * unsteady
+        };
+        let beta_dance = dance_pos_scale * dance_pos;
         let beta_raw = (self.bow_pos_s * rel + beta_comod + self.pos_offset + self.position_add + self.note_pos_jitter + beta_dance) * harm_beta;
         self.beta_t = beta_raw.clamp(4.2 / self.d_t, 0.40).max(0.025);
 
@@ -2102,7 +2133,12 @@ impl BowedString {
         let aw = 0.5 + 0.5 * (std::f64::consts::PI * ((self.age - 0.04) / 0.08).clamp(0.0, 1.0)).cos();
         let e_eff = p.expression + 0.45 * p.accent.clamp(0.0, 1.0) * (self.velocity - p.expression).max(0.0) * aw;
         let v_full = V_MAX * expression_to_speed(e_eff);
-        let pres = (self.bow_pres_s + self.pressure_offset + self.pressure_add + self.note_pres_jitter + 0.15 * unsteady * arm_f).clamp(0.0, 1.0);
+        let pres_dance = if self.kind == InstrumentKind::Violin && !self.section {
+            0.025 * dance_tilt
+        } else {
+            0.0
+        };
+        let pres = (self.bow_pres_s + self.pressure_offset + self.pressure_add + self.note_pres_jitter + 0.15 * unsteady * arm_f + pres_dance).clamp(0.0, 1.0);
         // Subtle baroque bow-stroke micro-envelope realism on note transitions:
         // detached strokes lean in and bloom (~55 ms), string crossings carry angular
         // pivot weight (~32 ms), and slurred finger landings add a gentle post-dip phrasing pulse.
@@ -2288,8 +2324,10 @@ impl BowedString {
         self.noise_amt = 0.036 * bn_curve * (1.0 + 0.75 * self.bow_catch_s * self.catch_env) * pre_slip_grit * frog_grit + 2.0 * w.hiss;
         // Linear+ speed scaling prevents bow hiss from overtaking soft pp tone.
         let slide = (self.vb.abs() / (0.7 * V_MAX)).powf(1.05);
-        self.hiss_gain = 0.22 * vo.noise * bn_curve * slide * tip_air * (1.0 + 0.85 * self.bow_catch_s * self.catch_env + 6.0 * w.hiss)
+        let hiss_scale = if self.kind == InstrumentKind::Violin && !self.section { 0.29 } else { 0.22 };
+        self.hiss_gain = hiss_scale * vo.noise * bn_curve * slide * tip_air * (1.0 + 0.85 * self.bow_catch_s * self.catch_env + 6.0 * w.hiss)
             + 0.0012 * self.bow_catch_s * self.finger_env;
+        self.rock_tilt_s += 0.04 * (dance_tilt.clamp(-1.0, 1.0) - self.rock_tilt_s);
         self.v0 = V0_REL * v_full * (0.2 + 0.8 * self.bow_env) + 1e-5;
         self.tors_a = (-TWO_PI * (TORSION_CORNER * f0).min(0.2 * self.fs_os) / self.fs_os).exp();
         // Bridge force ~ Z v / beta: heavier strings push the bridge harder, and the
@@ -2334,12 +2372,18 @@ impl BowedString {
         let v_z_plus = -self.disp_v2.process(self.disp_v.process(self.lp_v.process(raw_v)));
 
         // 6-FLOP analytic 2x2 bridge admittance scatterer coupling horizontal & vertical waves,
-        // with continuous passive two-way wolf/B1+ body resonance velocity history.
+        // with continuous passive two-way wolf/B1+ body resonance and coupled 2-axis Bridge-Foot
+        // Rocking Hill admittance (soundpost asymmetry eps_sp).
         let bridge_load = 0.045 + 0.45 * self.wolf_amt;
         let wolf_vel = bridge_load * self.wolf.process(raw_b);
+        let eps_sp = (0.24 + 0.08 * self.rock_tilt_s).clamp(0.14, 0.34);
+        let u_rock = 0.78 * raw_b + eps_sp * v_z_plus;
+        let v_rock_lo = self.bridge_rock_lo.process(u_rock);
+        let v_island_hi = self.bridge_island_hi.process(raw_b - 0.35 * v_z_plus);
+        let bh_damp = if self.kind == InstrumentKind::Violin && !self.section { 0.048 } else { 0.025 };
         let (v_minus, f_bridge) = bridge_scatter_2x2(
             [raw_b, v_z_plus],
-            [wolf_vel, 0.15 * wolf_vel],
+            [wolf_vel + bh_damp * v_rock_lo, 0.15 * wolf_vel + bh_damp * eps_sp * v_rock_lo],
             self.bridge_y0,
             [1.0, 1.0],
         );
@@ -2484,10 +2528,16 @@ impl BowedString {
         self.delay_l[self.long_pos] = v_l_next;
         self.long_energy = self.long_energy * 0.9994 + v_l_ret.abs() * 0.0006;
 
-        // Dual-polarization + longitudinal bridge force (horizontal rocking + vertical top-plate
-        // pumping + subtle longitudinal Kirchhoff-Carrier phantom partials) plus pitch-tracked hiss.
-        let bridge_force = 0.5 * f_bridge[0] + 0.25 * (0.5 * f_bridge[1]) + LONG_COUPLE_GAIN * v_l_ret;
-        let hiss = self.hiss_gain * self.hiss_lp.process(self.hiss_hp.process(self.hiss_rng.next_bipolar()));
+        // Dual-polarization + longitudinal + bridge-foot rocking radiation (horizontal rocking +
+        // vertical top-plate pumping + upper bridge-hill flank + longitudinal KC partials) + hiss.
+        let rock_rad = if self.kind == InstrumentKind::Violin && !self.section {
+            (0.068 + 0.034 * self.rock_tilt_s) * v_island_hi
+        } else {
+            0.0
+        };
+        let bridge_force = 0.5 * f_bridge[0] + 0.25 * (0.5 * f_bridge[1]) + rock_rad + LONG_COUPLE_GAIN * v_l_ret;
+        let hiss_raw = self.hiss_hp.process(self.hiss_rng.next_bipolar());
+        let hiss = self.hiss_gain * self.hiss_lp2.process(self.hiss_lp.process(hiss_raw));
         let out = (bridge_force + hiss) * self.out_gain;
         self.energy = self.energy * 0.9994 + out.abs() * 0.0006;
         if (self.releasing || self.plucked) && self.age > 0.1 && self.pres_env <= 0.0 && self.energy < 1e-6 {
@@ -3406,5 +3456,49 @@ mod bow_transition_tests {
         );
         // Verify all 4 Prony thermal modes are active and strictly non-negative
         assert!(r_slow.temp_modes.iter().all(|&m| m.is_finite() && m > 0.0));
+    }
+
+    #[test]
+    fn bridge_rocking_hill_is_passive_bounded_and_resets_cleanly() {
+        let fs = 48_000.0;
+        let p_ff = ViolinParams {
+            expression: 0.90,
+            bow_pressure: 0.68,
+            bow_noise: 0.65,
+            ..ViolinParams::default()
+        };
+        let mut s = BowedString::new(InstrumentKind::Violin, fs, 31);
+        assert_eq!(s.rock_tilt_s, 0.0);
+        // Idle unexcited bridge must remain strictly bit-exact silent
+        for _ in 0..256 {
+            assert_eq!(s.process_sample(&p_ff), 0.0);
+        }
+
+        // Sweep all 4 violin strings cleanly with bounded slope and finite active bridge rocking state
+        for (idx, &midi) in [55.0, 62.0, 69.0, 76.0].iter().enumerate() {
+            let mut st = BowedString::new(InstrumentKind::Violin, fs, 31 + idx as u64);
+            st.note_on(midi, 0.85, &p_ff, 0);
+            let mut prev2 = 0.0_f64;
+            let mut prev1 = 0.0_f64;
+            let mut peak = 0.0_f64;
+            let mut max_d2 = 0.0_f64;
+            for i in 0..9600 {
+                let y = st.process_sample(&p_ff);
+                assert!(y.is_finite(), "MIDI {midi} produced non-finite output");
+                peak = peak.max(y.abs());
+                if i >= 2 {
+                    max_d2 = max_d2.max((y - 2.0 * prev1 + prev2).abs());
+                }
+                prev2 = prev1;
+                prev1 = y;
+            }
+            assert!(peak > 0.01 && peak < 8.0, "MIDI {midi} out of bounded range: peak={peak:.4}");
+            assert!(max_d2 < 0.28, "MIDI {midi} click spike detected: max_d2={max_d2:.4}");
+            assert!(st.rock_tilt_s.is_finite() && st.rock_tilt_s.abs() > 1e-4, "bridge rocking tilt must activate");
+            st.kill();
+            assert_eq!(st.rock_tilt_s, 0.0);
+            assert_eq!(st.energy, 0.0);
+            assert_eq!(st.process_sample(&p_ff), 0.0);
+        }
     }
 }

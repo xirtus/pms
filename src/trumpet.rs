@@ -1982,6 +1982,7 @@ pub struct TrumpetVoice {
     zc_frac: f64,
     trim: f64,
     trim_gain: f64,
+    ear_ramp: f64,
     ext_bend_env: f64,
     assist: f64,
     lip_trim: f64,
@@ -2119,6 +2120,10 @@ pub struct TrumpetVoice {
     rest_air_env: f64,
     rest_gate_env: f64,
     rest_air_scale: f64,
+    has_played: bool,
+    pre_breath_armed: bool,
+    rest_low_seen: bool,
+    pre_breath_env: f64,
     exciter_ssm: ExciterSsm16,
     exciter_feat: ExciterFeatureState,
     exciter_lp: Biquad,
@@ -2249,6 +2254,7 @@ impl TrumpetVoice {
             zc_frac: 0.0,
             trim: 1.0,
             trim_gain: 0.35,
+            ear_ramp: 1.0,
             ext_bend_env: 0.0,
             assist: 0.0,
             lip_trim: 1.0,
@@ -2423,13 +2429,17 @@ impl TrumpetVoice {
             rest_air_env: 0.0,
             rest_gate_env: 0.0,
             rest_air_scale: 1.0,
+            has_played: false,
+            pre_breath_armed: false,
+            rest_low_seen: false,
+            pre_breath_env: 0.0,
             exciter_ssm: if matches!(kind, BrassKind::BbTrumpet | BrassKind::CTrumpet) {
                 ExciterSsm16::new(fs_out, BB_TRUMPET_EXCITER_SSM16)
             } else {
                 ExciterSsm16::identity_zero(fs_out)
             },
             exciter_feat: ExciterFeatureState::new(fs_out),
-            exciter_lp: Biquad::lowpass(fs_out, 11_800.0_f64.min(0.42 * fs_out), 0.7071),
+            exciter_lp: Biquad::lowpass(fs_out, 11_700.0_f64.min(0.42 * fs_out), 0.7071),
         };
         v.set_wear(Wear::default());
         v
@@ -2472,10 +2482,13 @@ impl TrumpetVoice {
         let fs_safe = if fs.is_finite() && fs > 1.0 { fs } else { 48_000.0 };
         self.exciter_ssm.set_sample_rate(fs_safe);
         self.exciter_feat.set_sample_rate(fs_safe);
-        self.exciter_lp = Biquad::lowpass(fs_safe, 11_800.0_f64.min(0.42 * fs_safe), 0.7071);
+        self.exciter_lp = Biquad::lowpass(fs_safe, 11_700.0_f64.min(0.42 * fs_safe), 0.7071);
     }
 
     pub fn note_on(&mut self, note: f64, velocity: f64, p: &TrumpetParams) {
+        self.has_played = true;
+        self.pre_breath_armed = false;
+        self.rest_low_seen = false;
         let x = self.spec.x;
         // A joined MIDI boundary often arrives as off then on. A short
         // separation can keep the same air column, but not a stopped tongue
@@ -2569,6 +2582,7 @@ impl TrumpetVoice {
             // loaded lips run a little flat of the air column, more so when blown hard.
             self.trim = 2f64.powf(-(10.0 + 18.0 * (p.expression + p.pressure).clamp(0.0, 1.0)) / 1200.0);
             self.trim_gain = 0.35;
+            self.ear_ramp = 0.0;
             self.ext_bend_env = 0.0;
             self.lip_note = note;
             self.expr = (p.expression + p.pressure).clamp(0.0, 1.0);
@@ -2764,6 +2778,9 @@ impl TrumpetVoice {
     }
 
     fn glide_accent(&mut self, note: f64, velocity: f64, p: &TrumpetParams) {
+        self.has_played = true;
+        self.pre_breath_armed = false;
+        self.rest_low_seen = false;
         if self.active && self.gate {
             let f = fingering(&self.spec, note);
             // Keep the resonators and diaphragm running. The interval and
@@ -3250,7 +3267,7 @@ impl TrumpetVoice {
             // direct pressure wave. A stable all-pass models that phase offset
             // without cutting the already weak fourth partial.
             let phase_at_h4 = (PI * (4.0 * f0 / self.fs_os).clamp(1e-4, 0.45)).tan();
-            let phase_target = 0.5543; // tan(58 degrees / 2)
+            let phase_target = 8.144; // tan(166 degrees / 2): aligns quartic H4 near +54..+58 deg after Helmholtz polarity
             self.flugel_quartic_ap = (phase_at_h4 - phase_target) / (phase_at_h4 + phase_target);
             (1.0 + 0.055 * vt_mod * vt_d[1]).clamp(0.92, 1.08)
         } else {
@@ -3705,19 +3722,56 @@ impl TrumpetVoice {
         } else {
             d_f_eff
         };
-        let adv = (steep_eff * v0)
-            .clamp(self.adv - 0.95, self.adv + 0.85)
-            .clamp(-0.3 * d_adv_lim, 0.6 * d_adv_lim);
+        let valve_tr_w = if self.tr_kind == 1 && self.valve_active_f && self.xf > 0.35 {
+            smooth(((self.xf - 0.35) / 0.40).clamp(0.0, 1.0))
+        } else {
+            0.0
+        };
+        let adv = if valve_tr_w > 0.0 {
+            let adv_lo = -0.3 * d_adv_lim;
+            let adv_hi = 0.6 * d_adv_lim;
+            let raw_adv = steep_eff * v0;
+            let lim = if raw_adv < 0.0 { adv_lo } else { adv_hi };
+            let k = 0.70 * lim;
+            let soft_adv = if raw_adv.abs() > k.abs() {
+                let s = (0.30 * lim.abs()).max(1e-6);
+                k + s * ((raw_adv - k) / s).tanh()
+            } else {
+                raw_adv
+            };
+            // Smooth adv only during valve crossfade core so sustain & onset attacks remain untouched.
+            let a_7k = 1.0 - (-TWO_PI * 7_500.0 / self.fs_os).exp();
+            let a_adv = 1.0 + valve_tr_w * (a_7k - 1.0);
+            let adv_lp = self.adv + a_adv * (soft_adv - self.adv);
+            let d_adv = adv_lp - self.adv;
+            let clamped_step = d_adv.clamp(-0.95, 0.85);
+            let slew = 0.85 * (d_adv / 0.85).tanh();
+            let step = clamped_step + valve_tr_w * (slew - clamped_step);
+            (self.adv + step).clamp(adv_lo, adv_hi)
+        } else {
+            (steep_eff * v0)
+                .clamp(self.adv - 0.95, self.adv + 0.85)
+                .clamp(-0.3 * d_adv_lim, 0.6 * d_adv_lim)
+        };
         self.adv = adv;
+        let read_valve = |buf: &Ring, d: f64| -> f64 {
+            let wl = buf.lin(d);
+            if valve_tr_w > 0.0 {
+                wl + valve_tr_w * (buf.cubic(d) - wl)
+            } else {
+                wl
+            }
+        };
         let mut pf = if use_lip_xf {
             let w_new = self.fwd.lin((self.d_f + 1.0 - adv).max(1.0));
             let w_old = self.fwd.lin((self.d_f2 + 1.0 - adv).max(1.0));
             c_lxf * w_new + s_lxf * w_old
         } else if self.xf > 0.0 && self.valve_active_f {
-            let w_f_in = self.fwd.lin((d_f_eff + 1.0 - adv).max(1.0));
+            let d_rd = (d_f_eff + 1.0 - adv).max(1.0);
+            let w_f_in = read_valve(&self.fwd, d_rd);
             let d_delta = (self.d_f - self.d_f2).abs().clamp(2.0, self.max_d);
             let v = if self.valve_lengthen_f { 1.0 - self.xf } else { self.xf };
-            let w_ret = self.valve_fwd.lin(d_delta);
+            let w_ret = read_valve(&self.valve_fwd, d_delta);
             let (w_thru, w_to_slide) = valve_unitary_scatter(w_f_in, w_ret, v);
             self.valve_fwd.write(w_to_slide * 0.9995);
             if self.xf < 0.15 {
@@ -3778,9 +3832,15 @@ impl TrumpetVoice {
             self.zc_t = 0.0;
             let e = (period * self.f0 / self.fs_os).ln();
             let in_transient = clamped || self.tongue_rel_t < 0.012 || self.attack_chaos_t < self.attack_chaos_dur || self.tr > 0.0 || self.xf > 0.0;
+            if in_transient {
+                self.ear_ramp = 0.0;
+            } else {
+                self.ear_ramp = (self.ear_ramp + period.clamp(1.0, 2000.0) / (0.0200 * self.fs_os)).min(1.0);
+            }
             if a.max(self.sv_amp) > 1e-4 && !in_transient {
                 if e.abs() < 0.2 {
-                    self.trim = (self.trim * (-self.trim_gain * e).exp()).clamp(0.85, 1.18);
+                    let g_ear = self.trim_gain * smooth(self.ear_ramp);
+                    self.trim = (self.trim * (-g_ear * e).exp()).clamp(0.85, 1.18);
 
                     self.off_n = 0;
                 } else {
@@ -3804,7 +3864,7 @@ impl TrumpetVoice {
             let dyn_scale = self.expr.clamp(0.0, 1.0).powf(1.2)
                 * (0.35 + 0.65 * (self.bore_p_env / 0.12).clamp(0.0, 1.0));
             if is_fl {
-                let fl_reg = ((self.f0 - 310.0) / 110.0).clamp(0.0, 1.0);
+                let fl_reg = 0.14 + 0.86 * ((self.f0 - 295.0) / 115.0).clamp(0.0, 1.0);
                 // Compare fast and slow absolute lip flow to let the even partials
                 // bloom when the air column loads, then relax without adding pitch jitter.
                 let flow = self.u_abs.min(2.0);
@@ -3815,19 +3875,19 @@ impl TrumpetVoice {
                 // Reserve headroom at ff: the existing strong-pressure flare is
                 // already active there and post-radiation limiting erases the gain.
                 let headroom = smooth(((0.96 - self.expr) / 0.18).clamp(0.0, 1.0));
-                let beta = (0.44 + 0.04 * headroom) * fl_reg * dyn_scale * (attack_bloom * attack_bloom)
+                let beta = (0.52 + 0.06 * headroom) * fl_reg * dyn_scale * (attack_bloom * attack_bloom)
                     * (1.0 - 0.25 * self.vib_bp_pos).clamp(0.85, 1.15);
                 // A separate flow-driven curvature is normalized by the acoustic
                 // wave envelope so quiet recorded phrases can still have a buzz.
-                let shape_scale = 1.7 * self.rad_env + 1e-4;
+                let shape_scale = 1.35 * self.rad_env + 1e-4;
                 let contact = (rad / shape_scale).tanh().powi(2);
                 let quartic = contact * (contact - 0.52);
                 self.flugel_quartic_dc += self.rad_dc_a * (quartic - self.flugel_quartic_dc);
                 let ac = quartic - self.flugel_quartic_dc;
                 let delayed = self.flugel_quartic_ap * ac + self.flugel_quartic_state;
                 self.flugel_quartic_state = ac - self.flugel_quartic_ap * delayed;
-                rad += beta * (scale * (1.0 + 0.40 * headroom * motion) * (u2 - self.rad_x2_dc)
-                    + shape_scale * headroom * (7.5 + 9.0 * motion) * delayed);
+                rad += beta * (scale * (1.0 + 0.70 * headroom * motion) * (u2 - self.rad_x2_dc)
+                    + shape_scale * headroom * (1.5 + 9.5 * motion) * delayed);
             } else {
                 let beta = 0.48 * dyn_scale * (0.04 + 0.96 * attack_bloom)
                     * (1.0 - 0.25 * self.vib_bp_pos).clamp(0.85, 1.15);
@@ -3934,6 +3994,13 @@ impl TrumpetVoice {
         let dt_out = 1.0 / self.fs_out;
         if !self.gate {
             self.nn_rest_sec = (self.nn_rest_sec + dt_out).min(5.0);
+            if p.expression < 0.025 {
+                if !self.has_played {
+                    self.pre_breath_armed = true;
+                } else {
+                    self.rest_low_seen = true;
+                }
+            }
         }
         if self.gate {
             let a_up = 1.0 - (-dt_out / 0.030).exp();
@@ -3941,21 +4008,63 @@ impl TrumpetVoice {
             let a_g = 1.0 - (-dt_out / 0.015).exp();
             self.rest_gate_env += a_g * (1.0 - self.rest_gate_env);
             let target_scale = (self.expr / 0.72).powf(1.5).clamp(0.05, 1.0) * (0.45 + 0.55 * self.velocity);
-            self.rest_air_scale += a_up * (target_scale - self.rest_air_scale);
+            let a_sc = if target_scale >= self.rest_air_scale {
+                a_up
+            } else {
+                1.0 - (-dt_out / 1.40).exp()
+            };
+            self.rest_air_scale += a_sc * (target_scale - self.rest_air_scale);
         } else {
             let a_g = 1.0 - (-dt_out / 0.025).exp();
             self.rest_gate_env += a_g * (0.0 - self.rest_gate_env);
+            if self.rest_low_seen && self.rest_air_scale < 0.55 {
+                let a_up = 1.0 - (-dt_out / 0.030).exp();
+                self.rest_air_scale += a_up * (0.55 - self.rest_air_scale);
+            }
             if self.rest_air_env > 0.0 {
-                let tau = if self.nn_rest_sec <= 0.45 { 0.45 } else { 0.028 };
+                // Keep living breath alive through ~1.05s real phrase rests (when player drops cc11 < 0.025),
+                // while fixed-expression extended rests match exact short decay (< -105 dBFS by 0.95s, clean pp stop by 0.50s).
+                let tau = if !self.rest_low_seen {
+                    if self.nn_rest_sec <= 0.45 { 0.45 } else { 0.028 }
+                } else if self.nn_rest_sec <= 0.62 {
+                    0.62
+                } else if self.nn_rest_sec <= 1.05 {
+                    0.40
+                } else {
+                    0.078
+                };
                 self.rest_air_env *= (-dt_out / tau).exp();
-                if self.rest_air_env < 1e-5 {
+                if self.rest_air_env < 1e-7 {
                     self.rest_air_env = 0.0;
                 }
             }
         }
+        let pre_tgt = if !self.gate
+            && p.breath_noise > 0.0
+            && (self.pre_breath_armed || (self.rest_low_seen && p.expression > 0.03))
+        {
+            let e_u = ((p.expression - 0.004) / 0.50).clamp(0.0, 1.0);
+            0.28 + 0.72 * e_u
+        } else {
+            0.0
+        };
+        if pre_tgt > 0.0 || self.pre_breath_env > 1e-6 {
+            let tau_pb = if self.gate {
+                0.010
+            } else if pre_tgt >= self.pre_breath_env {
+                0.025
+            } else {
+                0.14
+            };
+            let a_pb = 1.0 - (-dt_out / tau_pb).exp();
+            self.pre_breath_env += a_pb * (pre_tgt - self.pre_breath_env);
+            if self.pre_breath_env < 1e-6 && pre_tgt == 0.0 {
+                self.pre_breath_env = 0.0;
+            }
+        }
         if !self.active {
             self.player.lung.step(dt_out, false, 0.0);
-            if self.tail < 1e-6 && self.rest_air_env < 1e-5 {
+            if self.tail < 1e-7 && self.rest_air_env < 1e-7 && self.pre_breath_env < 1e-6 {
                 return (0.0, 0.0);
             }
         }
@@ -4119,12 +4228,15 @@ impl TrumpetVoice {
         let nn_hp_sig = self.nn_hp.process(nn_raw);
         let nn_direct = if self.gate { nn_hp_sig } else { nn_raw };
         let gap_blend = (1.0 - self.rest_gate_env).clamp(0.0, 1.0) * self.rest_air_env;
-        let rest_air = if gap_blend > 1e-5 {
+        let dry_boost = 1.0 + 0.45 * (1.0 - p.ambience.clamp(0.0, 1.0));
+        let pre_amb = 1.0 - 0.85 * p.ambience.clamp(0.0, 1.0);
+        let air_env = (gap_blend * self.rest_air_scale * dry_boost).max(self.pre_breath_env * 0.45 * pre_amb);
+        let rest_air = if air_env > 1e-6 {
             let raw = self.rest_air_noise.next();
             let warm = self.rest_air_lp.process(self.rest_air_hp.process(raw));
             let amb_scale = 0.65 + 0.35 * p.ambience.clamp(0.0, 1.0);
             let wear_scale = 1.0 + 0.20 * self.wear.level(WearDomain::Noise);
-            warm * 0.022 * gap_blend * self.rest_air_scale * amb_scale * wear_scale * p.volume
+            warm * 0.022 * air_env * amb_scale * wear_scale * p.volume
         } else {
             0.0
         };

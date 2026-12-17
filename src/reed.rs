@@ -1995,15 +1995,19 @@ pub struct ReedVoice {
     air_hp1: Biquad,
     air_hp2: Biquad,
     tenor_air_hp: Biquad,
-    // W7-R1: Post-resonator warm 2-band human breath + harmonic air shelf for TenorSax
+    // W7-R1 / W8-R2: Post-resonator reed-cycle-modulated turbulence + harmonic silk shelf for TenorSax
     tenor_post_noise: PinkNoise,
     tenor_post_prev_n: f64,
     tenor_post_warm_hp: Biquad,
     tenor_post_warm_bp: Biquad,
+    tenor_post_jet_hp: Biquad,
+    tenor_post_jet_lp: Biquad,
     tenor_post_silk_hp: Biquad,
     tenor_post_silk_shelf: Biquad,
     tenor_post_aperture: f64,
+    tenor_post_aperture_prev: f64,
     tenor_post_ujet: f64,
+    tenor_post_ujet_prev: f64,
     nn_sustain_hp: Biquad,
     nn_sustain_hp2: Biquad,
     sub_air_lp_hi: OnePole,
@@ -2069,7 +2073,7 @@ impl ReedVoice {
         let mut pre_breath_thump_lp = OnePole::new();
         pre_breath_thump_lp.set_cutoff(fs_out, 240.0);
         let mut sub_air_lp_hi = OnePole::new();
-        sub_air_lp_hi.set_cutoff(fs_os, 280.0);
+        sub_air_lp_hi.set_cutoff(fs_os, 120.0);
         let mut sub_air_lp_lo = OnePole::new();
         sub_air_lp_lo.set_cutoff(fs_os, 55.0);
         let asym_hp_hz = match kind {
@@ -2301,10 +2305,14 @@ impl ReedVoice {
             tenor_post_prev_n: 0.0,
             tenor_post_warm_hp: Biquad::highpass(fs_out, 260.0, 0.7071),
             tenor_post_warm_bp: Biquad::bandpass_peak(fs_out, 580.0, 0.70),
-            tenor_post_silk_hp: Biquad::highpass(fs_out, (fs_out * 0.175).min(8200.0), 0.7071),
+            tenor_post_jet_hp: Biquad::highpass(fs_out, 1280.0, 0.65),
+            tenor_post_jet_lp: Biquad::lowpass(fs_out, 2800.0, 0.7071),
+            tenor_post_silk_hp: Biquad::highpass(fs_out, (fs_out * 0.178).min(8500.0), 0.7071),
             tenor_post_silk_shelf: Biquad::high_shelf(fs_out, (fs_out * 0.18).min(8500.0), 0.75, 4.5),
             tenor_post_aperture: 0.5,
+            tenor_post_aperture_prev: 0.5,
             tenor_post_ujet: 0.0,
+            tenor_post_ujet_prev: 0.0,
             nn_sustain_hp: Biquad::highpass(fs_out, 220.0, 0.7071),
             nn_sustain_hp2: Biquad::highpass(fs_out, 720.0, 0.7071),
             sub_air_lp_hi,
@@ -3052,8 +3060,6 @@ impl ReedVoice {
         self.releasing = false;
         self.pre_breath_armed = false;
         self.pre_breath_thump_fired = false;
-        self.pre_breath_env = 0.0;
-        self.pre_breath_thump_env = 0.0;
         self.wet_tail_env = 1.0;
         self.target_note = note;
         self.velocity = vel_clamped;
@@ -3070,10 +3076,14 @@ impl ReedVoice {
             self.tenor_post_prev_n = 0.0;
             self.tenor_post_warm_hp.reset();
             self.tenor_post_warm_bp.reset();
+            self.tenor_post_jet_hp.reset();
+            self.tenor_post_jet_lp.reset();
             self.tenor_post_silk_hp.reset();
             self.tenor_post_silk_shelf.reset();
             self.tenor_post_aperture = 0.5;
+            self.tenor_post_aperture_prev = 0.5;
             self.tenor_post_ujet = 0.0;
+            self.tenor_post_ujet_prev = 0.0;
             for filter in &mut self.tenor_body { filter.reset(); }
         }
         self.click_env = p.key_click.clamp(0.0, 1.0) * (0.5 + 0.5 * self.velocity);
@@ -3269,15 +3279,21 @@ impl ReedVoice {
                 sig = -sig;
             }
             if self.kind == ReedKind::TenorSax && self.env > 1e-4 {
-                // W7-R1: Post-resonator harmonic reed-edge silk shelf (>7.8 kHz) + warm 2-band
-                // human breath (AFTER self.rad + alto_iowa_res so breath never excites the 26
-                // resonant poles into narrowband 1.1-5.3 kHz plastic-flute whistles).
+                // W7-R1 + W8-R2 (MOONSHOTS #3): Post-resonator reed-cycle-modulated turbulence
+                // (AFTER self.rad + alto_iowa_res so breath never excites the 26 resonant poles).
                 sig = self.tenor_post_silk_shelf.process(sig);
                 let bn = self.breath_noise_smooth.clamp(0.0, 1.8);
                 let raw_n = self.tenor_post_noise.next();
                 let white_n = raw_n - self.tenor_post_prev_n;
                 self.tenor_post_prev_n = raw_n;
-                // Band 1: Warm chest/bore air (260-1100 Hz, HPF+BPF so zero 80-250 Hz sub-f0 rumble)
+                let h_open = self.tenor_post_aperture.clamp(0.0, 1.25);
+                let u_flow = self.tenor_post_ujet.clamp(0.0, 1.60);
+                // C^inf smooth reed-cycle Bernoulli dipole modulation in [0, 1):
+                // drops smoothly toward 0 at reed closure, peaks cleanly on forward Bernoulli jet
+                // without hard-clip sidebands.
+                let cycle_prod = (h_open * u_flow * 2.2).tanh();
+                let cycle_mod = 0.15 + 0.85 * cycle_prod;
+                // Band 1: Warm chest/bore air (260-1100 Hz, zero 80-250 Hz sub-f0 rumble)
                 let warm_n = self.tenor_post_warm_bp.process(self.tenor_post_warm_hp.process(raw_n));
                 let warm_air = warm_n
                     * 0.0125
@@ -3285,15 +3301,36 @@ impl ReedVoice {
                     * (0.45 + 0.55 * self.expr_smooth)
                     * (0.50 + 0.50 * bn)
                     * self.env;
-                // Band 2: Soft reed-edge silk (>8.2 kHz HPF on differentiated noise, zero bleed
-                // into 1.1-5.3 kHz), strictly env^2-gated (zero release puff).
-                let silk_air = self.tenor_post_silk_hp.process(white_n)
-                    * 0.0185
-                    * self.tenor_post_ujet.min(1.6)
-                    * bn
+                // Band 2: Reed-cycle-modulated voiced slit-jet turbulence (1280-2800 Hz, 2-pole LPF)
+                let jet_n = self.tenor_post_jet_lp.process(self.tenor_post_jet_hp.process(raw_n));
+                let jet_air = jet_n
+                    * 0.0044
+                    * cycle_mod
+                    * (0.40 + 0.60 * self.expr_smooth)
+                    * (0.40 + 0.60 * bn)
                     * self.env
                     * self.env;
-                sig += warm_air + silk_air;
+                // Band 3: Soft reed-edge silk (>8.5 kHz), strictly env^3 * cycle_prod (zero release ring)
+                let silk_air = self.tenor_post_silk_hp.process(white_n)
+                    * 0.0118
+                    * cycle_prod
+                    * bn
+                    * self.env
+                    * self.env
+                    * self.env;
+                sig += warm_air + jet_air + silk_air;
+            }
+            // Smooth pre-phonation slit breath handoff across note_on so air blooms into tone
+            if pre_breath_live && self.env < 0.99 {
+                let bn = p.breath_noise.clamp(0.0, 1.8);
+                let raw_pb = self.pre_breath_noise.next();
+                let handoff = (1.0 - self.env).clamp(0.0, 1.0);
+                let slit_n = self.pre_breath_slit_bp.process(raw_pb)
+                    * 0.0155
+                    * self.pre_breath_env.powf(0.95)
+                    * bn
+                    * handoff;
+                sig += slit_n;
             }
             sig * p.volume
         } else if pre_breath_live {
@@ -3408,7 +3445,13 @@ impl ReedVoice {
 
         self.ambience.amount = (p.ambience * self.x[56]).min(1.0);
         self.ambience.room_size = p.room_size;
-        self.ambience.mic_spread = 1.02 * p.mic_spread.clamp(0.0, 1.0);
+        let spread_room_scale = if matches!(self.kind, ReedKind::AltoSax | ReedKind::TenorSax) {
+            let r = p.ambience.clamp(0.0, 1.0);
+            smoothstep((r - 0.20) / 0.12)
+        } else {
+            1.0
+        };
+        self.ambience.mic_spread = 1.02 * p.mic_spread.clamp(0.0, 1.0) * spread_room_scale;
         self.ambience.source_distance = p.distance.clamp(0.0, 1.0);
         self.ambience.source_angle = (p.angle + self.player_frame.stereo_offset).clamp(-1.0, 1.0);
         self.ambience.update();
@@ -3430,7 +3473,7 @@ impl ReedVoice {
                 + 0.4 * (self.side_dl.read_linear(1090.0) - self.side_dl.read_linear(1531.0)),
         ) * self.x[26] * p.mic_spread * side_room_scale;
         // the pair is never perfectly symmetric about the player; directional beaming tilts L/R HF energy
-        let beam_tilt = 0.08 * (self.player_frame.hf_beaming - 1.0);
+        let beam_tilt = 0.08 * (self.player_frame.hf_beaming - 1.0) * spread_room_scale;
         let (al, ar) = (al * (1.0 + beam_tilt) + sd, ar * (1.0 - beam_tilt) - 0.8 * sd);
         self.wet_tail_env = self.wet_tail_env * 0.9992 + (al.abs() + ar.abs()) * 0.0008;
         (soft_limit(al as f32), soft_limit(ar as f32))
@@ -3688,12 +3731,12 @@ impl ReedVoice {
                 self.alto_iowa_res.set_f0(f0, reg_slew);
             }
             let air_hp_fc = if self.kind == ReedKind::AltoSax {
-                (1.85 * f0).max(780.0).clamp(180.0, 0.35 * self.fs_os)
+                (1.65 * f0).max(710.0).clamp(180.0, 0.35 * self.fs_os)
             } else {
                 (0.85 * f0).clamp(110.0, 0.35 * self.fs_os)
             };
             let air_hp2_fc = if self.kind == ReedKind::AltoSax {
-                (2.20 * f0).max(940.0).clamp(220.0, 0.38 * self.fs_os)
+                (1.95 * f0).max(830.0).clamp(220.0, 0.38 * self.fs_os)
             } else {
                 air_hp_fc
             };
@@ -4118,6 +4161,7 @@ impl ReedVoice {
         let mut a_new = self.reed_a;
         let mut v_new = self.reed_v;
         let mut h_new = self.reed_h;
+        let mut h_smooth_last = 0.0;
         let mut u_bern = 0.0;
         let mut u_reed = 0.0;
 
@@ -4190,6 +4234,7 @@ impl ReedVoice {
             } else {
                 0.5 * (h_new + (h_new * h_new + lay2).sqrt())
             };
+            h_smooth_last = h_smooth;
             let h_eff = if (spec.slit_gamma - 1.0).abs() < 1e-4 {
                 h_smooth + h_leak
             } else {
@@ -4425,13 +4470,17 @@ impl ReedVoice {
             // Subtle physically-bounded sub-fundamental bore/air warmth (~-77 dB re H1 at 140-260 Hz,
             // strictly zero when env == 0) matching anechoic Iowa MIS close-mic air-column warmth.
             let sub_air_bp = self.sub_air_lp_hi.process(n_raw) - self.sub_air_lp_lo.process(n_raw);
-            let sub_air_warm = sub_air_bp * 0.0028 * (0.35 + 0.65 * e) * self.env;
+            let sub_air_warm = sub_air_bp * 0.0055 * (0.35 + 0.65 * e) * self.env;
             (clean_air + sub_air_warm, 0.0)
         } else if self.kind == ReedKind::TenorSax {
-            // W7-R1: Do NOT route broadband breath/baffle turbulence before self.rad + alto_iowa_res;
-            // cache instantaneous aperture & jet flow for post-resonator warm 2-band human breath.
-            self.tenor_post_aperture = aperture;
-            self.tenor_post_ujet = u_tot.abs().min(2.0);
+            // W7-R1 + W8-R2: Do NOT route broadband breath/baffle turbulence before self.rad + alto_iowa_res;
+            // export 2-tick boxcar-averaged instantaneous reed opening h_smooth and forward Bernoulli jet u_bern.
+            let h_cyc = h_smooth_last.clamp(0.0, 1.2);
+            let u_cyc = (u_bern.max(0.0) + 0.20 * u_tot.abs()).min(1.8);
+            self.tenor_post_aperture = 0.5 * (self.tenor_post_aperture_prev + h_cyc);
+            self.tenor_post_aperture_prev = h_cyc;
+            self.tenor_post_ujet = 0.5 * (self.tenor_post_ujet_prev + u_cyc);
+            self.tenor_post_ujet_prev = u_cyc;
             let burst_only = self.air_hp1.process(breath_n * (self.burst + 0.20 * self.w_leak_s * self.env));
             (burst_only, 0.0)
         } else {
@@ -4929,7 +4978,6 @@ impl PmsInstrument for ReedSynth {
 mod tests {
     use super::*;
     use crate::suite::CATALOG;
-
     const FS: f64 = 48_000.0;
     const KINDS: [ReedKind; 11] = [
         ReedKind::BbClarinet,
@@ -6068,5 +6116,58 @@ mod tests {
                 kind.name()
             );
         }
+    }
+
+    #[test]
+    fn tenor_reed_cycle_turbulence_handoff_and_close_mic_focus_work() {
+        for &fs in &[44_100.0, 48_000.0, 96_000.0] {
+            let mut a = ReedSynth::new(ReedKind::TenorSax, fs, 2026);
+            let mut b = ReedSynth::new(ReedKind::TenorSax, fs, 2026);
+            for s in [&mut a, &mut b] {
+                s.set_control("room", 0.0);
+                s.set_control("breath_noise", 0.65);
+            }
+            // Armed pre-breath into note_on handoff must stay crackle-free and deterministic
+            let mut out_a = Vec::new();
+            let mut out_b = Vec::new();
+            for (s, out) in [(&mut a, &mut out_a), (&mut b, &mut out_b)] {
+                s.control_change(11, 1);
+                out.extend(play(s, (0.04 * fs) as usize));
+                s.control_change(11, 29);
+                out.extend(play(s, (0.02 * fs) as usize));
+                s.control_change(11, 95);
+                s.note_on(60, 118);
+                out.extend(play(s, (0.25 * fs) as usize));
+            }
+            assert_eq!(out_a, out_b, "TenorSax reed-cycle turbulence must be deterministic at fs={fs}");
+            assert!(out_a.iter().all(|v| v.is_finite() && v.abs() <= 1.0));
+            let max_d2 = out_a.windows(3).map(|w| (w[0] - 2.0 * w[1] + w[2]).abs()).fold(0.0_f32, f32::max);
+            assert!(max_d2 < 0.25, "TenorSax breath-to-tone handoff crackled at fs={fs}: max_d2={max_d2:.4}");
+            // Post-resonator reed-cycle state must decay away cleanly after release & panic
+            a.note_off(60);
+            let _ = play(&mut a, (0.85 * fs) as usize);
+            assert!(!a.voice.active, "TenorSax must deactivate after full release at fs={fs}");
+        }
+
+        // Close-mic spread gating keeps room <= 0.15 mono-focused while room = 0.35 preserves stereo width
+        let render_room = |room: f64| -> f64 {
+            let mut s = ReedSynth::new(ReedKind::TenorSax, FS, 2026);
+            s.set_control("room", room);
+            s.note_on(58, 100);
+            let n = (0.30 * FS) as usize;
+            let (mut l, mut r) = (vec![0.0_f32; n], vec![0.0_f32; n]);
+            s.render_stereo(&mut l, &mut r);
+            let (mut dot, mut el, mut er) = (0.0, 0.0, 0.0);
+            for (&a, &b) in l.iter().zip(&r) {
+                let (a, b) = (a as f64, b as f64);
+                dot += a * b;
+                el += a * a;
+                er += b * b;
+            }
+            dot / (el * er).sqrt().max(1e-18)
+        };
+        assert!((render_room(0.0) - 1.0).abs() < 1e-6);
+        assert!(render_room(0.15) > 0.999, "close-mic TenorSax room=0.15 must stay mono-focused");
+        assert!(render_room(0.35) < 0.985, "studio/room TenorSax room=0.35 must preserve stereo decorrelation");
     }
 }
