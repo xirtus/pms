@@ -19,6 +19,7 @@
 
 use crate::dsp::{Biquad, DcBlocker, OnePole, PinkNoise, Rng, TWO_PI};
 use crate::instrument::{ControlGroup, ControlSpec, PmsInstrument};
+use crate::player_state::PlayerState;
 use crate::reverb::StageAmbience;
 use crate::wear::{Wear, WearDomain};
 
@@ -74,9 +75,9 @@ impl FreeReedKind {
                 flow_deriv_mix: 0.68,
                 musette_max_cents: 36.0,
                 default_musette: 0.72, // ~26 cents concert/Hohner musette (5-7 Hz beating)
-                default_register: 0.62, // MM musette
-                default_brightness: 0.70,
-                default_hand_wah: 0.55,
+                default_register: 1.0, // LMMH with the recorded lower octave
+                default_brightness: 0.40,
+                default_hand_wah: 0.85,
                 default_air_noise: 0.015,
                 default_key_click: 0.09,
                 default_stiffness: 0.52,
@@ -120,8 +121,8 @@ impl FreeReedKind {
                 even_asym_mix: 0.36,
                 flow_deriv_mix: 0.58,
                 musette_max_cents: 24.0,
-                default_musette: 0.62, // ~15 cents dry double-reed shimmer (~4.8-5.1 Hz)
-                default_register: 0.55, // dry MM double-reed
+                default_musette: 0.18, // restrained four-cent beating
+                default_register: 0.55, // paired octave with light beating
                 default_brightness: 0.70,
                 default_hand_wah: 0.55,
                 default_air_noise: 0.055,
@@ -169,7 +170,7 @@ impl FreeReedKind {
                 musette_max_cents: 18.0,
                 default_musette: 0.0,
                 default_register: 0.35, // single M reed
-                default_brightness: 0.74,
+                default_brightness: 0.40,
                 default_hand_wah: 0.58,
                 default_air_noise: 0.30,
                 default_key_click: 0.04,
@@ -188,7 +189,7 @@ impl FreeReedKind {
                 env_shape_exp: 1.0,
                 sway_hz: 1.20,
                 sway_depth: 0.028,
-                pressure_pitch_pull_cents: 16.0, // blues draw/blow bendability
+                pressure_pitch_pull_cents: 3.2, // small pressure sag on a chromatic reed, wider bends via MIDI
                 stereo_width: 0.20,
                 output_gain: 0.74,
             },
@@ -215,7 +216,7 @@ impl FreeReedKind {
                 flow_deriv_mix: 0.62,
                 musette_max_cents: 16.0,
                 default_musette: 0.14,
-                default_register: 0.55, // 8' + 4' harmonium stop (no 16' mud)
+                default_register: 0.68, // 8' + 4' harmonium stop (no 16' mud)
                 default_brightness: 0.68,
                 default_hand_wah: 0.52,
                 default_air_noise: 0.032,
@@ -340,6 +341,7 @@ struct ReedOsc {
     damp_mech: f64,
     /// Per-reed speaking inertia (lower reeds speak slightly slower).
     inertia: f64,
+    time_scale: f64,
     /// Smoothed local reed energy envelope.
     speak_env: f64,
 }
@@ -354,6 +356,7 @@ impl ReedOsc {
             w_t: 0.01,
             damp_mech: 0.0005,
             inertia: 1.0,
+            time_scale: 1.0,
             speak_env: 0.0,
         }
     }
@@ -372,6 +375,7 @@ impl ReedOsc {
         self.k_omega = w_t * w_t;
         self.damp_mech = (w_t / q.max(6.0)).clamp(1e-5, 0.08);
         // Bass reeds are heavier and speak slightly slower than treble reeds
+        self.time_scale = 48000.0 / fs;
         self.inertia = (260.0 / f).powf(0.18).clamp(0.65, 1.55);
     }
 
@@ -413,7 +417,7 @@ impl ReedOsc {
         } else {
             0.008
         };
-        self.speak_env += env_rate * (target_amp - self.speak_env);
+        self.speak_env += self.time_scale * env_rate * (target_amp - self.speak_env);
 
         // Energy of the 2nd-order modal oscillator: E = x^2 + (v / w_t)^2
         let v_norm = self.v / self.w_t;
@@ -425,13 +429,15 @@ impl ReedOsc {
         let growth_k = (0.0055 / self.inertia).clamp(0.001, 0.015);
         let aero_gain = if target_e > 1e-6 {
             let err = target_e - energy;
-            (growth_k * err / (target_e + 0.035)).clamp(-0.04, 0.035)
+            self.time_scale * (growth_k * err / (target_e + 0.035)).clamp(-0.04, 0.035)
         } else {
             -self.damp_mech * 2.4
         };
 
         // Symplectic Euler update for exact discrete eigenfrequency
-        let drive_noise = turbulence * p_eff * 0.0012 * self.w_t;
+        // Turbulence drive modulated by instantaneous reed aperture
+        let aperture = 0.25 + 0.75 * self.x.abs().min(1.5);
+        let drive_noise = turbulence * p_eff * 0.0012 * self.w_t * aperture;
         self.v = (self.v * (1.0 + aero_gain - self.damp_mech * 0.20))
             - self.k_omega * self.x
             + drive_noise;
@@ -492,6 +498,11 @@ struct Voice {
     /// Short pallet/button key-click burst envelope.
     click_env: f64,
     click_sign: f64,
+    // A high reed excites a second, inharmonic cover-plate mode.
+    plate: Biquad,
+    plate_phase: f64,
+    plate_energy: f64,
+    plate_mix: f64,
 }
 
 impl Voice {
@@ -509,6 +520,10 @@ impl Voice {
             ranks: [ReedOsc::new(); MAX_RANKS],
             click_env: 0.0,
             click_sign: 1.0,
+            plate: Biquad::default(),
+            plate_phase: 0.,
+            plate_energy: 0.,
+            plate_mix: 0.,
         }
     }
 
@@ -584,6 +599,9 @@ pub struct FreeReedSynth {
     ambience: StageAmbience,
     dc_l: DcBlocker,
     dc_r: DcBlocker,
+
+    // Virtual player expression state (lung tank, vibrato bloom, micro-intonation, sway)
+    player: PlayerState,
 }
 
 impl FreeReedSynth {
@@ -665,6 +683,7 @@ impl FreeReedSynth {
             ambience,
             dc_l: DcBlocker::new(fs, 16.0),
             dc_r: DcBlocker::new(fs, 16.0),
+            player: PlayerState::new(seed),
         };
         synth.update_body_filters(true);
         synth
@@ -693,15 +712,18 @@ impl FreeReedSynth {
                 normalize_ranks([l, m1, m2, h])
             }
             FreeReedKind::Bandoneon => {
-                // Dry double-reed core with optional 16' low octave & 4' bite
+                // Crossfade out the 16-foot rank continuously. Dropping
+                // its last 35% at register 0.33 caused an audible step.
                 let l = if r < 0.33 {
-                    1.0 - (r / 0.33) * 0.65
+                    1.0 - (r / 0.33)
                 } else {
                     ((r - 0.66) / 0.34).clamp(0.0, 1.0) * 0.75
                 };
                 let m1 = (0.35 + (r / 0.33).min(1.0) * 0.65).min(1.0);
-                let m2 = ((r - 0.28) / 0.38).clamp(0.0, 1.0) * 0.85;
-                let h = ((r - 0.68) / 0.32).clamp(0.0, 1.0) * 0.55;
+                // A tango octave pair gradually replaces the musette voice.
+                // Preserve the single-rank stop under 1/3 travel.
+                let m2 = ((r - 0.33) / 0.33).clamp(0.0, 1.0) * 0.55;
+                let h = ((r - 0.33) / 0.22).clamp(0.0, 1.0) * 0.75;
                 normalize_ranks([l, m1, m2, h])
             }
             FreeReedKind::ReedOrgan => {
@@ -738,7 +760,7 @@ impl FreeReedSynth {
                 };
                 let m2 = ((r - 0.333) / 0.334).clamp(0.0, 1.0);
                 let h = ((r - 0.667) / 0.333).clamp(0.0, 1.0) * 0.72;
-                normalize_ranks([l, m1, m2, h])
+                normalize_ranks([2.8 * l, m1, 0.75 * m2, 0.62 * h])
             }
         }
     }
@@ -921,6 +943,13 @@ impl FreeReedSynth {
         } else if idx == Ctrl::Brightness as usize || idx == Ctrl::HandWah as usize {
             self.update_body_filters(false);
         }
+        if idx == Ctrl::VibratoDepth as usize && (v - 0.08).abs() > 1e-12 {
+            self.player.cc_override(1, v);
+        } else if idx == Ctrl::Expression as usize && (v - 0.78).abs() > 1e-12 {
+            self.player.cc_override(11, v);
+        } else if idx == Ctrl::Brightness as usize && (v - self.spec.default_brightness).abs() > 1e-12 {
+            self.player.cc_override(74, v);
+        }
     }
 }
 
@@ -950,10 +979,12 @@ impl PmsInstrument for FreeReedSynth {
             self.note_off(note);
             return;
         }
+        let was_sounding = self.voices.iter().any(|v| v.active && (v.held || v.sustained));
         let idx = self.pick_voice(note);
         self.voice_age = self.voice_age.wrapping_add(1);
         let age = self.voice_age;
         let vel = (velocity as f64 / 127.0).clamp(0.05, 1.0);
+        self.player.note_on(note, vel, !was_sounding);
 
         // Stereo reed-block spread: bass slightly left, treble slightly right
         let pan = (((note as f64 - 60.0) / 36.0).clamp(-1.0, 1.0)) * self.spec.stereo_width;
@@ -975,6 +1006,14 @@ impl PmsInstrument for FreeReedSynth {
         v.click_sign = 1.0;
 
         if !retrigger {
+            v.plate_mix = 0.;
+            if self.kind == FreeReedKind::Harmonica && self.fs * 0.43 > 8120. {
+                let fifth = 5. * self.a4_hz * ((note as f64 - 69.) / 12.).exp2();
+                v.plate_mix = (1. - ((fifth - 7840.) / 920.).powi(2)).max(0.);
+                v.plate = Biquad::bandpass_peak(self.fs, fifth, 36.);
+                v.plate_phase = 0.;
+                v.plate_energy = 0.;
+            }
             v.env = self.spec.init_valve * (0.65 + 0.35 * vel);
             for r in &mut v.ranks {
                 r.reset();
@@ -1007,6 +1046,9 @@ impl PmsInstrument for FreeReedSynth {
                 }
             }
         }
+        if !self.voices.iter().any(|v| v.active && (v.held || v.sustained)) {
+            self.player.note_off();
+        }
     }
 
     fn control_change(&mut self, cc: u8, value: u8) {
@@ -1020,11 +1062,17 @@ impl PmsInstrument for FreeReedSynth {
                             v.sustained = false;
                         }
                     }
+                    if !self.voices.iter().any(|v| v.active && (v.held || v.sustained)) {
+                        self.player.note_off();
+                    }
                 }
                 self.sustain_pedal = down;
             }
             120 | 123 => self.panic(),
             _ => {
+                if matches!(cc, 1 | 2 | 11 | 74) {
+                    self.player.cc_override(cc, norm);
+                }
                 if let Some(i) = CONTROLS.iter().position(|c| c.cc == Some(cc)) {
                     self.set_ctrl_idx(i, norm);
                 }
@@ -1095,6 +1143,7 @@ impl PmsInstrument for FreeReedSynth {
     }
 
     fn panic(&mut self) {
+        self.player.note_off();
         for v in &mut self.voices {
             v.reset();
         }
@@ -1181,17 +1230,29 @@ impl PmsInstrument for FreeReedSynth {
             }
             let sway_mod = 1.0 + self.sway_phase.sin() * self.spec.sway_depth;
 
-            // Global bellows pressure combines expression CC 11, aftertouch, vibrato, bellows shake, and organic sway
+            let any_sounding = self.voices.iter().any(|v| v.active && (v.held || v.sustained));
+            let pf = self.player.step(
+                1.0 / self.fs,
+                any_sounding,
+                0.0,
+                (self.expr_smooth + 0.32 * self.chan_pressure).clamp(0.0, 1.0),
+            );
+
+            // Global bellows pressure combines expression CC 11, aftertouch, vibrato, bellows shake, sway, and lung sag
             let vib_amp_mod = 1.0 + vib_sin * vib_depth * 0.14;
             let global_pressure = ((self.expr_smooth + 0.32 * self.chan_pressure)
                 * vib_amp_mod
                 * shake_mod
-                * sway_mod)
+                * sway_mod
+                * (1.0 - 0.16 * pf.pressure_sag))
                 .clamp(0.0, 1.45);
+            let total_vib_cents = vib_cents + pf.vibrato_cents * 0.45 + pf.intonation_cents - 12.0 * pf.pressure_sag;
 
             // Periodic control-rate reed tuning update (fixed 32-sample cadence)
             if self.sample_counter % CTRL_INTERVAL == 0 {
-                self.update_voice_tuning(vib_cents, global_pressure);
+                self.update_voice_tuning(total_vib_cents, global_pressure);
+                self.ambience.source_angle = pf.stereo_offset.clamp(-1.0, 1.0);
+                self.ambience.update();
             }
             self.sample_counter = self.sample_counter.wrapping_add(1);
 
@@ -1202,6 +1263,7 @@ impl PmsInstrument for FreeReedSynth {
             let mut sum_l = 0.0;
             let mut sum_r = 0.0;
             let mut total_valve_open = 0.0;
+            let mut total_aperture_open = 0.0;
             let mut click_sum = 0.0;
 
             for v_idx in 0..MAX_VOICES {
@@ -1257,7 +1319,18 @@ impl PmsInstrument for FreeReedSynth {
                     }
                 }
 
+                // A player's lips regulate the pressure at a harmonica slit.
+                // Keep the reed above its speaking threshold on soft notes,
+                // then scale the radiated flow with the player's breath.
+                let breath = if self.kind == FreeReedKind::Harmonica {
+                    let chamber = global_pressure + 0.35 * p_poly;
+                    let drive = vel_scale * chamber;
+                    let regulated = 0.49 + 0.055 * drive;
+                    voice_p *= regulated / drive.max(0.01);
+                    drive / regulated
+                } else { 1.0 };
                 let mut voice_out = 0.0;
+                let mut voice_aperture = 0.0;
                 for r_idx in 0..MAX_RANKS {
                     let g = rank_gains[r_idx];
                     if g <= 1e-5 {
@@ -1274,9 +1347,19 @@ impl PmsInstrument for FreeReedSynth {
                         self.spec.flow_deriv_mix,
                         white,
                     );
-                    voice_out += reed_s * g;
+                    voice_out += reed_s * g * breath;
+                    voice_aperture += v.ranks[r_idx].x.abs().min(1.5) * g;
                 }
 
+                if v.plate_mix > 0. {
+                    // The fifth drives an asymmetric plate mode through the slit.
+                    // Its energy follows the reed, including release and bends.
+                    let driven = v.plate.process(voice_out);
+                    v.plate_energy += (2. * driven * driven - v.plate_energy) * (160. / self.fs);
+                    v.plate_phase = (v.plate_phase + 8120. / self.fs).fract();
+                    voice_out += v.plate_mix * (1.08 * v.plate_energy.sqrt()
+                        * (std::f64::consts::TAU * v.plate_phase).sin() - 0.92 * driven);
+                }
                 // Mechanical pallet / button key-click burst
                 if v.click_env > 1e-5 {
                     let click_boost = if mint { 1.0 } else { 1.0 + 1.45 * w_noise };
@@ -1285,13 +1368,14 @@ impl PmsInstrument for FreeReedSynth {
                 }
 
                 total_valve_open += v.env * vel_scale;
+                total_aperture_open += v.env * vel_scale * (0.20 + 0.80 * voice_aperture.clamp(0.0, 1.5));
                 sum_l += voice_out * v.pan_l;
                 sum_r += voice_out * v.pan_r;
             }
 
-            // Bellows air-hiss turbulence (proportional to active air flow + leaky bellows wear)
+            // Bellows air-hiss turbulence (modulated by instantaneous reed opening + leaky bellows wear)
             let leak_air = if mint { 0.0 } else { w_loss * 0.18 * global_pressure };
-            let active_air = (total_valve_open.min(2.5) * 0.38 * global_pressure * air_amt) + leak_air;
+            let active_air = (total_aperture_open.min(2.5) * 0.38 * global_pressure * air_amt) + leak_air;
             let air_out = air_sig * active_air * 0.22;
 
             // Mechanical key-click burst shaped by wooden pallet resonator
@@ -1319,8 +1403,9 @@ impl PmsInstrument for FreeReedSynth {
             l = self.body_hp_l.process(self.tone_lp_l.process(self.wah_l.process(l)));
             r = self.body_hp_r.process(self.tone_lp_r.process(self.wah_r.process(r)));
 
+            let beam_tilt = 0.08 * (pf.hf_beaming - 1.0);
             let gain = self.spec.output_gain * self.vol_smooth * 0.85;
-            let (al, ar) = self.ambience.process_stereo(l * gain, r * gain);
+            let (al, ar) = self.ambience.process_stereo(l * gain * (1.0 + beam_tilt), r * gain * (1.0 - beam_tilt));
             out_l[i] = soft_limit(self.dc_l.process(al) as f32);
             out_r[i] = soft_limit(self.dc_r.process(ar) as f32);
         }
@@ -1338,6 +1423,39 @@ mod tests {
         FreeReedKind::Harmonica,
         FreeReedKind::ReedOrgan,
     ];
+
+    #[test]
+    fn register_sweeps_preserve_power_and_crossfade_continuously() {
+        for kind in ALL_KINDS {
+            let mut synth = FreeReedSynth::new(kind, FS, 33);
+            let mut last = [0.0_f64; MAX_RANKS];
+            for step in 0..=1024 {
+                synth.ctrl[Ctrl::Register as usize] = step as f64 / 1024.0;
+                let gains = synth.rank_gains();
+                assert!((gains.iter().map(|g| g * g).sum::<f64>() - 1.0).abs() < 1e-9);
+                if step > 0 {
+                    for i in 0..MAX_RANKS {
+                        assert!((gains[i] - last[i]).abs() < 0.02);
+                    }
+                }
+                last = gains;
+            }
+        }
+    }
+
+    #[test]
+    fn reed_pressure_reaches_same_envelope_at_two_ms() {
+        let mut values = Vec::new();
+        for fs in [44100., 48000., 96000., 192000.] {
+            let mut r = ReedOsc::new();
+            r.set_freq(fs, 260., 80.);
+            for _ in 0..(0.002 * fs) as usize {
+                r.tick(0.7, 0.2, 0.2, 0.5, 1., 0., 0., 0., 0.);
+            }
+            values.push(r.speak_env);
+        }
+        assert!(values.iter().all(|v| (v - values[1]).abs() < 0.005));
+    }
 
     #[test]
     fn all_models_are_audible_finite_and_bounded() {
@@ -1491,5 +1609,28 @@ mod tests {
             cents_err.abs() < 25.0,
             "expected ~{expected_hz:.1} Hz, got {est_hz:.1} Hz ({cents_err:.1} cents)"
         );
+    }
+
+    #[test]
+    fn player_state_and_aperture_turbulence_are_active() {
+        let mut s = FreeReedSynth::new(FreeReedKind::Harmonica, FS, 23);
+        s.set_control("air_noise", 0.8);
+        s.note_on(62, 100);
+        let mut l = vec![0.0_f32; 48_000];
+        let mut r = vec![0.0_f32; 48_000];
+        s.render(&mut l, &mut r);
+        let air_1s = s.player.lung.air;
+        assert!(air_1s < 1.0, "lung air should deplete while sounding: {air_1s}");
+
+        for _ in 0..6 {
+            s.render(&mut l, &mut r);
+        }
+        assert!(s.player.lung.air < air_1s, "lung air should continue depleting");
+
+        s.note_off(62);
+        let mut rl = vec![0.0_f32; 9_600];
+        let mut rr = vec![0.0_f32; 9_600];
+        s.render(&mut rl, &mut rr);
+        assert!(rl.iter().chain(&rr).all(|v| v.is_finite() && v.abs() <= 1.0));
     }
 }

@@ -1,4 +1,4 @@
-//! Physical-model flutes (concert, piccolo, alto, bass, VariFlute), 2x oversampled.
+//! Physical-model flutes (concert, piccolo, alto, bass, Borealis Flute), 2x oversampled.
 //!
 //! Signal path, in the order the air travels:
 //!   - breath pressure (expression, velocity, aftertouch) with a tongued pressure step
@@ -15,6 +15,8 @@
 use crate::bowed_string::MicroTuningPreset;
 use crate::dsp::{midi_to_hz, Biquad, DcBlocker, Decimator2x, DelayLine, OnePole, PinkNoise, Rng, TWO_PI};
 use crate::instrument::{ControlGroup, ControlSpec, PmsInstrument};
+use crate::non_note::{NonNoteEngine, NonNoteProfile};
+use crate::player_state::{PlayerFrame, PlayerState};
 use crate::reverb::StageAmbience;
 use crate::wear::{Wear, WearDomain};
 
@@ -138,7 +140,7 @@ impl FluteKind {
             "piccolo" | "picc" => Self::Piccolo,
             "alto" | "alto_flute" => Self::Alto,
             "bass" | "bass_flute" => Self::Bass,
-            "variflute" | "vari" => Self::VariFlute,
+            "variflute" | "vari" | "borealis" | "borealis_flute" | "borealis flute" => Self::VariFlute,
             _ => Self::Concert,
         }
     }
@@ -247,6 +249,12 @@ pub struct FluteParams {
     pub overblow_sens: f64,
     /// Forced overblow to the octave [0..1] (CC26)
     pub overblow: f64,
+    /// Excite the adjacent 3:2 resonance directly.
+    pub split: f64,
+    /// Borealis pressure response and performance map (zero restores the classic map).
+    pub borealis_response: f64,
+    /// Offset the jet at the edge to emphasize even harmonics.
+    pub edge: f64,
     /// Speed of speech [0..1]
     pub reactivity: f64,
     pub vibrato_rate: f64,
@@ -314,6 +322,9 @@ impl Default for FluteParams {
             dynamic_pitch: 0.40,
             overblow_sens: 0.30,
             overblow: 0.0,
+            split: 0.0,
+            borealis_response: 1.0,
+            edge: 0.0,
             reactivity: 0.50,
             vibrato_rate: 5.13,
             vibrato_depth: 0.0,
@@ -437,6 +448,11 @@ struct Coefs {
     jet_rad: f64,
     c_v: f64,
     lfo_amp: f64,
+    neighbor: f64,
+    split_target: f64,
+    split_inc: f64,
+    split_gain: f64,
+    flutter_am: f64,
     g_air: f64,
     g_res: f64,
     g_inj: f64,
@@ -462,6 +478,8 @@ pub struct FluteVoice {
     bore_delay: DelayLine,
     jet_delay: DelayLine,
     bore_lp: OnePole,
+    visco_s1: Biquad,
+    visco_s2: Biquad,
     bore_dc: DcBlocker,
     dc_r: f64,
     rad_hp: Biquad,
@@ -492,10 +510,16 @@ pub struct FluteVoice {
     target_note: f64,
     velocity: f64,
     rel_vel: f64,
+    release_age: f64,
     p_env: f64,
     atk_c: f64,
     rel_c: f64,
     hole_env: f64,
+    attack_air: f64,
+    puff_samples: u32,
+    puff_total: u32,
+    puff_gain: f64,
+    prev_jet_out: f64,
     chiff_env: f64,
     chiff_c: f64,
     legato_dip: f64,
@@ -509,6 +533,20 @@ pub struct FluteVoice {
     tube: TubeType,
     xf: f64,
 
+    // The lower fingering can radiate its first and third modes while
+    // the jet locks onto the second. Keep the mode running through slurs.
+    lower_phase: f64,
+    lower_gain: f64,
+    mode_attack: f64,
+    bore_power: f64,
+    breath_age: f64,
+    finger_age: f64,
+    vibrato_support: f64,
+    lip_pull: f64,
+    split_charge: f64,
+    split_phase: f64,
+    split_mix: f64,
+    split_energy: f64,
     vib_phase: f64,
     wander: f64,
     flutter_phase: f64,
@@ -530,6 +568,12 @@ pub struct FluteVoice {
     timbre: f64,
     stat: [f64; 5],
     last_f0_band: f64,
+    player: PlayerState,
+    player_frame: PlayerFrame,
+    non_note: NonNoteEngine,
+    nn_rest_sec: f64,
+    nn_f0_phase: f64,
+    nn_res_in: f64,
 }
 
 impl FluteVoice {
@@ -537,6 +581,8 @@ impl FluteVoice {
         let fs_os = fs_out * 2.0;
         let max_len = (fs_os / 58.0) as usize + 32;
         let dc_r = (1.0 - TWO_PI * 10.0 / fs_os).clamp(0.95, 0.9999);
+        let mut player = PlayerState::new(seed ^ 0xF107_E57A);
+        let player_frame = player.step(0.0, false, 0.0, 0.0);
         Self {
             fs_os,
             sp: BASE,
@@ -547,6 +593,8 @@ impl FluteVoice {
             bore_delay: DelayLine::new(max_len),
             jet_delay: DelayLine::new(max_len),
             bore_lp: OnePole::new(),
+            visco_s1: Biquad::bypass(),
+            visco_s2: Biquad::bypass(),
             bore_dc: DcBlocker::new(fs_os, 10.0),
             dc_r,
             rad_hp: Biquad::highpass(fs_os, 462.3, 0.707),
@@ -578,10 +626,16 @@ impl FluteVoice {
             target_note: 72.0,
             velocity: 0.8,
             rel_vel: 0.5,
+            release_age: 0.0,
             p_env: 0.0,
             atk_c: 0.002,
             rel_c: 0.0003,
             hole_env: 0.0,
+            attack_air: 0.0,
+            puff_samples: 0,
+            puff_total: 1,
+            puff_gain: 0.0,
+            prev_jet_out: 0.0,
             chiff_env: 0.0,
             chiff_c: 0.999,
             legato_dip: 0.0,
@@ -594,6 +648,18 @@ impl FluteVoice {
             kick_amp: 0.0,
             tube: TubeType::OpenCylinder,
             xf: 1.0,
+            lower_phase: 0.0,
+            lower_gain: 0.0,
+            mode_attack: 1.0,
+            bore_power: 0.0,
+            breath_age: 0.0,
+            finger_age: 0.0,
+            vibrato_support: 0.0,
+            lip_pull: 0.0,
+            split_charge: 0.0,
+            split_phase: 0.0,
+            split_mix: 0.0,
+            split_energy: 0.0,
             vib_phase: 0.0,
             wander: 0.3,
             flutter_phase: 0.0,
@@ -615,6 +681,12 @@ impl FluteVoice {
             timbre: 0.5,
             stat: [-1.0; 5],
             last_f0_band: -1.0,
+            player,
+            player_frame,
+            non_note: NonNoteEngine::new(NonNoteProfile::Flute, fs_out, seed ^ 0x4E4E_464C),
+            nn_rest_sec: 0.0,
+            nn_f0_phase: 0.0,
+            nn_res_in: 0.0,
         }
     }
 
@@ -644,7 +716,10 @@ impl FluteVoice {
         self.bore_delay.clear();
         self.jet_delay.clear();
         self.bore_lp.reset();
+        self.visco_s1.reset();
+        self.visco_s2.reset();
         self.bore_dc.reset();
+        self.prev_jet_out = 0.0;
     }
 
     /// The jet reaches the edge: after `wait` the pipe is rung at about its playing amplitude.
@@ -659,12 +734,49 @@ impl FluteVoice {
 
     pub fn note_on(&mut self, note: f64, velocity: f64, p: &FluteParams) {
         self.load_kind(p.kind);
+        // An adjacent MIDI key-up can arrive a few samples before key-down.
+        // Resume the moving jet only on pitch changes with pressure to spare.
+        if self.active && self.releasing && self.rel_vel < 0.8
+            && self.release_age < 0.014 && self.p_env > 0.25 && note != self.target_note
+        {
+            self.releasing = false;
+            self.nn_rest_sec = 0.0;
+            let vel = velocity.clamp(0.05, 1.0);
+            self.player.note_on(note.round().clamp(0.0, 127.0) as u8, vel, false);
+            self.glide_velocity(note, vel, p);
+            return;
+        }
+        let was_active = self.active && !self.releasing;
+        let vel_clamped = velocity.clamp(0.05, 1.0);
+        if !was_active && self.nn_rest_sec >= 0.120 {
+            self.non_note.trigger_breath_intake(self.nn_rest_sec, vel_clamped);
+        }
+        self.nn_rest_sec = 0.0;
+        if (note - self.target_note).abs() > 0.01 {
+            self.non_note.trigger_bore_click(midi_to_hz(note), vel_clamped);
+        }
+        // The lips stay set through a short articulation. Only a fresh
+        // breath has the full transient from the competing bore mode.
+        self.mode_attack = if self.releasing {
+            1.0 - 0.88 * (-(self.release_age / 0.50).powi(2)).exp()
+        } else if self.active {
+            0.12
+        } else {
+            1.0
+        };
         if !self.sounding() {
             self.clear_loop();
             self.rad_hp.reset();
             self.tone_lp.reset();
             self.decimator.reset();
             self.p_env = 0.0;
+            self.lower_phase = 0.0;
+            self.bore_power = 0.0;
+            self.lower_gain = 0.0;
+            self.split_charge = 0.0;
+            self.split_phase = 0.0;
+            self.split_mix = 0.0;
+            self.split_energy = 0.0;
             self.note = note;
             self.energy = 0.0;
             self.tube = p.tube_type;
@@ -676,22 +788,74 @@ impl FluteVoice {
         self.releasing = false;
         self.target_note = note;
         self.velocity = velocity.clamp(0.05, 1.0);
+        self.player.note_on(note.round().clamp(0.0, 127.0) as u8, self.velocity, !was_active);
+        if !was_active {
+            let r1 = self.rng.next_unipolar();
+            let r2 = self.rng.next_unipolar();
+            let puff_ms = (10.0 + 25.0 * (1.0 - 0.45 * self.velocity) * (0.55 + 0.45 * r1)).clamp(10.0, 35.0);
+            let samples = ((puff_ms * 0.001 * self.fs_os) as u32).max(1);
+            self.puff_total = samples;
+            self.puff_samples = samples;
+            self.puff_gain = (0.70 + 0.60 * r2)
+                * (0.55 + 0.65 * self.velocity)
+                * (0.60 + 0.80 * p.tongue.clamp(0.0, 1.0));
+        } else {
+            self.puff_samples = 0;
+            self.puff_gain = 0.0;
+        }
+        self.breath_age = 0.0;
+        self.vibrato_support = 0.0;
+        self.finger_age = 0.0;
+        self.lip_pull = 0.0;
         self.wx = wear_fx(&self.wear, note, self.reg_s(note));
         self.hole_env = (p.holes_noise.clamp(0.0, 1.0) + self.wx.key).min(2.0);
         self.arm_kick(p, 1.0);
         self.chiff_env = self.sp.chiff * (0.3 + 1.4 * p.tongue.clamp(0.0, 1.0)) * (0.45 + 0.7 * self.velocity);
+        // Compressed front from the tongue opening before the jet has crossed the gap.
+        // The piccolo radiates proportionally more short-wave hiss in this interval.
+        self.attack_air = match p.kind {
+            FluteKind::Concert => 1.20,
+            FluteKind::Alto => 0.8,
+            FluteKind::Bass => 1.0,
+            FluteKind::Piccolo => 4.0,
+            FluteKind::VariFlute => 0.65,
+        };
         self.chiff_c = (-1.0 / (self.sp.chiff_ms.max(1.0) * 0.001 * self.fs_os)).exp();
         self.ctl = 0;
     }
 
+    fn glide_velocity(&mut self, note: f64, vel: f64, p: &FluteParams) {
+        // Keys snap; only a soft, slow finger slides (half-hole portamento).
+        let mut q = *p;
+        q.portamento_ms += (0.35 - vel).max(0.0) * 140.0;
+        self.velocity = vel;
+        self.glide_to(note, &q);
+    }
+
     pub fn glide_to(&mut self, note: f64, p: &FluteParams) {
         if self.active && !self.releasing {
+            if (note - self.note).abs() > 0.01 {
+                self.non_note.trigger_bore_click(midi_to_hz(note), self.velocity);
+            }
+            self.player.note_on(note.round().clamp(0.0, 127.0) as u8, self.velocity, false);
+            self.finger_age = 0.0;
+            self.lip_pull = (self.note - note).clamp(-6.0, 6.0) * 0.8;
             self.target_note = note;
             self.wx = wear_fx(&self.wear, note, self.reg_s(note));
             self.hole_env = (p.holes_noise.clamp(0.0, 1.0) + self.wx.key).min(2.0);
             // Fingers move, breath stays: a short dip while the new air column settles.
-            self.legato_dip = 0.15;
-            self.arm_kick(p, 0.5);
+            // Pad travel vents more air across a register break, but the
+            // jet is still moving. Avoid a second tongue burst on a slur.
+            let travel = ((note - self.note).abs() / 8.0).min(1.0);
+            let crossing = (self.reg_s(note) - self.reg_s(self.note)).abs();
+            let restart = match p.kind {
+                FluteKind::Piccolo => 0.03,
+                FluteKind::Bass => 0.085,
+                FluteKind::VariFlute => 0.055,
+                _ => 0.04,
+            };
+            self.legato_dip = 0.025 + 0.055 * travel + 0.035 * crossing;
+            self.arm_kick(p, restart + 0.07 * travel + 0.06 * crossing + 0.38 * (1.0 - self.p_env));
             self.kick_wait = ((0.004 * self.fs_os) as u32).max(1);
             self.porta_c = 1.0 - (-1.0 / ((p.portamento_ms.max(1.0) * 0.001) * self.fs_os)).exp();
         }
@@ -704,11 +868,13 @@ impl FluteVoice {
     pub fn note_off_velocity(&mut self, rel_vel: f64) {
         if self.active && !self.releasing {
             self.releasing = true;
+            self.release_age = 0.0;
             self.rel_vel = rel_vel.clamp(0.0, 1.0);
             let tau = self.sp.rel_ms.max(1.0) * 0.001 * (1.7 - 1.4 * self.rel_vel);
             self.rel_c = 1.0 - (-1.0 / (tau * self.fs_os)).exp();
             self.kick_wait = 0;
             self.hole_env = self.hole_env.max(0.6 * self.wx.key); // worn pads slap shut
+            self.player.note_off();
         }
     }
 
@@ -757,13 +923,21 @@ impl FluteVoice {
             self.flutter_phase -= TWO_PI;
         }
         let fpulse = 0.5 - 0.5 * self.flutter_phase.sin();
+        // Tongue occlusion also modulates radiated sound, beyond the slower bore response.
+        self.k.flutter_am = 1.0 + (if p.kind == FluteKind::VariFlute { 0.44 } else { 0.18 }) * fl * self.flutter_phase.sin();
         self.breath_wander += TWO_PI * 0.22 * rr * dt;
         let bw = self.breath_wander;
         let rand_expr = 1.0 + (0.040 * p.random_expression.clamp(0.0, 1.0) + 0.10 * wx.wobble) * (bw.sin() + 0.5 * (bw * 1.73).cos());
+        let pf = self.player_frame;
+        let lung_scale = 1.0 - 0.28 * pf.pressure_sag;
+        let vib_bloom_scale = (p.vibrato_depth / 29.2).clamp(0.0, 1.0);
+        let pf_vib_cents = pf.vibrato_cents * vib_bloom_scale;
+        let pf_lung_droop = -12.0 * pf.pressure_sag;
+
         let vib_amp = 1.0 + 0.08 * (p.vibrato_depth / 20.0).min(1.5) * vs;
         let air = p.air_tone.clamp(0.0, 1.0);
         let support = (0.58 + 0.42 * e) * (1.0 - 0.7 * whisper) * (1.0 - 0.6 * (air - 0.5).max(0.0));
-        self.k.lfo_amp = support * (1.0 - fl * 0.5 * fpulse) * vib_amp * rand_expr;
+        self.k.lfo_amp = support * lung_scale * (1.0 - fl * 0.5 * fpulse) * vib_amp * rand_expr;
 
         // Pitch: pressure pulls it (flat when soft and while the breath rises), lips and half-holes shade it.
         let pc = (self.note.round() as i32).rem_euclid(12) as usize;
@@ -773,28 +947,110 @@ impl FluteVoice {
         let tune_c = sp.tune_lo + (sp.tune_hi - sp.tune_lo) * x + sp.tune_curv * x * x
             + (e - 0.75) * (sp.tune_dyn_lo + (sp.tune_dyn_hi - sp.tune_dyn_lo) * reg_norm);
         self.k.cents = p.micro_tuning_cents[pc] + dyn_cents + vib_depth * self.p_env * vs + drift + wx.cents
+            + pf_vib_cents + pf.intonation_cents + pf_lung_droop
             - 60.0 * (cov - 0.5) - 100.0 * hh - 16.0 * jet_ang + tune_c;
         self.k.tune_ratio = (p.tuning_hz / 440.0).clamp(0.85, 1.15);
 
         // Register: hard blowing, or the overblow control, flips the pipe to its octave.
         let thr = 1.25 - 0.65 * p.overblow_sens.clamp(0.0, 1.0);
         let push = ((e - thr) / 0.10).clamp(0.0, 1.0);
-        let ob = ((p.overblow.clamp(0.0, 1.0).max(push) - 0.20) / 0.68).clamp(0.0, 1.0); // flips near CC 69, as REF does
+        let manual = p.overblow.clamp(0.0, 1.0);
+        let piccolo = p.kind == FluteKind::Piccolo && self.tube == TubeType::OpenCylinder;
+        let overdrive = if piccolo { push } else { manual.max(push) };
+        let ob = ((overdrive - 0.20) / 0.68).clamp(0.0, 1.0);
         // (a stopped pipe has no octave: it jumps a twelfth)
         let stopped = self.tube == TubeType::ClosedCylinder;
         self.k.oct = if ob <= 0.5 { 1.0 } else if stopped { 3.0 } else { 2.0 };
         let f_eff = f0 * self.k.oct;
+        if p.kind == FluteKind::Concert {
+            let t = self.breath_age;
+            self.breath_age = (t + dt).min(12.0);
+            self.finger_age = (self.finger_age + dt).min(12.0);
+            let lift = if self.releasing { (self.release_age / 0.065).min(1.0) } else { 0.0 };
+            // Develop vibrato on a held fingering. Let it subside smoothly
+            // through runs without restarting the breath or oscillator.
+            let depth = 7.0 + 14.0 * ((self.finger_age - 0.90) / 1.2).clamp(0.0, 1.0);
+            let held = depth * ((self.finger_age - 0.32) / 0.48).clamp(0.0, 1.0);
+            self.vibrato_support += (held - self.vibrato_support) * (dt / 0.065).min(1.0);
+            let swell = self.vibrato_support;
+            let free = (1.0 - p.vibrato_depth / 9.0).clamp(0.0, 1.0);
+            let pulse = swell * free * rand_w * (1.0 + 0.31 * (self.wander * 1.7).sin())
+                * (vs + 0.16 * (self.vib_phase * 2.0 + self.wander).sin());
+            let flex = (p.dynamic_pitch * 2.5).clamp(0.0, 1.5);
+            let correction = self.lip_pull * (-self.finger_age / 0.042).exp();
+            let rise_pitch = ((self.note - 73.0) / 5.0).clamp(0.0, 1.0)
+                * ((97.0 - self.note) / 5.0).clamp(0.0, 1.0);
+            let rise_cents = 2.2 * rise_pitch * (1.0 - 3.5 * (e - 0.76).max(0.0));
+            self.k.cents += flex * (rise_cents + pulse + correction - 7.0 * lift);
 
-        // Bore loss filter and its compensation.
+            let rise = ((self.note - 73.0) / 6.0).clamp(0.0, 1.0);
+            let fall = ((90.0 - self.note) / 7.0).clamp(0.0, 1.0);
+            let high = ((self.note - 79.0) / 5.0).clamp(0.0, 1.0);
+            let residue = (0.002 + 0.012 * (-t / 0.32).exp()) * (1.0 - 0.46 * high);
+            let envelope = residue + self.mode_attack * (0.335 - 0.112 * high) * (-t / 0.076).exp();
+            self.k.neighbor = if self.tube == TubeType::OpenCylinder && self.k.oct == 1.0 {
+                rise * fall * envelope * self.p_env * (1.0 - whisper) * (0.4 + 0.8 * self.velocity)
+            } else { 0.0 };
+        } else {
+            self.k.neighbor = 0.0;
+        }
+
+        // Adjacent registers on the same fingering compete for jet energy. Borealis
+        // crosses from mode 2 to mode 3 after sustained pressure or a rising lip bend.
+        // Charge drains slower than the attack threshold resets, so a falling swell
+        // sustains the higher mode through the return stroke.
+        let response = if p.kind == FluteKind::VariFlute { p.borealis_response.clamp(0.0, 1.0) } else { 0.0 };
+        let lip = self.bend_s - self.note_bend;
+        let pressure = ((e - 0.89) / 0.045).clamp(0.0, 1.0);
+        let bend = ((lip - 0.16) / 0.13).clamp(0.0, 1.0);
+        let excitation = pressure.max(bend) * self.p_env;
+        // A hard tongued entrance already contains a weak third mode
+        // before the jet fully locks. A slow crescendo still charges the
+        // column without that early precursor.
+        let attack = ((self.velocity - 0.78) / 0.16).clamp(0.0, 1.0) * pressure;
+        // A high-speed jet sharpens the original mode on entry (about
+        // 532 Hz at C5), then relaxes as the adjacent mode takes over.
+        self.k.cents += 26.0 * response * attack * (1.0 - self.split_mix);
+        let tau = if excitation > self.split_charge { 0.39 - 0.079 * attack } else { 0.43 };
+        self.split_charge += dt / tau * (excitation - self.split_charge);
+        let start = if self.split_mix > 0.5 { 0.31 } else { 0.62 };
+        let locked = ((self.split_charge - start) / 0.17).clamp(0.0, 1.0);
+        let auto = response * (locked + (1.0 - locked) * 0.23 * attack * self.p_env);
+        let extra = if piccolo { 0.78 * manual.powi(2) + 0.38 * fl } else { 0.0 };
+        self.k.split_target = if self.tube == TubeType::OpenCylinder && self.k.oct == 1.0 {
+            p.split.clamp(0.0, 1.0).max(auto).max(extra.min(0.86))
+        } else { 0.0 };
+        // The new mode pulls the bent lip back toward the air column's own tuning.
+        self.k.split_inc = TWO_PI * 1.5 * f0 * 2f64.powf(-0.72 * response * lip / 12.0) / fs;
+        self.k.split_gain = if piccolo { 1.05 } else { 0.52 - 0.06 * response * attack };
+
+        // Bore loss filter (plus viscothermal sqrt(f)-like boundary damping) and its compensation.
         let mat_scale = (1.18 - 0.36 * absrb) * (1.12 - 0.24 * diam) * wx.dull * (1.15 - 0.30 * cov);
         let bore_fc = (sp.bore_lp_base_hz * (1.0 + (sp.bore_lp_reg_mult - 1.0) * reg_norm) * mat_scale)
             .clamp(1200.0, 18_000.0)
             .max(1.6 * f_eff);
         self.bore_lp.set_cutoff(fs, bore_fc);
+        let visc_scale = (0.7 + 0.6 * absrb) * (1.2 - 0.4 * diam);
+        self.visco_s1.set_coeffs_from(Biquad::high_shelf(
+            fs,
+            (f_eff * 4.0).clamp(1100.0, fs * 0.42),
+            0.55,
+            -0.45 * visc_scale,
+        ));
+        self.visco_s2.set_coeffs_from(Biquad::high_shelf(
+            fs,
+            (f_eff * 10.0).clamp(2800.0, fs * 0.45),
+            0.55,
+            -0.75 * visc_scale,
+        ));
         let a = (-TWO_PI * bore_fc.min(fs * 0.48) / fs).exp();
         let w = TWO_PI * f_eff / fs;
         let g_lp = (1.0 - a) / (1.0 - 2.0 * a * w.cos() + a * a).sqrt();
-        self.k.comp = self.bore_lp.phase_delay(fs, f_eff) + 0.45 * dc_phase_delay(self.dc_r, fs, f_eff) - 0.12;
+        self.k.comp = self.bore_lp.phase_delay(fs, f_eff)
+            + self.visco_s1.phase_delay(fs, f_eff)
+            + self.visco_s2.phase_delay(fs, f_eff)
+            + 0.45 * dc_phase_delay(self.dc_r, fs, f_eff)
+            - 0.12;
         self.k.lp_delay_fund = self.bore_lp.phase_delay(fs, f0);
         self.k.jet_frac = (0.500 - 0.250 * ob) / (1.0 + 2.0 * whisper) * (1.0 + 0.12 * jet_ang);
         self.k.closed = stopped;
@@ -829,10 +1085,12 @@ impl FluteVoice {
         self.k.refl = refl;
         self.k.jet_gain = jet_gain;
         self.k.emb_k = (sp.emb_even_lo + (sp.emb_even_hi - sp.emb_even_lo) * reg_s) * (sp.even_expr * ed).exp() * tube_k * (0.4 + 1.2 * ap);
+        self.k.emb_k *= 1.0 + 1.95 * p.edge.clamp(0.0, 1.0) + 1.05 * attack * response + 0.44 * response * ((67.0 - self.note) / 7.0).clamp(0.0, 1.0) + (0.70 - response) * fl;
         // A lip bend drags the jet off the pipe's resonance: the tone thins, more so downwards.
-        let lip = self.bend_s - self.note_bend;
         let bend_db = (4.0 * lip.max(0.0) + 5.5 * (-lip).max(0.0)).min(24.0);
         self.k.expr_amp = e.max(0.02).powf(sp.expr_gain_exp) * 10f64.powf(-bend_db / 20.0);
+        let tension = pressure.max(bend).max(((-lip - 0.24) / 0.28).clamp(0.0, 1.0));
+        self.k.expr_amp *= 1.0 - 0.40 * tension * response * (1.0 - self.split_mix);
         self.k.jet_rad = sp.jet_rad;
         self.k.c_v = sp.c_vortex.max(1e-4);
         self.k.out_trim = sp.out_trim;
@@ -845,7 +1103,7 @@ impl FluteVoice {
             * (1.0 + 2.5 * fl * fpulse)
             * 10f64.powf(sp.air_reg_db * (reg_norm - 0.5) / 20.0)
             * (1.3 - 0.6 * cov);
-        self.k.g_air = sp.air_gain * nlev;
+        self.k.g_air = sp.air_gain * nlev * (1.0 + 0.55 * response * tension);
         self.k.g_res = sp.res_gain * nlev;
         self.k.g_inj = sp.inj * nlev;
         self.k.g_hiss = sp.air_gain * nlev * 2.0 * p.breath_hiss.clamp(0.0, 1.0);
@@ -855,8 +1113,10 @@ impl FluteVoice {
         if self.k.g_whistle > 0.0 {
             self.whistle_bp.set_coeffs_from(Biquad::bandpass_peak(fs, (f0 * (2.0 + 4.0 * e)).min(9000.0), 14.0));
         }
-        self.k.growl_d = 0.38 * p.growl.clamp(0.0, 1.0);
-        self.k.growl_inc = TWO_PI * sp.growl_hz * p.growl_rate.clamp(0.3, 3.0) / fs;
+        self.k.growl_d = 0.23 * p.growl.clamp(0.0, 1.0);
+        // A voiced throat follows the fingering at a playable subharmonic.
+        let throat_hz = f0 / (f0 / sp.growl_hz).round().max(1.0);
+        self.k.growl_inc = TWO_PI * throat_hz * p.growl_rate.clamp(0.3, 3.0) / fs;
         self.k.sing_d = p.sing.clamp(0.0, 1.0);
         let mut fv = f0;
         while fv > 330.0 {
@@ -872,13 +1132,36 @@ impl FluteVoice {
             self.hole_bp.set_coeffs_from(Biquad::bandpass_peak(fs, (950.0 + 650.0 * reg_q).clamp(900.0, 1800.0), 2.5));
         }
         let tone_mult = sp.tone_lp_mult_lo + (sp.tone_lp_mult_hi - sp.tone_lp_mult_lo) * (0.45 * reg_norm + 0.55 * reg_s);
-        let tone_fc = (f0 * tone_mult * (1.0 + sp.tone_expr * (e - 0.711)).max(0.3) * (1.2 - 0.4 * cov) * (1.15 - 0.3 * diam)).clamp(300.0, 16_000.0);
+        let centroid_scale = (1.0 + pf.centroid_mod * 1.4 + (pf.hf_beaming - 1.0) * 0.4).clamp(0.65, 1.45);
+        let tone_fc = (f0 * tone_mult * (1.0 + sp.tone_expr * (e - 0.711)).max(0.3) * (1.2 - 0.4 * cov) * (1.15 - 0.3 * diam) * centroid_scale).clamp(300.0, 16_000.0);
         self.tone_lp.set_coeffs_from(Biquad::lowpass(fs, tone_fc, 0.80));
     }
 
     #[inline]
     pub fn process_stereo(&mut self, p: &FluteParams) -> (f32, f32) {
+        let dt_out = 2.0 / self.fs_os;
+        let is_sounding = self.active && !self.releasing;
+        if !is_sounding {
+            self.nn_rest_sec = (self.nn_rest_sec + dt_out).min(5.0);
+        }
+        if self.sounding() || self.tail_left > 0 || self.player.lung.air < 0.999 {
+            self.player_frame = self.player.step(dt_out, is_sounding, 0.0, p.expression);
+        }
         let mut mono = 0.0;
+        let nn_sample = if self.sounding() || self.tail_left > 0 {
+            let f0_est = midi_to_hz(self.note).clamp(62.0, 5000.0);
+            self.nn_f0_phase += TWO_PI * f0_est * dt_out;
+            if self.nn_f0_phase >= TWO_PI {
+                self.nn_f0_phase -= TWO_PI;
+            }
+            let nn_amt = (0.14 + 0.14 * p.breath_noise.clamp(0.0, 1.0)) * (1.0 + 0.35 * self.wear.level(WearDomain::Noise));
+            let s = self.non_note.tick(self.nn_f0_phase, self.expr_smooth, is_sounding, nn_amt);
+            self.nn_res_in = if self.sounding() { s.resonator_in } else { 0.0 };
+            s
+        } else {
+            self.nn_res_in = 0.0;
+            crate::non_note::NonNoteSample::default()
+        };
         if self.sounding() {
             let s0 = self.tick_os(p);
             let s1 = self.tick_os(p);
@@ -902,8 +1185,23 @@ impl FluteVoice {
         } else if self.tail_left == 0 {
             return (0.0, 0.0);
         } else {
+            // The embouchure continues to relax after the bore goes silent.
+            if self.releasing && self.release_age < 2.0 {
+                self.release_age += dt_out;
+            }
+            // Subtle catch-breath intake during silent gaps >= 120 ms.
+            if self.player.lung.breath_intake > 0.0 && !self.active {
+                let intake_env = (self.player.lung.breath_intake / 0.35).clamp(0.0, 1.0);
+                let intake_n = self.air_lp.process(self.air_hp.process(self.rng.next_bipolar()));
+                mono += intake_n * 0.003 * intake_env * self.sp.out_trim;
+            }
             self.tail_left -= 1;
         }
+        let pp_weight = (1.0 - self.expr_smooth).clamp(0.0, 1.0);
+        let rel_boost = if !is_sounding { 1.0 } else { 0.35 };
+        mono += (nn_sample.direct_out * 0.10 + nn_sample.taper_air * 0.22 * (0.4 + 0.6 * pp_weight) * rel_boost)
+            * self.vol_s
+            * self.sp.out_trim.max(0.06);
 
         self.room_s += 0.0005 * (p.room_size - self.room_s);
         // a wider pair stands further off the axis and hears a little more room
@@ -911,20 +1209,23 @@ impl FluteVoice {
         self.ambience.room_size = self.room_s;
         self.ambience.mic_spread = p.mic_spread;
         self.ambience.source_distance = p.distance;
-        self.ambience.source_angle = p.mic_angle;
-        let (al, ar) = self.ambience.process_stereo(mono, mono);
+        self.ambience.source_angle = (p.mic_angle + self.player_frame.stereo_offset * 0.45).clamp(-1.0, 1.0);
+        let sway_pan = self.player_frame.stereo_offset * 0.22;
+        let (al, ar) = self.ambience.process_stereo(mono * (1.0 - sway_pan), mono * (1.0 + sway_pan));
         (soft_limit(al as f32), soft_limit(ar as f32))
     }
 
     #[inline]
     fn tick_os(&mut self, p: &FluteParams) -> f64 {
         // Breath pressure, key click and legato dip envelopes.
+        if self.releasing { self.release_age += 1.0 / self.fs_os; }
         let tgt = if self.releasing || !self.active { 0.0 } else { 1.0 };
         let c = if tgt > self.p_env { self.atk_c } else { self.rel_c };
         self.p_env += c * (tgt - self.p_env);
         self.hole_env *= 0.9993;
         self.chiff_env *= self.chiff_c;
-        self.legato_dip *= 0.99958;
+        self.attack_air *= 1.0 - 65.0 / self.fs_os;
+        self.legato_dip *= 1.0 - (40.32 / self.fs_os).min(1.0);
         self.expr_smooth += 0.0018 * ((p.expression + 0.5 * self.pressure).clamp(0.0, 1.0) - self.expr_smooth);
 
         // Pitch.
@@ -957,7 +1258,9 @@ impl FluteVoice {
         let bore_len = ((if self.k.closed { 0.5 } else { 1.0 }) * self.fs_os / f_eff - self.k.comp).max(4.0);
         let jet_len = ((self.fs_os / f0 - self.k.lp_delay_fund).max(4.0) * self.k.jet_frac).clamp(2.0, (self.max_jet - 8) as f64);
 
-        let bore_ret = self.bore_dc.process(self.bore_lp.process(self.bore_delay.read_cubic(bore_len)));
+        let bore_ret = self.bore_dc.process(
+            self.visco_s2.process(self.visco_s1.process(self.bore_lp.process(self.bore_delay.read_cubic(bore_len)))),
+        );
 
         // Throat (growl) and voice (sing-and-play) modulate the supply pressure.
         let mut throat = 1.0;
@@ -978,16 +1281,29 @@ impl FluteVoice {
             throat += 0.45 * self.k.sing_d * v;
             hum = 0.05 * self.k.sing_d * v * self.p_env;
         }
-        let osc_p = self.k.lfo_amp * self.p_env * (1.0 - self.legato_dip) * throat;
+        let (puff_boost, lock_ramp) = if self.puff_samples > 0 {
+            self.puff_samples -= 1;
+            let prog = 1.0 - (self.puff_samples as f64 / self.puff_total.max(1) as f64);
+            let arch = (std::f64::consts::PI * prog).sin().powf(0.75);
+            (arch * self.puff_gain, (prog * prog).clamp(0.0, 1.0))
+        } else {
+            (0.0, 1.0)
+        };
+        let osc_p = self.k.lfo_amp * self.p_env * (1.0 - self.legato_dip) * throat * lock_ramp;
 
         let n_w = self.rng.next_bipolar();
         let res_n = self.breath_bp.process(self.noise.next());
         let n_env = self.p_env * throat * (1.0 + self.chiff_env);
+        let front = self.attack_air * if p.kind == FluteKind::VariFlute { 1.0 } else { 0.18 };
 
-        let jet_in = res_n * self.k.g_inj * n_env - bore_ret * self.k.jet_fb;
+        let jet_in = res_n * self.k.g_inj * n_env * (1.0 + self.attack_air + 0.65 * puff_boost) - bore_ret * self.k.jet_fb;
         self.jet_delay.write(jet_in);
         let jet_out = self.jet_delay.read_cubic(jet_len);
+        let jet_vel = jet_out - self.prev_jet_out;
+        self.prev_jet_out = jet_out;
         let t1 = (self.k.drive * (jet_out + self.k.asym)).tanh();
+        let edge_shear = (1.0 - t1 * t1) * (jet_vel * 8.0).tanh().abs();
+        let turb_couple = 1.0 + self.k.sync * (0.65 * t1 + 0.55 * t1 * t1 + 0.85 * edge_shear);
         let jet_nl = osc_p * (t1 - self.k.asym_t);
 
         let mut kick = 0.0;
@@ -1027,18 +1343,48 @@ impl FluteVoice {
         // Radiation: pipe wave + octave-rich embouchure flow, then the air itself.
         let emb_even = jet_out * jet_out * self.k.emb_k * osc_p;
         let tone = self.tone_lp.process(bore_ret * 0.52 + emb_even * 0.50 + jet_nl * self.k.jet_rad) * self.k.expr_amp;
+        // The mode receives the actual waveguide energy, including attacks, decay,
+        // tongue and key transitions. Its harmonics radiate through the same bore EQ.
+        self.split_energy += (tone * tone - self.split_energy) * (90.0 / self.fs_os);
+        self.split_mix += (self.k.split_target - self.split_mix) * (18.0 / self.fs_os);
+        let mut tone = tone * self.k.flutter_am;
+        if self.split_mix > 1e-6 {
+            self.split_phase += self.k.split_inc;
+            if self.split_phase >= TWO_PI {
+                self.split_phase -= TWO_PI;
+            }
+            let mut mode = 0.0;
+            for (n, a) in [(1.0, 1.0), (2.0, 0.10), (3.0, 0.50), (4.0, 0.04), (5.0, 0.16), (7.0, 0.026)] {
+                // Fade upper partials before the output Nyquist limit.
+                let weight = ((0.25 - n * self.k.split_inc / TWO_PI) * 24.0).clamp(0.0, 1.0);
+                mode += weight * a * (self.split_phase * n).sin();
+            }
+            let level = (2.0 * self.split_energy).sqrt() * self.k.split_gain;
+            tone += self.split_mix * (level * mode - tone);
+        }
         let air = self.air_lp.process(self.air_hp.process(n_w));
-        let hiss = self.air_top.process(air * self.k.g_air * (1.0 + self.k.sync * t1) + self.hiss_hp.process(n_w) * self.k.g_hiss);
-        let mut breath = (hiss + res_n * self.k.g_res) * n_env;
+        let hiss = self.air_top.process(air * self.k.g_air * turb_couple + self.hiss_hp.process(n_w) * self.k.g_hiss);
+        let mut breath = (hiss * (1.0 + front + 0.85 * puff_boost) + res_n * self.k.g_res * (1.0 + self.attack_air + 0.55 * puff_boost)) * n_env;
         if self.k.g_whistle > 0.0 {
             breath += self.whistle_bp.process(n_w) * self.k.g_whistle * n_env;
         }
         let click = self.hole_bp.process(n_w) * self.hole_env * 2.5;
 
-        let raw = self.rad_hp.process((tone + breath + click + hum) * self.k.out_trim);
+        let raw = self.rad_hp.process((tone + breath + click + hum + self.nn_res_in * 0.015) * self.k.out_trim);
         let mut radiated = self.hi_shelf.process(self.f3.process(self.f2.process(self.f1.process(raw))));
         if self.wx.on {
             radiated = self.dent.process(radiated);
+        }
+        if p.kind == FluteKind::Concert {
+            self.bore_power += (radiated * radiated - self.bore_power) * (175.0 / self.fs_os);
+            self.lower_gain += (self.k.neighbor - self.lower_gain) * (340.0 / self.fs_os);
+            self.lower_phase = (self.lower_phase + 0.5 * f0 / self.fs_os).fract();
+            if self.lower_gain > 1e-6 {
+                let phase = self.lower_phase * TWO_PI;
+                let mix = self.lower_gain;
+                radiated += mix * (2.0 * self.bore_power).sqrt()
+                    * ((3.0 * phase).sin() + 0.06 * phase.sin());
+            }
         }
         radiated *= self.xf;
 
@@ -1050,7 +1396,7 @@ impl FluteVoice {
     }
 }
 
-/// Monophonic MIDI flute: legato fingering, sustain pedal, REF-compatible CC map.
+/// Monophonic MIDI flute: legato fingering, sustain pedal, performance CC map.
 pub struct FluteSynth {
     voice: FluteVoice,
     pub params: FluteParams,
@@ -1060,6 +1406,7 @@ pub struct FluteSynth {
     pub bend_down_range: f64,
     bend_norm: f64,
     held_notes: Vec<u8>,
+    key_velocity: [u8; 128],
     sustained_notes: Vec<u8>,
     sustain_down: bool,
     wear: Wear,
@@ -1096,6 +1443,7 @@ impl FluteSynth {
             bend_down_range: down,
             bend_norm: 0.0,
             held_notes: Vec::with_capacity(MAX_HELD),
+            key_velocity: [0; 128],
             sustained_notes: Vec::with_capacity(MAX_HELD),
             sustain_down: false,
             wear: Wear::default(),
@@ -1106,11 +1454,9 @@ impl FluteSynth {
         self.params.micro_tuning_cents = preset.cents();
     }
 
-    fn legato_to(&mut self, note: u8, vel: f64) {
-        // Keys snap; only a soft, slow finger slides (half-hole portamento).
-        let mut q = self.params;
-        q.portamento_ms += (0.35 - vel).max(0.0) * 140.0;
-        self.voice.glide_to(note as f64, &q);
+    fn resume_key(&mut self, note: u8) {
+        let vel = (self.key_velocity[(note & 127) as usize] as f64 / 127.0).clamp(0.05, 1.0);
+        self.voice.glide_velocity(note as f64, vel, &self.params);
     }
 
     pub fn note_on(&mut self, note: u8, velocity: u8) {
@@ -1122,8 +1468,10 @@ impl FluteSynth {
         let was_sounding = !self.held_notes.is_empty() || !self.sustained_notes.is_empty();
         self.sustained_notes.retain(|&n| n != note);
         push_note(&mut self.held_notes, note);
-        if was_sounding {
-            self.legato_to(note, vel);
+        self.key_velocity[(note & 127) as usize] = velocity;
+        let repetition = self.voice.target_note == note as f64;
+        if was_sounding && !repetition {
+            self.voice.glide_velocity(note as f64, vel, &self.params);
         } else {
             self.voice.note_on(note as f64, vel, &self.params);
         }
@@ -1134,6 +1482,9 @@ impl FluteSynth {
     }
 
     fn release(&mut self, note: u8, velocity: u8) {
+        if !self.held_notes.contains(&note) {
+            return;
+        }
         let was_top = self.held_notes.last() == Some(&note);
         self.held_notes.retain(|&n| n != note);
         if self.sustain_down {
@@ -1142,7 +1493,7 @@ impl FluteSynth {
         }
         if let Some(&last) = self.held_notes.last().or_else(|| self.sustained_notes.last()) {
             if was_top {
-                self.legato_to(last, 0.5);
+                self.resume_key(last);
             }
         } else {
             self.voice.note_off_velocity(velocity as f64 / 127.0);
@@ -1157,7 +1508,13 @@ impl FluteSynth {
                 if self.sustain_down && !down {
                     self.sustain_down = false;
                     self.sustained_notes.clear();
-                    if self.held_notes.is_empty() {
+                    // Releasing the pedal restores a still-depressed key.
+                    // A key already sounding must not trigger a second glide.
+                    if let Some(&last) = self.held_notes.last() {
+                        if self.voice.target_note != last as f64 {
+                            self.resume_key(last);
+                        }
+                    } else {
                         self.voice.note_off();
                     }
                 } else {
@@ -1166,7 +1523,7 @@ impl FluteSynth {
             }
             120 | 123 => self.panic(),
             _ => {
-                if let Some(c) = CONTROLS.iter().find(|c| c.cc == Some(cc)) {
+                if let Some(c) = self.controls().iter().find(|c| c.cc == Some(cc)) {
                     self.set_control(c.id, norm);
                 }
             }
@@ -1216,8 +1573,8 @@ fn soft_limit(x: f32) -> f32 {
 
 macro_rules! controls {
     ($( $id:literal, $name:literal, $grp:ident, $cc:expr, $bip:literal, $field:ident, $lo:expr, $hi:expr; )*) => {
-        /// CC20-24 and 26 follow REF; CC25 and 27-30 do nothing there and stay unassigned here.
-        pub static CONTROLS: &[ControlSpec] = &[
+        /// Classic map uses CC20-24 and 26; CC25 and 27-30 remain unassigned.
+        pub const CONTROLS: &[ControlSpec] = &[
             $( ControlSpec { id: $id, name: $name, group: ControlGroup::$grp, cc: $cc, bipolar: $bip }, )*
         ];
         fn ctl_get(p: &FluteParams, id: &str) -> Option<f64> {
@@ -1276,7 +1633,33 @@ controls! {
     "distance", "Distance", Space, None, false, distance, 0.0, 1.0;
     "mic_angle", "Stage position", Space, Some(10), true, mic_angle, -1.0, 1.0;
     "mic_spread", "Mic spread", Space, None, false, mic_spread, 0.0, 1.25;
+    "split", "Third mode", Excitation, Some(80), false, split, 0.0, 1.0;
+    "edge", "Jet edge offset", Excitation, Some(82), false, edge, 0.0, 1.0;
 }
+
+// Preserve NRPN indices. The adaptive map moves manual techniques out of the
+// captured gesture range. All original controls stay accessible by name.
+const fn borealis_controls(adaptive: bool) -> [ControlSpec; CONTROLS.len() + 1] {
+    let mut rows = [ControlSpec::new("borealis_response", "Borealis response / map", ControlGroup::Performance, Some(84)); CONTROLS.len() + 1];
+    let mut i = 0;
+    while i < CONTROLS.len() {
+        rows[i] = CONTROLS[i];
+        if adaptive {
+            rows[i].cc = match rows[i].cc {
+                Some(20) => Some(21),
+                Some(21) => Some(81),
+                Some(23) => Some(83),
+                Some(26) => Some(79),
+                Some(82) => Some(23),
+                cc => cc,
+            };
+        }
+        i += 1;
+    }
+    rows
+}
+static ADAPTIVE: [ControlSpec; CONTROLS.len() + 1] = borealis_controls(true);
+static CLASSIC: [ControlSpec; CONTROLS.len() + 1] = borealis_controls(false);
 
 impl PmsInstrument for FluteSynth {
     fn note_on(&mut self, note: u8, velocity: u8) {
@@ -1314,9 +1697,17 @@ impl PmsInstrument for FluteSynth {
         self.voice.timbre = v.clamp(0.0, 1.0);
     }
     fn controls(&self) -> &'static [ControlSpec] {
-        CONTROLS
+        if self.params.kind == FluteKind::VariFlute {
+            if self.params.borealis_response > 0.0 { &ADAPTIVE } else { &CLASSIC }
+        } else {
+            CONTROLS
+        }
     }
     fn set_control(&mut self, id: &str, norm: f64) -> bool {
+        if id == "borealis_response" && self.params.kind == FluteKind::VariFlute {
+            self.params.borealis_response = norm.clamp(0.0, 1.0);
+            return true;
+        }
         if id == "bore_type" {
             // three positions; the generic row above only reserves the table slot
             self.params.tube_type = match (norm.clamp(0.0, 1.0) * 3.0) as u32 {
@@ -1340,6 +1731,9 @@ impl PmsInstrument for FluteSynth {
         ctl_set(&mut self.params, id, norm)
     }
     fn get_control(&self, id: &str) -> Option<f64> {
+        if id == "borealis_response" && self.params.kind == FluteKind::VariFlute {
+            return Some(self.params.borealis_response);
+        }
         if id == "bore_type" {
             return Some(match self.params.tube_type {
                 TubeType::OpenCylinder => 0.0,
@@ -1391,6 +1785,83 @@ mod tests {
         l
     }
 
+    #[test]
+    fn concert_runs_relax_vibrato_and_short_rests_keep_the_lips_set() {
+        let mut s = FluteSynth::with_kind(FluteKind::Concert, 48_000., 12);
+        s.note_on(79, 100);
+        render(&mut s, 96_000);
+        let sustained = s.voice.vibrato_support;
+        assert!(sustained > 15.);
+        let mut previous = 79;
+        for key in [77, 76, 74, 72] {
+            s.note_on(key, 100);
+            s.note_off(previous);
+            previous = key;
+            render(&mut s, 9_600);
+            assert!(s.voice.vibrato_support < sustained * 0.06);
+        }
+        s.note_off(previous);
+        render(&mut s, 8_160);
+        s.note_on(79, 100);
+        assert!(s.voice.mode_attack < 0.25);
+        render(&mut s, 12_000);
+        s.note_off(79);
+        render(&mut s, 72_000);
+        s.note_on(79, 100);
+        assert!(s.voice.mode_attack > 0.99);
+    }
+
+    #[test]
+    fn concert_register_bloom_belongs_to_the_breath() {
+        for rate in [44_100., 48_000., 96_000.] {
+            let mut s = FluteSynth::with_kind(FluteKind::Concert, rate, 12);
+            s.note_on(79, 100);
+            render(&mut s, (rate * 0.06) as usize);
+            let attack = s.voice.lower_gain;
+            assert!(attack > 0.01);
+            render(&mut s, (rate * 0.45) as usize);
+            assert!(s.voice.lower_gain < attack * 0.3);
+            s.note_on(76, 90);
+            assert!(s.voice.breath_age > 0.50 && s.voice.finger_age == 0.);
+            assert!(s.voice.lip_pull > 0.);
+            render(&mut s, (rate * 0.06) as usize);
+            assert!(s.voice.lower_gain < attack * 0.3);
+            s.note_off(79);
+            s.note_off(76);
+            render(&mut s, (rate * 0.12) as usize);
+            s.note_on(79, 100);
+            assert_eq!(s.voice.breath_age, 0.);
+            assert_eq!(s.voice.lip_pull, 0.);
+        }
+    }
+
+    #[test]
+    fn moving_jet_connects_adjacent_keys_but_rearticulates_after_rests() {
+        for (kind, _, _) in KINDS {
+            for rate in [44_100., 48_000., 96_000.] {
+                let mut s = FluteSynth::with_kind(kind, rate, 12);
+                s.note_on(72, 66);
+                render(&mut s, (rate * 0.2) as usize);
+                s.note_off(72);
+                render(&mut s, (rate * 0.005) as usize);
+                s.note_on(74, 95);
+                assert!(s.voice.attack_air < 0.01 && !s.voice.releasing);
+                let slur = s.voice.kick_amp;
+                render(&mut s, (rate * 0.1) as usize);
+                s.note_on(77, 40);
+                s.note_off(77);
+                assert_eq!(s.voice.target_note, 74.);
+                assert_eq!(s.voice.velocity, 95. / 127.);
+                s.note_on(74, 95);
+                assert!(s.voice.kick_amp > 2. * slur && s.voice.attack_air > 0.5);
+                s.note_off(74);
+                render(&mut s, (rate * 0.06) as usize);
+                s.note_on(76, 95);
+                assert!(s.voice.attack_air > 0.5);
+            }
+        }
+    }
+
     fn rms(x: &[f32]) -> f64 {
         (x.iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / x.len() as f64).sqrt()
     }
@@ -1422,12 +1893,32 @@ mod tests {
     }
 
     #[test]
+    fn pedal_lift_resumes_the_held_fingering() {
+        let mut s = FluteSynth::new(48_000.0, 12);
+        s.control_change(64, 127);
+        s.note_off(63); // unmatched releases must not create a sustained note
+        assert!(s.sustained_notes.is_empty());
+        s.note_on(65, 96);
+        s.note_on(69, 88);
+        s.note_off(69);
+        assert_eq!(s.voice.target_note, 69.0);
+        s.control_change(64, 0);
+        assert_eq!(s.voice.target_note, 65.0);
+    }
+
+    #[test]
     fn every_note_speaks_in_tune_at_pp_mf_ff() {
         let step = if cfg!(debug_assertions) { 5 } else { 1 };
         for (kind, lo, hi) in KINDS {
             for note in (lo..=hi).step_by(step) {
                 for (dynamic, cc11, vel) in [("pp", 30, 35), ("mf", 90, 85), ("ff", 127, 122)] {
                     let mut s = FluteSynth::with_kind(kind, 48_000.0, 7);
+                    // The ff test window spans the adaptive register change.
+                    // Check the stable fingering here and the automatic mode
+                    // across the same range in borealis_full_pressure below.
+                    if kind == FluteKind::VariFlute && cc11 == 127 {
+                        s.control_change(84, 0);
+                    }
                     s.control_change(11, cc11);
                     s.note_on(note, vel);
                     render(&mut s, 12_000);
@@ -1510,7 +2001,66 @@ mod tests {
     }
 
     #[test]
-    fn cc_map_matches_ref() {
+    fn borealis_full_pressure() {
+        for note in 55..=98 {
+            let mut s = FluteSynth::with_kind(FluteKind::VariFlute, 48_000.0, 7);
+            let f = 440.0 * 2f64.powf((note as f64 - 69.0) / 12.0);
+            s.control_change(11, 127);
+            s.note_on(note, 122);
+            let attack = render(&mut s, 12_000);
+            assert!(power_at(&attack, f) > power_at(&attack, 1.5*f), "attack {note}");
+            render(&mut s, 36_000);
+            let locked = render(&mut s, 14_400);
+            assert!(rms(&locked) > 3e-4, "quiet {note}");
+            assert!(cents_off(&locked, 1.5*f).abs() < 7.0, "pitch {note}");
+            assert!(power_at(&locked, 1.5*f) > 4.0*power_at(&locked, f), "register {note}");
+            s.note_off(note);
+            let tail = render(&mut s, 48_000);
+            assert!(rms(&tail[43_200..]) < 0.3*rms(&locked), "release {note}");
+        }
+    }
+
+    #[test]
+    fn borealis_pressure_and_manual_modes_return_to_the_fingering() {
+        let mut s = FluteSynth::with_kind(FluteKind::VariFlute, 48_000.0, 2026);
+        s.control_change(11, 127);
+        s.note_on(72, 100);
+        render(&mut s, 48_000);
+        let split = render(&mut s, 12_000);
+        let ratio = |x: &[f32]| power_at(x, 785.0) / power_at(x, 523.25);
+        assert!(ratio(&split) > 30.0);
+        s.control_change(11, 80);
+        render(&mut s, 48_000);
+        assert!(ratio(&render(&mut s, 12_000)) < 0.05);
+        s.control_change(80, 127);
+        render(&mut s, 24_000);
+        assert!(ratio(&render(&mut s, 12_000)) > 30.0);
+        s.control_change(80, 0);
+        s.control_change(84, 0);
+        s.control_change(11, 127);
+        render(&mut s, 48_000);
+        assert!(ratio(&render(&mut s, 12_000)) < 0.05);
+    }
+
+    #[test]
+    fn borealis_maps_do_not_move_named_controls_or_nrpn_slots() {
+        let mut s = FluteSynth::with_kind(FluteKind::VariFlute, 48_000.0, 2026);
+        s.control_change(21, 127);
+        s.control_change(23, 127);
+        s.control_change(26, 127);
+        assert_eq!((s.params.flutter_tongue, s.params.edge, s.params.overblow), (1.0, 1.0, 0.0));
+        s.control_change(84, 0);
+        s.control_change(21, 127);
+        s.control_change(23, 127);
+        s.control_change(26, 127);
+        assert_eq!((s.params.growl, s.params.breath_noise, s.params.overblow), (1.0, 1.0, 1.0));
+        for (a, b) in CLASSIC.iter().zip(ADAPTIVE.iter()) {
+            assert_eq!(a.id, b.id);
+        }
+    }
+
+    #[test]
+    fn classic_cc_map() {
         let id = |cc: u8| CONTROLS.iter().find(|c| c.cc == Some(cc)).map(|c| c.id);
         assert_eq!(
             [id(20), id(21), id(22), id(23), id(24), id(26)],
@@ -1529,7 +2079,7 @@ mod tests {
         };
         let base = play(None);
         for cc in [25, 27, 28, 29, 30] {
-            assert!(play(Some(cc)) == base, "CC{cc} is inactive in REF and must stay so");
+            assert!(play(Some(cc)) == base, "CC{cc} is unassigned in the classic map");
         }
         for cc in [20, 21, 22, 23, 26] {
             assert!(play(Some(cc)) != base, "CC{cc} does nothing");
@@ -1589,5 +2139,58 @@ mod tests {
         s.panic();
         let tail = render(&mut s, 96_000);
         assert!(rms(&tail[90_000..]) < 1e-3);
+    }
+
+    #[test]
+    fn pre_phonation_puff_and_player_state_integration() {
+        // 1. Pre-phonation breath puff: 10-35 ms with stochastic per-note variance
+        let mut s1 = FluteSynth::new(48_000.0, 101);
+        s1.note_on(72, 90);
+        let puff_ms1 = (s1.voice.puff_total as f64 / s1.voice.fs_os) * 1000.0;
+        assert!((10.0..=35.0).contains(&puff_ms1), "puff_ms out of [10, 35] ms: {puff_ms1}");
+        let puff_gain1 = s1.voice.puff_gain;
+        let pre = render(&mut s1, 480); // first 10 ms
+        assert!(rms(&pre) > 1e-6, "pre-phonation breath puff should be audible");
+
+        // Second note on the same synth should exhibit stochastic per-note variance
+        s1.note_off(72);
+        render(&mut s1, 24_000);
+        s1.note_on(72, 90);
+        let puff_ms2 = (s1.voice.puff_total as f64 / s1.voice.fs_os) * 1000.0;
+        assert!((10.0..=35.0).contains(&puff_ms2), "puff_ms2 out of [10, 35] ms: {puff_ms2}");
+        assert!(
+            (puff_ms1 - puff_ms2).abs() > 1e-4 || (puff_gain1 - s1.voice.puff_gain).abs() > 1e-4,
+            "expected stochastic per-note variance in pre-phonation puff"
+        );
+
+        // 2. LungTankState depletion + catch-breath refill after >= 120 ms silent gap
+        let mut s2 = FluteSynth::new(48_000.0, 202);
+        s2.control_change(11, 127);
+        s2.note_on(72, 110);
+        render(&mut s2, 48_000 * 8); // 8 s sustained note depletes lung tank
+        assert!(s2.voice.player.lung.air < 0.25, "lung should deplete below 0.25");
+        assert!(s2.voice.player_frame.pressure_sag > 0.0, "pressure_sag should engage");
+
+        s2.note_off(72);
+        render(&mut s2, 48_000 / 2); // 500 ms silent gap (> 120 ms) -> catch-breath refill
+        assert!(s2.voice.player.lung.air > 0.4, "lung should refill after >= 120 ms gap");
+
+        // 3. VibratoBloom, MicroIntonation release sag, and DirectionalRadiation sway
+        let mut s3 = FluteSynth::new(48_000.0, 303);
+        s3.control_change(1, 100);
+        s3.note_on(72, 100);
+        render(&mut s3, 48_000);
+        let sway_a = s3.voice.player_frame.stereo_offset;
+        render(&mut s3, 48_000);
+        let sway_b = s3.voice.player_frame.stereo_offset;
+        assert!((sway_a - sway_b).abs() > 1e-4, "DirectionalRadiation player sway should evolve");
+
+        s3.note_off(72);
+        render(&mut s3, 4_800);
+        assert!(
+            s3.voice.player_frame.intonation_cents < -1.0,
+            "expected MicroIntonation release pitch sag, got {}",
+            s3.voice.player_frame.intonation_cents
+        );
     }
 }

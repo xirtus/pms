@@ -32,9 +32,9 @@ def real_clicks(m):
 def judge(job):
     kind, p, note, (_, _, fam) = job; a = B.load(p); os.unlink(p); m = a.mean(1)
     if not np.isfinite(a).all(): return {"nan": 1}
-    r = {"rms": float(B.db(np.mean(m[slice(2400, 12000) if fam in ("pianos", "plucked", "drums", "basses") else slice(9600, 38400)] ** 2))), "clk": real_clicks(m[2400:]), "pk": float(np.abs(a).max())}
+    r = {"rms": float(B.db(np.mean(m[slice(2400, 12000) if fam in ("pianos", "plucked", "drums", "basses", "mallets") else slice(9600, 38400)] ** 2))), "clk": real_clicks(m[2400:]), "pk": float(np.abs(a).max())}
     if kind == "range" and note:
-        f = 440 * 2 ** ((note - 69) / 12); s = m[2400:26400] if fam in ("pianos", "plucked") else m[14400:43200]
+        f = 440 * 2 ** ((note - 69) / 12); s = m[2400:26400] if fam in ("pianos", "plucked", "mallets") else m[14400:43200]
         r["cents"] = 1200 * np.log2(B.partials(s, f)[0] / f)
         P = B.spectrum(s, 16384); k = lambda x: P[max(1, int(x * .965 * 16384 / 48000) - 3):int(x * 1.035 * 16384 / 48000) + 4].max()
         # wrong register: energy between the expected partials rivals the partials themselves

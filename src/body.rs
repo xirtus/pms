@@ -10,7 +10,7 @@
 use crate::bowed_string::InstrumentKind;
 use crate::dsp::{midi_to_hz, Biquad, DelayLine, OnePole, TWO_PI};
 
-pub const MAX_MODES: usize = 64;
+pub const MAX_MODES: usize = 96;
 
 /// One body mode in continuous-time form: impulse response
 /// `exp(-pi f t / q) * (a cos(wd t) + c sin(wd t))` for mid (`m`) and side (`s`).
@@ -69,11 +69,20 @@ pub struct ViolinBody {
     a2: [f64; MAX_MODES],
     cm: [[f64; 2]; MAX_MODES],
     cs: [[f64; 2]; MAX_MODES],
-    /// Per-mode 1st-order spherical harmonic radiation weights (monopole W, front X, up Z);
-    /// lateral dipole Y is driven by `cs`.
+    /// Per-mode 1st-order spherical harmonic radiation weights (monopole W, front X, lateral Y, up Z)
+    /// plus Weinreich (1997) frequency-dependent quadrupole lobe coefficients for dynamic 3D
+    /// body-directivity sway projected onto the close-mic axis (applied input-side per CHIMERAX #3).
     rad_w: [f64; MAX_MODES],
     rad_x: [f64; MAX_MODES],
+    rad_y: [f64; MAX_MODES],
     rad_z: [f64; MAX_MODES],
+    rad_q: [f64; MAX_MODES],
+    q_cos_a: [f64; MAX_MODES],
+    q_sin_a: [f64; MAX_MODES],
+    q_cross: [f64; MAX_MODES],
+    dir_gain: [f64; MAX_MODES],
+    dir_target: [f64; MAX_MODES],
+    dir_slew: f64,
     w1: [f64; MAX_MODES],
     w2: [f64; MAX_MODES],
     direct: [f64; 2],
@@ -108,7 +117,15 @@ impl ViolinBody {
             cs: [[0.0; 2]; MAX_MODES],
             rad_w: [1.0; MAX_MODES],
             rad_x: [0.0; MAX_MODES],
+            rad_y: [0.0; MAX_MODES],
             rad_z: [0.0; MAX_MODES],
+            rad_q: [0.0; MAX_MODES],
+            q_cos_a: [0.0; MAX_MODES],
+            q_sin_a: [0.0; MAX_MODES],
+            q_cross: [0.0; MAX_MODES],
+            dir_gain: [1.0; MAX_MODES],
+            dir_target: [1.0; MAX_MODES],
+            dir_slew: 1.0 - (-1.0 / (0.018 * fs.max(8_000.0))).exp(),
             w1: [0.0; MAX_MODES],
             w2: [0.0; MAX_MODES],
             direct: [table.direct[0] as f64, table.direct[1] as f64],
@@ -156,16 +173,69 @@ impl ViolinBody {
             }
             // Frequency-dependent 3D multipole directivity (normalized by body size):
             // A0 (~280 Hz violin) is omnidirectional (W); B1-/B1+ (~450-1400 Hz) radiates
-            // front-back dipole (X) + lateral f-hole (Y); >1.8 kHz beams off the top plate (+X/+Z).
+            // front-back dipole (X) + lateral f-hole (Y); >500 Hz exhibits Weinreich (1997)
+            // directional tone-color multipole lobes whose spatial frequency grows with ka ~ f.
             let f_norm = f / self.kind.body_scale().max(0.2);
-            let omni = 1.0 / (1.0 + (f_norm / 460.0).powi(2));
+            let omni = 1.0 / (1.0 + (f_norm / 540.0).powi(2));
             let beam = 1.0 - omni;
-            let sign_z = if i % 2 == 0 { 1.0 } else { -0.65 };
+            let hi_beam = 1.0 - 1.0 / (1.0 + (f_norm / 1100.0).powi(2));
+            // Deterministic per-mode 3D lobe orientations via golden-angle hash on mode index:
+            // neighboring modes have orthogonal/opposite lobes so coarse mel-band energy stays
+            // balanced while individual harmonics H2..H10 breathe independently with player sway.
+            let phi_i = (i as f64 + 1.0) * 2.399_963_229_728_653; // golden angle (rad)
+            let psi_i = (i as f64 + 1.0) * 1.618_033_988_749_895 * std::f64::consts::PI;
+            let sign_z = if i % 2 == 0 { 1.0 } else { -1.0 };
+            let sign_y = if (md.s[0] + md.s[1]) >= 0.0 { 1.0 } else { -1.0 };
             self.rad_w[i] = 0.38 + 0.62 * omni;
             self.rad_x[i] = 0.25 + 0.70 * beam;
-            self.rad_z[i] = (0.15 + 0.55 * beam) * sign_z;
+            self.rad_y[i] = (0.16 + 0.65 * beam) * sign_y * phi_i.cos();
+            self.rad_z[i] = (0.14 + 0.60 * beam) * sign_z * (0.45 + 0.55 * psi_i.cos().abs());
+            // Weinreich ka-scaled multipole lobe depth (calibrated for ~1.5-1.8 dB CV24 with low mel cost)
+            self.rad_q[i] = 0.36 * beam + 0.22 * hi_beam;
+            self.q_cos_a[i] = phi_i.cos();
+            self.q_sin_a[i] = phi_i.sin();
+            self.q_cross[i] = psi_i.sin();
+            self.dir_gain[i] = 1.0;
+            self.dir_target[i] = 1.0;
         }
         self.buzz = w.buzz;
+    }
+
+    /// Update the 3D violinist posture orientation `(yaw_rad, pitch_rad)` relative to the
+    /// close-mic capsule axis (CHIMERAX #6 / Weinreich 1997 Directional Tone Color).
+    ///
+    /// Projects each mode's 3D multipole `(W, X, Y, Z)` + `ka`-scaled quadrupole lobe onto
+    /// the rotated close-mic axis in dB-symmetric form, normalized to exact `1.0` at `(0.0, 0.0)`
+    /// so static calibration is untouched. Targets are slewed per sample on the resonator
+    /// **input** (`x_in * dir_gain[i]`) so ringing body modes never click and dry mono
+    /// correlation stays `>= 0.995`.
+    pub fn set_radiation_pose(&mut self, yaw_rad: f64, pitch_rad: f64) {
+        let yaw = if yaw_rad.is_finite() { yaw_rad.clamp(-0.35, 0.35) } else { 0.0 };
+        let pitch = if pitch_rad.is_finite() { pitch_rad.clamp(-0.35, 0.35) } else { 0.0 };
+        if yaw == 0.0 && pitch == 0.0 {
+            for i in 0..self.n {
+                self.dir_target[i] = 1.0;
+            }
+            return;
+        }
+        let (sin_y, cos_y) = yaw.sin_cos();
+        let (sin_p, cos_p) = pitch.sin_cos();
+        let s2y = (2.5 * yaw).sin();
+        let s2p = (2.5 * pitch).sin();
+        let sc = (2.0 * (yaw - pitch)).sin();
+        for i in 0..self.n {
+            let base = (self.rad_w[i] + self.rad_x[i]).max(1e-4);
+            let proj_delta = (self.rad_x[i] * (cos_p * cos_y - 1.0)
+                + self.rad_y[i] * cos_p * sin_y
+                + self.rad_z[i] * sin_p)
+                / base;
+            let q_mod = self.rad_q[i]
+                * (self.q_cos_a[i] * s2y + self.q_sin_a[i] * s2p + self.q_cross[i] * sc);
+            // Symmetric log-space directivity preserves geometric-mean spectral balance (resL1)
+            // while giving realistic +-2..3 dB uncorrelated partial breathing per mode.
+            let log_g = (proj_delta + q_mod).clamp(-0.36, 0.36);
+            self.dir_target[i] = log_g.exp();
+        }
     }
 
     /// `brightness` is kept for API compatibility (the string owns it now).
@@ -190,11 +260,20 @@ impl ViolinBody {
     }
 
     /// Bridge force in, (mid, side) sound pressure out.
+    ///
+    /// CHIMERAX #3 ("Preserving the Ringing Body"): dynamic gain (`mute_gain`) is applied
+    /// on the **input** (`x_in = x * g`) of every modal resonator rather than scaling the
+    /// output (`m * g`), so already-ringing modal tails decay smoothly with zero step-clicks
+    /// whenever `sordino` or dynamic mode scaling changes mid-note.
     #[inline]
     pub fn process_ms(&mut self, x: f64) -> (f64, f64) {
-        let (mut m, mut s) = (self.direct[0] * x, self.direct[1] * x);
+        let x_in = x * self.mute_gain;
+        let (mut m, mut s) = (self.direct[0] * x_in, self.direct[1] * x_in);
+        let slew = self.dir_slew;
         for i in 0..self.n {
-            let w = x - self.a1[i] * self.w1[i] - self.a2[i] * self.w2[i];
+            let dg = self.dir_gain[i] + slew * (self.dir_target[i] - self.dir_gain[i]);
+            self.dir_gain[i] = dg;
+            let w = x_in * dg - self.a1[i] * self.w1[i] - self.a2[i] * self.w2[i];
             m += self.cm[i][0] * w + self.cm[i][1] * self.w1[i];
             s += self.cs[i][0] * w + self.cs[i][1] * self.w1[i];
             self.w2[i] = self.w1[i];
@@ -209,9 +288,8 @@ impl ViolinBody {
             m += self.buzz * 2.5 * hit;
             s += self.buzz * 1.2 * hit;
         }
-        let g = self.mute_gain;
-        let m = self.full[0].process(self.mute_peak[0].process(self.mute_shelf[0].process(m * g)));
-        let s = self.full[1].process(self.mute_peak[1].process(self.mute_shelf[1].process(s * g)));
+        let m = self.full[0].process(self.mute_peak[0].process(self.mute_shelf[0].process(m)));
+        let s = self.full[1].process(self.mute_peak[1].process(self.mute_shelf[1].process(s)));
         (m, s)
     }
 
@@ -225,12 +303,13 @@ impl ViolinBody {
     /// radiation out (compatible with VRIL `Radiator4` / 3D Image-Source stages).
     #[inline]
     pub fn process_radiator4(&mut self, x: f64) -> [f64; 4] {
-        let mut rw = self.direct[0] * x * 0.85;
-        let mut rx = self.direct[0] * x * 0.45;
-        let mut ry = self.direct[1] * x;
-        let mut rz = self.direct[0] * x * 0.25;
+        let x_in = x * self.mute_gain;
+        let mut rw = self.direct[0] * x_in * 0.85;
+        let mut rx = self.direct[0] * x_in * 0.45;
+        let mut ry = self.direct[1] * x_in;
+        let mut rz = self.direct[0] * x_in * 0.25;
         for i in 0..self.n {
-            let w = x - self.a1[i] * self.w1[i] - self.a2[i] * self.w2[i];
+            let w = x_in - self.a1[i] * self.w1[i] - self.a2[i] * self.w2[i];
             let m_i = self.cm[i][0] * w + self.cm[i][1] * self.w1[i];
             let s_i = self.cs[i][0] * w + self.cs[i][1] * self.w1[i];
             rw += m_i * self.rad_w[i];
@@ -240,10 +319,9 @@ impl ViolinBody {
             self.w2[i] = self.w1[i];
             self.w1[i] = w;
         }
-        let g = self.mute_gain;
-        let rw = self.full[0].process(self.mute_peak[0].process(self.mute_shelf[0].process(rw * g)));
-        let ry = self.full[1].process(self.mute_peak[1].process(self.mute_shelf[1].process(ry * g)));
-        [rw, rx * g, ry, rz * g]
+        let rw = self.full[0].process(self.mute_peak[0].process(self.mute_shelf[0].process(rw)));
+        let ry = self.full[1].process(self.mute_peak[1].process(self.mute_shelf[1].process(ry)));
+        [rw, rx, ry, rz]
     }
 
     /// Exact discrete-time modal transfer magnitude `|H(f)|` of the body at `freq_hz`.
@@ -295,6 +373,8 @@ impl ViolinBody {
     pub fn reset(&mut self) {
         self.w1 = [0.0; MAX_MODES];
         self.w2 = [0.0; MAX_MODES];
+        self.dir_gain = [1.0; MAX_MODES];
+        self.dir_target = [1.0; MAX_MODES];
         for ch in 0..2 {
             self.mute_shelf[ch].reset();
             self.mute_peak[ch].reset();
@@ -359,5 +439,100 @@ impl SympatheticStrings {
         for lp in &mut self.lps {
             lp.reset();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn body_96_modes_physical_sanity_and_transfer() {
+        assert_eq!(MAX_MODES, 96);
+        assert_eq!(SOLO_VIOLIN.modes.len(), 96);
+
+        let mut b = ViolinBody::new(48_000.0, InstrumentKind::Violin, 1.0);
+        for md in SOLO_VIOLIN.modes {
+            assert!(md.f >= 265.0 && md.f <= 10_550.0, "mode freq out of range: {}", md.f);
+            assert!(md.q >= 10.0 && md.q <= 55.0, "mode Q out of range: {}", md.q);
+            assert!(md.m[0].is_finite() && md.m[1].is_finite() && md.s[0].is_finite() && md.s[1].is_finite());
+        }
+
+        // Verify A0 (~275 Hz), B1- (~460 Hz), B1+ (~530 Hz), no 1600 Hz hole, and bridge hill (2.1-2.8 kHz)
+        let db = |f: f64| 20.0 * b.transfer_mag_at(f).max(1e-12).log10();
+        let db_160 = db(160.0);
+        let db_285 = db(285.0);
+        let db_460 = db(460.0);
+        let db_530 = db(530.0);
+        let db_1600 = db(1600.0);
+        let db_2500 = db(2500.0);
+        assert!(db_285 > db_160 + 8.0, "A0 (~275-285 Hz) must rise cleanly above sub-A0 rolloff: {db_285:.2} vs {db_160:.2}");
+        assert!(db_460 - db_530 < 6.0 && db_530 - db_460 < 6.0, "B1-/B1+ balanced: {db_460:.2} vs {db_530:.2}");
+        assert!(db_1600 > db_530 - 6.0, "No deep 1600 Hz hole: {db_1600:.2} vs {db_530:.2}");
+        assert!(db_2500 > db_1600, "Bridge hill (~2.5 kHz) rises above midrange: {db_2500:.2} vs {db_1600:.2}");
+
+        // Real-time impulse stability & decay check on both process_ms and process_radiator4
+        let mut early_sq = 0.0;
+        let mut late_sq = 0.0;
+        for i in 0..4800 {
+            let x = if i == 0 { 1.0 } else { 0.0 };
+            let (m, s) = b.process_ms(x);
+            assert!(m.is_finite() && s.is_finite());
+            if (16..1024).contains(&i) {
+                early_sq += m * m;
+            } else if i >= 2400 {
+                late_sq += m * m;
+            }
+        }
+        assert!(early_sq > 1e-6 && late_sq < early_sq * 0.1, "body ring failed to decay: early={early_sq}, late={late_sq}");
+
+        b.reset();
+        let rad = b.process_radiator4(1.0);
+        assert!(rad.iter().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn input_side_modal_gain_preserves_ringing_body_without_step_click() {
+        let mut b = ViolinBody::new(48_000.0, InstrumentKind::Violin, 1.0);
+        // Excite body into strong resonance, then step mute_gain while ringing freely (x = 0).
+        let mut prev = 0.0_f64;
+        for i in 0..240 {
+            let x = if i < 64 { (TWO_PI * 440.0 * i as f64 / 48_000.0).sin() * 0.25 } else { 0.0 };
+            let (m, _) = b.process_ms(x);
+            prev = m;
+        }
+        // Step mute_gain sharply from 1.0 -> 0.5 while body is ringing freely (x == 0).
+        // With input-side gain placement, the ringing modal states must continue seamlessly
+        // without any output-side step jump (|m_step - m_cont| == 0.0 for x == 0).
+        let mut b_ref = ViolinBody::new(48_000.0, InstrumentKind::Violin, 1.0);
+        for i in 0..240 {
+            let x = if i < 64 { (TWO_PI * 440.0 * i as f64 / 48_000.0).sin() * 0.25 } else { 0.0 };
+            let _ = b_ref.process_ms(x);
+        }
+        b.mute_gain = 0.5;
+        let (m_step, s_step) = b.process_ms(0.0);
+        let (m_ref, s_ref) = b_ref.process_ms(0.0);
+        assert!(prev.abs() > 1e-4, "body must be actively ringing before step");
+        assert!(
+            (m_step - m_ref).abs() < 1e-12 && (s_step - s_ref).abs() < 1e-12,
+            "input-side modal gain must not click ringing body when x=0: diff_m={}, diff_s={}",
+            (m_step - m_ref).abs(),
+            (s_step - s_ref).abs()
+        );
+    }
+
+    #[test]
+    fn dynamic_3d_multipole_pose_is_unity_at_rest_and_modulates_modes_uncorrelatedly() {
+        let mut b = ViolinBody::new(48_000.0, InstrumentKind::Violin, 1.0);
+        b.set_radiation_pose(0.0, 0.0);
+        assert!(b.dir_target[..b.n].iter().all(|&g| (g - 1.0).abs() < 1e-12));
+
+        b.set_radiation_pose(0.18, -0.14);
+        let hi_gains = &b.dir_target[16..b.n];
+        let min_g = hi_gains.iter().copied().fold(f64::INFINITY, f64::min);
+        let max_g = hi_gains.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        let geo_mean = (hi_gains.iter().map(|g| g.ln()).sum::<f64>() / hi_gains.len() as f64).exp();
+        assert!(min_g < 0.90 && max_g > 1.10, "3D sway must modulate upper modes both up and down: [{min_g:.3}, {max_g:.3}]");
+        assert!((geo_mean - 1.0).abs() < 0.12, "geometric mean gain must stay balanced near 1.0: {geo_mean:.3}");
     }
 }

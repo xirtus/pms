@@ -41,6 +41,49 @@ use crate::reverb::StageAmbience;
 use crate::wear::{Wear, WearDomain};
 
 const MAX_VOICES: usize = 16;
+#[path = "historic_radiation.rs"]
+mod radiation;
+
+// Bridge and bar response after the mallet, plectrum or thumb lets go.
+// Interpolate in dB to keep intermediate keys and strikes continuous.
+// The recorded bars are labelled in written pitch. Always interpolate
+// by sounding note here, so A4 tuning and RPN transposition still work.
+fn radiate(kind: HistoricKeyKind, note: u8, vel: f64, modes: &mut [ModalOsc]) {
+    let rows = radiation::knots(kind);
+    if rows.is_empty() {
+        return;
+    }
+    let j = rows.partition_point(|x| x.0 < note);
+    let lo = rows[j.saturating_sub(1)].0;
+    let hi = rows[j.min(rows.len() - 1)].0;
+    let strength = vel * 127.;
+    let bracket = |key| {
+        let first = rows.partition_point(|r| r.0 < key);
+        let end = rows.partition_point(|r| r.0 <= key);
+        let slice = &rows[first..end];
+        let j = slice.partition_point(|r| (r.1 as f64) < strength);
+        let a = &slice[j.saturating_sub(1)];
+        let b = &slice[j.min(slice.len() - 1)];
+        let t = if b.1 > a.1 {
+            (strength - a.1 as f64) / (b.1 - a.1) as f64
+        } else {
+            0.
+        };
+        move |i: usize| (1. - t) * a.2[i] as f64 + t * b.2[i] as f64
+    };
+    let a = bracket(lo);
+    let b = bracket(hi);
+    let t = if hi > lo {
+        (note - lo) as f64 / (hi - lo) as f64
+    } else {
+        0.
+    };
+    let fade = (1. - note.abs_diff(note.clamp(lo, hi)) as f64 / 12.).max(0.);
+    for (i, m) in modes.iter_mut().enumerate() {
+        m.gain *= 10f64.powf(fade * (a(i) * (1. - t) + b(i) * t) / 80.);
+    }
+}
+
 const MAX_MODES: usize = 16;
 const CTRL_BLOCK: usize = 32;
 
@@ -491,7 +534,9 @@ struct Voice {
     // Contact / pluck exciter pulse
     pulse_pos: usize,
     pulse_len: usize,
+    contact_samples: f64,
     pulse_amp: f64,
+    pulse_asym: f64,
     noise_amp: f64,
     noise_env: f64,
     noise_decay: f64,
@@ -548,7 +593,9 @@ impl Voice {
             stage_decay: 0.9995,
             pulse_pos: 0,
             pulse_len: 1,
+            contact_samples: 1.0,
             pulse_amp: 0.0,
+            pulse_asym: 0.0,
             noise_amp: 0.0,
             noise_env: 0.0,
             noise_decay: 0.99,
@@ -924,7 +971,8 @@ impl HistoricKeySynth {
                 // Singing warm steel-reed fundamental + 2nd/3rd harmonics through passive pickup coil,
                 // with only a subtle, authentic sticky-pad release click (-20 to -24 dB below tonal reed).
                 let contact_ms = (0.88 - 0.34 * hardness - 0.16 * vel).clamp(0.24, 1.05);
-                v.pulse_len = ((contact_ms * 0.001 * fs) as usize).max(4);
+                v.contact_samples = (contact_ms * 0.001 * fs).max(4.0);
+                v.pulse_len = v.contact_samples.ceil() as usize;
                 v.pulse_pos = 0;
                 v.pulse_amp = 0.24 * vel.powf(1.28);
                 // Subtle sticky-pad detachment click (~10 ms), strictly -20..-24 dB below singing reed
@@ -947,33 +995,47 @@ impl HistoricKeySynth {
                 v.rel_bp = Biquad::bandpass_peak(fs, 480.0, 1.2);
                 v.rel_decay = (-1.0 / (0.014 * fs)).exp();
 
-                // Pure warm steel-reed harmonic series (H1..H9) shaped by Hz-based passive pickup coil rolloff
-                let ratios = [1.0, 2.0, 3.001, 4.003, 5.006, 6.012, 7.022, 8.035, 9.050];
-                let weights = [0.72, 1.00, 0.88, 0.56, 0.42, 0.28, 0.16, 0.10, 0.06];
-                let coil_hz = (1120.0 + 580.0 * brightness + 260.0 * vel)
-                    * (261.63 / f0.clamp(110.0, 700.0)).powf(0.24);
+                // Pianet pickup spectrum measured after pad release. The lower
+                // reeds excite a strong upper comb through the passive pickup.
+                // Interpolate reed response, then the velocity-dependent flux
+                // measured around middle C. Preserve pitch bend and CC tilt.
+                const GRID: [(f64, [f64; 16]); 7] = [
+                    (36.0, [0.045365, 0.017668, 0.041262, 0.014993, 0.145666, 0.076639, 0.018351, 0.053015, 0.152604, 0.034583, 0.091627, 0.121803, 0.150265, 0.033242, 0.042884, 0.297215]),
+                    (48.0, [0.124517, 0.017687, 0.228659, 0.095524, 0.086391, 0.085512, 0.045081, 0.033044, 0.159662, 0.128846, 0.083882, 0.173480, 0.153185, 0.036385, 0.354967, 0.156910]),
+                    (55.0, [0.126527, 0.165641, 0.159872, 0.091211, 0.104358, 0.072330, 0.022496, 0.028331, 0.040722, 0.127273, 0.098147, 0.038916, 0.069482, 0.026885, 0.069832, 0.050908]),
+                    (60.0, [0.068347, 0.149725, 0.214717, 0.134583, 0.188753, 0.084281, 0.019007, 0.035315, 0.049468, 0.013564, 0.055406, 0.026787, 0.040508, 0.011137, 0.037580, 0.100819]),
+                    (67.0, [0.315959, 0.124540, 0.340529, 0.185921, 0.449624, 0.049273, 0.039091, 0.030606, 0.122182, 0.019744, 0.133264, 0.080018, 0.040541, 0.160665, 0.121756, 0.072800]),
+                    (72.0, [0.387580, 0.136736, 0.259117, 0.095340, 0.026962, 0.020114, 0.010350, 0.031006, 0.118200, 0.018977, 0.112825, 0.039686, 0.077008, 0.076925, 0.103103, 0.112862]),
+                    (84.0, [0.635838, 0.122646, 0.099706, 0.179064, 0.042670, 0.056937, 0.144368, 0.238228, 0.254187, 0.310299, 0.388893, 0.363121, 0.393743, 0.371744, 0.390897, 0.391433]),
+                ];
+                const TOUCH: [(f64, [f64; 16]); 4] = [
+                    (30.0, [0.128637, 0.212640, 0.197141, 0.090510, 0.086961, 0.022390, 0.002537, 0.013800, 0.001782, 0.001390, 0.004914, 0.008445, 0.005993, 0.010185, 0.006411, 0.055225]),
+                    (75.0, [0.078052, 0.153684, 0.236505, 0.155775, 0.207505, 0.095691, 0.018651, 0.043160, 0.034935, 0.009565, 0.048043, 0.017433, 0.033944, 0.008842, 0.026284, 0.068877]),
+                    (90.0, [0.068347, 0.149725, 0.214717, 0.134583, 0.188753, 0.084281, 0.019007, 0.035315, 0.049468, 0.013564, 0.055406, 0.026787, 0.040508, 0.011137, 0.037580, 0.100819]),
+                    (122.0, [0.036686, 0.085087, 0.155019, 0.142227, 0.218915, 0.113157, 0.032194, 0.044618, 0.235116, 0.058321, 0.221285, 0.105165, 0.101022, 0.025370, 0.125702, 0.285849]),
+                ];
+                fn blend(knots: &[(f64, [f64; 16])], key: f64) -> [f64; 16] {
+                    let i = knots.partition_point(|x| x.0 < key).clamp(1, knots.len()-1);
+                    let (a, b) = (&knots[i-1], &knots[i]);
+                    let t = ((key - a.0) / (b.0 - a.0)).clamp(0.0, 1.0);
+                    std::array::from_fn(|k| a.1[k] + (b.1[k] - a.1[k]) * t)
+                }
+                let weights = blend(&GRID, note as f64);
+                let touch = blend(&TOUCH, vel * 127.0);
+                let center = (1.0 - (note as f64 - 60.0).abs() / 12.0).max(0.0);
                 let mut count = 0;
-                for k in 0..ratios.len() {
+                for k in 0..weights.len() {
                     let kf = k as f64;
-                    let mode_hz = f0 * ratios[k];
-                    let vel_tilt = if k == 0 {
-                        1.08 - 0.16 * vel
-                    } else {
-                        (0.55 + 0.65 * vel).powf(0.42 * kf.min(3.0))
-                    };
-                    // Physical passive electromagnetic pickup coil rolloff by absolute frequency (Hz)
-                    let coil_roll = (-(mode_hz / coil_hz).powf(1.55)).exp();
-                    // On C5+ upper register, fundamental sings cleanly while upper partials soften naturally
-                    let hi_fund = if k == 0 && f0 > 380.0 {
-                        1.0 + 0.85 * ((f0 - 380.0) / 300.0).clamp(0.0, 1.0)
-                    } else {
-                        1.0
-                    };
-                    let g = weights[k] * coil_roll * vel_tilt * hi_fund;
-                    let t_slow = (5.0 * reg_scale / (1.0 + 0.18 * kf)) * (1.0 - 0.50 * damping) * loss_mul;
+                    let ratio = 1.0 + kf;
+                    let mode_hz = f0 * ratio;
+                    let flux = (touch[k] / GRID[3].1[k]).clamp(0.08, 3.0);
+                    let tilt = ((brightness - 0.44) * (mode_hz / 1100.0).min(2.0)
+                        + (vel - 90.0 / 127.0) * (1.0 - center) * kf.min(5.0) * 0.23).exp();
+                    let g = weights[k] * (1.0 + center * (flux - 1.0)) * tilt;
+                    let t_slow = (6.2 * reg_scale.powf(0.22) / (1.0 + 0.052 * kf)) * (1.0 - 0.50 * damping) * loss_mul;
                     let t_fast = (t_slow * 0.65).max(0.18);
                     let t_rel = (0.14 + 0.08 * (1.0 - damping)).max(0.05);
-                    let ratio = ratios[k] * (1.0 + struct_detune * kf * 0.12);
+                    let ratio = ratio * (1.0 + struct_detune * kf * 0.12);
                     v.modes[count].configure(fs, f0, ratio, t_fast, t_slow, t_rel, g * 0.34, 0.0, 0.0);
                     count += 1;
                 }
@@ -986,7 +1048,8 @@ impl HistoricKeySynth {
                 // Harpsichord dynamics are naturally compressed (quill plucks at near-constant force)
                 let h_vel = 0.62 + 0.38 * vel;
                 let contact_ms = (0.42 - 0.22 * hardness).clamp(0.12, 0.65);
-                v.pulse_len = ((contact_ms * 0.001 * fs) as usize).max(3);
+                v.contact_samples = (contact_ms * 0.001 * fs).max(3.0);
+                v.pulse_len = v.contact_samples.ceil() as usize;
                 v.pulse_pos = 0;
                 v.pulse_amp = 0.32 * h_vel;
                 v.noise_amp = (0.12 + 0.12 * hardness) * h_vel;
@@ -1043,7 +1106,8 @@ impl HistoricKeySynth {
                 // Funk Clavinet D6 + Envelope-Following Resonant Auto-Wah SVF:
                 // Rubber-tangent strike + pitch snap + dual magnetic pickup + genuine SVF Auto-Wah!
                 let contact_ms = (0.48 - 0.24 * hardness - 0.10 * vel).clamp(0.14, 0.65);
-                v.pulse_len = ((contact_ms * 0.001 * fs) as usize).max(3);
+                v.contact_samples = (contact_ms * 0.001 * fs).max(3.0);
+                v.pulse_len = v.contact_samples.ceil() as usize;
                 v.pulse_pos = 0;
                 v.pulse_amp = 0.26 * vel.powf(1.10);
                 v.noise_amp = (0.045 + 0.06 * hardness + 0.03 * buzz) * vel;
@@ -1109,7 +1173,8 @@ impl HistoricKeySynth {
                 // Kettle-coupled circular membrane modes (preferred pitch = (1,1) = 1.00)
                 // plus copper kettle air-cavity resonance & pedal glissando!
                 let contact_ms = (8.5 - 4.8 * hardness - 2.2 * vel).clamp(1.8, 10.0);
-                v.pulse_len = ((contact_ms * 0.001 * fs) as usize).max(8);
+                v.contact_samples = (contact_ms * 0.001 * fs).max(8.0);
+                v.pulse_len = v.contact_samples.ceil() as usize;
                 v.pulse_pos = 0;
                 v.pulse_amp = 0.56 * vel.powf(1.20);
                 v.noise_amp = (0.02 + 0.04 * hardness) * vel;
@@ -1124,7 +1189,9 @@ impl HistoricKeySynth {
 
                 // Copper kettle cavity resonance (supports fundamental & warmth)
                 v.cavity.configure(fs, f0 * 0.98, 0.55 * loss_mul, 0.32 * resonator);
-                v.cavity_mix = 0.45 * resonator;
+                // Avoid exciting the same nearly-coincident kettle mode twice.
+                // Repeated excitation is a force per time, scaled with sample rate.
+                v.cavity_mix = 0.12 * resonator;
 
                 // Measured VCSL Timpani & Rossing kettle-drum harmonic series:
                 // (1,1)=1.00, (2,1)=1.50, (3,1)=1.98, (4,1)=2.44, (5,1)=2.91,
@@ -1158,7 +1225,8 @@ impl HistoricKeySynth {
                 // Concert Rosewood Xylophone (hard mallet, 1 : 3.0 : 6.0 bright woody crack):
                 // ~1.5 ms crisp mallet impact + short, punchy rosewood bar decay!
                 let contact_ms = (0.28 - 0.12 * hardness - 0.06 * vel).clamp(0.09, 0.38);
-                v.pulse_len = ((contact_ms * 0.001 * fs) as usize).max(2);
+                v.contact_samples = (contact_ms * 0.001 * fs).max(2.0);
+                v.pulse_len = v.contact_samples.ceil() as usize;
                 v.pulse_pos = 0;
                 v.pulse_amp = 0.24 * vel.powf(1.15);
                 // Signature crisp ~2.5 ms hard rosewood mallet crack radiating directly
@@ -1179,7 +1247,10 @@ impl HistoricKeySynth {
                 let hi_t = ((base_f0 - 740.0) / 360.0).clamp(0.0, 1.0);
                 let vhi_t = ((base_f0 - 1200.0) / 900.0).clamp(0.0, 1.0);
                 let r2 = 3.004 - 0.06 * hi_t - 0.18 * vhi_t;
-                let r3 = 6.180 - 0.56 * hi_t;
+                // Long low bars have a higher bending ratio. The G4
+                // specimen rings near 2.74 kHz and C5 near 3.50 kHz.
+                let long_bar = ((79.0 - note as f64) / 12.0).clamp(0.,1.);
+                let r3 = 6.180 - 0.56 * hi_t + 0.80 * long_bar;
 
                 // Arch-cut rosewood bar modes: 1.00 : 3.00 (twelfth) : ~5.62-6.18 (crisp woody crack)
                 let modes_spec: [(f64, f64, f64); 6] = [
@@ -1216,7 +1287,8 @@ impl HistoricKeySynth {
                 // Orchestral Steel Glockenspiel:
                 // Non-undercut steel bar modes (1 : 2.76 : 5.40 : 8.93) + crystalline metallic ping!
                 let contact_ms = (0.55 - 0.32 * hardness - 0.14 * vel).clamp(0.12, 0.75);
-                v.pulse_len = ((contact_ms * 0.001 * fs) as usize).max(2);
+                v.contact_samples = (contact_ms * 0.001 * fs).max(2.0);
+                v.pulse_len = v.contact_samples.ceil() as usize;
                 v.pulse_pos = 0;
                 v.pulse_amp = 0.46 * vel.powf(1.15);
                 v.noise_amp = (0.12 + 0.16 * hardness) * vel;
@@ -1225,11 +1297,14 @@ impl HistoricKeySynth {
                 v.noise_bp = Biquad::bandpass_peak(fs, 6800.0 + 2800.0 * brightness, 1.5);
                 v.stage_decay = (-1.0 / (0.16 * fs)).exp();
 
+                // Steel bar flexural modes converge toward the free beam
+                // ratios as the bars get shorter and less deeply ground.
+                let low = ((96.0 - note as f64) / 17.0).clamp(0., 1.);
                 // Measured VCSL Glockenspiel steel bar ratios
                 let modes_spec: [(f64, f64, f64); 7] = [
                     (1.000, 1.00, 1.00),
-                    (2.765, 0.58, 0.66),
-                    (5.404, 0.38, 0.42),
+                    (2.765 + 0.25 * low, 0.58, 0.66),
+                    (5.325 + 0.39 * low, 0.38, 0.42),
                     (8.933, 0.22, 0.26),
                     (1.004, 0.14, 0.85), // subtle bar-mount beating shimmer
                     (3.520, 0.08, 0.22), // torsional steel mode
@@ -1263,7 +1338,8 @@ impl HistoricKeySynth {
                 // Clamped-free steel tines (1.0 : 6.27 cantilever bar!) + warm hollow wooden box
                 // thump & sympathetic neighbor tines + subtle high-Air mirliton buzz!
                 let contact_ms = (1.35 - 0.65 * hardness - 0.28 * vel).clamp(0.32, 1.8);
-                v.pulse_len = ((contact_ms * 0.001 * fs) as usize).max(4);
+                v.contact_samples = (contact_ms * 0.001 * fs).max(4.0);
+                v.pulse_len = v.contact_samples.ceil() as usize;
                 v.pulse_pos = 0;
                 v.pulse_amp = 0.22 * vel.powf(1.12);
                 // Direct crisp thumb-nail pluck click (1.8-3.8 kHz) for realistic attack spectrum
@@ -1341,7 +1417,8 @@ impl HistoricKeySynth {
                 // Handpan / Hang Drum:
                 // Harmonic-tuned nitrided steel dome (1 : 2 : 3) + deep Helmholtz *gu* chamber!
                 let contact_ms = (4.6 - 2.4 * hardness - 1.2 * vel).clamp(1.1, 6.2);
-                v.pulse_len = ((contact_ms * 0.001 * fs) as usize).max(6);
+                v.contact_samples = (contact_ms * 0.001 * fs).max(6.0);
+                v.pulse_len = v.contact_samples.ceil() as usize;
                 v.pulse_pos = 0;
                 v.pulse_amp = 0.46 * vel.powf(1.18);
                 // Soft finger-slap skin transient
@@ -1391,6 +1468,24 @@ impl HistoricKeySynth {
                 v.mode_count = count;
             }
         }
+        // Velocity-dependent felt/mallet/tangent compression hysteresis + deterministic per-note attack jitter.
+        let j0 = v.rng.next_bipolar();
+        let j1 = v.rng.next_bipolar();
+        let j2 = v.rng.next_bipolar();
+        let j3 = v.rng.next_bipolar();
+        v.contact_samples = (v.contact_samples * (1.0 + 0.03 * j0)).max(2.0);
+        v.pulse_len = v.contact_samples.ceil() as usize;
+        v.pulse_amp *= 1.0 + 0.015 * j1;
+        v.noise_amp *= 1.0 + 0.08 * j2;
+        if v.pitch_snap_cents.abs() > 0.0 {
+            v.pitch_snap_cents += 0.45 * j3;
+        }
+        v.pulse_asym = match self.kind {
+            HistoricKeyKind::PianetT => (0.08 + 0.22 * vel * (1.1 - 0.4 * hardness)).clamp(0.0, 0.35),
+            HistoricKeyKind::Harpsichord | HistoricKeyKind::Kalimba => (0.06 + 0.14 * vel).clamp(0.0, 0.22),
+            _ => (0.14 + 0.34 * vel * (1.15 - 0.55 * hardness)).clamp(0.0, 0.48),
+        };
+        radiate(self.kind, note, vel, &mut v.modes[..v.mode_count]);
     }
 
     fn update_voice_pitches(&mut self) {
@@ -1631,13 +1726,18 @@ impl PmsInstrument for HistoricKeySynth {
             HistoricKeyKind::PianetT => 0.44,
             HistoricKeyKind::Harpsichord => 0.16,
             HistoricKeyKind::Clavinet => 0.36,
-            HistoricKeyKind::Timpani => 0.045,
+            HistoricKeyKind::Timpani => 0.175,
             HistoricKeyKind::Xylophone => 0.19,
             HistoricKeyKind::Glockenspiel => 0.175,
             HistoricKeyKind::Kalimba => 1.45,
             HistoricKeyKind::Handpan => 0.44,
         };
         let master_gain = self.params.volume * kind_gain;
+        let cavity_drive = if self.kind == HistoricKeyKind::Timpani {
+            0.005 * 48000.0 / self.fs
+        } else {
+            0.14
+        };
 
         for i in 0..n {
             if self.ctrl_countdown == 0 {
@@ -1665,11 +1765,14 @@ impl PmsInstrument for HistoricKeySynth {
                 // 1. Contact / pluck / sticky-pad excitation pulse (area-normalized for 48k/96k & velocity invariance)
                 let mut exc = 0.0;
                 if v.pulse_pos < v.pulse_len {
-                    let u = (v.pulse_pos as f64 + 0.5) / (v.pulse_len as f64);
-                    // Half-sine Hertzian pulse normalized to sample-rate-invariant impulse area
-                    let area_norm = 10.0 / (v.pulse_len as f64).max(1.0);
-                    exc += v.pulse_amp * area_norm * (PI * u).sin();
-                    v.pulse_pos += 1;
+                    // Integrate the contact force over the actual fraction
+                    // of this sample. A hard steel strike may last only a
+                    // few samples, so truncation audibly stepped the timbre.
+                    let a = v.pulse_pos as f64 / v.contact_samples;
+                    let b = ((v.pulse_pos + 1) as f64 / v.contact_samples).min(1.0);
+                    let p1 = (PI * a).cos() - (PI * b).cos();
+                    let p2 = 0.5 * ((2.0 * PI * a).cos() - (2.0 * PI * b).cos());
+                    exc += v.pulse_amp * (10.0 / PI) * (p1 + v.pulse_asym * p2);
                 }
                 let mut direct_transient = 0.0;
                 if v.noise_env > 1e-5 {
@@ -1678,9 +1781,18 @@ impl PmsInstrument for HistoricKeySynth {
                     exc += n_sig;
                     direct_transient = n_sig * v.direct_noise_mix;
                     v.noise_env *= v.noise_decay;
+                    // Do not leave an inaudible envelope above the retirement threshold.
+                    if v.noise_env <= 1e-5 {
+                        v.noise_env = 0.0;
+                    }
                 }
-                if v.wear_noise_gain > 0.0 && v.pulse_pos < v.pulse_len + 128 {
-                    exc += v.rng.next_bipolar() * v.wear_noise_gain * v.vel;
+                // Count past the contact pulse. Stopping at pulse_len used to
+                // drive the modes with white noise forever on worn instruments.
+                if v.pulse_pos < v.pulse_len + 128 {
+                    if v.wear_noise_gain > 0.0 {
+                        exc += v.rng.next_bipolar() * v.wear_noise_gain * v.vel;
+                    }
+                    v.pulse_pos += 1;
                 }
 
                 // 2. Step complex-phasor modal bank
@@ -1691,7 +1803,7 @@ impl PmsInstrument for HistoricKeySynth {
 
                 // 3. Coupled Helmholtz / kettle / gourd / gu resonator
                 let cav = if v.cavity_mix > 1e-5 {
-                    v.cavity.process(exc * 0.45 + modal_sum * 0.14) * v.cavity_mix
+                    v.cavity.process(exc * 0.45 + modal_sum * cavity_drive) * v.cavity_mix
                 } else {
                     0.0
                 };
@@ -1736,6 +1848,9 @@ impl PmsInstrument for HistoricKeySynth {
                     let rn = v.rel_bp.process(v.rng.next_bipolar()) * v.rel_amp * v.rel_env;
                     sig += rn;
                     v.rel_env *= v.rel_decay;
+                    if v.rel_env <= 1e-5 {
+                        v.rel_env = 0.0;
+                    }
                 }
 
                 sum_l += sig * v.pan_l;
@@ -1812,6 +1927,28 @@ mod tests {
             }
         }
         best_f
+    }
+
+    #[test]
+    fn worn_and_mint_strikes_retire_after_the_tail() {
+        for &(kind, note, name) in &ALL_KINDS {
+            for age in [0.0, 0.85] {
+                let mut synth = HistoricKeySynth::new(kind, FS, 42);
+                synth.set_wear(Wear::new(age, 99));
+                synth.note_on(note, 100);
+                let mut l = [0.0; 512];
+                let mut r = [0.0; 512];
+                synth.render(&mut l, &mut r);
+                synth.note_off(note);
+                for _ in 0..1125 {
+                    synth.render(&mut l, &mut r);
+                    if !synth.voices.iter().any(|v| v.active) {
+                        break;
+                    }
+                }
+                assert!(!synth.voices.iter().any(|v| v.active), "{name}, wear {age}: still active after 12 s");
+            }
+        }
     }
 
     #[test]

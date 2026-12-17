@@ -106,6 +106,24 @@ impl Bank {
         all
     }
 
+    /// Bounded radiation correction in 0.1 dB steps, interpolated on the
+    /// original analysis scale. Apply once at load to all stereo quadratures
+    /// so the complex phase, decay and response to retuning stay intact.
+    pub(crate) fn trim_radiation(&mut self, curve: &[i8; 48]) {
+        let start = (1.0 + 35.0_f32 / 700.0).ln();
+        let step = ((1.0 + 16000.0_f32 / 700.0).ln() - start) / 49.0;
+        for (i, &hz) in self.hz.iter().enumerate() {
+            let u = ((((1.0 + hz / 700.0).ln() - start) / step) - 1.0).clamp(0.0, 47.0);
+            let j = u as usize;
+            let a = curve[j] as f32;
+            let b = curve[(j + 1).min(47)] as f32;
+            let gain = 10f32.powf((a + (b - a) * u.fract()) / 200.0);
+            for col in &mut self.amp {
+                col[i] *= gain;
+            }
+        }
+    }
+
     /// Frequencies and losses from the controls; `extra` is added damping (hand, pedal) in 1/s.
     pub fn shape(&mut self, sh: Shape, extra: f64) {
         let nyq = 0.48 * self.fs;

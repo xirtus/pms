@@ -21,6 +21,7 @@
 
 use crate::dsp::{Biquad, DcBlocker, OnePole, Rng, TWO_PI};
 use crate::instrument::{ControlGroup, ControlSpec, PmsInstrument};
+use crate::non_note::{NonNoteEngine, NonNoteProfile};
 use crate::reverb::StageAmbience;
 use crate::wear::{Wear, WearDomain};
 
@@ -516,6 +517,7 @@ pub struct BassVoice {
     cr: [f32; NM],
     ci: [f32; NM],
     gin: [f32; NM],
+    radiation: [f32; 8],
     gout: [f32; NM],
     gcon: [f32; NM],
     dcon: [f32; NC],
@@ -570,6 +572,8 @@ pub struct BassVoice {
     slide_speed: f64,
     last_pos: f64,
     tens: f64,
+    tens_atk: f64,
+    tens_atk_tau: f64,
     bend: f64,
     age: u64,
     /// Velocity-coupled unilateral fret-buzz envelope for hard low-register strikes (`vel > 0.78`).
@@ -588,6 +592,7 @@ impl BassVoice {
             cr: [0.0; NM],
             ci: [0.0; NM],
             gin: [0.0; NM],
+            radiation: [1.0; 8],
             gout: [0.0; NM],
             gcon: [0.0; NM],
             dcon: [0.0; NC],
@@ -638,6 +643,8 @@ impl BassVoice {
             slide_speed: 0.0,
             last_pos: 0.0,
             tens: 0.0,
+            tens_atk: 0.0,
+            tens_atk_tau: 0.08,
             bend: 0.0,
             age: 0,
             vel_buzz_env: 0.0,
@@ -685,7 +692,7 @@ impl BassVoice {
 
     /// Start a stroke. `fret` may be fractional (fretless intonation is the player's).
     #[allow(clippy::too_many_arguments)]
-    fn pluck(&mut self, m: &Model, cx: &Ctx, key: u8, fret: f64, vel: f64, e: &Exc, beta: f64, hard: f64, width: (f64, f64), node: u8, ghost: bool, pol: f64) {
+    fn pluck(&mut self, m: &Model, cx: &Ctx, key: u8, fret: f64, vel: f64, e: &Exc, beta: f64, hard: f64, width: (f64, f64), node: u8, ghost: bool, pol: f64, jitter: [f64; 4]) {
         if !self.active {
             self.silence();
         }
@@ -710,8 +717,8 @@ impl BassVoice {
         self.grip_cur = if e.strike { e.grip } else { 0.0 };
         self.stay = -e.stay; // periods; turned into seconds once the pitch is known
         self.strike = e.strike;
-        self.exc_pull = (e.pull * cx.fs).max(1.0) as f32;
-        self.exc_rel = (e.rel * hard * cx.fs).max(2.0) as f32;
+        self.exc_pull = (e.pull * cx.fs * (1.0 + 0.03 * jitter[3])).max(1.0) as f32;
+        self.exc_rel = (e.rel * hard * cx.fs * (1.0 - 0.03 * jitter[3])).max(2.0) as f32;
         self.exc_t = 0.0;
         self.stage = if e.strike || e.pull <= 0.0 { 2 } else { 1 };
         self.choke = if self.stage == 1 { 1.0 } else { 0.0 };
@@ -726,16 +733,29 @@ impl BassVoice {
             let w = (-0.5 * (std::f64::consts::PI * n * (e.w * width.0 + width.1) / rho).powi(2)).exp();
             self.gin[i] = ((n * std::f64::consts::PI * self.beta_e).sin() * w) as f32;
         }
-        let amp = m.gain * vel.powf(m.vel_exp) * e.gain * 10f64.powf(m.trim[self.idx] / 20.0);
+        let amp = m.gain * vel.powf(m.vel_exp) * e.gain * 10f64.powf(m.trim[self.idx] / 20.0) * (1.0 + 0.012 * jitter[2]);
         self.tens = m.tension * vel.powf(2.0 * m.vel_exp);
-        // Velocity-coupled unilateral fret-buzz / fingerboard rattle on hard low-register strikes
-        let midi_pitch = self.open_midi as f64 + fret;
-        self.vel_buzz_env = if vel > 0.78 && midi_pitch <= 45.0 {
-            let low_w = ((46.0 - midi_pitch) / 18.0).clamp(0.25, 1.0);
-            (((vel - 0.78) / 0.22).clamp(0.0, 1.0) * low_w) as f32
+        // Longitudinal tension attack pitch-glide: +4..+14 cents on high-velocity attacks, 45..120 ms settle.
+        let hi = ((vel - 0.50) / 0.50).clamp(0.0, 1.0);
+        let reg = (1.0 - self.idx as f64 * 0.14).clamp(0.35, 1.0);
+        let max_spike = if m.upright { 4.0 + 5.5 * reg } else { 4.0 + 9.0 * reg };
+        self.tens_atk = if hi > 0.0 && !ghost {
+            max_spike * hi * hi * (1.0 + 0.06 * jitter[0])
         } else {
             0.0
         };
+        self.tens_atk_tau = (0.045 + 0.030 * reg).clamp(0.045, 0.120);
+        // Velocity-coupled unilateral fret-buzz / fingerboard rattle on hard low-register strikes
+        let midi_pitch = self.open_midi as f64 + fret;
+        let base_buzz = if vel > 0.78 && midi_pitch <= 45.0 {
+            let low_w = ((46.0 - midi_pitch) / 18.0).clamp(0.25, 1.0);
+            ((vel - 0.78) / 0.22).clamp(0.0, 1.0) * low_w
+        } else if fret > 0.5 && vel > 0.65 && !m.upright && !ghost {
+            0.08 * ((vel - 0.65) / 0.35).clamp(0.0, 1.0) * (0.5 + 0.5 * jitter[1])
+        } else {
+            0.0
+        };
+        self.vel_buzz_env = (base_buzz * (1.0 + 0.18 * jitter[1])).max(0.0) as f32;
         // a strike delivers its momentum in one short pulse; a pluck holds the force until the slip
         self.exc_f = (amp * self.w1 * if e.strike { 0.5 / (self.w1 * self.exc_rel as f64) } else { 1.0 }) as f32;
         // a thumb is thrown off by the returning wave (periods); a popping finger takes its own
@@ -831,6 +851,13 @@ impl BassVoice {
                 self.tens = 0.0;
             }
         }
+        if self.tens_atk > 0.0 {
+            self.tens_atk *= (-dt / self.tens_atk_tau).exp();
+            if self.tens_atk < 0.02 {
+                self.tens_atk = 0.0;
+            }
+            dirty = true;
+        }
         self.vib_phase += TWO_PI * cx.vib_rate * dt;
         if self.vib_phase > TWO_PI {
             self.vib_phase -= TWO_PI;
@@ -866,7 +893,7 @@ impl BassVoice {
         let vib = cx.vib_depth * self.vib_phase.sin();
         let key = self.open_midi as f64 + fret;
         let pc = (key.round() as i64).rem_euclid(12) as usize;
-        key + cx.bend_st + self.bend + vib + self.tens / 100.0 + (cx.micro[pc] + cx.w_detune[self.idx] + cx.w_inton * fret + if fret > 0.01 { m.stop_sharp } else { 0.0 }) / 100.0
+        key + cx.bend_st + self.bend + vib + (self.tens + self.tens_atk) / 100.0 + (cx.micro[pc] + cx.w_detune[self.idx] + cx.w_inton * fret + if fret > 0.01 { m.stop_sharp } else { 0.0 }) / 100.0
     }
 
     fn update(&mut self, m: &Model, cx: &Ctx) {
@@ -949,7 +976,7 @@ impl BassVoice {
             } else {
                 (g1 * (n * PI * x1).sin() + g2 * (n * PI * x2).sin()) * (-0.5 * (PI * n * ap).powi(2)).exp()
             };
-            self.gout[i] = (pu * sh) as f32;
+            self.gout[i] = (pu * sh) as f32 * self.radiation.get(i).copied().unwrap_or(1.0);
             let gc = (n * PI * xc).sin();
             self.gcon[i] = gc as f32;
             if i < NC {
@@ -1141,6 +1168,10 @@ pub struct BassSynth {
     finger: u32,
     last_voice: usize,
     rel_vel: f64,
+    non_note: NonNoteEngine,
+    non_note_phase: f64,
+    non_note_f0: f64,
+    last_note: Option<u8>,
 }
 
 impl BassSynth {
@@ -1223,6 +1254,10 @@ impl BassSynth {
             finger: 0,
             last_voice: 0,
             rel_vel: 0.5,
+            non_note: NonNoteEngine::new(NonNoteProfile::PluckedString, fs, seed ^ 0x4E6F_6E4E_6F74_6503),
+            non_note_phase: 0.0,
+            non_note_f0: 55.0,
+            last_note: None,
         };
         s.target_ctx(true);
         s.update_electronics(true);
@@ -1416,11 +1451,29 @@ impl BassSynth {
             let v = &mut self.strings[self.last_voice];
             let fret = note as i32 - v.open_midi as i32;
             if v.active && v.held && v.key != Some(note) && (0..=MAX_FRET).contains(&fret) {
+                let leap = fret as f64 - v.fret_cur;
+                if leap.abs() >= 2.0 {
+                    self.non_note.trigger_finger_slide(leap, vel);
+                }
+                self.last_note = Some(note);
+                self.non_note_f0 = self.cx.a4 * ((note as f64 - 69.0) / 12.0).exp2();
                 v.legato(note, fret as f64, p.legato_slide, vel, &self.model);
                 return;
             }
         }
         let (idx, fret) = self.choose_string(note);
+        let fresh = !self.strings[idx].active;
+        if let Some(prev) = self.last_note {
+            let leap = note as f64 - prev as f64;
+            if leap.abs() >= 2.0 {
+                self.non_note.trigger_finger_slide(leap, vel);
+            }
+        }
+        if fresh {
+            self.non_note.trigger_body_tap(vel);
+        }
+        self.last_note = Some(note);
+        self.non_note_f0 = self.cx.a4 * ((note as f64 - 69.0) / 12.0).exp2();
         let mut art = p.articulation;
         if self.auto_slap_pop && art == BassArticulation::Slap && idx + 2 >= self.model.n_str {
             art = BassArticulation::Pop;
@@ -1438,12 +1491,23 @@ impl BassSynth {
         let alt = (self.finger & 1) as f64;
         self.finger += 1;
         let wex = if self.wfx.on { self.wfx.exciter } else { 0.0 };
-        let sc = p.scatter * 2.0 + 3.0 * wex;
+        let sc = (p.scatter * 2.0 + 3.0 * wex).max(0.20);
         let beta = m.pluck[0] + m.pluck[1] * p.pluck_pos + m.pluck[2] * p.pluck_pos * p.pluck_pos + sc * (0.012 * alt + 0.004 * self.rng.next_bipolar());
         let hard = 4f64.powf(0.5 - p.hardness) * (1.0 + sc * 0.06 * self.rng.next_bipolar()) * (1.0 + 0.8 * wex);
+        let jitter = [
+            self.rng.next_bipolar(),
+            self.rng.next_bipolar(),
+            self.rng.next_bipolar(),
+            self.rng.next_bipolar(),
+        ];
         self.cx.w_seed = self.wear.seed;
         let (m, cx) = (self.model, self.cx);
-        self.strings[idx].pluck(&m, &cx, note, fret, vel, &e, beta, hard, (8f64.powf(p.width - 0.5), 0.03 * (p.width - 0.5).max(0.0)), node, ghost, p.pluck_angle);
+        self.strings[idx].radiation = if node <= 1 && !ghost {
+            radiation(p, if node == 1 { BassArticulation::Harmonic } else { art }, note, velocity)
+        } else {
+            [1.0; 8]
+        };
+        self.strings[idx].pluck(&m, &cx, note, fret, vel, &e, beta, hard, (8f64.powf(p.width - 0.5), 0.03 * (p.width - 0.5).max(0.0)), node, ghost, p.pluck_angle, jitter);
         self.last_voice = idx;
         if self.wfx.on && m.upright {
             self.squeak = self.wfx.structure * vel;
@@ -1484,6 +1548,7 @@ impl BassSynth {
         for st in &mut self.strings {
             st.silence();
         }
+        self.non_note.reset();
         self.target_ctx(true);
     }
 
@@ -1507,18 +1572,27 @@ impl BassSynth {
             }
             self.ctl_phase = (self.ctl_phase + 1) % CTL;
             let mut sum = 0.0f32;
+            let mut max_peak = 0.0f32;
+            let mut any_held = false;
             for st in &mut self.strings {
                 if st.active {
                     sum += st.sample();
+                    max_peak = max_peak.max(st.peak);
+                    any_held |= st.held;
                 }
             }
+            self.non_note_phase += TWO_PI * self.non_note_f0 / self.fs;
+            if self.non_note_phase >= TWO_PI {
+                self.non_note_phase -= TWO_PI;
+            }
+            let nn = self.non_note.tick(self.non_note_phase, (max_peak as f64 * 3.0).clamp(0.0, 1.0), any_held, 1.0);
             let mut x = sum as f64;
             self.vol_s += ks * (vol_t - self.vol_s);
             self.drive_s += ks * (p.tube_drive - self.drive_s);
             self.cab_s += ks * (p.cab_mix - self.cab_s);
             let (mut l, mut r);
             if upright {
-                let xb = self.body_hp.process(x);
+                let xb = self.body_hp.process(x + nn.resonator_in * 0.015);
                 l = 0.0;
                 r = 0.0;
                 for (k, f) in self.body.iter_mut().enumerate() {
@@ -1542,7 +1616,11 @@ impl BassSynth {
                     l += y - mid;
                     r += y - mid;
                 }
+                let nn_dir = nn.direct_out * 0.008;
+                l += nn_dir;
+                r += nn_dir;
             } else {
+                x += nn.resonator_in * 0.010;
                 if wfx.on {
                     x += self.worn_electric(x);
                 }
@@ -1566,8 +1644,9 @@ impl BassSynth {
                     }
                     x += self.cab_s * (y - x);
                 }
-                l = x;
-                r = x;
+                let nn_dir = nn.direct_out * 0.005;
+                l = x + nn_dir;
+                r = x + nn_dir;
             }
             l *= self.vol_s;
             r *= self.vol_s;
@@ -1629,7 +1708,13 @@ impl BassSynth {
         let (m, cx) = (self.model, self.cx);
         let e = Exc { beta: 0.42, gain, throw: 0.0, ..m.slap };
         for i in 0..m.n_str {
-            self.strings[i].pluck(&m, &cx, 0, 0.0, 0.8, &e, 0.42, 1.0, (1.0, 0.0), 0, true, 0.0);
+            let jitter = [
+                self.rng.next_bipolar(),
+                self.rng.next_bipolar(),
+                self.rng.next_bipolar(),
+                self.rng.next_bipolar(),
+            ];
+            self.strings[i].pluck(&m, &cx, 0, 0.0, 0.8, &e, 0.42, 1.0, (1.0, 0.0), 0, true, 0.0, jitter);
             self.strings[i].key = None;
             self.strings[i].held = false;
         }
@@ -1885,6 +1970,24 @@ mod tests {
         BassKind::Imperial6,
     ];
 
+    #[test]
+    fn modal_readout_is_bounded_between_measured_strokes() {
+        for kind in KINDS {
+            let mut p = BassParams::for_kind(kind);
+            for stroke in BassArticulation::ALL {
+                for pitch in 23..=72 {
+                    for velocity in [1, 40, 73, 100, 127] {
+                        p.pluck_pos = velocity as f64 / 127.0;
+                        p.palm_mute = 1.0 - p.pluck_pos;
+                        for gain in radiation(p, stroke, pitch, velocity) {
+                            assert!((0.279..=3.001).contains(&gain));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     fn render(b: &mut BassSynth, n: usize) -> Vec<f32> {
         let (mut l, mut r) = (vec![0f32; n], vec![0f32; n]);
         b.render_stereo(&mut l, &mut r);
@@ -2055,3 +2158,5 @@ mod tests {
         );
     }
 }
+
+include!("bass_radiation.rs");

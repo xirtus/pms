@@ -13,6 +13,7 @@
 //!
 //! All of it is measured per instrument (`tools/clone.py`, `voicing_tables.rs`) and deterministic per seed.
 use crate::instrument::{ControlSpec, PmsInstrument};
+use crate::non_note::{AcousticSpaceFloor, SpaceFloorProfile};
 use crate::wear::Wear;
 use std::f64::consts::{LN_10, PI, TAU};
 
@@ -76,6 +77,40 @@ fn between<const N: usize>(t: &[(u8, [f32; N])], note: f64, k: usize) -> f64 {
     (lo.1[k] as f64 * (1.0 - x) + hi.1[k] as f64 * x) * far
 }
 
+// Residual radiation at the 13 existing band centers, in dB. Rounded,
+// conservative corrections to repeated deviations across training notes.
+// Keep these separate from generated per-note fits and avoid boosting low
+// capture noise under the lowest playable fundamental.
+fn radiation(id: &str) -> [f64; REGIONS] {
+    match id {
+        "harmonica" => [0.0, 0.0, -0.125, -0.375, 0.5, 0.0, 0.25, 0.0, -0.25, -0.5, -0.125, -0.125, -0.125],
+        "celtic_harp" => [0.0, 0.25, -0.375, 0.5, 0.0, -0.625, 0.125, 0.25, -0.5, -0.125, 0.0, 0.0, 0.0],
+        "violin_bass" => [1.625, 1.0, 0.0, 0.125, -0.125, -0.125, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        "upright" => [0.25, 2.375, 1.125, -1.0, -1.0, -0.625, -0.25, -0.125, 0.0, 0.0, 0.0, 0.0, 0.0],
+        "fretless" => [1.625, 1.25, -0.125, -0.25, -0.125, -0.125, -0.125, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        "j_bass" => [0.125, 0.375, 0.0, 0.125, -0.25, -0.75, -0.75, -0.25, -0.125, 0.0, 0.0, 0.0, 0.0],
+        "sec_viola" => [-0.125, -0.5, -1.75, 2.75, 1.625, -2.875, 0.0, -1.375, -0.5, -0.75, -0.25, -0.125, 0.0],
+        "solo_cello" => [0.25, -0.375, 0.375, 0.0, 0.0, 0.25, -0.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        "p_bass" => [0.,0.,0.,0.,-0.5,-1.5,-1.,0.,1.,3.,1.,1.,0.],
+        "imperial6" => [0.,0.,0.,-0.5,-1.,-2.,-2.,-2.,0.,2.5,2.5,2.,1.],
+        "solo_bass" => [0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.5,2.,2.],
+        "sec_bass" => [0.,0.,0.,0.,0.,0.,-0.5,-0.5,-1.,-2.,-1.,0.,0.],
+        "concert_harp" | "guitar_arpeggios" => [0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.5,3.,4.],
+        "classical_guitar" => [0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,1.,3.],
+        "pipe_organ" => [0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,2.,3.],
+        "marimba" => [0.,0.,0.,0.,0.,2.,3.,4.,3.,0.,0.,-3.,-4.],
+        "vibraphone" => [0.,0.,0.,0.,0.,0.,0.,-1.,-3.,-4.,0.,2.,0.],
+        "tubular_bells" => [0.,0.,0.,0.,-2.,-2.,0.,0.,2.,0.,0.,1.,0.],
+        "bongos" => [0.,0.,0.,0.,0.,0.,-1.,-2.,-2.,-2.,-2.,-2.,-2.],
+        "congas" => [0.,0.,0.,0.,0.,2.,1.,2.,2.,1.,1.,2.,2.],
+        "harpsichord" => [0.,0.,0.,0.,0.,-1.,0.,0.,-1.,-1.,0.,3.,4.],
+        "timpani" => [0.,0.,0.,2.,3.,3.,3.,4.,4.,4.,4.,3.,3.],
+        "xylophone" => [0.,0.,0.,0.,0.,2.,-3.,-1.,0.,0.,-3.,-1.,0.],
+        "kalimba" => [0.,0.,0.,0.,0.,0.,1.,3.,3.,0.,3.,4.,4.],
+        _ => [0.; REGIONS],
+    }
+}
+
 impl Voicing {
     fn dynamic(&self, expr: f64, soft: f32, loud: f32) -> f64 {
         let mid = self.mid as f64;
@@ -89,9 +124,76 @@ impl Voicing {
         (self.gain[k] as f64 + between(self.notes, note, k) + self.dynamic(expr, self.soft[k], self.loud[k])).clamp(-15.0, 15.0)
     }
     fn harmonic(&self, note: f64, expr: f64, k: usize) -> f64 {
-        (between(self.harm, note, k) + self.dynamic(expr, self.harm_soft[k], self.harm_loud[k])).clamp(-18.0, 15.0)
+        let mut db = between(self.harm, note, k) + self.dynamic(expr, self.harm_soft[k], self.harm_loud[k]);
+        if self.id == "flute" && k == 1 {
+            // Gently ease the octave partial across the upper register.
+            // Keep the lower harmonics present through changes of fingering.
+            let upper = ((note - 72.0) / 6.0).clamp(0.0, 1.0)
+                * ((90.0 - note) / 9.0).clamp(0.0, 1.0);
+            db -= 2.6 * upper;
+        }
+        if self.id == "tenor_sax" {
+            // A hard middle-register tongue overemphasized the ninth
+            // partial and masked the fundamental. Taper out toward pp.
+            let pressure = ((expr - 40.0) / 56.0).clamp(0.0, 1.0);
+            let mid = (1.0 - (note - 58.0).abs() / 4.0).max(0.0);
+            let body = (1.0 - (note - 60.0).abs() / 5.0).max(0.0);
+            db += pressure * match k {
+                0 => 1.05 * mid + 0.35 * body,
+                1 => -0.75 * body,
+                8..=12 => -2.45 * mid,
+                _ => 0.0,
+            };
+            // Restore the bell's upper-register third and fourth partials.
+            let high = ((note - 69.0) / 6.0).clamp(0.0, 1.0);
+            db += high * match k { 1 => 0.9, 2 => 2.7, 3 => 3.0, _ => 0.0 };
+        }
+        db.clamp(-18.0, 15.0)
     }
 }
+
+#[path = "phrase_radiation.rs"]
+mod phrase_radiation;
+#[path = "body_radiation.rs"]
+mod body_radiation;
+#[path = "partial_balance.rs"]
+mod partial_balance;
+
+// Interpolate first in playing strength, then between adjacent fingerings.
+// No allocation or trigonometry on a controller change.
+fn interpolate<const N: usize>(rows: &[(u8, u8, [i8; N])], note: f64, strength: f64) -> [f64; N] {
+    if rows.is_empty() { return [0.0; N]; }
+    let at = rows.partition_point(|r| (r.0 as f64) < note);
+    let lo = rows[at.saturating_sub(1)].0;
+    let hi = rows[at.min(rows.len()-1)].0;
+    let sample = |key| -> [f64; N] {
+        let slice = &rows[rows.partition_point(|r| r.0 < key)..rows.partition_point(|r| r.0 <= key)];
+        let k = slice.partition_point(|r| (r.1 as f64) < strength);
+        let a = &slice[k.saturating_sub(1)];
+        let b = &slice[k.min(slice.len()-1)];
+        let t = if b.1 > a.1 { (strength - a.1 as f64) / (b.1-a.1) as f64 } else { 0.0 };
+        std::array::from_fn(|i| (a.2[i] as f64 * (1.0-t) + b.2[i] as f64 * t) / 16.0)
+    };
+    let a = sample(lo);
+    let b = sample(hi);
+    let t = if hi > lo { (note - lo as f64) / (hi-lo) as f64 } else { 0.0 };
+    let distance = (note - note.clamp(lo as f64,hi as f64)).abs();
+    let fade = 1.0 / (1.0 + (distance / 4.0).powi(2));
+    std::array::from_fn(|i| fade * (a[i]*(1.0-t) + b[i]*t))
+}
+
+// Some models supply their own room, stereo stage and articulation.
+// Use only the residual radiation filters for these.
+const fn dry(id: &'static str) -> Voicing {
+    Voicing { id, gain: [0.; REGIONS], notes: &[], soft: [0.; REGIONS], loud: [0.; REGIONS],
+        mid: 90., harm: &[], harm_soft: [0.; HARMONICS], harm_loud: [0.; HARMONICS],
+        onset: [[0.; 4]; 3], speaks: 0., stop: [0.; 8], sway: [0.; 3],
+        air: 0., room: [0.; 6], set: &[] }
+}
+static BODY_ONLY: &[Voicing] = &[dry("erhu"), dry("honky_tonk")];
+
+#[path = "freereed_voicing.rs"]
+mod freereed_voicing;
 
 pub fn table(id: &str) -> Option<&'static Voicing> {
     // instruments without a reference of their own borrow their nearest relative's
@@ -100,7 +202,7 @@ pub fn table(id: &str) -> Option<&'static Voicing> {
         "musicman" => "j_bass",
         other => other,
     };
-    tables::VOICINGS.iter().find(|v| v.id == id)
+    freereed_voicing::FIELD.iter().chain(tables::VOICINGS).chain(BODY_ONLY).find(|v| v.id == id)
 }
 
 #[derive(Clone, Copy, Default)]
@@ -174,8 +276,9 @@ const TAPS: usize = 1024;
 const NFFT: usize = 4096;
 
 /// Minimum-phase filter with the given levels (dB) at multiples of f0, flat below the first; time-reversed.
-fn harmonic_filter(db: &[f64; HARMONICS], f0: f64, fs: f64) -> Vec<f32> {
-    let (mut re, mut im) = (vec![0.0; NFFT], vec![0.0; NFFT]);
+fn harmonic_filter(db: &[f64; HARMONICS], f0: f64, fs: f64, scratch: &mut [f64], out: &mut [f32]) {
+    let (re, im) = scratch.split_at_mut(NFFT);
+    im.fill(0.0);
     for i in 0..=NFFT / 2 {
         let h = i as f64 * fs / NFFT as f64 / f0 - 1.0;
         let k = h.floor().max(0.0) as usize;
@@ -192,24 +295,31 @@ fn harmonic_filter(db: &[f64; HARMONICS], f0: f64, fs: f64) -> Vec<f32> {
         re[(NFFT - i) % NFFT] = re[i];
     }
     // folding the cepstrum turns the log magnitude into its minimum-phase response
-    fft(&mut re, &mut im, true);
+    fft(re, im, true);
     for i in 1..NFFT / 2 {
         re[i] *= 2.0;
         re[NFFT - i] = 0.0;
     }
     im.fill(0.0);
-    fft(&mut re, &mut im, false);
-    for (r, i) in re.iter_mut().zip(&mut im) {
+    fft(re, im, false);
+    for (r, i) in re.iter_mut().zip(im.iter_mut()) {
         let m = r.exp();
         (*r, *i) = (m * i.cos(), m * i.sin());
     }
-    fft(&mut re, &mut im, true);
+    fft(re, im, true);
     let from = TAPS * 3 / 4;
-    (0..TAPS).map(|i| (re[i] * if i < from { 1.0 } else { 0.5 + 0.5 * (PI * (i - from) as f64 / (TAPS / 4) as f64).cos() }) as f32).rev().collect()
+    for (i, tap) in out.iter_mut().rev().enumerate() {
+        let window = if i < from { 1.0 } else {
+            0.5 + 0.5 * (PI * (i - from) as f64 / (TAPS / 4) as f64).cos()
+        };
+        *tap = (re[i] * window) as f32;
+    }
 }
 
 /// The harmonic filter in use and the one fading out.
 struct Comb {
+    scratch: Vec<f64>,
+    ready: bool,
     now: Vec<f32>,
     old: Vec<f32>,
     mix: f32,
@@ -219,6 +329,30 @@ struct Comb {
 }
 
 impl Comb {
+    fn new(fs: f64) -> Self {
+        Self {
+            scratch: vec![0.0; 2 * NFFT], ready: false,
+            now: vec![0.0; TAPS], old: vec![0.0; TAPS],
+            mix: 1.0, step: (1.0 / (0.020 * fs)) as f32,
+            hist: [vec![0.0; 2 * TAPS], vec![0.0; 2 * TAPS]], at: 0,
+        }
+    }
+
+    fn retarget(&mut self, db: &[f64; HARMONICS], f0: f64, fs: f64) {
+        // Convolution is linear. Freeze the audible blend before retargeting
+        // so even a pressure move halfway through a slur cannot jump.
+        if self.mix >= 1.0 {
+            std::mem::swap(&mut self.old, &mut self.now);
+        } else {
+            for (old, new) in self.old.iter_mut().zip(&self.now) {
+                *old += (*new - *old) * self.mix;
+            }
+        }
+        harmonic_filter(db, f0, fs, &mut self.scratch, &mut self.now);
+        self.mix = if self.ready { 0.0 } else { 1.0 };
+        self.ready = true;
+    }
+
     fn dot(h: &[f32], x: &[f32]) -> f32 {
         let mut a = [0f32; 16];
         for (p, q) in h.chunks_exact(16).zip(x.chunks_exact(16)) {
@@ -229,6 +363,7 @@ impl Comb {
         a.iter().sum()
     }
     fn run(&mut self, l: &mut [f32], r: &mut [f32]) {
+        if !self.ready { return; }
         for (x, y) in l.iter_mut().zip(r.iter_mut()) {
             // the history is written twice, so a filter always sees one straight run of samples
             for (h, v) in self.hist.iter_mut().zip([*x, *y]) {
@@ -324,7 +459,8 @@ impl Air {
         }
     }
 
-    fn run(&mut self, l: &mut [f32], r: &mut [f32]) {
+    fn run(&mut self, l: &mut [f32], r: &mut [f32], sway_scale: f32) {
+        let sway_level = self.level * sway_scale;
         for (x, y) in l.iter_mut().zip(r.iter_mut()) {
             let mut v = [*x, *y];
             if self.g > 0.0 {
@@ -339,7 +475,7 @@ impl Air {
                     self.ap_at[i] = if k + 1 == self.ap[0][i].len() { 0 } else { k + 1 };
                 }
             }
-            if self.level > 0.0 {
+            if sway_level > 0.0 {
                 if self.left == 0 {
                     self.drift();
                     self.left = STEP;
@@ -356,7 +492,7 @@ impl Air {
                         let (a, b) = (self.line[c][(self.at + LINE - i) & (LINE - 1)], self.line[c][(self.at + LINE - i - 1) & (LINE - 1)]);
                         e += SIGN[c][j] * (a + (b - a) * f);
                     }
-                    v[c] += self.level * e;
+                    v[c] += sway_level * e;
                 }
                 self.at = (self.at + 1) & (LINE - 1);
             }
@@ -428,7 +564,8 @@ impl Room {
         }
     }
 
-    fn run(&mut self, l: &mut [f32], r: &mut [f32]) {
+    fn run(&mut self, l: &mut [f32], r: &mut [f32], wet_scale: f32) {
+        let wet = self.p[0] * wet_scale;
         let bright = 10f32.powf(self.p[4] / 20.0) - 1.0;
         for (x, y) in l.iter_mut().zip(r.iter_mut()) {
             if self.left == 0 {
@@ -462,14 +599,77 @@ impl Room {
                 self.line[i][self.at] = v[i] - s + 0.35 * e[i & 1] + 1e-20;
             }
             self.at = (self.at + 1) & 8191;
-            *x += self.p[0] * out[0];
-            *y += self.p[0] * out[1];
+            *x += wet * out[0];
+            *y += wet * out[1];
+        }
+    }
+}
+
+/// During a slur, sustain a fraction of the preceding radiated energy
+/// until the next resonance speaks. Track both channels together, leaving
+/// separately tongued attacks, rests and the steady dynamic untouched.
+struct BellCarry {
+    power: f32,
+    prior: f32,
+    amount: f32,
+    gain: f32,
+    sense: f32,
+    fade: f32,
+    smooth: f32,
+}
+
+impl BellCarry {
+    fn new(fs: f64) -> Self {
+        let rate = |ms: f64| (1.0 - (-1000.0 / (ms * fs)).exp()) as f32;
+        Self { power: 0., prior: 0., amount: 0., gain: 1.,
+            sense: rate(9.), fade: rate(166.), smooth: rate(6.) }
+    }
+
+    fn for_instrument(fs: f64, id: &str) -> Self {
+        let mut carry = Self::new(fs);
+        if matches!(id, "bass_tuba" | "solo_bass" | "sec_bass" | "bass_flute" | "contrabassoon") {
+            // Integrate over the longer pressure cycles of the lowest register.
+            carry.sense = (1.0 - (-1.0 / (0.014 * fs)).exp()) as f32;
+            carry.fade = (1.0 - (-1.0 / (0.225 * fs)).exp()) as f32;
+        } else if id == "tenor_sax" {
+            // Connect the first few reed cycles, then give control back
+            // to the player's pressure curve before the next accent.
+            carry.sense = (1.0 - (-1.0 / (0.015 * fs)).exp()) as f32;
+            carry.fade = (1.0 - (-1.0 / (0.048 * fs)).exp()) as f32;
+        } else if id == "english_horn" {
+            carry.fade = (1.0 - (-1.0 / (0.085 * fs)).exp()) as f32;
+        }
+        carry
+    }
+
+    fn change(&mut self, connected: bool) {
+        self.prior = self.power;
+        self.amount = if connected && self.power > 1e-6 { 1.0 } else { 0.0 };
+    }
+
+    fn run(&mut self, l: &mut [f32], r: &mut [f32]) {
+        for (a, b) in l.iter_mut().zip(r) {
+            let energy = 0.5 * (*a * *a + *b * *b);
+            self.power += self.sense * (energy - self.power);
+            if self.power < 1e-24 { self.power = 0.; }
+            if self.amount > 0.0001 || (self.gain - 1.).abs() > 0.0001 {
+                let ratio = ((self.prior + 1e-6) / (self.power + 1e-6)).sqrt();
+                let target = 1.0 + self.amount * (ratio.clamp(0.53, 1.58) - 1.0);
+                self.gain += self.smooth * (target - self.gain);
+                self.amount -= self.fade * self.amount;
+                *a *= self.gain;
+                *b *= self.gain;
+            } else {
+                self.gain = 1.0;
+                self.amount = 0.0;
+            }
         }
     }
 }
 
 /// Any engine, heard through its voicing.
 pub struct Voiced {
+    response: phrase_radiation::Response,
     v: &'static Voicing,
     inner: Box<dyn PmsInstrument>,
     fs: f64,
@@ -479,15 +679,24 @@ pub struct Voiced {
     comb: Option<Comb>,
     air: Air,
     room: Room,
+    space_floor: AcousticSpaceFloor,
     note: f64,
+    follows_expression: bool,
+    strength: f64,
     expr: f64,
     /// Dynamic the current harmonic filter was made for.
     fitted: f64,
     held: i32,
+    // Last-key priority follows the sounding pitch, including a return
+    // to a finger held down beneath a trill. Allocated once at creation.
+    line: Option<Vec<(u8, u8)>>,
     /// Seconds since the last tongued (not slurred) note.
     since: f64,
     /// Seconds since the last key was let go; negative while one is held.
     let_go: f64,
+    bell: Option<BellCarry>,
+    short_lift: bool,
+    release_pos: usize,
     gain: f32,
     /// Per-note level trim (`note_trim.rs`): now and where it is going, linear.
     trim: f32,
@@ -527,7 +736,22 @@ impl Voiced {
             }
         }
         let expr = inner.get_control("expression").map_or(v.mid as f64, |x| 127.0 * x);
-        let mut s = Self { v, inner, fs, solve: inv, r, comb: None, air: Air::new(v, fs, seed), room: Room::new(v.room, fs), note: 60.0, expr, fitted: expr, held: 0, since: 1.0, let_go: 9.0, gain: 1.0, trim: 1.0, trim_to: 1.0, left: 0 };
+        let def = crate::suite::InstrumentDef::find(v.id);
+        let short_lift = def.is_some_and(|d| matches!(d.family, "reeds" | "flutes"))
+            && v.id != "tenor_sax";
+        let line = def
+            .filter(|d| matches!(d.family, "strings" | "brass" | "reeds" | "flutes"))
+            .map(|_| Vec::with_capacity(128));
+        let comb = (!v.harm.is_empty() || !partial_balance::curve(v.id).is_empty())
+            .then(|| Comb::new(fs));
+        let bell = def.filter(|d| matches!(d.family, "brass" | "strings" | "flutes" | "reeds") && v.id != "solo_violin")
+            .map(|_| BellCarry::for_instrument(fs, v.id));
+        let space_floor = AcousticSpaceFloor::new(
+            SpaceFloorProfile::OutdoorAir,
+            fs,
+            seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0x5A17_F100,
+        );
+        let mut s = Self { bell, short_lift, line, response: phrase_radiation::Response::new(v.id,fs), v, inner, fs, solve: inv, r, comb, air: Air::new(v, fs, seed), room: Room::new(v.room, fs), space_floor, note: 60.0, follows_expression: false, strength: expr, expr, fitted: expr, held: 0, since: 1.0, let_go: 9.0, release_pos: 0, gain: 1.0, trim: 1.0, trim_to: 1.0, left: 0 };
         s.trim_to = s.note_trim();
         s.trim = s.trim_to;
         s.aim();
@@ -539,55 +763,136 @@ impl Voiced {
     }
 
     fn note_trim(&self) -> f32 {
-        10f64.powf(note_trim::note_trim_db(self.v.id, self.note) / 20.0) as f32
+        let mut db = note_trim::note_trim_db(self.v.id, self.note);
+        if self.v.id == "flute" {
+            let register = ((self.note - 73.0) / 6.0).clamp(0.0, 1.0)
+                * ((84.0 - self.note) / 5.0).clamp(0.0, 1.0);
+            db += 3.0 * register;
+        }
+        10f64.powf(db / 20.0) as f32
     }
 
     /// Section gains for the current note and dynamic.
     fn aim(&mut self) {
+        let mode = if self.v.id == "honky_tonk" {
+            let sustain = self.inner.get_control("sustain_pedal").unwrap_or(0.0);
+            let soft = self.inner.get_control("una_corda").unwrap_or(0.0);
+            if soft >= 0.5 { 3 } else { (2.0 * sustain).round() as u8 }
+        } else {
+            (6.0 * self.inner.get_control("articulation").unwrap_or(0.0)).round() as u8
+        };
+        let voices = if self.single_line() { self.held.min(1) } else { self.held };
+        self.response.aim(self.note, self.strength, mode, voices);
         let n = self.r.len();
-        let want: [f64; REGIONS] = std::array::from_fn(|k| if k < n { self.v.region(self.note, self.expr, k) } else { 0.0 });
-        for (s, row) in self.r.iter_mut().zip(&self.solve) {
-            s.goal = row.iter().zip(&want).map(|(a, b)| a * b).sum::<f64>().clamp(-20.0, 20.0);
+        let correction = radiation(self.v.id);
+        let want: [f64; REGIONS] = std::array::from_fn(|k| if k < n { self.v.region(self.note, self.expr, k) + correction[k] } else { 0.0 });
+        let residual = interpolate(body_radiation::curve(self.v.id), self.note, self.strength);
+        for ((s, row), db) in self.r.iter_mut().zip(&self.solve).zip(residual) {
+            s.goal = (db + row.iter().zip(&want).map(|(a, b)| a * b).sum::<f64>()).clamp(-20.0, 20.0);
         }
     }
 
     /// Fade to the harmonic filter of the current note.
     fn refit(&mut self) {
-        if self.v.harm.is_empty() {
+        if self.v.harm.is_empty() && partial_balance::curve(self.v.id).is_empty() {
             return;
         }
         self.fitted = self.expr;
-        let db: [f64; HARMONICS] = std::array::from_fn(|k| self.v.harmonic(self.note, self.expr, k));
-        let h = harmonic_filter(&db, 440.0 * 2f64.powf((self.note - 69.0) / 12.0), self.fs);
-        match &mut self.comb {
-            Some(c) => {
-                if c.mix >= 0.5 {
-                    std::mem::swap(&mut c.old, &mut c.now);
-                }
-                c.now = h;
-                c.mix = 0.0;
-            }
-            None => {
-                let hist = [vec![0.0; 2 * TAPS], vec![0.0; 2 * TAPS]];
-                self.comb = Some(Comb { old: h.clone(), now: h, mix: 1.0, step: (1.0 / (0.02 * self.fs)) as f32, hist, at: 0 });
-            }
+        let partials = interpolate(partial_balance::curve(self.v.id), self.note, self.strength);
+        let db: [f64; HARMONICS] = std::array::from_fn(|k| {
+            let base = self.v.harmonic(self.note, self.expr, k);
+            (base + partials.get(k).copied().unwrap_or(0.0)).clamp(-18.0, 15.0)
+        });
+        if let Some(c) = &mut self.comb {
+            c.retarget(&db, 440.0 * 2f64.powf((self.note - 69.0) / 12.0), self.fs);
         }
     }
 
-    fn lift(&mut self) {
+    fn single_line(&self) -> bool {
+        self.line.is_some() && self.inner.get_control("polyphony").unwrap_or(0.0) < 0.5
+    }
+
+    /// Smoothly attenuate Voiced::Air stereo sway and Voiced::Room wet level when the inner
+    /// instrument's `room` (or `ambience`) control is in dry spot-mic / anechoic mode
+    /// (`<= 0.01` -> `0.0`, `>= 0.05` -> `1.0`, smooth cubic ramp in between).
+    #[inline]
+    fn spatial_scale(&self) -> f32 {
+        let Some(room) = self
+            .inner
+            .get_control("room")
+            .or_else(|| self.inner.get_control("ambience"))
+        else {
+            return 1.0;
+        };
+        if room <= 0.01 {
+            0.0
+        } else if room >= 0.05 {
+            1.0
+        } else {
+            let t = ((room - 0.01) / 0.04) as f32;
+            t * t * (3.0 - 2.0 * t)
+        }
+    }
+
+    fn finger(&mut self, note: u8, velocity: u8) {
+        self.note = note as f64;
+        self.strength = if self.follows_expression { self.expr } else { velocity as f64 };
+        self.trim_to = self.note_trim();
+        self.aim();
+        self.refit();
+    }
+
+    fn lift(&mut self, note: u8) {
+        if let Some(line) = &mut self.line {
+            let Some(pos) = line.iter().position(|p| p.0 == note) else { return; };
+            line.remove(pos);
+            self.held = line.len() as i32;
+            if let Some(&(pitch, velocity)) = line.last() {
+                if self.note != pitch as f64 {
+                    let mono = self.single_line();
+                    if let Some(bell) = &mut self.bell { bell.change(mono); }
+                    self.finger(pitch, velocity);
+                } else if !self.single_line() && self.held == 1 {
+                    self.aim();
+                }
+                return;
+            }
+        }
         self.held = (self.held - 1).max(0);
         if self.held == 0 && self.let_go < 0.0 {
             self.let_go = 0.0;
+            self.release_pos = 0;
         }
     }
 
     /// The dynamic moved: new region gains, and a new filter once it is worth one and the last fade is done.
     fn swell(&mut self, expr: f64) {
+        self.follows_expression = true;
+        self.strength = expr;
         self.expr = expr;
         self.aim();
-        if (self.expr - self.fitted).abs() > 6.0 && self.comb.as_ref().is_some_and(|c| c.mix >= 1.0) {
+        if (self.expr - self.fitted).abs() > 6.0 && self.comb.as_ref().is_some_and(|c| c.ready && c.mix >= 1.0) {
             self.refit();
         }
+    }
+
+    fn release_gain(&self, t: f64) -> f32 {
+        let db = if t < 0.0 || t >= STOPS[7] + 0.1 {
+            0.0
+        } else if t >= STOPS[7] {
+            self.v.stop[7] as f64 * (1.0 - (t - STOPS[7]) / 0.1)
+        } else {
+            let k = STOPS.iter().rposition(|&s| s <= t).unwrap_or(0);
+            let x = (t - STOPS[k]) / (STOPS[k + 1] - STOPS[k]);
+            self.v.stop[k] as f64 * (1.0 - x) + self.v.stop[k + 1] as f64 * x
+        };
+        let weight = if self.line.is_none() || t < 0.0 || t >= 0.038 {
+            1.0
+        } else {
+            let ramp = if self.short_lift { 0.005 } else { 0.038 };
+            (t / ramp).min(1.0)
+        };
+        10f64.powf(db * weight / 20.0) as f32
     }
 
     fn step(&mut self) {
@@ -613,25 +918,34 @@ impl Voiced {
 
 impl PmsInstrument for Voiced {
     fn note_on(&mut self, note: u8, velocity: u8) {
-        if velocity > 0 {
-            if self.held == 0 {
-                self.since = 0.0;
-            }
-            self.held += 1;
-            self.let_go = -1.0;
-            self.note = note as f64;
-            self.trim_to = self.note_trim();
-            self.aim();
-            self.refit();
+        if velocity == 0 { return self.note_off(note); }
+        let note = note & 127;
+        let mono = self.bell.is_some() && self.single_line();
+        if let Some(bell) = &mut self.bell {
+            bell.change(mono && self.note != note as f64 && (self.held > 0 || self.let_go < 0.018));
         }
+        if self.held == 0 && (!self.single_line() || self.let_go >= 0.035) {
+            self.since = 0.0;
+        }
+        if let Some(line) = &mut self.line {
+            line.retain(|p| p.0 != note);
+            line.push((note, velocity));
+            self.held = line.len() as i32;
+        } else {
+            self.held += 1;
+        }
+        let fresh_bow = self.let_go > 1.0 && (self.v.id.starts_with("solo_") || self.v.id.starts_with("sec_"));
+        self.let_go = -1.0;
+        self.finger(note, velocity);
+        if fresh_bow { self.trim = self.trim_to; }
         self.inner.note_on(note, velocity);
     }
     fn note_off(&mut self, note: u8) {
-        self.lift();
+        self.lift(note);
         self.inner.note_off(note);
     }
     fn note_off_velocity(&mut self, note: u8, velocity: u8) {
-        self.lift();
+        self.lift(note);
         self.inner.note_off_velocity(note, velocity);
     }
     fn control_change(&mut self, cc: u8, value: u8) {
@@ -703,16 +1017,22 @@ impl PmsInstrument for Voiced {
     }
     fn panic(&mut self) {
         self.inner.panic();
+        self.response.clear();
+        if let Some(bell) = &mut self.bell { *bell = BellCarry::for_instrument(self.fs, self.v.id); }
         for s in &mut self.r {
             s.z = [[0.0; 2]; 2];
         }
         self.held = 0;
+        if let Some(line) = &mut self.line { line.clear(); }
         self.let_go = 9.0;
+        self.gain = 1.0;
+        self.release_pos = 0;
         if let Some(c) = &mut self.comb {
             c.hist.iter_mut().for_each(|h| h.fill(0.0));
         }
         self.room.line.iter_mut().for_each(|h| h.fill(0.0));
         self.air.line.iter_mut().chain(self.air.ap.iter_mut().flatten()).for_each(|h| h.fill(0.0));
+        self.space_floor.reset();
     }
     fn render(&mut self, out_l: &mut [f32], out_r: &mut [f32]) {
         self.inner.render(out_l, out_r);
@@ -746,7 +1066,26 @@ impl PmsInstrument for Voiced {
         if let Some(c) = &mut self.comb {
             c.run(&mut out_l[..len], &mut out_r[..len]);
         }
-        self.air.run(&mut out_l[..len], &mut out_r[..len]);
+        let spatial = self.spatial_scale();
+        // Avoid double-spatializing early reflections when the inner engine already runs
+        // StageAmbience at moderate-to-high room amount (> 0.15).
+        let sway_scale = if self.room.p[0] <= 0.0 {
+            if let Some(r) = self
+                .inner
+                .get_control("room")
+                .or_else(|| self.inner.get_control("ambience"))
+            {
+                let taper = ((r - 0.15) / 0.45).clamp(0.0, 1.0) as f32;
+                spatial * (1.0 - 0.75 * taper)
+            } else {
+                spatial
+            }
+        } else {
+            spatial
+        };
+        if self.air.g > 0.0 || self.air.level * sway_scale > 0.0 {
+            self.air.run(&mut out_l[..len], &mut out_r[..len], sway_scale);
+        }
         if self.trim != 1.0 || self.trim_to != 1.0 {
             // a new note's level is reached in about 10 ms, like the region gains
             let q = (1.0 / (0.01 * self.fs)) as f32;
@@ -756,32 +1095,314 @@ impl PmsInstrument for Voiced {
                 *y *= self.trim;
             }
         }
-        if self.room.p[0] > 0.0 {
-            self.room.run(&mut out_l[..len], &mut out_r[..len]);
+        if self.room.p[0] * spatial > 0.0 {
+            self.room.run(&mut out_l[..len], &mut out_r[..len], spatial);
         }
-        if self.v.stop.iter().any(|&x| x != 0.0) {
-            let t = self.let_go;
-            let db = if t < 0.0 || t >= STOPS[7] + 0.1 {
-                0.0
-            } else if t >= STOPS[7] {
-                self.v.stop[7] as f64 * (1.0 - (t - STOPS[7]) / 0.1)
-            } else {
-                let k = STOPS.iter().rposition(|&s| s <= t).unwrap_or(0);
-                let x = (t - STOPS[k]) / (STOPS[k + 1] - STOPS[k]);
-                self.v.stop[k] as f64 * (1.0 - x) + self.v.stop[k + 1] as f64 * x
-            };
-            let (to, q) = (10f64.powf(db / 20.0) as f32, (1.0 / (0.002 * self.fs)) as f32);
-            for (x, y) in out_l[..len].iter_mut().zip(out_r[..len].iter_mut()) {
-                self.gain += (to - self.gain) * q;
-                *x *= self.gain;
-                *y *= self.gain;
+        // Wired outdoor AcousticSpaceFloor for large-hall / open-air spaces (room >= 0.58).
+        // Strictly exact 0.0 for dry/anechoic (room <= 0.05) and studio booth (room <= 0.55)
+        // so dry spot-mic renders stay 100% bit-dry and zero-noise.
+        let room_ctl = self
+            .inner
+            .get_control("room")
+            .or_else(|| self.inner.get_control("ambience"))
+            .unwrap_or(0.0);
+        if room_ctl > 0.55 {
+            let t = ((room_ctl - 0.55) / 0.30).clamp(0.0, 1.0);
+            let smooth = t * t * (3.0 - 2.0 * t);
+            // Bounded strictly < -46 dBFS RMS; eliminates digital dead-silence gaps in outdoor captures
+            self.space_floor.set_level(smooth.clamp(0.0, 1.0));
+        } else {
+            self.space_floor.set_level(0.0);
+        }
+        for (l, r) in out_l[..len].iter_mut().zip(&mut out_r[..len]) {
+            let (fl, fr) = self.space_floor.tick_stereo();
+            if fl != 0.0 || fr != 0.0 {
+                // Calibrated outdoor air bed (~ -51 dBFS raw at room=0.72, strictly < -46 dBFS)
+                let gain = 3.8_f64;
+                *l += (fl * gain).clamp(-0.015, 0.015) as f32;
+                *r += (fr * gain).clamp(-0.015, 0.015) as f32;
             }
         }
+        if self.v.stop.iter().any(|&x| x != 0.0) {
+            if self.line.is_some() {
+                // The release curve includes measured tongue and bow lifts.
+                // Ramp into it, rather than cutting the room by up to 18 dB
+                // on the first frame of even a momentary key gap.
+                let tau = if self.short_lift { 0.003 } else { 0.009 };
+                let q = (1.0 - (-1.0 / (tau * self.fs)).exp()) as f32;
+                let mut target = if self.let_go < 0.0 { 1.0 } else {
+                    self.release_gain((self.release_pos / STEP * STEP) as f64 / self.fs)
+                };
+                for (x, y) in out_l[..len].iter_mut().zip(&mut out_r[..len]) {
+                    if self.let_go >= 0.0 && self.release_pos < (0.37 * self.fs) as usize {
+                        if self.release_pos % STEP == 0 {
+                            target = self.release_gain(self.release_pos as f64 / self.fs);
+                        }
+                        self.release_pos += 1;
+                    }
+                    self.gain += (target - self.gain) * q;
+                    *x *= self.gain;
+                    *y *= self.gain;
+                }
+            } else {
+                let to = self.release_gain(self.let_go);
+                let q = (1.0 / (0.002 * self.fs)) as f32;
+                for (x, y) in out_l[..len].iter_mut().zip(&mut out_r[..len]) {
+                    self.gain += (to - self.gain) * q;
+                    *x *= self.gain;
+                    *y *= self.gain;
+                }
+            }
+        }
+        // Match the measured stereo field without changing the mono sum.
+        // Limit widening to 4 dB even for very distant microphone pairs.
+        let width = match self.v.id {
+            "sec_violin" => 1.18,
+            "sec_cello" => 1.26,
+            "solo_violin" => 0.82,
+            "solo_viola" => 0.68,
+                "solo_bass" | "sec_viola" => 1.12,
+            "sec_bass" => 0.80,
+            "pipe_organ" => 1.18,
+            "marimba" | "vibraphone" | "tubular_bells" | "congas"
+            | "harpsichord" | "timpani" | "xylophone" => 1.55,
+            _ => 1.0,
+        };
+        if width != 1.0 {
+            for (l, r) in out_l.iter_mut().zip(out_r.iter_mut()) {
+                let delta = (width - 1.0) * 0.5 * (*l - *r);
+                *l += delta;
+                *r -= delta;
+            }
+        }
+        self.response.render(&mut out_l[..len], &mut out_r[..len]);
+        if let Some(bell) = &mut self.bell {
+            bell.run(&mut out_l[..len], &mut out_r[..len]);
+        }
+        // Reserve headroom before the safety knee so the two quill
+        // choirs and kettle attack can add without flattening the peak.
+        let headroom = match self.v.id {
+            "harpsichord" => 0.36,
+            "timpani" => 0.8,
+            _ => 1.0,
+        };
         for y in out_l.iter_mut().chain(out_r.iter_mut()) {
+            *y *= headroom;
             let a = y.abs();
             if a > 0.85 {
                 *y = y.signum() * (0.85 + 0.14 * ((a - 0.85) / 0.14).tanh());
             }
         }
+    }
+}
+
+
+#[cfg(test)]
+mod calibration_tests {
+    use super::*;
+
+    #[test]
+    fn connected_fingers_follow_the_held_key_without_restarting_attack() {
+        for id in ["solo_violin", "sec_violin", "tenor_sax", "bb_trumpet", "flute"] {
+            let def = crate::suite::InstrumentDef::find(id).unwrap();
+            let mut v = Voiced::wrap(def.engine(48000., 7), table(id).unwrap(), 48000., 7);
+            v.note_on(67, 70);
+            v.render(&mut [0.; 2048], &mut [0.; 2048]);
+            v.note_on(69, 89);
+            v.note_off(65);
+            assert_eq!(v.held, 2);
+            v.note_off(69);
+            assert_eq!(v.note, 67.);
+            assert_eq!(v.held, 1);
+            v.note_on(67, 95);
+            v.note_off(67);
+            v.render(&mut [0.; 240], &mut [0.; 240]);
+            assert!((v.gain - 1.).abs() < if v.short_lift { 0.7 } else { 0.05 });
+            v.note_on(71, 88);
+            assert!(v.since > 0.04);
+            v.note_off(71);
+            v.render(&mut [0.; 2600], &mut [0.; 2600]);
+            v.note_on(69, 88);
+            assert_eq!(v.since, 0.);
+            v.panic();
+            assert_eq!(v.held, 0);
+            assert!(v.line.as_ref().unwrap().is_empty());
+        }
+    }
+
+    #[test]
+    fn tenor_landing_releases_pressure_before_the_next_accent() {
+        for fs in [44100., 48000., 96000.] {
+            let mut bell = BellCarry::for_instrument(fs, "tenor_sax");
+            let mut l = vec![0.05; (0.15 * fs) as usize];
+            let mut r = l.clone();
+            bell.run(&mut l, &mut r);
+            bell.change(true);
+            l.fill(0.2);
+            r.fill(0.2);
+            bell.run(&mut l, &mut r);
+            assert!(l[(0.02 * fs) as usize] < 0.17);
+            assert!(l[l.len()-1] > 0.19);
+        }
+    }
+
+    #[test]
+    fn bell_carry_only_smooths_connected_landings() {
+        for rate in [44100., 48000., 96000.] {
+            let mut bell = BellCarry::new(rate);
+            let n = (0.1 * rate) as usize;
+            let mut l = vec![0.1; n];
+            let mut r = vec![0.05; n];
+            bell.run(&mut l, &mut r);
+            assert!(l.iter().all(|&x| x == 0.1));
+            bell.change(true);
+            l.fill(0.3);
+            r.fill(0.15);
+            bell.run(&mut l, &mut r);
+            assert!(l[n/3] > 0.15 && l[n/3] < 0.23);
+            assert!(l.iter().zip(&r).all(|(a,b)| *a == 2.0 * b));
+            bell.change(false);
+            l.fill(0.3);
+            bell.run(&mut l, &mut r);
+            assert!((l[n-1] - 0.3).abs() < 0.0001);
+        }
+    }
+
+    #[test]
+    fn retarget_keeps_the_audible_filter_during_a_slur() {
+        let mut c = Comb::new(48000.);
+        c.retarget(&[2.; HARMONICS], 440., 48000.);
+        c.retarget(&[-6.; HARMONICS], 493., 48000.);
+        c.mix = 0.37;
+        let blend: Vec<_> = c.old.iter().zip(&c.now).map(|(a,b)| a+(b-a)*c.mix).collect();
+        c.retarget(&[4.; HARMONICS], 523., 48000.);
+        assert_eq!(c.old, blend);
+    }
+
+    #[test]
+    fn response_interpolates_in_pitch_and_pressure() {
+        let rows = [(40, 20, [-16]), (40, 80, [16]), (52, 60, [32])];
+        assert_eq!(interpolate(&rows, 40., 50.), [0.]);
+        assert_eq!(interpolate(&rows, 46., 50.), [1.]);
+        assert_eq!(interpolate(&rows, 52., 127.), [2.]);
+        assert_eq!(interpolate(&rows, 56., 0.), [1.]);
+        assert_eq!(interpolate::<1>(&[], 60., 127.), [0.]);
+    }
+
+    #[test]
+    fn calibration_knots_are_ordered_and_bounded() {
+        fn check<const N: usize>(rows: &[(u8, u8, [i8; N])], limit: i8) {
+            assert!(rows.windows(2).all(|r| (r[0].0, r[0].1) < (r[1].0, r[1].1)));
+            for (_, _, gains) in rows {
+                assert!(gains.iter().all(|g| g.unsigned_abs() <= limit as u8));
+            }
+        }
+        for v in tables::VOICINGS.iter().chain(BODY_ONLY) {
+            check(body_radiation::curve(v.id), 64);
+            check(partial_balance::curve(v.id), 104);
+        }
+    }
+
+    #[test]
+    fn dry_room_prevents_double_spatialization() {
+        let fs = 48_000.0;
+        let lr_corr = |l: &[f32], r: &[f32]| -> f64 {
+            let (mut dot, mut el, mut er) = (0.0, 0.0, 0.0);
+            for (&a, &b) in l.iter().zip(r.iter()) {
+                let (a, b) = (a as f64, b as f64);
+                dot += a * b;
+                el += a * a;
+                er += b * b;
+            }
+            dot / (el * er).sqrt().max(1e-12)
+        };
+
+        for id in ["bb_trumpet", "tenor_sax", "flute"] {
+            let def = crate::suite::InstrumentDef::find(id).unwrap();
+            let mut v = Voiced::wrap(def.engine(fs, 7), table(id).unwrap(), fs, 7);
+
+            // Check smooth spatial_scale gating across room = 0.0, 0.01, 0.03, 0.06
+            v.set_control("room", 0.0);
+            assert_eq!(v.spatial_scale(), 0.0, "{id} room=0.0 should gate spatialization to 0");
+            v.set_control("room", 0.01);
+            assert_eq!(v.spatial_scale(), 0.0, "{id} room=0.01 should gate spatialization to 0");
+            v.set_control("room", 0.03);
+            let mid = v.spatial_scale();
+            assert!(mid > 0.2 && mid < 0.8, "{id} room=0.03 should smoothly ramp, got {mid}");
+            v.set_control("room", 0.06);
+            assert_eq!(v.spatial_scale(), 1.0, "{id} room=0.06 should be full stereo");
+
+            // Render dry spot-mic (room=0.0): lr_corr must stay near 1.0
+            v.set_control("room", 0.0);
+            v.note_on(64, 96);
+            let mut l = vec![0.0_f32; 16_384];
+            let mut r = vec![0.0_f32; 16_384];
+            v.render(&mut l, &mut r);
+            let corr_dry = lr_corr(&l, &r);
+            assert!(
+                corr_dry > 0.99,
+                "{id} dry room=0.0 expected lr_corr > 0.99, got {corr_dry:.5}"
+            );
+
+            // Render with room=0.35: full stereo ambience active
+            let mut wet = Voiced::wrap(def.engine(fs, 7), table(id).unwrap(), fs, 7);
+            wet.set_control("room", 0.35);
+            wet.note_on(64, 96);
+            let mut wl = vec![0.0_f32; 16_384];
+            let mut wr = vec![0.0_f32; 16_384];
+            wet.render(&mut wl, &mut wr);
+            let corr_wet = lr_corr(&wl, &wr);
+            assert!(
+                corr_wet < 0.985,
+                "{id} wet room=0.35 expected stereo decorrelation (lr_corr < 0.985), got {corr_wet:.5}"
+            );
+        }
+    }
+
+    #[test]
+    fn voiced_space_floor_is_zero_when_dry_and_bounded_outdoors() {
+        let fs = 48_000.0;
+        let def = crate::suite::InstrumentDef::find("bb_trumpet").unwrap();
+
+        // 1. Dry / studio room (<= 0.55) with zero note input -> space_floor stays strictly 0.0
+        for &room in &[0.0, 0.25, 0.55] {
+            let mut v = Voiced::wrap(def.engine(fs, 7), table("bb_trumpet").unwrap(), fs, 7);
+            v.set_control("room", room);
+            let mut l = vec![0.0_f32; 4096];
+            let mut r = vec![0.0_f32; 4096];
+            v.render(&mut l, &mut r);
+            assert_eq!(
+                v.space_floor.level(),
+                0.0,
+                "expected space_floor.level() == 0.0 at room={room}"
+            );
+            assert_eq!(
+                v.space_floor.tick_stereo(),
+                (0.0, 0.0),
+                "expected exact zero space_floor tick at room={room}"
+            );
+        }
+
+        // 2. Outdoor room (0.72) -> smooth bounded air bed strictly < -46 dBFS RMS
+        let mut out_v = Voiced::wrap(def.engine(fs, 7), table("bb_trumpet").unwrap(), fs, 7);
+        out_v.set_control("room", 0.72);
+        let mut warm_l = vec![0.0_f32; 9600];
+        let mut warm_r = vec![0.0_f32; 9600];
+        out_v.render(&mut warm_l, &mut warm_r);
+        let mut l = vec![0.0_f32; 24_000];
+        let mut r = vec![0.0_f32; 24_000];
+        out_v.render(&mut l, &mut r);
+        let sq_l: f64 = l.iter().map(|&x| (x as f64) * (x as f64)).sum();
+        let sq_r: f64 = r.iter().map(|&x| (x as f64) * (x as f64)).sum();
+        let dbfs_l = 10.0 * (sq_l / l.len() as f64).max(1e-18).log10();
+        let dbfs_r = 10.0 * (sq_r / r.len() as f64).max(1e-18).log10();
+        assert!(
+            dbfs_l < -46.0 && dbfs_r < -46.0,
+            "outdoor Voiced space_floor exceeded -46 dBFS: L={dbfs_l:.2}, R={dbfs_r:.2}"
+        );
+        assert!(
+            dbfs_l > -68.0 && dbfs_r > -68.0,
+            "outdoor Voiced space_floor unexpectedly silent at room=0.72: L={dbfs_l:.2}, R={dbfs_r:.2}"
+        );
     }
 }

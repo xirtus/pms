@@ -2,6 +2,7 @@
 //! presets per family × 15 families) applying `instrument_idx`, `room_mix`, 5-domain
 //! `Wear`, `velocity_curve`, and `temperament` with zero heap allocations on apply.
 
+use crate::player_state::ExpressionMode;
 use crate::wear::{Wear, WEAR_DOMAINS};
 
 /// One static curated factory preset for [`crate::Suite`].
@@ -23,6 +24,10 @@ pub struct FactoryPreset {
     pub velocity_curve: f64,
     /// Index into `Suite`'s `TEMPERAMENTS` table (`0` = 12-TET).
     pub temperament: usize,
+    /// Virtual player living-expression amount (`0.0..=1.0`, default `0.75`).
+    pub virtual_player: f64,
+    /// Virtual player vs. live MIDI CC blending mode (default `ExpressionMode::Hybrid`).
+    pub expression_mode: ExpressionMode,
 }
 
 impl FactoryPreset {
@@ -57,6 +62,8 @@ const fn p(
         wear_seed,
         velocity_curve,
         temperament,
+        virtual_player: 0.75,
+        expression_mode: ExpressionMode::Hybrid,
     }
 }
 
@@ -208,5 +215,23 @@ mod tests {
         }
 
         assert!(!suite.apply_factory_preset(FACTORY_PRESETS.len()));
+    }
+
+    #[test]
+    fn factory_presets_default_to_living_virtual_player_and_hybrid_mode() {
+        for preset in FACTORY_PRESETS {
+            assert!(
+                (preset.virtual_player - 0.75).abs() < 1e-9,
+                "preset {} expected default virtual_player 0.75, got {}",
+                preset.name,
+                preset.virtual_player
+            );
+            assert_eq!(
+                preset.expression_mode,
+                ExpressionMode::Hybrid,
+                "preset {} expected Hybrid expression_mode",
+                preset.name
+            );
+        }
     }
 }

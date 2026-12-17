@@ -190,7 +190,11 @@ FAMILY = {"strings": ["solo_", "sec_"], "brass": ["trumpet", "flugel", "trombone
           "drums": ["_kit"], "basses": ["p_bass", "j_bass", "fretless", "upright", "violin_bass", "imperial6"]}
 
 
+MALLETS = {"marimba", "vibraphone", "celesta", "tubular_bells", "steelpan", "bongos", "congas"}
+
+
 def family(i):
+    if i in MALLETS: return "mallets"
     if i == "piccolo_trumpet": return "brass"
     if i in ("sec_bass", "solo_bass"): return "strings"
     for f in ("strings", "brass", "flutes", "pianos", "plucked", "drums", "basses"):
@@ -331,7 +335,11 @@ def cmd_manifest(a):
     os.makedirs(MANDIR, exist_ok=True)
     for i, cs in manifests().items():  # keep hand-transcribed performances and setups
         for f, c in cs.items():
-            if f == "_setup" or c.get("by") == "hand": fams.setdefault(family(i), {}).setdefault(i, {})[f] = c
+            if f == "_setup" or c.get("by") == "hand":
+                # Keep individually sourced SFZ manifests in their own files.
+                if os.path.isfile(os.path.join(MANDIR, i + ".json")):
+                    continue
+                fams.setdefault(family(i), {}).setdefault(i, {})[f] = c
     for fam, x in fams.items():
         with open(f"{MANDIR}/{fam}.json", "w") as fh:
             fh.write("{\n" + ",\n".join(f' "{i}": {{\n' + ",\n".join(f'  "{f}": {json.dumps(c)}' for f, c in cs.items()) + "\n }" for i, cs in x.items()) + "\n}\n")
@@ -557,7 +565,10 @@ CACHE = os.path.join(tempfile.gettempdir(), "pms_bench_cache")
 VER = hashlib.md5(open(__file__, "rb").read()).hexdigest()[:8]
 def _ref(job):
     c = job; p = os.path.join(REF, c["ref"]); os.makedirs(CACHE, exist_ok=True)
-    k = os.path.join(CACHE, hashlib.md5((VER + json.dumps(c, sort_keys=True)).encode()).hexdigest() + ".npy")
+    # A recapture or alternate PMS_REF can reuse a manifest and filename.
+    stat = os.stat(p)
+    key = (VER, os.path.realpath(p), stat.st_size, stat.st_mtime_ns, c)
+    k = os.path.join(CACHE, hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest() + ".npy")
     if os.path.exists(k): return np.load(k, allow_pickle=True).item()
     f = features(load(p), c); np.save(k + f".{os.getpid()}.npy", f, allow_pickle=True); os.replace(k + f".{os.getpid()}.npy", k); return f
 def _cand(job):
@@ -577,7 +588,7 @@ def summarize(clips, kinds=("note",)):
 
 
 def held_out(i, cs):
-    """A fixed quarter of each instrument's single-note clips is never used for fitting."""
+    """Legacy quarter split. Some newer calibration tables use all available recordings."""
     n = sorted((f for f, c in cs.items() if c["kind"] == "note"), key=lambda f: hashlib.md5((i + f).encode()).digest())
     return set(n[:max(1, round(len(n) / 4))]) if len(n) > 3 else set()
 
@@ -586,7 +597,7 @@ def select(man, ids, pat):
     out = {}
     for i, cs in man.items():
         if ids and i not in ids and family(i) not in ids: continue
-        cs = {f: dict(c, decays=family(i) in ("basses", "plucked", "pianos", "drums")) for f, c in cs.items() if f != "_setup" and c["events"] and (not pat or re.search(pat, f))}
+        cs = {f: dict(c, decays=family(i) in ("basses", "plucked", "pianos", "drums", "mallets")) for f, c in cs.items() if f != "_setup" and c["events"] and (not pat or re.search(pat, f))}
         if cs: out[i] = cs
     return out
 
@@ -598,7 +609,7 @@ def scratch():
     return tempfile.mkdtemp(prefix="pms_render_")
 
 
-def run(ids=(), pat=None, binary=None, jobs=4, seed=2026, wear=None, sets=(), fit_only=False):
+def run(ids=(), pat=None, binary=None, jobs=4, seed=2026, wear=None, sets=(), fit_only=False, strict_holdout=False):
     """Render and score. Importable: returns {instrument: {"summary":…, "clips":…}}."""
     man = manifests(); sel = select(man, ids, pat)
     HO = {i: held_out(i, {f: c for f, c in man[i].items() if f != "_setup" and c["events"]}) for i in sel}
@@ -625,6 +636,10 @@ def run(ids=(), pat=None, binary=None, jobs=4, seed=2026, wear=None, sets=(), fi
     for i in sel:
         ix = [k for k, o in enumerate(order) if o[0] == i]
         notes = [k for k in ix if order[k][2]["kind"] == "note"] or ix
+        if strict_holdout:
+            notes = [k for k in notes if order[k][1] not in HO[i]]
+            if not notes:
+                raise ValueError(f"{i}: include training clips to normalize a held-out score")
         g = float(np.median([R[k]["rms"] - C[k]["rms"] for k in notes]))
         # instrument-wide tuning offset of the capture is reported, not scored
         tune = [1200 * math.log2(C[k]["f0"] / R[k]["f0"]) for k in notes if "f0" in R[k]]; tune = float(np.median(tune)) if tune else 0.0
@@ -645,7 +660,7 @@ def table(res):
 
 
 def cmd_score(a):
-    res = run(set(a.ids), a.clips, a.bin, a.jobs, wear=a.wear); table(res)
+    res = run(set(a.ids), a.clips, a.bin, a.jobs, wear=a.wear, strict_holdout=a.strict_holdout); table(res)
     if a.verbose:
         for i, r in res.items():
             print(f"\n{i}")
@@ -685,6 +700,7 @@ if __name__ == "__main__":
     P = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); S = P.add_subparsers(dest="cmd", required=True)
     S.add_parser("manifest").set_defaults(f=cmd_manifest)
     q = S.add_parser("score"); q.add_argument("ids", nargs="*", help="instrument ids or family names"); q.add_argument("--clips", help="regex on clip names")
+    q.add_argument("--strict-holdout", action="store_true", help="estimate instrument gain and tuning from training clips only")
     q.add_argument("--json"); q.add_argument("--bin"); q.add_argument("--jobs", type=int, default=4); q.add_argument("--wear", type=float); q.add_argument("-v", "--verbose", action="store_true"); q.set_defaults(f=cmd_score)
     q = S.add_parser("compare"); q.add_argument("a"); q.add_argument("b"); q.set_defaults(f=cmd_compare)
     q = S.add_parser("floor"); q.add_argument("ids", nargs="*"); q.add_argument("--json"); q.set_defaults(f=cmd_floor)

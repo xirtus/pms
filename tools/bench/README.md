@@ -45,3 +45,64 @@ python3 tools/pms_harness.py capture-grid ref/dense/oboe --low 58 --high 91 --of
 ```
 
 Name the folder after the suite id. Clips are picked up by the bench automatically.
+
+## Rechecking the studio quality pass
+
+Use `bench.py score marimba --strict-holdout` to estimate shared gain and tuning
+from training clips only. Include training clips in the selection. The default
+retains the historical normalization. The seven `mallets` instruments now use
+the early decay window for either option. Rerender both binaries with the same
+bench before comparing them. See the [quality report](../../docs/STUDIO_QUALITY_REPORT.md).
+
+## Collection pass
+
+From the PMS checkout, with local references, ffmpeg, uv and a saved previous release benchmark executable available, run the following commands. Save the old executable before rebuilding. Use a fresh score directory for a full refresh.
+
+```sh
+cargo build --release
+scores=$(mktemp -d)
+uv run --with numpy python tools/bench/collection.py "$scores" --score
+uv run --with numpy python tools/bench/collection_listen.py out/studio-pass/pms_bench_before_collection
+open out/studio-pass/listen/index.html
+(cd ../Moan && RUST_MIN_STACK=33554432 cargo run --offline -p moan-symp --example catalog_audio) > docs/measurements/moan-symp.csv
+(cd ../vril && cargo run --release --example render_consistency) > docs/measurements/vril-consistency.csv
+```
+
+The listening desk contains local recording excerpts. Keep its WAVs private. For a partial refresh, reuse the populated score directory and supply IDs after `--score`. Missing JSON files appear as unscored. See the [collection report](../../docs/COLLECTION_PASS.md) for source limitations.
+
+## Voice pass
+
+Run from the project root with the local recordings, FFmpeg, uv and the saved previous executable. The commands below check two instruments. Omit both `--ids` filters for the complete [tone distance table](../../docs/measurements/tone-distance.csv). The [report](../../docs/VOICE_PASS.md) explains which rows can be compared.
+
+```sh
+cargo build --release --bin pms_bench
+uv run --with numpy python tools/bench/tone_distance.py out/studio-pass/before_voice /tmp/old.csv --ids tenor_sax variflute
+uv run --with numpy python tools/bench/tone_distance.py target/release/pms_bench /tmp/comparison.csv --baseline /tmp/old.csv --ids tenor_sax variflute
+uv run --with numpy python tools/bench/field_fit.py target/release/pms_bench accordion
+```
+
+The last command prints trial settings. It leaves the sources unchanged. Use separate performances for independent validation.
+
+## Resonance pass
+
+Run from the project root. The previous executable is the local snapshot taken immediately after the voice pass. Use the original reference library and FFmpeg. The note comparison fails if any key differs from the voice-pass list.
+
+```sh
+cargo build --release
+uv run --with numpy python tools/bench/tone_distance.py target/release/pms_bench /tmp/current.csv
+python3 tools/bench/resonance_report.py /tmp/current.csv
+uv run --with numpy python tools/bench/performance_check.py out/resonance/previous target/release/pms_bench /tmp/gestures.csv
+uv run --with numpy python tools/bench/warble_check.py "$HOME/Music/Audio Hijack/didgeridoo.mp3" out/resonance/previous target/release/pms_bench
+uv run --with numpy python tools/bench/collection_listen.py out/resonance/previous
+```
+
+The listening desk reads the score table from the preceding step. Keep its excerpts local. The fit scripts overwrite calibration data. Run them only when deliberately refitting, with new empty cache paths for each build.
+
+```sh
+uv run --with numpy python tools/bench/body_fit.py out/resonance/previous /tmp/body-cache
+uv run --with numpy python tools/bench/piano_bridge.py /tmp/body-cache
+uv run --with numpy python tools/bench/body_fit.py out/resonance/first /tmp/partial-cache --harmonic
+uv run --with numpy python tools/bench/warble_tracks.py "$HOME/Music/Audio Hijack/didgeridoo.mp3"
+```
+
+The local first-stage executable includes the body corrections, preceding the partial corrections. The fit includes the historical held split. Reserve new takes for validation. See the [report](../../docs/RESONANCE_PASS.md) for the calibration and performance checks.
