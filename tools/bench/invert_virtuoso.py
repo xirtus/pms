@@ -103,6 +103,66 @@ def select_traj_controls(instrument_id, family, avail_ids, max_controls=5):
     return selected[:max_controls]
 
 
+def _pchip_interp_1d(x_eval, x_knots, y_knots):
+    """Pure-NumPy Fritsch-Carlson monotone piecewise-cubic Hermite interpolation (PCHIP).
+
+    Zero overshoot, C1 smooth, and when evaluated on a dense 5 ms grid with light
+    zero-phase Gaussian smoothing yields a C2-smooth control stream with zero
+    18 ms knot-stepping FM sidebands around H2.
+    """
+    xk = np.asarray(x_knots, dtype=np.float64)
+    yk = np.asarray(y_knots, dtype=np.float64)
+    xe = np.asarray(x_eval, dtype=np.float64)
+    n = len(xk)
+    if n == 0:
+        return np.zeros_like(xe)
+    if n == 1:
+        return np.full_like(xe, yk[0])
+    if n == 2:
+        return np.interp(xe, xk, yk)
+
+    h = np.diff(xk)
+    h = np.maximum(h, 1e-9)
+    delta = np.diff(yk) / h
+
+    d = np.zeros(n, dtype=np.float64)
+    # Interior slopes: weighted harmonic mean where adjacent slopes agree in sign
+    same_sign = (delta[:-1] * delta[1:]) > 0.0
+    w1 = 2.0 * h[1:] + h[:-1]
+    w2 = h[1:] + 2.0 * h[:-1]
+    for i in range(n - 2):
+        if same_sign[i]:
+            d[i + 1] = (w1[i] + w2[i]) / (w1[i] / delta[i] + w2[i] / delta[i + 1])
+
+    # Endpoint slopes (shape-preserving one-sided 3-point formula)
+    d0 = ((2.0 * h[0] + h[1]) * delta[0] - h[0] * delta[1]) / (h[0] + h[1])
+    if d0 * delta[0] <= 0.0:
+        d0 = 0.0
+    elif (delta[0] * delta[1] < 0.0) and (abs(d0) > abs(3.0 * delta[0])):
+        d0 = 3.0 * delta[0]
+    d[0] = d0
+
+    dn = ((2.0 * h[-1] + h[-2]) * delta[-1] - h[-1] * delta[-2]) / (h[-1] + h[-2])
+    if dn * delta[-1] <= 0.0:
+        dn = 0.0
+    elif (delta[-1] * delta[-2] < 0.0) and (abs(dn) > abs(3.0 * delta[-1])):
+        dn = 3.0 * delta[-1]
+    d[-1] = dn
+
+    # Evaluate cubic Hermite basis on xe
+    xe_c = np.clip(xe, xk[0], xk[-1])
+    idx = np.clip(np.searchsorted(xk, xe_c, side="right") - 1, 0, n - 2)
+    hi = h[idx]
+    t = (xe_c - xk[idx]) / hi
+    t2 = t * t
+    t3 = t2 * t
+    h00 = 2.0 * t3 - 3.0 * t2 + 1.0
+    h10 = t3 - 2.0 * t2 + t
+    h01 = -2.0 * t3 + 3.0 * t2
+    h11 = t3 - t2
+    return h00 * yk[idx] + h10 * hi * d[idx] + h01 * yk[idx + 1] + h11 * hi * d[idx + 1]
+
+
 def gaussian_smooth_1d(x, sigma_samples):
     """Zero-phase edge-padded 1D Gaussian smoothing."""
     arr = np.asarray(x, dtype=np.float64)
@@ -218,7 +278,7 @@ def estimate_lag_ms(real_norm, pms_norm, M_real, active_mask, bands, fl, max_lag
 # Prevents IRLS from slamming lip_tension/embouchure/bow_pressure from 0.0 -> 1.0 and shattering lock,
 # while allowing linear tone/noise controls (e.g. breath_noise=0.0 on clean ff notes) full [0, 1] range.
 EXCITER_ANTI_RAIL_BOUNDS = {
-    "lip_tension": (0.04, 0.94),
+    "lip_tension": (0.12, 0.78),
     "embouchure": (0.04, 0.94),
     "bow_pressure": (0.14, 0.84),
     "bow_position": (0.06, 0.94),
@@ -409,12 +469,55 @@ class VirtuosoSession:
         self.cc11_times = np.arange(self.n_cc11, dtype=np.float64) * self.cc11_hop_sec
         self.real_rms_5ms_db = self._compute_rms_5ms_db(self.real_norm)
 
-        # Note-active mask on 5 ms CC11 grid (for tail dropout guard)
+        # Note-active mask, pre-OFF 35 ms release-taper mask, and detached rest spans on 5 ms CC11 grid
+        self.cc11_init_5ms = np.asarray(self.perf["cc11"], dtype=np.float64).copy()
         self.in_note_5ms = np.zeros(self.n_cc11, dtype=bool)
-        for nt in self.perf["notes"]:
+        self.pre_off_35ms = np.zeros(self.n_cc11, dtype=bool)
+        self.detached_off_ranges = []  # (i_taper_lo, i_off, i_next_on)
+        taper_bins = max(1, int(round(0.035 / self.cc11_hop_sec)))
+        notes_list = self.perf["notes"]
+        for ni, nt in enumerate(notes_list):
             i_lo = max(0, int(round(nt["start_f"] * D.HOP_SEC / self.cc11_hop_sec)))
             i_hi = min(self.n_cc11, int(round(nt["end_f"] * D.HOP_SEC / self.cc11_hop_sec)))
             self.in_note_5ms[i_lo:i_hi] = True
+            if ni + 1 < len(notes_list):
+                nxt_start_f = int(notes_list[ni + 1]["start_f"])
+                gap_s = (nxt_start_f - int(nt["end_f"])) * D.HOP_SEC
+                i_next_on = min(self.n_cc11, int(round(nxt_start_f * D.HOP_SEC / self.cc11_hop_sec)))
+            else:
+                gap_s = 1.0
+                i_next_on = self.n_cc11
+            if gap_s >= 0.025 and i_hi > i_lo:
+                i_taper_lo = max(i_lo, i_hi - taper_bins)
+                self.pre_off_35ms[i_taper_lo:i_hi] = True
+                self.detached_off_ranges.append((i_taper_lo, i_hi, i_next_on))
+
+        # Pre-phonation breath mask for reeds/flutes (keep bounded in [1..55], never slam to 127)
+        self.pre_breath_5ms = np.zeros(self.n_cc11, dtype=bool)
+        if (self.family or "").lower() in ("reeds", "flutes") and notes_list:
+            first_t = float(notes_list[0]["start_f"]) * D.HOP_SEC
+            rms_5ms = self.perf.get("rms_env_5ms_db")
+            if first_t >= 0.100 and rms_5ms is not None and len(rms_5ms) > 0:
+                pre_hi = min(self.n_cc11, len(rms_5ms), max(1, int(round((first_t - 0.015) / self.cc11_hop_sec))))
+                pre_lo = min(pre_hi, int(round(0.020 / self.cc11_hop_sec)))
+                if pre_hi > pre_lo:
+                    max_pre_db = float(np.max(rms_5ms[pre_lo:pre_hi]))
+                    floor_db = float(self.perf.get("floor_db", -80.0))
+                    if -68.0 <= max_pre_db <= -35.0 and max_pre_db >= floor_db + 10.0:
+                        self.pre_breath_5ms[:pre_hi] = True
+
+        # M8: Precompute mel-band center frequencies & reference warmth-to-presence tilt / valley floor
+        _mel_e = np.linspace(2595.0 * np.log10(1.0 + 35.0 / 700.0), 2595.0 * np.log10(1.0 + 16000.0 / 700.0), B.NM + 2)
+        _mel_fc = 700.0 * (10.0 ** (_mel_e[1:-1] / 2595.0) - 1.0)
+        self.warm_band_mask = (_mel_fc >= 150.0) & (_mel_fc <= 600.0)
+        self.pres_band_mask = (_mel_fc >= 1500.0) & (_mel_fc <= 6000.0)
+        self.valley_band_mask = (_mel_fc >= 150.0) & (_mel_fc <= 2000.0)
+        self.real_warmth_tilt = (
+            np.mean(self.M_act_clamped[:, self.warm_band_mask], axis=1)
+            - np.mean(self.M_act_clamped[:, self.pres_band_mask], axis=1)
+        )
+        self.real_valley_q25 = np.percentile(self.M_act_clamped[:, self.valley_band_mask], 25, axis=1)
+        self.m8_warmth_weight = 0.08
 
         # Select 5 verified physical controls for Stage 3 time-varying optimization
         self.traj_ctrl_ids = select_traj_controls(self.instrument_id, self.family, self.ctrl_ids, max_controls=5)
@@ -898,25 +1001,72 @@ class VirtuosoSession:
         return out
 
     def _knots_to_traj_dict(self, t_knots, U):
-        """Interpolate spline knot matrix U (K, C) onto 8-10 ms emission grid preserving dense attack/vibrato knots."""
+        """M6 C2-smooth PCHIP + Gaussian anti-aliased control-knot interpolation on a dense 5 ms grid.
+
+        Eliminates piecewise-linear 18 ms knot-stepping FM sidebands (+3.3..+4.7 dB H2 skirt)
+        while preserving zero-overshoot physical bounds and expressive vibrato/attack contours.
+        """
         if t_knots is None or U is None or len(self.traj_ctrl_ids) == 0:
             return None
-        # Use 8 ms emission grid when fine 16 ms vibrato knots are present, else 10 ms (100 Hz)
-        med_dt = float(np.median(np.diff(t_knots))) if len(t_knots) >= 3 else 0.050
-        base_hop = 0.008 if med_dt <= 0.020 else 0.010
+        # Dense 5 ms (200 Hz) emission grid for C2-smooth control trajectories
+        base_hop = 0.005
         t_base = np.arange(0.0, self.dur_s, base_hop, dtype=np.float64)
         t_all = np.sort(np.concatenate([t_base, np.asarray(t_knots, dtype=np.float64)]))
-        # Keep every unique knot while deduplicating timestamps closer than 4 ms
+        # Keep every unique knot while deduplicating timestamps closer than 3 ms
         t_keep = [float(t_all[0])]
         for tv in t_all[1:]:
-            if tv < self.dur_s and (tv - t_keep[-1]) >= 0.004:
+            if tv < self.dur_s and (tv - t_keep[-1]) >= 0.003:
                 t_keep.append(float(tv))
         t_emit = np.asarray(t_keep, dtype=np.float64)
         traj = {}
         for ci, cid in enumerate(self.traj_ctrl_ids):
-            vals = np.interp(t_emit, t_knots, np.clip(U[:, ci], 0.0, 1.0))
+            yk = np.clip(U[:, ci], 0.0, 1.0)
+            vals = _pchip_interp_1d(t_emit, t_knots, yk)
+            # Light C2/C-inf Gaussian anti-aliasing (sigma=0.85 * 5 ms = 4.25 ms):
+            # preserves <=12 Hz vibrato/expression (>95%) while suppressing >=40 Hz stepping skirts
+            if len(vals) >= 5:
+                vals = gaussian_smooth_1d(vals, 0.85)
+            vals = np.clip(vals, 0.0, 1.0)
             traj[cid] = (t_emit, vals)
         return traj
+
+    def _enforce_cc11_release_and_rest_guards(self, cand):
+        """Enforce monotonic 35 ms pre-OFF release taper and prevent rest CC11=127 windup."""
+        out = np.clip(np.asarray(cand, dtype=np.float64).copy(), 0.0, 127.0)
+        for i_taper_lo, i_off, i_next_on in self.detached_off_ranges:
+            # 1. Monotonic non-increasing release taper over final 35 ms before detached OFF
+            if i_off > i_taper_lo + 1:
+                for k in range(i_taper_lo + 1, i_off):
+                    if out[k] > out[k - 1]:
+                        out[k] = out[k - 1]
+            # 2. Rest guard: never stay pinned at 127 (or jump back up on backing bleed) during
+            #    detached rests; decay monotonically from edge_cc down toward 1 (leaving 15 ms
+            #    = 3 bins before next note_on to ramp into the next attack).
+            i_rest_hi = max(i_off, i_next_on - 3)
+            if i_rest_hi > i_off:
+                edge_cc = float(out[i_off - 1]) if i_off > 0 else 1.0
+                for k in range(i_off, i_rest_hi):
+                    decay_ceil = max(1.0, edge_cc * math.exp(-0.22 * (k - i_off + 1)))
+                    if out[k] > decay_ceil:
+                        out[k] = decay_ceil
+        if np.any(self.pre_breath_5ms):
+            out[0] = 1.0
+            out[self.pre_breath_5ms] = np.clip(out[self.pre_breath_5ms], 1.0, 55.0)
+        return np.clip(out, 0.0, 127.0)
+
+    def warmth_valley_loss_db(self, N_mel):
+        """M8 lightweight perceptual warmth-to-presence (150-600 Hz vs 1.5-6 kHz) + 150-2k valley L1."""
+        N_act_c = np.maximum(N_mel[self.active_mask], self.fl)
+        if len(N_act_c) == 0:
+            return 0.0
+        pms_tilt = (
+            np.mean(N_act_c[:, self.warm_band_mask], axis=1)
+            - np.mean(N_act_c[:, self.pres_band_mask], axis=1)
+        )
+        tilt_l1 = float(np.mean(np.abs(pms_tilt - self.real_warmth_tilt)))
+        pms_valley_q25 = np.percentile(N_act_c[:, self.valley_band_mask], 25, axis=1)
+        valley_l1 = float(np.mean(np.abs(pms_valley_q25 - self.real_valley_q25)))
+        return 0.65 * tilt_l1 + 0.35 * valley_l1
 
     def _apply_note_onset_shifts_to_script(self, script, note_onset_shifts_ms):
         """Apply per-note 1 ms onset micro-timing shifts (+ = shift earlier) cleanly to a pms_bench script."""
@@ -1117,6 +1267,7 @@ class VirtuosoSession:
         g_l1_db = np.median(M_c - N_c, axis=1)
         eMAE_db = float(np.mean(np.abs(g_energy_db)))
         pms_drop_pct = float(100.0 * np.mean(N_act.max(axis=1) < (self.pk - 45.0)))
+        warmth_valley_db = self.warmth_valley_loss_db(N_mel)
 
         return {
             "valid": True,
@@ -1124,6 +1275,7 @@ class VirtuosoSession:
             "worst_decile_mel_db": worst_decile_mel_db,
             "log_mel_db": log_mel_db,
             "attack_60ms_db": attack_60ms_db,
+            "warmth_valley_db": warmth_valley_db,
             "eMAE_db": eMAE_db,
             "rms_shortfall_db": rms_shortfall_db,
             "peak_abs": peak_abs,
@@ -1523,10 +1675,16 @@ class VirtuosoSession:
             right=0.0,
         ) > 0.25
 
-        # 2. Blend with fine 5 ms centered RMS error for crisp note attacks
+        # 2. Blend with fine 5 ms centered RMS error for crisp note attacks.
+        # Mask strictly by in_note_5ms so rests NEVER integrate CC11 upward to 127,
+        # and forbid positive updates in the final 35 ms before any detached note-off.
         pms_rms_5ms_db = self._compute_rms_5ms_db(sc["pms_norm"])
         delta_rms_5ms = np.clip(self.real_rms_5ms_db - pms_rms_5ms_db, -18.0, 18.0)
-        delta_db = np.where(act_5ms, 0.72 * g_mel_5ms + 0.28 * delta_rms_5ms, 0.0)
+        raw_delta_db = 0.72 * g_mel_5ms + 0.28 * delta_rms_5ms
+        in_note_act = act_5ms & self.in_note_5ms
+        delta_db = np.where(in_note_act, raw_delta_db, 0.0)
+        if np.any(self.pre_off_35ms):
+            delta_db = np.where(self.pre_off_35ms, np.minimum(delta_db, 0.0), delta_db)
 
         # Peak-headroom spike taming: if a single hot transient hit peak > 0.99 and dragged
         # global RMS down, gently attenuate those hot spikes so global RMS restores to target!
@@ -1539,12 +1697,12 @@ class VirtuosoSession:
 
         # Anti-saturation headroom centering: if active frames are pushing >= 118 while
         # median delta > 0, shift delta slightly downward since RMS normalization is scale-invariant
-        if np.any(act_5ms):
-            p95_cc = float(np.percentile(cc11_f[act_5ms], 95))
+        if np.any(in_note_act):
+            p95_cc = float(np.percentile(cc11_f[in_note_act], 95))
             if p95_cc > 118.0:
-                med_d = float(np.median(delta_db[act_5ms]))
+                med_d = float(np.median(delta_db[in_note_act]))
                 if med_d > 0.0:
-                    delta_db = np.where(act_5ms, delta_db - min(med_d, 2.5), 0.0)
+                    delta_db = np.where(in_note_act, delta_db - min(med_d, 2.5), 0.0)
 
         # Adaptive local secant sensitivity if available, else scalar gain
         if local_slope is not None:
@@ -1553,12 +1711,15 @@ class VirtuosoSession:
         else:
             step = np.clip(gain_cc_per_db * delta_db, -max_step_cc, max_step_cc)
 
-        # Smooth delta step (zero-phase Gaussian) so CC11 moves smoothly without clicks
+        # Smooth delta step (zero-phase Gaussian) so CC11 moves smoothly without clicks,
+        # then prevent Gaussian bleed from pushing rests or pre-OFF release windows upward.
         sigma_samp = (smooth_ms / 1000.0) / self.cc11_hop_sec
         step_sm = gaussian_smooth_1d(step, sigma_samp)
+        no_up_mask = (~self.in_note_5ms) | self.pre_off_35ms
+        step_sm = np.where(no_up_mask, np.minimum(step_sm, 0.0), step_sm)
         cand = cc11_f + step_sm
 
-        # Dropout recovery inside active notes/tails: prevent lip/reed phonation cutoff
+        # Dropout recovery inside active notes/tails (excluding final 35 ms pre-OFF taper)
         pms_max_mel_5ms = np.interp(
             self.cc11_times,
             self.mel_frame_times,
@@ -1566,12 +1727,12 @@ class VirtuosoSession:
             left=-120.0,
             right=-120.0,
         )
-        dropped = act_5ms & self.in_note_5ms & (pms_max_mel_5ms < self.pk - 44.0)
+        dropped = act_5ms & self.in_note_5ms & (~self.pre_off_35ms) & (pms_max_mel_5ms < self.pk - 44.0)
         if np.any(dropped):
             cand = np.where(dropped, np.maximum(cand, 18.0), cand)
 
-        # Allow quiet inter-note / breath frames to drop to CC11=0 if still too loud
-        cand = np.clip(cand, 0.0, 127.0)
+        # Enforce monotonic 35 ms pre-OFF release taper & rest anti-windup guard
+        cand = self._enforce_cc11_release_and_rest_guards(cand)
         return cand
 
     def cc11_energy_relock(
@@ -2238,7 +2399,9 @@ class VirtuosoSession:
                 if inc_cc:
                     dCC_5ms = np.interp(self.cc11_times, t_knots, dCC_k) * cc_scale * step_s
                     dCC_5ms = gaussian_smooth_1d(np.clip(dCC_5ms, -15.0, 15.0), 1.6)
-                    cc_new = np.clip(cc11_f + dCC_5ms, 0.0, 127.0)
+                    no_up_mask = (~self.in_note_5ms) | self.pre_off_35ms
+                    dCC_5ms = np.where(no_up_mask, np.minimum(dCC_5ms, 0.0), dCC_5ms)
+                    cc_new = self._enforce_cc11_release_and_rest_guards(cc11_f + dCC_5ms)
                 else:
                     cc_new = cc11_f.copy()
                 U_new = self._apply_physical_guards(U_new, t_knots, cc_new)
@@ -2257,6 +2420,7 @@ class VirtuosoSession:
             base_wd = best_sc.get("worst_decile_mel_db", best_sc["active_log_mel_db"])
             best_obj = (
                 best_sc["active_log_mel_db"]
+                + self.m8_warmth_weight * best_sc.get("warmth_valley_db", 0.0)
                 + 0.22 * max(0.0, best_sc["eMAE_db"] - 1.0)
                 + 0.30 * best_sc["rms_shortfall_db"]
                 + best_scratch_pen
@@ -2269,6 +2433,7 @@ class VirtuosoSession:
                     continue
                 base_c_obj = (
                     sc_c["active_log_mel_db"]
+                    + self.m8_warmth_weight * sc_c.get("warmth_valley_db", 0.0)
                     + 0.22 * max(0.0, sc_c["eMAE_db"] - 1.0)
                     + 0.30 * sc_c["rms_shortfall_db"]
                 )
@@ -2507,7 +2672,9 @@ class VirtuosoSession:
                 if inc_cc:
                     dCC_5ms = np.interp(self.cc11_times, new_t_knots, dCC_k) * cc_scale * step_s
                     dCC_5ms = gaussian_smooth_1d(np.clip(dCC_5ms, -9.0, 9.0), 1.4)
-                    cc_new = np.clip(cc11_f + dCC_5ms, 0.0, 127.0)
+                    no_up_mask = (~self.in_note_5ms) | self.pre_off_35ms
+                    dCC_5ms = np.where(no_up_mask, np.minimum(dCC_5ms, 0.0), dCC_5ms)
+                    cc_new = self._enforce_cc11_release_and_rest_guards(cc11_f + dCC_5ms)
                 else:
                     cc_new = cc11_f.copy()
                 U_new = self._apply_physical_guards(U_new, new_t_knots, cc_new)
@@ -2746,7 +2913,9 @@ class VirtuosoSession:
                 if inc_cc:
                     dCC_5ms = np.interp(self.cc11_times, new_t_knots, dCC_k) * cc_scale * step_s
                     dCC_5ms = gaussian_smooth_1d(np.clip(dCC_5ms, -7.0, 7.0), 1.3)
-                    cc_new = np.clip(cc11_f + dCC_5ms, 0.0, 127.0)
+                    no_up_mask = (~self.in_note_5ms) | self.pre_off_35ms
+                    dCC_5ms = np.where(no_up_mask, np.minimum(dCC_5ms, 0.0), dCC_5ms)
+                    cc_new = self._enforce_cc11_release_and_rest_guards(cc11_f + dCC_5ms)
                 else:
                     cc_new = cc11_f.copy()
                 U_new = self._apply_physical_guards(U_new, new_t_knots, cc_new, max_slew_per_sec=3.6)
@@ -2769,7 +2938,9 @@ class VirtuosoSession:
                         note_cc_delta[i0:i1] = np.clip(err_med * 1.4, -8.0, 8.0)
                 if np.any(np.abs(note_cc_delta) > 0.2):
                     for sc_mult in (0.55, 1.0):
-                        cc_nd = np.clip(cc11_f + gaussian_smooth_1d(note_cc_delta * sc_mult, 2.2), 0.0, 127.0)
+                        cc_nd = self._enforce_cc11_release_and_rest_guards(
+                            cc11_f + gaussian_smooth_1d(note_cc_delta * sc_mult, 2.2)
+                        )
                         dcc_act = np.interp(self.active_times, self.cc11_times, cc_nd - cc11_f) / cc_scale
                         R_comp = R - J[:, :, C] * dcc_act[:, None]
                         dU_nd, _ = self._solve_irls_jacobian_step(

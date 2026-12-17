@@ -403,7 +403,7 @@ def yin_cmndf_candidates(mono, midi_lo, midi_hi):
     return min_cmndf, frame_cands
 
 
-def track_rms_envelope(mono, n_frames):
+def track_rms_envelope(mono, n_frames, return_5ms_db=False):
     """Asymmetric fast-attack / smooth-release RMS envelope.
 
     Computes a short 4 ms centered RMS on a 1 ms micro-grid, applies an
@@ -411,11 +411,13 @@ def track_rms_envelope(mono, n_frames):
     samples CC11 at 5 ms hop throughout (ENV_HOP_SAMPLES = 240) while
     returning 10 ms-grid rms_dbfs / rms_raw_db / rel_db aligned with YIN.
 
-    Returns (rms_dbfs, rms_raw_db, rel_db, cc11, peak_db).
+    Returns (rms_dbfs, rms_raw_db, rel_db, cc11, peak_db) or with rms_env_5ms_db if return_5ms_db=True.
     """
     n_samples = len(mono)
     if n_frames <= 0 or n_samples == 0:
         empty = np.zeros(max(0, n_frames), dtype=np.float64)
+        if return_5ms_db:
+            return empty, empty, empty, np.ones(1, dtype=int), -18.0, np.full(1, -120.0, dtype=np.float64)
         return empty, empty, empty, np.ones(1, dtype=int), -18.0
 
     # 1. Short 4 ms centered RMS on a 1 ms micro-grid (48 samples at 48 kHz)
@@ -472,6 +474,8 @@ def track_rms_envelope(mono, n_frames):
     # Map [-48 dB, 0 dB] -> CC11 [1, 127] at 5 ms resolution
     cc11_f = 1.0 + 126.0 * np.clip((rel_5ms_db - SILENCE_FLOOR_DB) / (-SILENCE_FLOOR_DB), 0.0, 1.0)
     cc11 = np.clip(np.rint(cc11_f), 1, 127).astype(int)
+    if return_5ms_db:
+        return rms_dbfs, rms_raw_db, rel_db, cc11, peak_db, rms_env_5ms_db
     return rms_dbfs, rms_raw_db, rel_db, cc11, peak_db
 
 
@@ -790,11 +794,35 @@ def filter_flicker_notes(notes, rms_raw_db):
     return notes
 
 
+def _note_autocorr_hnr_db(mono, sf, ef, midi):
+    """Median autocorrelation HNR in dB across frames [sf, ef) at fundamental lag."""
+    f0 = float(midi_to_hz(float(midi)))
+    tau = int(round(FS / max(f0, 40.0)))
+    win = max(2 * tau, 960)
+    hnrs = []
+    n_mono = len(mono)
+    for k in range(sf, ef):
+        c = k * HOP_SAMPLES
+        s0 = max(0, c - win // 2)
+        s1 = min(n_mono, s0 + win)
+        x = mono[s0:s1]
+        if len(x) <= tau + 16:
+            continue
+        x = x - np.mean(x)
+        a, b = x[:-tau], x[tau:]
+        den = float(np.sqrt(np.sum(a * a) * np.sum(b * b))) + 1e-12
+        r = float(np.clip(np.sum(a * b) / den, 1e-6, 0.9999))
+        hnrs.append(10.0 * math.log10(r / (1.0 - r)))
+    return float(np.median(hnrs)) if hnrs else -20.0
+
+
 def extract_performance(mono, midi_lo, midi_hi):
     """Extract discrete notes, legato flags, CC11 curve, and continuous pitch bend."""
     min_cmndf, frame_cands = yin_cmndf_candidates(mono, midi_lo, midi_hi)
     n_frames = len(min_cmndf)
-    rms_dbfs, rms_raw_db, rel_db, cc11, peak_rms_db = track_rms_envelope(mono, n_frames)
+    rms_dbfs, rms_raw_db, rel_db, cc11, peak_rms_db, rms_env_5ms_db = track_rms_envelope(
+        mono, n_frames, return_5ms_db=True
+    )
 
     # Adaptive noise-floor gate:
     # Estimate noise floor from the 10th percentile of frame RMS dB, guarded by
@@ -959,6 +987,27 @@ def extract_performance(mono, midi_lo, midi_hi):
     notes = extend_reverberant_tails(
         notes, rms_dbfs, rms_raw_db, peak_rms_db, floor_db, n_frames, min_cmndf=min_cmndf
     )
+
+    # Phantom Low-HNR Backing-Bleed Rejection (post tail-extension):
+    # Reject notes whose full span is > 16 dB below peak_rms_db AND median autocorrelation
+    # HNR < 5.5 dB (especially > 10-semitone downward jumps into backing/room bleed).
+    clean_notes = []
+    for ni, nt in enumerate(notes):
+        sf, ef = int(nt["start_f"]), int(nt["end_f"])
+        if ef <= sf:
+            continue
+        med_rms_db = float(np.median(rms_raw_db[sf:ef]))
+        rms_drop_db = peak_rms_db - med_rms_db
+        if rms_drop_db > 16.0:
+            med_hnr_db = _note_autocorr_hnr_db(mono, sf, ef, int(nt["midi"]))
+            if med_hnr_db < 5.5:
+                med_hc = float(np.median(hnr_comb[sf:ef]))
+                prev_m = int(notes[ni - 1]["midi"]) if ni > 0 else int(nt["midi"])
+                down_jump = prev_m - int(nt["midi"])
+                if down_jump > 10 or (med_hc < 0.25 and med_hnr_db < 4.5) or med_hnr_db < 1.0:
+                    continue
+        clean_notes.append(nt)
+    notes = clean_notes
     dynamic_gestures = extract_dynamic_gestures(
         mono, voiced, min_cmndf, raw_midi, notes, n_frames
     )
@@ -970,6 +1019,7 @@ def extract_performance(mono, midi_lo, midi_hi):
         "flatness": flatness,
         "hnr_comb": hnr_comb,
         "rms_raw_db": rms_raw_db,
+        "rms_env_5ms_db": rms_env_5ms_db,
         "rel_db": rel_db,
         "cc11": cc11,
         "cc11_hop_sec": ENV_HOP_SEC,
@@ -1272,21 +1322,36 @@ def dynamic_control_mapping(family, avail_controls=None):
     return cont, atk
 
 
-def smooth_note_bend(midi_f0, voiced, start_f, end_f, active_midi, min_cmndf=None, pb_offset_semi=None):
+def smooth_note_bend(
+    midi_f0,
+    voiced,
+    start_f,
+    end_f,
+    active_midi,
+    min_cmndf=None,
+    pb_offset_semi=None,
+    prev_legato=False,
+    next_legato=False,
+):
     """Compute zero-phase sub-cent per-note pitch bend in semitones.
 
     Seeds initial bend from the earliest confident frame (zero attack-hold lag),
-    gates updates on voicing confidence (cmndf < PB_CMNDF_MAX), applies a 3-frame
-    median + 2-pass zero-phase [0.25, 0.5, 0.25] smoother over confident frames,
-    and optionally adds closed-loop pb_offset_semi(t) feedback corrections.
+    gates updates on voicing confidence (cmndf < PB_CMNDF_MAX, tightened to 0.22
+    inside sustained note interiors), rejects 1-2 frame mid-note YIN outlier spikes
+    (|d_bend| > 35 c/10 ms), applies a 3-frame median + 2-pass zero-phase smoother,
+    clamps legato transition edges (+-80 c within +-30 ms) and rapid-run short notes
+    (+-45 c for < 120 ms), and optionally adds closed-loop pb_offset_semi(t).
     """
     length = max(1, end_f - start_f)
+    note_dur_s = length * HOP_SEC
     hold_frames = max(0, int(round(PB_ATTACK_HOLD_SEC / HOP_SEC)))
     raw = np.full(length, np.nan, dtype=np.float64)
     for i in range(hold_frames, length):
         f = start_f + i
         if 0 <= f < len(midi_f0) and voiced[f] and np.isfinite(midi_f0[f]):
-            if min_cmndf is not None and (f >= len(min_cmndf) or float(min_cmndf[f]) >= PB_CMNDF_MAX):
+            is_interior = (length > 12) and (6 <= i < length - 6)
+            cm_lim = 0.22 if is_interior else PB_CMNDF_MAX
+            if min_cmndf is not None and (f >= len(min_cmndf) or float(min_cmndf[f]) >= cm_lim):
                 continue
             d = float(midi_f0[f] - active_midi)
             if abs(d) <= 2.3:
@@ -1296,8 +1361,27 @@ def smooth_note_bend(midi_f0, voiced, start_f, end_f, active_midi, min_cmndf=Non
     if len(valid) == 0:
         curve = np.zeros(length, dtype=np.float64)
     else:
+        vals = raw[valid].copy()
+        # Reject 1-2 frame mid-note YIN outlier spikes (|Δbend| > 35 c / 10 ms vs 5-frame local median)
+        if len(vals) >= 5:
+            ref5 = median_filter_1d(vals, 5)
+            keep = np.ones(len(vals), dtype=bool)
+            for vi in range(len(vals)):
+                pos_i = int(valid[vi])
+                is_interior = (length > 12) and (6 <= pos_i < length - 6)
+                if is_interior and abs(vals[vi] - ref5[vi]) > 0.35:
+                    keep[vi] = False
+                elif is_interior and 0 < vi < len(vals) - 1:
+                    d_prev = abs(vals[vi] - vals[vi - 1]) / max(1, int(valid[vi] - valid[vi - 1]))
+                    d_next = abs(vals[vi + 1] - vals[vi]) / max(1, int(valid[vi + 1] - valid[vi]))
+                    if d_prev > 0.35 and d_next > 0.35:
+                        keep[vi] = False
+            if int(np.sum(keep)) >= 2:
+                valid = valid[keep]
+                vals = vals[keep]
+
         # Median-filter strictly across confident frames so transient spikes never leak
-        med_v = median_filter_1d(raw[valid], 3)
+        med_v = median_filter_1d(vals, 3)
         # Zero-phase [0.25, 0.50, 0.25] smoothing (2 passes -> ~14 ms FWHM, zero lag)
         if len(med_v) >= 3:
             sm_v = med_v.copy()
@@ -1312,6 +1396,23 @@ def smooth_note_bend(midi_f0, voiced, start_f, end_f, active_midi, min_cmndf=Non
     if pb_offset_semi is not None and len(pb_offset_semi) > 0:
         f_idx = np.clip(start_f + np.arange(length), 0, len(pb_offset_semi) - 1)
         curve = curve + np.asarray(pb_offset_semi, dtype=np.float64)[f_idx]
+
+    # Rapid-run short note sanitizer (< 120 ms): clamp PB to +-45 c & slew <= 35 c/10 ms
+    if note_dur_s < 0.120:
+        curve = np.clip(curve, -0.45, 0.45)
+        for i in range(1, length):
+            d = curve[i] - curve[i - 1]
+            if d > 0.35:
+                curve[i] = curve[i - 1] + 0.35
+            elif d < -0.35:
+                curve[i] = curve[i - 1] - 0.35
+    else:
+        # Legato transition edge clamp: +-80 c within +-30 ms (3 frames) of legato boundary
+        edge_f = min(3, length)
+        if prev_legato:
+            curve[:edge_f] = np.clip(curve[:edge_f], -0.80, 0.80)
+        if next_legato:
+            curve[length - edge_f :] = np.clip(curve[length - edge_f :], -0.80, 0.80)
 
     return np.clip(curve, -MAX_BEND_SEMI, MAX_BEND_SEMI)
 
@@ -1355,6 +1456,8 @@ def build_events(
     rms_raw_db = perf.get("rms_raw_db")
     n_frames = perf["n_frames"]
     is_strings = (family or "").lower() == "strings"
+    is_brass = (family or "").lower() == "brass"
+    is_pre_breath_family = (family or "").lower() in ("reeds", "flutes")
     dyn_change_thresh = DYN_SINGLE_NOTE_CHANGE_THRESH if len(notes) == 1 else DYN_CHANGE_THRESH
 
     lat_s = max(0.0, float(latency_ms) / 1000.0)
@@ -1371,6 +1474,39 @@ def build_events(
 
     def shift_t(t):
         return max(0.0, float(t) + time_shift)
+
+    # Pre-phonation breath contour for reeds/flutes:
+    # When measurable air energy (-68..-40 dBFS) precedes the first note_on by >= 100 ms,
+    # arm pre_breath_armed via `0.0000 cc 11 1` and map the tracked pre-note breath to [4..55].
+    pre_breath_active = False
+    if is_pre_breath_family and notes and first_note_t >= 0.100:
+        rms_5ms = perf.get("rms_env_5ms_db")
+        if rms_5ms is not None and len(rms_5ms) > 0:
+            pre_hi = min(len(cc11), len(rms_5ms), max(1, int(round((first_note_t - 0.015) / cc11_hop_sec))))
+            pre_lo = min(pre_hi, int(round(0.020 / cc11_hop_sec)))
+            if pre_hi > pre_lo:
+                max_pre_db = float(np.max(rms_5ms[pre_lo:pre_hi]))
+                floor_db = float(perf.get("floor_db", -80.0))
+                if -68.0 <= max_pre_db <= -35.0 and max_pre_db >= floor_db + 10.0:
+                    pre_breath_active = True
+                    cc11 = np.array(cc11, dtype=int, copy=True)
+                    cc11[0] = 1
+                    air_thr = max(-68.0, floor_db + 8.0)
+                    if cc11_override is None:
+                        for fi in range(1, pre_hi):
+                            db_v = float(rms_5ms[fi])
+                            if db_v >= air_thr:
+                                norm_b = float(np.clip((db_v - (-68.0)) / 28.0, 0.0, 1.0))
+                                cc11[fi] = int(np.clip(round(4.0 + 51.0 * norm_b), 4, 55))
+                            else:
+                                cc11[fi] = 1
+                    else:
+                        for fi in range(1, pre_hi):
+                            db_v = float(rms_5ms[fi])
+                            if db_v >= air_thr:
+                                cc11[fi] = int(np.clip(cc11[fi], 4, 55))
+                            else:
+                                cc11[fi] = 1
 
     events = []  # (time_s, priority, cmd_str)
 
@@ -1527,7 +1663,36 @@ def build_events(
                         dip_db = float(np.min(rms_raw_db[b_lo:b_hi]))
                         if (min(prev_lvl, next_lvl) - dip_db) >= BOW_CHANGE_DIP_DB:
                             bow_change = True
-                trans_types[idx] = "bow_change" if bow_change else "legato"
+                brass_retongue = False
+                if is_brass and (nxt["midi"] - n["midi"]) >= 7 and rms_raw_db is not None and len(rms_raw_db) > 0:
+                    b_lo = max(n["start_f"], n["end_f"] - 4)
+                    b_hi = min(len(rms_raw_db), max(b_lo + 1, nxt["start_f"] + 2))
+                    p_lo = max(n["start_f"], n["end_f"] - 8)
+                    p_hi = max(p_lo + 1, n["end_f"] - 1)
+                    prev_body = rms_raw_db[p_lo:min(len(rms_raw_db), p_hi)]
+                    n_lo = min(nxt["end_f"] - 1, nxt["start_f"] + 1)
+                    n_hi = min(len(rms_raw_db), min(nxt["end_f"], nxt["start_f"] + 8))
+                    next_body = rms_raw_db[n_lo:max(n_lo + 1, n_hi)]
+                    prev_lvl = (
+                        float(np.percentile(prev_body, 75))
+                        if len(prev_body) > 0
+                        else float(rms_raw_db[min(n["start_f"], len(rms_raw_db) - 1)])
+                    )
+                    next_lvl = (
+                        float(np.percentile(next_body, 75))
+                        if len(next_body) > 0
+                        else float(rms_raw_db[min(nxt["start_f"], len(rms_raw_db) - 1)])
+                    )
+                    if b_hi > b_lo:
+                        dip_db = float(np.min(rms_raw_db[b_lo:b_hi]))
+                        if (max(prev_lvl, next_lvl) - dip_db) >= 6.0:
+                            brass_retongue = True
+                if bow_change:
+                    trans_types[idx] = "bow_change"
+                elif brass_retongue:
+                    trans_types[idx] = "brass_retongue"
+                else:
+                    trans_types[idx] = "legato"
             else:
                 trans_types[idx] = "repeated"
         else:
@@ -1558,6 +1723,8 @@ def build_events(
                     n_lat = min(lat_s, 0.022)
             elif prev_t == "bow_change":
                 n_lat = min(lat_s, 0.034)
+            elif prev_t == "brass_retongue":
+                n_lat = min(lat_s, 0.032)
             elif prev_t == "repeated":
                 n_lat = min(lat_s, 0.034 if is_strings else lat_s)
             else:
@@ -1580,6 +1747,9 @@ def build_events(
             off_ev = max(on_ev + 0.020, nxt_on_ev - BOW_CHANGE_GAP_SEC)
             detached_count += 1
             bow_change_count += 1
+        elif t_kind == "brass_retongue":
+            off_ev = max(on_ev + 0.020, nxt_on_ev - 0.008)
+            detached_count += 1
         elif t_kind == "legato":
             if is_strings:
                 # Avoid accidental 20 ms double-stop polyphony on bowed strings:
@@ -1614,6 +1784,8 @@ def build_events(
                 dyn_event_count += 1
 
         # Per-note zero-phase smoothed pitch bend
+        prev_leg = (idx > 0 and trans_types[idx - 1] == "legato")
+        next_leg = (t_kind == "legato")
         bend_curve = smooth_note_bend(
             midi_f0,
             voiced,
@@ -1622,6 +1794,8 @@ def build_events(
             midi,
             min_cmndf=min_cmndf,
             pb_offset_semi=pb_offset_semi,
+            prev_legato=prev_leg,
+            next_legato=next_leg,
         )
         pb0 = semi_to_pb(bend_curve[0])
         events.append((on_ev, 2, f"pb {pb0}"))
