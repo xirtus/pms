@@ -480,112 +480,6 @@ impl SympatheticOpenStrings {
     }
 }
 
-/// Zero-heap-allocation passive sympathetic open-string modal resonator bank
-/// (4 open strings x 2 harmonics = 8 high-Q 2-pole resonators: e.g. G3/D4/A4/E5
-/// at 196.0, 392.0, 293.66, 587.33, 440.0, 880.0, 659.25, 1318.51 Hz for violin).
-///
-/// Strictly energy-passive (`0 < r < 1` per mode, bounded unity-normalized peak
-/// transfer): decays smoothly to zero on release and smoothly damps whichever
-/// string is currently being bowed or finger-stopped.
-#[derive(Clone, Debug)]
-pub struct SympatheticOpenStrings {
-    fs: f64,
-    cos_w: [f64; 8],
-    r_free: [f64; 8],
-    r_damp: [f64; 8],
-    b0: [f64; 8],
-    y1: [f64; 8],
-    y2: [f64; 8],
-    /// Per-string damping target (`0.0` = open/free, `1.0` = bowed or stopped).
-    pub damp: [f64; 4],
-    damp_smooth: [f64; 4],
-    damp_alpha: f64,
-}
-
-impl SympatheticOpenStrings {
-    pub fn new(fs: f64, kind: InstrumentKind) -> Self {
-        let fs = fs.max(8_000.0);
-        let mut s = Self {
-            fs,
-            cos_w: [1.0; 8],
-            r_free: [0.99; 8],
-            r_damp: [0.95; 8],
-            b0: [0.0; 8],
-            y1: [0.0; 8],
-            y2: [0.0; 8],
-            damp: [0.0; 4],
-            damp_smooth: [0.0; 4],
-            damp_alpha: 1.0 - (-1.0 / (0.008 * fs)).exp(),
-        };
-        s.tune(fs, kind.open_midi(), [0.0; 4]);
-        s
-    }
-
-    /// Tune the 4 open strings (fundamental + 2nd harmonic) at standard A4=440 Hz
-    /// plus optional per-string peg-slip `cents` offsets.
-    pub fn tune(&mut self, fs: f64, open_midi: [f64; 4], cents: [f64; 4]) {
-        self.tune_with_ref(fs, open_midi, cents, 440.0);
-    }
-
-    /// Tune the 4 open strings with custom concert A reference `tuning_hz`.
-    pub fn tune_with_ref(&mut self, fs: f64, open_midi: [f64; 4], cents: [f64; 4], tuning_hz: f64) {
-        self.fs = fs.max(8_000.0);
-        self.damp_alpha = 1.0 - (-1.0 / (0.008 * self.fs)).exp();
-        let t = 1.0 / self.fs;
-        let ratio = (tuning_hz / 440.0).clamp(0.8, 1.25);
-        for s in 0..4 {
-            let f_open = midi_to_hz(open_midi[s] + cents[s] / 100.0) * ratio;
-            for h in 0..2 {
-                let idx = s * 2 + h;
-                let fh = (f_open * (h + 1) as f64).clamp(20.0, 0.45 * self.fs);
-                let q_free = if h == 0 { 260.0 } else { 210.0 };
-                let q_damp = 10.0;
-                let alpha_free = std::f64::consts::PI * fh / q_free;
-                let alpha_damp = std::f64::consts::PI * fh / q_damp;
-                let wd = ((TWO_PI * fh).powi(2) - alpha_free * alpha_free).max(1.0).sqrt();
-                let rf = (-alpha_free * t).exp().clamp(0.0, 0.99992);
-                let rd = (-alpha_damp * t).exp().clamp(0.0, rf);
-                let (sin_w, cos_w) = (wd * t).sin_cos();
-                let harm_w = if h == 0 { 1.0 } else { 0.55 };
-                self.cos_w[idx] = cos_w;
-                self.r_free[idx] = rf;
-                self.r_damp[idx] = rd;
-                // Peak magnitude at resonance is ~0.5 * harm_w (strictly passive, < 1).
-                self.b0[idx] = (1.0 - rf) * sin_w * harm_w;
-            }
-        }
-    }
-
-    #[inline]
-    pub fn process(&mut self, bridge_in: f64) -> f64 {
-        let mut sum = 0.0;
-        for s in 0..4 {
-            let d_tgt = self.damp[s].clamp(0.0, 1.0);
-            let d = self.damp_smooth[s] + self.damp_alpha * (d_tgt - self.damp_smooth[s]);
-            self.damp_smooth[s] = d;
-            let excite_scale = 1.0 - d;
-            for h in 0..2 {
-                let idx = s * 2 + h;
-                let r = self.r_free[idx] + d * (self.r_damp[idx] - self.r_free[idx]);
-                let a1 = -2.0 * r * self.cos_w[idx];
-                let a2 = r * r;
-                let y = self.b0[idx] * excite_scale * bridge_in - a1 * self.y1[idx] - a2 * self.y2[idx];
-                self.y2[idx] = self.y1[idx];
-                self.y1[idx] = y;
-                sum += y;
-            }
-        }
-        sum
-    }
-
-    pub fn reset(&mut self) {
-        self.y1 = [0.0; 8];
-        self.y2 = [0.0; 8];
-        self.damp = [0.0; 4];
-        self.damp_smooth = [0.0; 4];
-    }
-}
-
 struct ViolinPlayer {
     /// Two strings per player: double stops, and string crossings where the old
     /// string rings on while the new one speaks.
@@ -682,6 +576,209 @@ impl Room {
     }
 }
 
+const HF_LOOKAHEAD: usize = 24;
+
+/// Zero-allocation strictly passive solo-violin acoustic plate & close-mic stage:
+/// - 4-stage unit-magnitude allpass top-plate flexural dispersion (`2.6..10.2 kHz`),
+/// - 24-sample (`0.50 ms`) lookahead strictly-linear true-RMS HF impulse smoother using a
+///   2nd-order Butterworth `6.6 kHz` complementary split (`lo = x - hi`, bit-exact identity
+///   when `g == 1.0`), smoothly ramping down ahead of `+18..22 dB` bow-catch / crossing clicks
+///   with zero harmonic splatter and zero Mel-L1 coloration,
+/// - Close-mic cardioid A0/sub-`f0` warmth (`60–240 Hz`, zero DC),
+/// - Gently modulated passive 2-stage allpass wooden body radiation cloud (`220–2400 Hz`),
+/// - Physical Helmholtz polarity alignment.
+struct ViolinPlateAcoustics {
+    fs: f64,
+    ap_a: [f64; 4],
+    ap_x1: [[f64; 4]; 2],
+    ap_y1: [[f64; 4]; 2],
+    /// 4th-order 6.6 kHz Butterworth HPF sidechain detector (not in audio path).
+    det_hp1: [Biquad; 2],
+    det_hp2: [Biquad; 2],
+    /// 4th-order 4.8 kHz Butterworth LP wet target when a >6.6 kHz click is detected.
+    wet_lp1: [Biquad; 2],
+    wet_lp2: [Biquad; 2],
+    hf_sq: [f64; 2],
+    hf_peak: [f64; 2],
+    hf_gain: [f64; 2],
+    x_ring: [[f64; HF_LOOKAHEAD]; 2],
+    ring_pos: usize,
+    a_rms: f64,
+    a_pk_rel: f64,
+    a_g_atk: f64,
+    a_g_rel: f64,
+    warm_hi: [OnePole; 2],
+    warm_lo: [OnePole; 2],
+    cloud_ap1: DelayLine,
+    cloud_ap2: DelayLine,
+    cloud_d1: f64,
+    cloud_d2: f64,
+    cloud_ph: [f64; 2],
+    cloud_hp: OnePole,
+    cloud_lp: OnePole,
+}
+
+impl ViolinPlateAcoustics {
+    fn new(fs: f64) -> Self {
+        let fs = fs.max(8_000.0);
+        let freqs: [f64; 4] = [2600.0, 4400.0, 6900.0, 10_200.0];
+        let mut ap_a = [0.0; 4];
+        for (i, &fc) in freqs.iter().enumerate() {
+            let t = (std::f64::consts::PI * fc.min(0.45 * fs) / fs).tan();
+            ap_a[i] = ((t - 1.0) / (t + 1.0)).clamp(-0.995, 0.995);
+        }
+        let fc_hp = 6600.0_f64.min(0.42 * fs);
+        let fc_lp = 4400.0_f64.min(0.40 * fs);
+        let det_hp1 = [
+            Biquad::highpass(fs, fc_hp, std::f64::consts::FRAC_1_SQRT_2),
+            Biquad::highpass(fs, fc_hp, std::f64::consts::FRAC_1_SQRT_2),
+        ];
+        let det_hp2 = [
+            Biquad::highpass(fs, fc_hp, std::f64::consts::FRAC_1_SQRT_2),
+            Biquad::highpass(fs, fc_hp, std::f64::consts::FRAC_1_SQRT_2),
+        ];
+        let wet_lp1 = [
+            Biquad::lowpass(fs, fc_lp, std::f64::consts::FRAC_1_SQRT_2),
+            Biquad::lowpass(fs, fc_lp, std::f64::consts::FRAC_1_SQRT_2),
+        ];
+        let wet_lp2 = [
+            Biquad::lowpass(fs, fc_lp, std::f64::consts::FRAC_1_SQRT_2),
+            Biquad::lowpass(fs, fc_lp, std::f64::consts::FRAC_1_SQRT_2),
+        ];
+        let mut warm_hi = [OnePole::new(); 2];
+        let mut warm_lo = [OnePole::new(); 2];
+        for ch in 0..2 {
+            warm_hi[ch].set_cutoff(fs, 240.0);
+            warm_lo[ch].set_cutoff(fs, 60.0);
+        }
+        let mut cloud_hp = OnePole::new();
+        cloud_hp.set_cutoff(fs, 220.0);
+        let mut cloud_lp = OnePole::new();
+        cloud_lp.set_cutoff(fs, 2400.0);
+        Self {
+            fs,
+            ap_a,
+            ap_x1: [[0.0; 4]; 2],
+            ap_y1: [[0.0; 4]; 2],
+            det_hp1,
+            det_hp2,
+            wet_lp1,
+            wet_lp2,
+            hf_sq: [0.0; 2],
+            hf_peak: [0.0; 2],
+            hf_gain: [1.0; 2],
+            x_ring: [[0.0; HF_LOOKAHEAD]; 2],
+            ring_pos: 0,
+            a_rms: 1.0 - (-1.0 / (0.0200 * fs)).exp(),
+            a_pk_rel: 1.0 - (-1.0 / (0.0028 * fs)).exp(),
+            a_g_atk: 1.0 - (-1.0 / (0.00024 * fs)).exp(),
+            a_g_rel: 1.0 - (-1.0 / (0.0065 * fs)).exp(),
+            warm_hi,
+            warm_lo,
+            cloud_ap1: DelayLine::new((fs * 0.012) as usize + 16),
+            cloud_ap2: DelayLine::new((fs * 0.018) as usize + 16),
+            cloud_d1: (0.0042 * fs).max(8.0),
+            cloud_d2: (0.0097 * fs).max(12.0),
+            cloud_ph: [0.3, 1.9],
+            cloud_hp,
+            cloud_lp,
+        }
+    }
+
+    fn reset(&mut self) {
+        self.ap_x1 = [[0.0; 4]; 2];
+        self.ap_y1 = [[0.0; 4]; 2];
+        for ch in 0..2 {
+            self.det_hp1[ch].reset();
+            self.det_hp2[ch].reset();
+            self.wet_lp1[ch].reset();
+            self.wet_lp2[ch].reset();
+            self.warm_hi[ch].reset();
+            self.warm_lo[ch].reset();
+        }
+        self.hf_sq = [0.0; 2];
+        self.hf_peak = [0.0; 2];
+        self.hf_gain = [1.0; 2];
+        self.x_ring = [[0.0; HF_LOOKAHEAD]; 2];
+        self.ring_pos = 0;
+        self.cloud_ap1.clear();
+        self.cloud_ap2.clear();
+        self.cloud_ph = [0.3, 1.9];
+        self.cloud_hp.reset();
+        self.cloud_lp.reset();
+    }
+
+    #[inline]
+    fn process_stereo(&mut self, in_l: f64, in_r: f64) -> (f64, f64) {
+        let mut ch_out = [in_l, in_r];
+        let rp = self.ring_pos;
+        for ch in 0..2 {
+            // 1. 4-stage unit-magnitude wooden plate flexural allpass dispersion
+            let mut x = ch_out[ch];
+            for s in 0..4 {
+                let a = self.ap_a[s];
+                let y = a * x + self.ap_x1[ch][s] - a * self.ap_y1[ch][s];
+                self.ap_x1[ch][s] = x;
+                self.ap_y1[ch][s] = y;
+                x = y;
+            }
+            // 2. 24-sample lookahead sidechain-detected dynamic 4th-order LP blend:
+            //    4th-order 6.6 kHz HPF sidechain isolates true >6.6 kHz clicks; when idle
+            //    (g == 1.0), output == x_del (bit-exact identity); on a click, smoothly blends
+            //    into 4th-order 4.6 kHz LP (-24 dB/oct) so neither 6.8 kHz nor 15 kHz clicks pass.
+            let hi_det = self.det_hp2[ch].process(self.det_hp1[ch].process(x));
+            let ahi = hi_det.abs();
+            let x_del = self.x_ring[ch][rp];
+            self.x_ring[ch][rp] = x;
+
+            let rms = self.hf_sq[ch].max(0.0).sqrt();
+            let thresh = (4.4 * rms).max(1.0e-6);
+            if ahi > self.hf_peak[ch] {
+                self.hf_peak[ch] = ahi;
+            } else {
+                self.hf_peak[ch] += self.a_pk_rel * (ahi - self.hf_peak[ch]);
+            }
+            let g_tgt = if self.hf_peak[ch] > thresh {
+                (thresh / self.hf_peak[ch]).clamp(0.0, 1.0)
+            } else {
+                1.0
+            };
+            let ag = if g_tgt < self.hf_gain[ch] { self.a_g_atk } else { self.a_g_rel };
+            self.hf_gain[ch] += ag * (g_tgt - self.hf_gain[ch]);
+            let hi_clamped = ahi.min(thresh * 1.4);
+            self.hf_sq[ch] += self.a_rms * (hi_clamped * hi_clamped - self.hf_sq[ch]);
+
+            let x_lp = self.wet_lp2[ch].process(self.wet_lp1[ch].process(x_del));
+            let clean = x_lp + (x_del - x_lp) * self.hf_gain[ch];
+
+            // 3. Close-mic cardioid A0/sub-f0 warmth (60..240 Hz, zero DC)
+            let warm = self.warm_hi[ch].process(clean) - self.warm_lo[ch].process(clean);
+            ch_out[ch] = clean + 0.06 * warm;
+        }
+        self.ring_pos = (rp + 1) % HF_LOOKAHEAD;
+
+        // 4. Gently modulated passive 2-stage allpass wooden body radiation cloud (220..2400 Hz)
+        const G: f64 = 0.54;
+        let mono = 0.5 * (ch_out[0] + ch_out[1]);
+        self.cloud_ph[0] = (self.cloud_ph[0] + TWO_PI * 2.7 / self.fs).rem_euclid(TWO_PI);
+        self.cloud_ph[1] = (self.cloud_ph[1] + TWO_PI * 4.1 / self.fs).rem_euclid(TWO_PI);
+        let d1 = (self.cloud_d1 + 0.00035 * self.fs * self.cloud_ph[0].sin()).max(4.0);
+        let d2 = (self.cloud_d2 + 0.00045 * self.fs * self.cloud_ph[1].sin()).max(8.0);
+        let v1 = self.cloud_ap1.read_linear(d1);
+        let w1 = mono + G * v1;
+        self.cloud_ap1.write(w1);
+        let y1 = v1 - G * w1;
+        let v2 = self.cloud_ap2.read_linear(d2);
+        let w2 = y1 + G * v2;
+        self.cloud_ap2.write(w2);
+        let y2 = v2 - G * w2;
+        let cloud = self.cloud_lp.process(y2 - self.cloud_hp.process(y2)) * 0.028;
+
+        // 5. Physical Helmholtz polarity alignment (positive skewness matching real close-mic violin)
+        (-(ch_out[0] + cloud), -(ch_out[1] + cloud))
+    }
+}
+
 pub struct ViolinEnsemble {
     fs: f64,
     kind: InstrumentKind,
@@ -718,7 +815,9 @@ pub struct ViolinEnsemble {
     exciter_feat: ViolinExciterFeat,
     exciter_lp: Biquad,
     /// Deterministic natural posture micro-sway phases (CHIMERAX #6 3D multipole directivity).
-    sway_phase: [f64; 2],
+    sway_phase: [f64; 3],
+    /// Wave 7 solo violin acoustic fullness, plate dispersion, and HF micro-click smoother.
+    plate_acoustics: ViolinPlateAcoustics,
 }
 
 impl ViolinEnsemble {
@@ -828,7 +927,12 @@ impl ViolinEnsemble {
             exciter_ssm,
             exciter_feat: ViolinExciterFeat::new(fs),
             exciter_lp: Biquad::lowpass(fs, 11_800.0_f64.min(0.42 * fs), 0.7071),
-            sway_phase: [rng.next_unipolar() * TWO_PI, rng.next_unipolar() * TWO_PI],
+            sway_phase: {
+                let p0 = rng.next_unipolar() * TWO_PI;
+                let p1 = rng.next_unipolar() * TWO_PI;
+                [p0, p1, (p0 * 1.618_033_988_7 + 0.7).rem_euclid(TWO_PI)]
+            },
+            plate_acoustics: ViolinPlateAcoustics::new(fs),
         };
         e.rebuild_admittance_trim();
         e.seat_players();
@@ -1114,6 +1218,7 @@ impl ViolinEnsemble {
         self.exciter_ssm.reset();
         self.exciter_feat.reset();
         self.exciter_lp.reset();
+        self.plate_acoustics.reset();
     }
 
     pub fn wear(&self) -> Wear {
@@ -1334,28 +1439,40 @@ impl ViolinEnsemble {
             }
         }
 
-        // CHIMERAX #6: Dynamic 3D multipole body-directivity sway driven smoothly by bow-arm
-        // frog<->tip torque, bow-plane string tilt, slow player sway, and natural bow-arm
-        // micro-posture oscillation (~1.45 Hz + 2.85 Hz), projected onto the close-mic axis.
+        // CHIMERAX #6 + Wave 7 M5: Dynamic 3D multipole body-directivity sway + correlated
+        // 1.25 / 2.35 / 4.65 Hz bow-hand timbral micro-breathing (zero-mean so static Mel
+        // calibration stays locked while H3/H1 and CV24 breathe organically within sustained notes).
+        let mut breath_bright = 0.0;
+        let mut breath_full = 0.0;
         if active_count > 0.0 {
             self.sway_phase[0] = (self.sway_phase[0] + TWO_PI * 1.25 * dt_chunk).rem_euclid(TWO_PI);
             self.sway_phase[1] = (self.sway_phase[1] + TWO_PI * 2.35 * dt_chunk).rem_euclid(TWO_PI);
-            let micro_y = 0.095 * self.sway_phase[0].sin() + 0.048 * self.sway_phase[1].sin();
-            let micro_p = 0.088 * (self.sway_phase[0] * 1.13 + 0.8).cos()
-                + 0.045 * (self.sway_phase[1] * 0.87 + 1.5).sin();
-            // Zero-mean dynamic posture drivers (frog<->tip torque, player sway, dynamic swell
-            // slope, vibrato scroll nod, and natural arm micro-sway): zero DC tilt bias on
-            // sustained notes so static body calibration stays locked while partials breathe.
-            let yaw = (0.085 * avg_bow_torque
-                + 0.13 * avg_stereo
-                + 0.075 * avg_expr_slope
+            self.sway_phase[2] = (self.sway_phase[2] + TWO_PI * 4.65 * dt_chunk).rem_euclid(TWO_PI);
+            let micro_y = 0.135 * self.sway_phase[0].sin()
+                + 0.072 * self.sway_phase[1].sin()
+                + 0.042 * self.sway_phase[2].sin();
+            let micro_p = 0.125 * (self.sway_phase[0] * 1.13 + 0.8).cos()
+                + 0.068 * (self.sway_phase[1] * 0.87 + 1.5).sin()
+                + 0.038 * (self.sway_phase[2] * 0.91 + 2.2).cos();
+            let yaw = (0.105 * avg_bow_torque
+                + 0.15 * avg_stereo
+                + 0.085 * avg_expr_slope
                 + micro_y)
-                .clamp(-0.21, 0.21);
-            let pitch = (0.12 * (avg_beaming - 1.0)
-                + 0.06 * avg_vib_nod
-                + 0.025 * avg_str_plane
+                .clamp(-0.32, 0.32);
+            let pitch = (0.14 * (avg_beaming - 1.0)
+                + 0.075 * avg_vib_nod
+                + 0.035 * avg_str_plane
                 + micro_p)
-                .clamp(-0.19, 0.19);
+                .clamp(-0.28, 0.28);
+            if !section && self.kind == InstrumentKind::Violin {
+                breath_bright = (0.036 * self.sway_phase[0].sin()
+                    + 0.022 * (self.sway_phase[1] + 0.6).cos()
+                    + 0.015 * self.sway_phase[2].sin())
+                    .clamp(-0.065, 0.065);
+                breath_full = (0.028 * (self.sway_phase[0] + 1.1).cos()
+                    + 0.018 * self.sway_phase[1].sin())
+                    .clamp(-0.045, 0.045);
+            }
             if section {
                 self.bodies[0].set_radiation_pose(0.45 * yaw, 0.45 * pitch);
                 self.bodies[1].set_radiation_pose(-0.45 * yaw, 0.45 * pitch);
@@ -1364,7 +1481,11 @@ impl ViolinEnsemble {
             }
         }
         for b in &mut self.bodies {
-            b.update_controls(p.brightness, (p.fullness + 0.35 * avg_centroid).clamp(0.0, 1.0), p.sordino);
+            b.update_controls(
+                (p.brightness + breath_bright).clamp(0.0, 1.0),
+                (p.fullness + 0.35 * avg_centroid + breath_full).clamp(0.0, 1.0),
+                p.sordino,
+            );
         }
         // Stage: distance dulls and quietens, the microphone pair sets the width.
         let dist = p.source_distance.clamp(0.0, 1.0);
@@ -1440,6 +1561,16 @@ impl ViolinEnsemble {
                 );
                 out_l[i] = (dl + delta_u) as f32;
                 out_r[i] = (dr + delta_u) as f32;
+            }
+        }
+
+        // Wave 7 M3+M4: Solo violin top-plate flexural dispersion, passive >6.2 kHz impulsive
+        // micro-click smoother, close-mic sub-f0 warmth, inter-harmonic body cloud, and polarity.
+        if !section && self.kind == InstrumentKind::Violin {
+            for i in 0..n {
+                let (pl, pr) = self.plate_acoustics.process_stereo(out_l[i] as f64, out_r[i] as f64);
+                out_l[i] = pl as f32;
+                out_r[i] = pr as f32;
             }
         }
 

@@ -279,13 +279,13 @@ impl MicCapsuleFilter {
     pub fn new(fs: f64) -> Self {
         let mut prox_hi_l = OnePole::new();
         let mut prox_hi_r = OnePole::new();
-        prox_hi_l.set_cutoff(fs, 102.0);
-        prox_hi_r.set_cutoff(fs, 102.0);
+        prox_hi_l.set_cutoff(fs, 120.0);
+        prox_hi_r.set_cutoff(fs, 120.0);
 
         let mut prox_lo_l = OnePole::new();
         let mut prox_lo_r = OnePole::new();
-        prox_lo_l.set_cutoff(fs, 35.0);
-        prox_lo_r.set_cutoff(fs, 35.0);
+        prox_lo_l.set_cutoff(fs, 38.0);
+        prox_lo_r.set_cutoff(fs, 38.0);
 
         let mut silk_lp_l = OnePole::new();
         let mut silk_lp_r = OnePole::new();
@@ -306,10 +306,10 @@ impl MicCapsuleFilter {
 
     #[inline]
     pub fn update(&mut self, amt: f64, dist: f64, open_blend: f64) {
-        // Cardioid proximity low-shelf warmth (70..160 Hz, zero DC):
-        // strongest at close-mic studio settings, tapering smoothly at far distance / open air.
-        let prox_env = smoothstep(0.0, 0.12, amt) * (1.0 - 0.35 * open_blend);
-        self.prox_gain = (0.70 * prox_env * (1.0 - 0.65 * dist)).clamp(0.0, 0.70);
+        // Cardioid proximity low-shelf warmth (70..220 Hz, zero DC):
+        // engages smoothly even at low studio room (0.02..0.25) and tapers at far distance / open air.
+        let prox_env = smoothstep(0.0, 0.035, amt) * (1.0 - 0.35 * open_blend);
+        self.prox_gain = (0.60 * prox_env * (1.0 - 0.65 * dist)).clamp(0.0, 0.60);
 
         // Gentle U87/KM84 condenser upper-air silk tilt: slight warm roll-off as room/distance grows,
         // bounded strictly within [-0.08, +0.06] (~±0.6 dB) to prevent harshness or comb coloration.
@@ -362,10 +362,68 @@ const ER_TAPS: [(f64, f64, f64); 8] = [
     (41.8, -0.14, -0.18),
 ];
 
+// Near-field Haas-zone precedence bounce (1.3 .. 6.7 ms: player chest, music stand, near floor).
+// Co-planar mono-coherent polarity adds 3D acoustic mass and fullness without stereo comb or L/R loss.
+const NEAR_FIELD_TAPS: [(f64, f64); 4] = [
+    (1.3, 0.28),
+    (2.4, 0.22),
+    (4.1, 0.18),
+    (6.7, 0.14),
+];
+
+/// Strictly passive 2-stage allpass diffuse acoustic cloud (4..18 ms, 180..2200 Hz)
+/// filling sterile inter-harmonic gaps at low room settings without audible late tail.
+struct NearFieldCloud {
+    ap1: DelayLine,
+    ap2: DelayLine,
+    d1: f64,
+    d2: f64,
+    hp: OnePole,
+    lp: OnePole,
+}
+
+impl NearFieldCloud {
+    fn new(fs: f64) -> Self {
+        let mut hp = OnePole::new();
+        hp.set_cutoff(fs, 180.0);
+        let mut lp = OnePole::new();
+        lp.set_cutoff(fs, 2200.0);
+        Self {
+            ap1: DelayLine::new((fs * 0.012) as usize + 8),
+            ap2: DelayLine::new((fs * 0.020) as usize + 8),
+            d1: (0.0047 * fs).max(4.0),
+            d2: (0.0113 * fs).max(8.0),
+            hp,
+            lp,
+        }
+    }
+
+    #[inline]
+    fn process(&mut self, x: f64) -> f64 {
+        // 2-stage unit-magnitude Schroeder allpass (g = 0.52) -> passive 4..18 ms diffuse bed
+        const G: f64 = 0.52;
+        let v1 = self.ap1.read_linear(self.d1);
+        let w1 = x + G * v1;
+        self.ap1.write(w1);
+        let y1 = v1 - G * w1;
+
+        let v2 = self.ap2.read_linear(self.d2);
+        let w2 = y1 + G * v2;
+        self.ap2.write(w2);
+        let y2 = v2 - G * w2;
+
+        let bp = self.lp.process(y2 - self.hp.process(y2));
+        bp
+    }
+}
+
 pub struct StageAmbience {
     fs: f64,
     er_l: DelayLine,
     er_r: DelayLine,
+    nf_lp_l: OnePole,
+    nf_lp_r: OnePole,
+    nf_cloud: NearFieldCloud,
     sdn6: Sdn6Core,
     booth_lp_l: OnePole,
     booth_lp_r: OnePole,
@@ -434,10 +492,18 @@ impl StageAmbience {
             lfo_rate[i] = 0.17 + i as f64 * 0.043;
         }
 
+        let mut nf_lp_l = OnePole::new();
+        let mut nf_lp_r = OnePole::new();
+        nf_lp_l.set_cutoff(fs, 2100.0);
+        nf_lp_r.set_cutoff(fs, 2100.0);
+
         let mut s = Self {
             fs,
             er_l: DelayLine::new(max_er),
             er_r: DelayLine::new(max_er),
+            nf_lp_l,
+            nf_lp_r,
+            nf_cloud: NearFieldCloud::new(fs),
             sdn6: Sdn6Core::new(fs),
             booth_lp_l: OnePole::new(),
             booth_lp_r: OnePole::new(),
@@ -678,6 +744,25 @@ impl StageAmbience {
         let g_ang_l = (1.0 - 0.22 * ang).clamp(0.55, 1.35);
         let g_ang_r = (1.0 + 0.22 * ang).clamp(0.55, 1.35);
 
+        // 0. Near-Field Haas-zone precedence bounce (1.3..6.7 ms) + passive inter-harmonic
+        //    diffuse cloud (4..18 ms, 180..2200 Hz): active smoothly even at low room (0.02..0.25),
+        //    mono-coherent so it adds 3D body weight without degrading close-mic L/R correlation.
+        let mut nf_l = 0.0;
+        let mut nf_r = 0.0;
+        for &(ms, g) in &NEAR_FIELD_TAPS {
+            let d_l = ((ms - ang * 0.15) * 0.001 * self.fs).max(2.0);
+            let d_r = ((ms + ang * 0.15) * 0.001 * self.fs).max(2.0);
+            nf_l += self.er_l.read_linear(d_l) * g;
+            nf_r += self.er_r.read_linear(d_r) * g;
+        }
+        let nf_env = smoothstep(0.0, 0.04, amt) * (1.0 - 0.45 * dist) * (1.0 - 0.55 * self.open_blend);
+        let nf_wet = 0.11 * nf_env;
+        let nf_out_l = self.nf_lp_l.process(nf_l) * nf_wet;
+        let nf_out_r = self.nf_lp_r.process(nf_r) * nf_wet;
+
+        let cloud_env = smoothstep(0.0, 0.06, amt) * (1.0 - 0.50 * self.open_blend);
+        let cloud = self.nf_cloud.process(0.5 * (warm_l + warm_r)) * (0.070 * cloud_env);
+
         // 1a. Hybrid 6-Wall Unitary SDN + wooden studio booth early-reflection core (3.1 .. 28.4 ms)
         //     with Givens-rotated orthogonal wall scattering and warm 4.5 kHz wood absorption.
         let booth_size = 0.80 + 0.25 * size;
@@ -785,26 +870,32 @@ impl StageAmbience {
         let dry_l = air_l * pan_ang.cos() * 1.41421356 * dry;
         let dry_r = air_r * pan_ang.sin() * 1.41421356 * dry;
 
-        let er_mix_l = booth_l * booth_wet + er_out_l * 0.48 * wet;
-        let er_mix_r = booth_r * booth_wet + er_out_r * 0.48 * wet;
+        let er_mix_l = nf_out_l + cloud + booth_l * booth_wet + er_out_l * 0.48 * wet;
+        let er_mix_r = nf_out_r + cloud + booth_r * booth_wet + er_out_r * 0.48 * wet;
         self.last_room_pressure = 0.25 * (er_mix_l + er_mix_r + (tail_l + tail_r) * tail_wet);
 
         let raw_l = dry_l + er_mix_l + tail_l * tail_scale * tail_wet;
         let raw_r = dry_r + er_mix_r + tail_r * tail_scale * tail_wet;
 
         // Regime-aware stereo width & polarity control:
-        // - Close-mic studio booth (amt <= 0.35, narrow/default mic_spread <= 0.65): tighten side
-        //   energy for honest near-mono spot-mic coherence (lr_corr >= 0.98) while preserving full
-        //   wide stereo booth decorrelation when mic_spread > 0.72.
+        // - Close-mic studio booth (amt <= 0.30): tighten side energy for honest near-mono spot-mic
+        //   coherence (lr_corr >= 0.98) even when instruments pass default mic_spread ~ 1.0, while
+        //   preserving stereo booth ER decorrelation when mic_spread >= 0.75.
         // - Medium hall (amt ~ 0.40..0.55): natural stereo field.
         // - Wide outdoor / monument field (amt >= 0.65): unit-magnitude spaced-mic allpass phase
         //   dispersion on R above ~760 Hz + anti-correlated DiffGFDN-16 Group 2 readout (keeps
         //   low fundamentals mono-compatible while decorrelating the outdoor harmonic field).
         let raw_spread = self.mic_spread.clamp(0.0, 1.25);
-        let booth_mono_focus =
-            (1.0 - smoothstep(0.28, 0.48, amt)) * (1.0 - smoothstep(0.55, 0.72, raw_spread));
+        let close_booth = 1.0 - smoothstep(0.28, 0.48, amt);
+        let wide_booth_req = smoothstep(0.55, 0.72, raw_spread);
+        // Close-mic studio booth (amt <= 0.28): narrow/default spread focuses tightly (0.24x),
+        // while wide-spread instruments (e.g. reed.rs 1.02) softly converge near ~0.48 so close-mic
+        // recordings stay mono-honest (lr_corr >= 0.98) while preserving ER stereo decorrelation.
+        let booth_target = (0.24 * raw_spread) * (1.0 - wide_booth_req)
+            + raw_spread.min(0.52) * wide_booth_req;
+        let booth_spread = raw_spread + close_booth * (booth_target - raw_spread);
         let outdoor_spread = 1.0 + 0.22 * smoothstep(0.55, 0.85, amt);
-        let spread = (raw_spread * (1.0 - 0.76 * booth_mono_focus) * outdoor_spread).clamp(0.0, 1.45);
+        let spread = (booth_spread * outdoor_spread).clamp(0.0, 1.45);
         let mid = 0.5 * (raw_l + raw_r);
         let side = 0.5 * (raw_l - raw_r) * spread;
         let out_l = mid + side;
