@@ -917,6 +917,10 @@ impl Voiced {
 }
 
 impl PmsInstrument for Voiced {
+    fn breath_intake(&mut self, gap_sec: f64, intensity: f64) {
+        self.inner.breath_intake(gap_sec, intensity);
+    }
+
     fn note_on(&mut self, note: u8, velocity: u8) {
         if velocity == 0 { return self.note_off(note); }
         let note = note & 127;
@@ -1075,7 +1079,7 @@ impl PmsInstrument for Voiced {
                 .get_control("room")
                 .or_else(|| self.inner.get_control("ambience"))
             {
-                let taper = ((r - 0.15) / 0.45).clamp(0.0, 1.0) as f32;
+                let taper = ((r - 0.08) / 0.45).clamp(0.0, 1.0) as f32;
                 spatial * (1.0 - 0.75 * taper)
             } else {
                 spatial

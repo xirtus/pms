@@ -1664,29 +1664,51 @@ def build_events(
                         if (min(prev_lvl, next_lvl) - dip_db) >= BOW_CHANGE_DIP_DB:
                             bow_change = True
                 brass_retongue = False
-                if is_brass and (nxt["midi"] - n["midi"]) >= 7 and rms_raw_db is not None and len(rms_raw_db) > 0:
-                    b_lo = max(n["start_f"], n["end_f"] - 4)
-                    b_hi = min(len(rms_raw_db), max(b_lo + 1, nxt["start_f"] + 2))
-                    p_lo = max(n["start_f"], n["end_f"] - 8)
-                    p_hi = max(p_lo + 1, n["end_f"] - 1)
-                    prev_body = rms_raw_db[p_lo:min(len(rms_raw_db), p_hi)]
-                    n_lo = min(nxt["end_f"] - 1, nxt["start_f"] + 1)
-                    n_hi = min(len(rms_raw_db), min(nxt["end_f"], nxt["start_f"] + 8))
-                    next_body = rms_raw_db[n_lo:max(n_lo + 1, n_hi)]
-                    prev_lvl = (
-                        float(np.percentile(prev_body, 75))
-                        if len(prev_body) > 0
-                        else float(rms_raw_db[min(n["start_f"], len(rms_raw_db) - 1)])
-                    )
-                    next_lvl = (
-                        float(np.percentile(next_body, 75))
-                        if len(next_body) > 0
-                        else float(rms_raw_db[min(nxt["start_f"], len(rms_raw_db) - 1)])
-                    )
-                    if b_hi > b_lo:
-                        dip_db = float(np.min(rms_raw_db[b_lo:b_hi]))
-                        if (max(prev_lvl, next_lvl) - dip_db) >= 6.0:
-                            brass_retongue = True
+                d_midi = nxt["midi"] - n["midi"]
+                note_dur_s = (n["end_f"] - n["start_f"]) * HOP_SEC
+                if is_brass and d_midi >= 2:
+                    dip_max_db = 0.0
+                    dip_min_db = 0.0
+                    if rms_raw_db is not None and len(rms_raw_db) > 0:
+                        b_lo = max(n["start_f"], n["end_f"] - 4)
+                        b_hi = min(len(rms_raw_db), max(b_lo + 1, nxt["start_f"] + 2))
+                        p_lo = max(n["start_f"], n["end_f"] - 8)
+                        p_hi = max(p_lo + 1, n["end_f"] - 1)
+                        prev_body = rms_raw_db[p_lo:min(len(rms_raw_db), p_hi)]
+                        n_lo = min(nxt["end_f"] - 1, nxt["start_f"] + 1)
+                        n_hi = min(len(rms_raw_db), min(nxt["end_f"], nxt["start_f"] + 8))
+                        next_body = rms_raw_db[n_lo:max(n_lo + 1, n_hi)]
+                        prev_lvl = (
+                            float(np.percentile(prev_body, 75))
+                            if len(prev_body) > 0
+                            else float(rms_raw_db[min(n["start_f"], len(rms_raw_db) - 1)])
+                        )
+                        next_lvl = (
+                            float(np.percentile(next_body, 75))
+                            if len(next_body) > 0
+                            else float(rms_raw_db[min(nxt["start_f"], len(rms_raw_db) - 1)])
+                        )
+                        if b_hi > b_lo:
+                            dip_val = float(np.min(rms_raw_db[b_lo:b_hi]))
+                            dip_max_db = max(prev_lvl, next_lvl) - dip_val
+                            dip_min_db = min(prev_lvl, next_lvl) - dip_val
+                    cm_spike = 0.0
+                    if min_cmndf is not None and len(min_cmndf) > 0:
+                        c_lo = max(n["start_f"], n["end_f"] - 3)
+                        c_hi = min(len(min_cmndf), max(c_lo + 1, nxt["start_f"] + 3))
+                        cp_lo = max(n["start_f"], n["end_f"] - 10)
+                        cp_hi = max(cp_lo + 1, n["end_f"] - 2)
+                        cn_lo = min(nxt["end_f"] - 1, nxt["start_f"] + 2)
+                        cn_hi = min(len(min_cmndf), min(nxt["end_f"], nxt["start_f"] + 10))
+                        if c_hi > c_lo:
+                            cm_peak = float(np.max(min_cmndf[c_lo:c_hi]))
+                            cm_prev = float(np.median(min_cmndf[cp_lo:min(len(min_cmndf), cp_hi)]))
+                            cm_next = float(np.median(min_cmndf[cn_lo:max(cn_lo + 1, cn_hi)]))
+                            cm_spike = cm_peak - max(cm_prev, cm_next)
+                    if (d_midi >= 7 and dip_max_db >= 6.0) or (
+                        note_dur_s >= 0.45 and (dip_min_db >= 2.5 or cm_spike > 0.06)
+                    ):
+                        brass_retongue = True
                 if bow_change:
                     trans_types[idx] = "bow_change"
                 elif brass_retongue:
@@ -1724,7 +1746,7 @@ def build_events(
             elif prev_t == "bow_change":
                 n_lat = min(lat_s, 0.034)
             elif prev_t == "brass_retongue":
-                n_lat = min(lat_s, 0.032)
+                n_lat = min(lat_s, 0.022)
             elif prev_t == "repeated":
                 n_lat = min(lat_s, 0.034 if is_strings else lat_s)
             else:
@@ -1748,7 +1770,7 @@ def build_events(
             detached_count += 1
             bow_change_count += 1
         elif t_kind == "brass_retongue":
-            off_ev = max(on_ev + 0.020, nxt_on_ev - 0.008)
+            off_ev = max(on_ev + 0.020, nxt_on_ev - 0.014)
             detached_count += 1
         elif t_kind == "legato":
             if is_strings:
@@ -1784,8 +1806,8 @@ def build_events(
                 dyn_event_count += 1
 
         # Per-note zero-phase smoothed pitch bend
-        prev_leg = (idx > 0 and trans_types[idx - 1] == "legato")
-        next_leg = (t_kind == "legato")
+        prev_leg = (idx > 0 and trans_types[idx - 1] in ("legato", "brass_retongue"))
+        next_leg = (t_kind in ("legato", "brass_retongue"))
         bend_curve = smooth_note_bend(
             midi_f0,
             voiced,
