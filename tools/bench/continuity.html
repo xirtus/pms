@@ -1,0 +1,80 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moan · The long line</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101519;color:#f1eee6;font:16px/1.55 system-ui}main{max-width:1000px;margin:auto;padding:22px clamp(15px,4vw,48px)}
+header,.row,nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}header{border-bottom:1px solid #384145;padding-bottom:18px;margin-bottom:32px}strong{font-size:25px;letter-spacing:-1px}a{color:#a4dbc9;text-underline-offset:4px;font-size:14px}small,output{font:13px/1.5 ui-monospace,monospace;letter-spacing:.04em;color:#a4bfbe}
+h1{font:normal clamp(39px,7vw,68px)/1.06 Georgia;letter-spacing:-.04em;margin:12px 0}p{color:#bbc6c9;margin:8px 0 20px;max-width:76ch}
+article{background:#192329;border:1px solid #2d3c43;padding:clamp(14px,3vw,29px);border-radius:18px;margin:18px 0}
+button,select{border:1px solid #46616a;color:inherit;background:#1c2b31;cursor:pointer;padding:11px 16px;border-radius:9px;font:inherit;max-width:100%}button:hover{border-color:#d9d6bb}button[aria-pressed=true],#play{color:#101b17;background:#a9dfc9;border-color:#a9dfc9}
+nav{justify-content:start}select{flex:1}#play{min-width:105px}#roll{position:relative;background:#10191d;margin:20px 0 10px;border-radius:8px;overflow:hidden}svg{width:100%;display:block;height:182px}
+input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}#roll:focus-within{outline:2px solid #cceedd}i{position:absolute;top:0;height:100%;border-left:2px solid white;pointer-events:none}
+#legend{display:flex;gap:13px;flex-wrap:wrap;font-size:13px;margin-bottom:20px}#legend span:before{content:"";background:var(--color);display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+footer{border-top:1px solid #384145;margin-top:26px;padding:15px 0}#tabs{margin:20px 0}#pick{width:100%;min-width:0}#pick[hidden]{display:none}button:disabled{opacity:.55}
+@media(max-width:600px){button,select{font-size:14px;padding:10px}header nav{gap:14px}#tabs button{flex:1}svg{height:144px}#pick{flex-basis:100%}}
+</style>
+<main>
+<header><strong>moan</strong><nav><a href="../players/index.html">Musician comparisons ↗</a><a href="../showcase/index.html">Full showcase ↗</a></nav></header>
+<small>PHRASING SESSION &nbsp; / &nbsp; 104 BPM</small>
+<nav id=tabs><button id=five>Brass quintet</button><button id=plain>Notes only</button><button id=orig>Original MIDI</button></nav>
+<select id=pick aria-label="Select instrument" hidden></select>
+<h1></h1><p id=caption></p>
+<article>
+<div class=row><nav><button id=old>Previous</button><button id=now>New engine</button></nav><output></output></div>
+<div id=roll><svg viewBox="0 0 900 180" preserveAspectRatio="none" aria-hidden=true></svg><i></i><input aria-label="Seek" type=range min=0 max=1 step=.0001 value=0></div>
+<div id=legend></div>
+<div class=row><nav><button id=play>Play</button><button id=loop aria-pressed=false>Loop</button></nav><nav><a id=mid download>MIDI ↓</a><a id=wav download>WAV ↓</a></nav></div>
+</article>
+<p>Switch engines mid-phrase to compare the same performance. Each recording is level matched, with a peak limit to preserve headroom. The piano roll shows when keys are held.</p>
+<footer><small>39 INSTRUMENTS &nbsp; / &nbsp; STRINGS · BRASS · REEDS · FLUTES</small></footer></main>
+<script>
+const rows=/*PROGRAMS*/, scores=/*SCORES*/, $=s=>document.querySelector(s),pick=$('#pick'),range=$('input'), colors=['#93dac6','#efc17e','#c7adff','#83bfdc','#ef9585']
+const pressed=(el,b)=>el.setAttribute('aria-pressed',String(b))
+for(const group of ['strings','brass','reeds','flutes']){
+ const g=document.createElement('optgroup');g.label=group.toUpperCase()
+ for(const [id,title,f] of rows)if(f===group)g.append(new Option(title,id))
+ pick.append(g)
+}
+pick.value='sec_violin'
+let tracks=[],version=1,mode='five',loop=false,playing=false,token=0
+const active=()=>tracks[version]
+function draw(lines,dur){
+ let notes=lines.flatMap(l=>l[1].map(n=>n[2])),lo=Math.min(...notes),hi=Math.max(...notes)
+ let svg=''
+ for(let beat=0;beat<dur*104/60;beat++)svg+='<rect x="'+(beat*900*60/104/dur)+'" width="1" height="180" fill="'+(beat%4?'#1e2b30':'#46565a')+'"/>'
+ $('#legend').replaceChildren()
+ lines.forEach(([label,ev],j)=>{
+ let el=document.createElement('span');el.textContent=label;el.style.setProperty('--color',colors[j]);$('#legend').append(el)
+ for(const [t,end,p,v]of ev)svg+='<rect x="'+900*t/dur+'" y="'+(9+153*(hi-p)/Math.max(hi-lo,1))+'" height="'+(lines.length>1?5:9)+'" width="'+Math.max(2,900*(end-t)/dur-1)+'" rx="2" fill="'+colors[j]+'" opacity="'+(.45+v/230)+'"/>'
+ })
+ $('svg').innerHTML=svg
+}
+function paint(){
+ let a=active(),p=a.currentTime||0,d=a.duration||0,f=d?p/d:0
+ range.value=f;$('i').style.left=f*100+'%';$('output').textContent=p.toFixed(2)+' / '+d.toFixed(2)+' s'
+ $('#play').textContent=playing?'Pause':'Play';pressed($('#now'),version===1);pressed($('#old'),version===0);$('#wav').href=a.src
+}
+function stop(){token++;tracks.forEach(t=>t.pause());playing=false}
+async function play(){let n=++token;playing=true;paint();try{await active().play()}catch(e){if(n===token){playing=false;$('#caption').textContent=e.message;paint()}}}
+function swap(n){if(n===version)return;let t=active().currentTime,was=playing;stop();version=n;active().currentTime=t;paint();if(was)play()}
+function choose(next){
+ let run=playing;stop();mode=next
+ let five=mode==='five',original=mode==='orig',id=five?'brass-five':pick.value
+ for(let k of ['five','plain','orig'])pressed($('#'+k),k===mode)
+ pick.hidden=five
+ $('h1').textContent=five?'The long line':pick.selectedOptions[0].text
+ $('#caption').textContent=five?'The horn opens alone. Listen for the two trumpets joining over trombone and tuba in bar three. All five parts use key timing and velocity alone.':original?'The original four-bar showcase score, including its controllers. Only the instrument engine changes.':'A four-bar melody with no expression automation or pitch bends. Listen for the repeated note in bar three and the release at the end.'
+ let paths=original?['before/','../phrasing/same/']:['plain-before/','plain-after/']
+ $('#mid').href=five?'brass-five.mid':(original?'../phrasing/previous/':'plain-before/')+id+'.mid'
+ tracks=paths.map(dir=>{let a=new Audio(dir+id+'.wav');a.loop=loop
+ a.onended=()=>{if(a===active()){stop();a.currentTime=0;paint()}}
+ a.onloadedmetadata=()=>{if(a===active())paint()};return a})
+ draw(scores[original?'original':'plain'][id],five?32*60/104+1.3:original?512676/48000:16*60/104+1.3)
+ paint();if(run)play()
+}
+for(let k of ['five','plain','orig'])$('#'+k).onclick=()=>choose(k)
+pick.onchange=()=>choose(mode);$('#old').onclick=()=>swap(0);$('#now').onclick=()=>swap(1)
+$('#play').onclick=()=>{if(playing){stop();paint()}else play()}
+$('#loop').onclick=()=>{loop=!loop;pressed($('#loop'),loop);tracks.forEach(a=>a.loop=loop)}
+range.oninput=()=>{if(active().duration)active().currentTime=+range.value*active().duration;paint()}
+setInterval(()=>{if(playing)paint()},35);choose('five')
+</script></html>

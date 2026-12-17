@@ -1,0 +1,2384 @@
+{
+  "source_dir": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion",
+  "count": 112,
+  "unique_tags": [
+    "Bass",
+    "Chromatic",
+    "Cymbal",
+    "Drum",
+    "Electronic",
+    "Experimental",
+    "Hand drum",
+    "Hybrid",
+    "Kick",
+    "Metal",
+    "Pad",
+    "Skin",
+    "Snare",
+    "Sound effect",
+    "String",
+    "Wood"
+  ],
+  "unique_nks_types": [
+    "Bass/Fretless",
+    "Bass/Synth",
+    "Drums/Clap",
+    "Drums/Closed Hihat",
+    "Drums/Crash Cymbal",
+    "Drums/Hi-Hat",
+    "Drums/Kick",
+    "Drums/Snare Brush",
+    "Drums/Snare Drum",
+    "Drums/Snare Rimshot",
+    "Drums/Tom",
+    "Guitar/Acoustic",
+    "Mallet Instruments/Other Mallet",
+    "Percussion",
+    "Percussion/Bell",
+    "Percussion/Clave",
+    "Percussion/Conga",
+    "Percussion/Cowbell",
+    "Percussion/Gong",
+    "Percussion/Hand Drum",
+    "Percussion/Other Percussion",
+    "Percussion/Shaker",
+    "Percussion/Small Metal",
+    "Percussion/Steel Drum",
+    "Percussion/Timpani",
+    "Percussion/Wooden",
+    "Plucked Strings/Other",
+    "Sound Effects/Other FX",
+    "Synth Lead/Dirty Lead",
+    "Synth Pad/Dirty Pad",
+    "Synth Pad/Other"
+  ],
+  "presets": [
+    {
+      "filename": "Afro-Caribbean Balafon Steel Drum.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Afro-Caribbean Balafon Steel Drum.nksf",
+      "name": "Afro-Caribbean Balafon Steel Drum",
+      "xml_name": "Afro-Caribbean Balafon Steel Drum",
+      "tags": [
+        "Metal",
+        "Chromatic",
+        "Hybrid"
+      ],
+      "nks_types": [
+        [
+          "Percussion",
+          "Steel Drum"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "28259319-121e-36b6-b550-ddd2680cb617"
+    },
+    {
+      "filename": "Agogo.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Agogo.nksf",
+      "name": "Agogo",
+      "xml_name": "Agogo",
+      "tags": [
+        "Metal"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "b65276e7-0e65-36fd-84e9-4192319a04e7"
+    },
+    {
+      "filename": "Analog Kick 'n Bass (808).nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Analog Kick 'n Bass (808).nksf",
+      "name": "Analog Kick 'n Bass (808)",
+      "xml_name": "Analog Kick 'n Bass (808)",
+      "tags": [
+        "Kick",
+        "Chromatic",
+        "Drum",
+        "Electronic",
+        "Hybrid"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Kick"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "27eae5b9-8114-3301-901b-adc075340fff"
+    },
+    {
+      "filename": "Analog Snare.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Analog Snare.nksf",
+      "name": "Analog Snare",
+      "xml_name": "Analog Snare",
+      "tags": [
+        "Snare",
+        "Drum",
+        "Electronic"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Snare Drum"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "42eb616a-1cb6-3474-b34c-f3ec267420f1"
+    },
+    {
+      "filename": "Bass Kick 1.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Bass Kick 1.nksf",
+      "name": "Bass Kick 1",
+      "xml_name": "Bass Kick 1",
+      "tags": [
+        "Kick",
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Kick"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "c820cbde-1553-3ed2-b06d-8766c76279e5"
+    },
+    {
+      "filename": "Bass Kick 2.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Bass Kick 2.nksf",
+      "name": "Bass Kick 2",
+      "xml_name": "Bass Kick 2",
+      "tags": [
+        "Kick",
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Kick"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "0fcf0ee2-fe15-363b-b5ae-b7dfedcea89f"
+    },
+    {
+      "filename": "Bass Kick 3.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Bass Kick 3.nksf",
+      "name": "Bass Kick 3",
+      "xml_name": "Bass Kick 3",
+      "tags": [
+        "Kick",
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "123ca351-0b66-3c8a-8293-9c647c4af65b"
+    },
+    {
+      "filename": "Bass Kick Dance.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Bass Kick Dance.nksf",
+      "name": "Bass Kick Dance",
+      "xml_name": "Bass Kick Dance",
+      "tags": [
+        "Kick",
+        "Drum",
+        "Electronic"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Kick"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "3b36bad6-1fbf-369c-a08f-9a87afe8ed0b"
+    },
+    {
+      "filename": "Bell 1.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Bell 1.nksf",
+      "name": "Bell 1",
+      "xml_name": "Bell 1",
+      "tags": [
+        "Metal"
+      ],
+      "nks_types": [
+        [
+          "Percussion",
+          "Bell"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "d373dbeb-1175-38c2-8cff-dfd105a7288a"
+    },
+    {
+      "filename": "Bell 2.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Bell 2.nksf",
+      "name": "Bell 2",
+      "xml_name": "Bell 2",
+      "tags": [
+        "Metal"
+      ],
+      "nks_types": [
+        [
+          "Percussion",
+          "Bell"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "c01bd9c2-8259-3144-8740-81d6eaf5388b"
+    },
+    {
+      "filename": "Big Drum 1.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Big Drum 1.nksf",
+      "name": "Big Drum 1",
+      "xml_name": "Big Drum 1",
+      "tags": [
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Percussion",
+          "Other Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "4ed89591-ba20-30d9-80fe-fa259238936d"
+    },
+    {
+      "filename": "Big Drum 2.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Big Drum 2.nksf",
+      "name": "Big Drum 2",
+      "xml_name": "Big Drum 2",
+      "tags": [
+        "Drum"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "23798f20-0bc7-36ab-b64d-a8c149340dad"
+    },
+    {
+      "filename": "Cabasa Shaker.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Cabasa Shaker.nksf",
+      "name": "Cabasa Shaker",
+      "xml_name": "Cabasa Shaker",
+      "tags": [
+        "Metal"
+      ],
+      "nks_types": [
+        [
+          "Percussion",
+          "Shaker"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "d0cc85fa-1277-3329-a791-65f0afee0893"
+    },
+    {
+      "filename": "Cajon 1.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Cajon 1.nksf",
+      "name": "Cajon 1",
+      "xml_name": "Cajon 1",
+      "tags": [
+        "Wood",
+        "Hand drum"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "bcb3fceb-bfe9-33cb-8288-7333926a6abd"
+    },
+    {
+      "filename": "Cajon 2.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Cajon 2.nksf",
+      "name": "Cajon 2",
+      "xml_name": "Cajon 2",
+      "tags": [
+        "Wood",
+        "Hand drum"
+      ],
+      "nks_types": [
+        [
+          "Percussion",
+          "Hand Drum"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "386569a1-cb60-31f9-8645-c0ff8824b843"
+    },
+    {
+      "filename": "Cash Register.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Cash Register.nksf",
+      "name": "Cash Register",
+      "xml_name": "Cash Register",
+      "tags": [
+        "Experimental",
+        "Sound effect"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "bdec78eb-0f11-33b9-903d-2073160e7f39"
+    },
+    {
+      "filename": "Church Bell.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Church Bell.nksf",
+      "name": "Church Bell",
+      "xml_name": "Church Bell",
+      "tags": [
+        "Metal",
+        "Chromatic"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "27bb5b2a-7346-3861-8adc-3b2676e4045d"
+    },
+    {
+      "filename": "Cinematic Pizz.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Cinematic Pizz.nksf",
+      "name": "Cinematic Pizz",
+      "xml_name": "Cinematic Pizz",
+      "tags": [
+        "Chromatic",
+        "Experimental",
+        "Pad"
+      ],
+      "nks_types": [
+        [
+          "Synth Pad",
+          "Other"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "f52af25a-f953-3bfe-9ad7-b395cf864cb4"
+    },
+    {
+      "filename": "Claps 1.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Claps 1.nksf",
+      "name": "Claps 1",
+      "xml_name": "Claps 1",
+      "tags": [
+        "Electronic"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Clap"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "53ff2482-10bf-3be1-93cd-4692f05d993c"
+    },
+    {
+      "filename": "Claps 2.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Claps 2.nksf",
+      "name": "Claps 2",
+      "xml_name": "Claps 2",
+      "tags": [
+        "Electronic"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "0a5641d0-7647-3d19-8d6a-36f7585f506c"
+    },
+    {
+      "filename": "Claps 3.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Claps 3.nksf",
+      "name": "Claps 3",
+      "xml_name": "Claps 3",
+      "tags": [
+        "Electronic"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "c19c661b-6a4b-3cf5-8ad6-698b2694ff6e"
+    },
+    {
+      "filename": "Claves.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Claves.nksf",
+      "name": "Claves",
+      "xml_name": "Claves",
+      "tags": [
+        "Wood"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "9e9d85cf-690a-3dd3-9ffa-b8921f7bc809"
+    },
+    {
+      "filename": "Conga 1.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Conga 1.nksf",
+      "name": "Conga 1",
+      "xml_name": "Conga 1",
+      "tags": [
+        "Skin",
+        "Hand drum"
+      ],
+      "nks_types": [
+        [
+          "Percussion",
+          "Conga"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "43f811b3-3fea-3a5d-a5af-412cf4fe6c72"
+    },
+    {
+      "filename": "Conga 2.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Conga 2.nksf",
+      "name": "Conga 2",
+      "xml_name": "Conga 2",
+      "tags": [
+        "Skin",
+        "Hand drum"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "be84448a-b8c5-35ec-b9ce-5de8ab924992"
+    },
+    {
+      "filename": "Conga Tumba 1.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Conga Tumba 1.nksf",
+      "name": "Conga Tumba 1",
+      "xml_name": "Conga Tumba 1",
+      "tags": [
+        "Skin",
+        "Hand drum"
+      ],
+      "nks_types": [
+        [
+          "Percussion",
+          "Conga"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "81ba2d93-4c87-3efb-91e5-853f02076ef3"
+    },
+    {
+      "filename": "Cowbell 1.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Cowbell 1.nksf",
+      "name": "Cowbell 1",
+      "xml_name": "Cowbell 1",
+      "tags": [
+        "Metal"
+      ],
+      "nks_types": [
+        [
+          "Percussion",
+          "Cowbell"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "773b9e79-1f37-3131-859d-c830807ef4d6"
+    },
+    {
+      "filename": "Cowbell 2.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Cowbell 2.nksf",
+      "name": "Cowbell 2",
+      "xml_name": "Cowbell 2",
+      "tags": [
+        "Metal"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "3c1346ae-265c-33c6-bd5f-70dc2b06cbab"
+    },
+    {
+      "filename": "Crash.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Crash.nksf",
+      "name": "Crash",
+      "xml_name": "Crash",
+      "tags": [
+        "Metal",
+        "Cymbal"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "4080aad3-70ad-3fba-b317-0970daa70bd3"
+    },
+    {
+      "filename": "Darbuka 1.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Darbuka 1.nksf",
+      "name": "Darbuka 1",
+      "xml_name": "Darbuka 1",
+      "tags": [
+        "Skin",
+        "Hand drum"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "73a1145c-9718-33d9-97ea-8f45e5507d93"
+    },
+    {
+      "filename": "Darbuka 2.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Darbuka 2.nksf",
+      "name": "Darbuka 2",
+      "xml_name": "Darbuka 2",
+      "tags": [
+        "Skin",
+        "Hand drum"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "808132af-f630-354d-b30e-5a0b7a4157a2"
+    },
+    {
+      "filename": "Djembe.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Djembe.nksf",
+      "name": "Djembe",
+      "xml_name": "Djembe",
+      "tags": [
+        "Skin",
+        "Hand drum"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "d1447884-aa98-3d86-887e-1d5946f2fe6a"
+    },
+    {
+      "filename": "Electro Ethnic String.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Electro Ethnic String.nksf",
+      "name": "Electro Ethnic String",
+      "xml_name": "Electro Ethnic String",
+      "tags": [
+        "Chromatic",
+        "Electronic",
+        "String"
+      ],
+      "nks_types": [
+        [
+          "Plucked Strings",
+          "Other"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "6e36a694-9a81-36d0-8c4a-410a2bcde825"
+    },
+    {
+      "filename": "Ethno Can.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Ethno Can.nksf",
+      "name": "Ethno Can",
+      "xml_name": "Ethno Can",
+      "tags": [
+        "Experimental",
+        "Wood",
+        "Skin",
+        "Hybrid"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "8b9ac7a7-2188-3bbd-97ff-ba43e01c1516"
+    },
+    {
+      "filename": "FX Modulated Pad.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/FX Modulated Pad.nksf",
+      "name": "FX Modulated Pad",
+      "xml_name": "FX Modulated Pad",
+      "tags": [
+        "Chromatic",
+        "Hybrid",
+        "Experimental",
+        "Pad"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "cfedec56-2b24-3088-9292-cf9dfe8fec03"
+    },
+    {
+      "filename": "Glockenspiel.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Glockenspiel.nksf",
+      "name": "Glockenspiel",
+      "xml_name": "Glockenspiel",
+      "tags": [
+        "Metal",
+        "Chromatic"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "2d2e324b-337c-3bcd-80d8-453f1f16c1fd"
+    },
+    {
+      "filename": "Gong.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Gong.nksf",
+      "name": "Gong",
+      "xml_name": "Gong",
+      "tags": [
+        "Metal",
+        "Cymbal"
+      ],
+      "nks_types": [
+        [
+          "Percussion",
+          "Gong"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "e83b98a6-6243-3ea6-847a-70ea7beb0c4f"
+    },
+    {
+      "filename": "Guiro.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Guiro.nksf",
+      "name": "Guiro",
+      "xml_name": "Guiro",
+      "tags": [
+        "Wood"
+      ],
+      "nks_types": [
+        [
+          "Percussion",
+          "Wooden"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "d9816dbd-6f6e-30f8-949d-1a20ff7d9a92"
+    },
+    {
+      "filename": "Guitar Electro-Acoustic.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Guitar Electro-Acoustic.nksf",
+      "name": "Guitar Electro-Acoustic",
+      "xml_name": "Guitar Electro-Acoustic",
+      "tags": [
+        "Chromatic",
+        "String"
+      ],
+      "nks_types": [
+        [
+          "Guitar",
+          "Acoustic"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "bac549ad-8186-340b-9d4a-bb0e0026e85d"
+    },
+    {
+      "filename": "Hard Kick 'n Bass.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Hard Kick 'n Bass.nksf",
+      "name": "Hard Kick 'n Bass",
+      "xml_name": "Hard Kick 'n Bass",
+      "tags": [
+        "Kick",
+        "Chromatic",
+        "Drum",
+        "Electronic",
+        "Hybrid"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "1bfc423a-40c2-324b-a735-d1e9b4cbd399"
+    },
+    {
+      "filename": "Hi Bongo.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Hi Bongo.nksf",
+      "name": "Hi Bongo",
+      "xml_name": "Hi Bongo",
+      "tags": [
+        "Skin",
+        "Hand drum"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "69fc7e86-c7b5-3a9b-86a9-7b300929a306"
+    },
+    {
+      "filename": "Hi Tabla.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Hi Tabla.nksf",
+      "name": "Hi Tabla",
+      "xml_name": "Hi Tabla",
+      "tags": [
+        "Skin",
+        "Hand drum"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "bcbb3525-96c1-3f76-a052-1c939e134170"
+    },
+    {
+      "filename": "Hi Timbale.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Hi Timbale.nksf",
+      "name": "Hi Timbale",
+      "xml_name": "Hi Timbale",
+      "tags": [
+        "Metal",
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Percussion",
+          "Other Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "215d3303-e266-3ef9-8b70-5ca0a842fcd6"
+    },
+    {
+      "filename": "Hi Tom 1 Brush.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Hi Tom 1 Brush.nksf",
+      "name": "Hi Tom 1 Brush",
+      "xml_name": "Hi Tom 1 Brush",
+      "tags": [
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Tom"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "190ccc4b-7bc6-330f-a965-6a7eebfec9b5"
+    },
+    {
+      "filename": "Hi Tom 1.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Hi Tom 1.nksf",
+      "name": "Hi Tom 1",
+      "xml_name": "Hi Tom 1",
+      "tags": [
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Tom"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "c3472fc1-6f0b-3eea-a314-d4ba515ae98c"
+    },
+    {
+      "filename": "Hi Tom 2 Brush.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Hi Tom 2 Brush.nksf",
+      "name": "Hi Tom 2 Brush",
+      "xml_name": "Hi Tom 2 Brush",
+      "tags": [
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Tom"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "7586177d-ecf6-388f-bd2c-7c4803ef3983"
+    },
+    {
+      "filename": "Hi Tom 2.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Hi Tom 2.nksf",
+      "name": "Hi Tom 2",
+      "xml_name": "Hi Tom 2",
+      "tags": [
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Tom"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "c9c77992-57f2-3b95-a63e-d3aba6741580"
+    },
+    {
+      "filename": "Hi-Hat 1 Brush.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Hi-Hat 1 Brush.nksf",
+      "name": "Hi-Hat 1 Brush",
+      "xml_name": "Hi-Hat 1 Brush",
+      "tags": [
+        "Metal",
+        "Cymbal"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "2318d7ed-09d1-36ae-a5ee-3142f11e81df"
+    },
+    {
+      "filename": "Hi-Hat 1 Pedal.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Hi-Hat 1 Pedal.nksf",
+      "name": "Hi-Hat 1 Pedal",
+      "xml_name": "Hi-Hat 1 Pedal",
+      "tags": [
+        "Metal",
+        "Cymbal"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Hi-Hat"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "cd717b7a-ce9f-3239-af08-3d88717b1ddb"
+    },
+    {
+      "filename": "Hi-Hat 1.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Hi-Hat 1.nksf",
+      "name": "Hi-Hat 1",
+      "xml_name": "Hi-Hat 1",
+      "tags": [
+        "Metal",
+        "Cymbal"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Closed Hihat"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "c157d7c8-565d-3c2b-964a-cfd15c63adb8"
+    },
+    {
+      "filename": "Hi-Hat 2.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Hi-Hat 2.nksf",
+      "name": "Hi-Hat 2",
+      "xml_name": "Hi-Hat 2",
+      "tags": [
+        "Metal",
+        "Cymbal"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "ec23585d-9c6f-3ba3-92c3-d9e1da0e2570"
+    },
+    {
+      "filename": "Hi-Hat ElectroAcoustic.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Hi-Hat ElectroAcoustic.nksf",
+      "name": "Hi-Hat ElectroAcoustic",
+      "xml_name": "Hi-Hat ElectroAcoustic",
+      "tags": [
+        "Metal",
+        "Cymbal",
+        "Hybrid"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "8e56bf29-c3ee-38db-a6c0-68274e143be6"
+    },
+    {
+      "filename": "Hi-Hat Electronic.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Hi-Hat Electronic.nksf",
+      "name": "Hi-Hat Electronic",
+      "xml_name": "Hi-Hat Electronic",
+      "tags": [
+        "Metal",
+        "Cymbal"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "9afd0055-a037-3853-8c42-462fec00797d"
+    },
+    {
+      "filename": "Hybrid Conga Tumba Djembe.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Hybrid Conga Tumba Djembe.nksf",
+      "name": "Hybrid Conga Tumba Djembe",
+      "xml_name": "Hybrid Conga Tumba Djembe",
+      "tags": [
+        "Skin",
+        "Hybrid",
+        "Hand drum"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "1313f1ba-d26a-3aea-9385-b25658d19e72"
+    },
+    {
+      "filename": "Init.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Init.nksf",
+      "name": "Init",
+      "xml_name": "Init",
+      "tags": [],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "73bc2312-7c50-35e6-813a-9d3feca9802c"
+    },
+    {
+      "filename": "Lo Bongo.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Lo Bongo.nksf",
+      "name": "Lo Bongo",
+      "xml_name": "Lo Bongo",
+      "tags": [
+        "Skin",
+        "Hand drum"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "ae783e44-22e6-37f5-8a49-2e633bff0b0c"
+    },
+    {
+      "filename": "Lo Tabla.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Lo Tabla.nksf",
+      "name": "Lo Tabla",
+      "xml_name": "Lo Tabla",
+      "tags": [
+        "Skin",
+        "Hand drum"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "ee6492d4-1f54-38db-8b96-2d7bca85fff4"
+    },
+    {
+      "filename": "Lo Timbale.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Lo Timbale.nksf",
+      "name": "Lo Timbale",
+      "xml_name": "Lo Timbale",
+      "tags": [
+        "Metal",
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Percussion",
+          "Other Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "23b15334-8302-3678-994e-296862aa389d"
+    },
+    {
+      "filename": "Lo Tom 1 Brush.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Lo Tom 1 Brush.nksf",
+      "name": "Lo Tom 1 Brush",
+      "xml_name": "Lo Tom 1 Brush",
+      "tags": [
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Tom"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "7b3f5237-fd33-3c55-b011-6d9a1411f006"
+    },
+    {
+      "filename": "Lo Tom 1.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Lo Tom 1.nksf",
+      "name": "Lo Tom 1",
+      "xml_name": "Lo Tom 1",
+      "tags": [
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Tom"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "a6b9c4a4-4277-3c7e-ba26-7d52092f8234"
+    },
+    {
+      "filename": "Lo Tom 2 Brush.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Lo Tom 2 Brush.nksf",
+      "name": "Lo Tom 2 Brush",
+      "xml_name": "Lo Tom 2 Brush",
+      "tags": [
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Tom"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "83121b5a-4efe-3d5d-a2bd-e88b10e26a6f"
+    },
+    {
+      "filename": "Lo Tom 2.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Lo Tom 2.nksf",
+      "name": "Lo Tom 2",
+      "xml_name": "Lo Tom 2",
+      "tags": [
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Tom"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "56cb04a6-bdbc-39b9-9e2d-de7ebee989c4"
+    },
+    {
+      "filename": "Mallet Taiko.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Mallet Taiko.nksf",
+      "name": "Mallet Taiko",
+      "xml_name": "Mallet Taiko",
+      "tags": [
+        "Skin",
+        "Drum"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "7f514d39-b53e-362e-ad25-aa148cba22fc"
+    },
+    {
+      "filename": "Metal Floor 16.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Metal Floor 16.nksf",
+      "name": "Metal Floor 16",
+      "xml_name": "Metal Floor 16",
+      "tags": [
+        "Drum",
+        "Skin",
+        "Metal",
+        "Experimental"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "526a1811-f819-332b-b407-d517cb8211db"
+    },
+    {
+      "filename": "Mic Feedback.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Mic Feedback.nksf",
+      "name": "Mic Feedback",
+      "xml_name": "Mic Feedback",
+      "tags": [
+        "Experimental",
+        "Sound effect"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "7cdceed2-ab4c-394d-b6df-83389156eccf"
+    },
+    {
+      "filename": "Mid Tabla.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Mid Tabla.nksf",
+      "name": "Mid Tabla",
+      "xml_name": "Mid Tabla",
+      "tags": [
+        "Skin",
+        "Hand drum"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "508dec7d-8fe6-383d-9344-0b27673c355f"
+    },
+    {
+      "filename": "Mid Tom 1 Brush.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Mid Tom 1 Brush.nksf",
+      "name": "Mid Tom 1 Brush",
+      "xml_name": "Mid Tom 1 Brush",
+      "tags": [
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Tom"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "68ac9795-508b-327c-91e2-d82ab1dd8179"
+    },
+    {
+      "filename": "Mid Tom 1.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Mid Tom 1.nksf",
+      "name": "Mid Tom 1",
+      "xml_name": "Mid Tom 1",
+      "tags": [
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Tom"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "0f99305b-7df1-3b54-bf50-2381e18a51f0"
+    },
+    {
+      "filename": "Multi Clave Block.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Multi Clave Block.nksf",
+      "name": "Multi Clave Block",
+      "xml_name": "Multi Clave Block",
+      "tags": [
+        "Wood",
+        "Hybrid"
+      ],
+      "nks_types": [
+        [
+          "Percussion",
+          "Clave"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "5b3f1d18-e13e-394e-ba2f-6bb0c4386c72"
+    },
+    {
+      "filename": "Noisy Pipe String Choir.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Noisy Pipe String Choir.nksf",
+      "name": "Noisy Pipe String Choir",
+      "xml_name": "Noisy Pipe String Choir",
+      "tags": [
+        "Chromatic",
+        "Hybrid",
+        "Experimental",
+        "Pad"
+      ],
+      "nks_types": [
+        [
+          "Synth Pad",
+          "Dirty Pad"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "1745c055-0a98-35d1-a461-bd0278316c3c"
+    },
+    {
+      "filename": "Oriental Cymbals.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Oriental Cymbals.nksf",
+      "name": "Oriental Cymbals",
+      "xml_name": "Oriental Cymbals",
+      "tags": [
+        "Metal",
+        "Cymbal"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "3a31b532-de76-38de-8378-e518d0122f0e"
+    },
+    {
+      "filename": "Oriental String.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Oriental String.nksf",
+      "name": "Oriental String",
+      "xml_name": "Oriental String",
+      "tags": [
+        "Chromatic",
+        "String",
+        "Hybrid"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "babb94c0-d293-3605-b307-bc8e72c72361"
+    },
+    {
+      "filename": "Plastic Block.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Plastic Block.nksf",
+      "name": "Plastic Block",
+      "xml_name": "Plastic Block",
+      "tags": [
+        "Wood"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "75ac7bf1-350e-321a-9df5-83ed3829dfd8"
+    },
+    {
+      "filename": "Ride Crash 1 Brush.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Ride Crash 1 Brush.nksf",
+      "name": "Ride Crash 1 Brush",
+      "xml_name": "Ride Crash 1 Brush",
+      "tags": [
+        "Metal",
+        "Cymbal"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "19c45610-6119-3635-a817-fb11aab81737"
+    },
+    {
+      "filename": "Ride Crash 1 Mallet.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Ride Crash 1 Mallet.nksf",
+      "name": "Ride Crash 1 Mallet",
+      "xml_name": "Ride Crash 1 Mallet",
+      "tags": [
+        "Metal",
+        "Cymbal"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "34efa25d-c3e0-3092-a77f-b23a63127661"
+    },
+    {
+      "filename": "Ride Crash 1.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Ride Crash 1.nksf",
+      "name": "Ride Crash 1",
+      "xml_name": "Ride Crash 1",
+      "tags": [
+        "Metal",
+        "Cymbal"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Crash Cymbal"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "0fbaf06b-b1d5-394b-8aee-32a40637776a"
+    },
+    {
+      "filename": "Ride Crash 2 Brush.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Ride Crash 2 Brush.nksf",
+      "name": "Ride Crash 2 Brush",
+      "xml_name": "Ride Crash 2 Brush",
+      "tags": [
+        "Metal",
+        "Cymbal"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "89171c81-9563-30da-a8a0-cd7fde14562c"
+    },
+    {
+      "filename": "Ride Crash 2.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Ride Crash 2.nksf",
+      "name": "Ride Crash 2",
+      "xml_name": "Ride Crash 2",
+      "tags": [
+        "Metal",
+        "Cymbal"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Crash Cymbal"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "a7fb9a9d-9dd8-335b-a08c-3855357a2cc4"
+    },
+    {
+      "filename": "Ride Crash 3.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Ride Crash 3.nksf",
+      "name": "Ride Crash 3",
+      "xml_name": "Ride Crash 3",
+      "tags": [
+        "Metal",
+        "Cymbal"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "c16d20a7-5cca-393d-bc1f-7eec3a224adc"
+    },
+    {
+      "filename": "Road Tyres.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Road Tyres.nksf",
+      "name": "Road Tyres",
+      "xml_name": "Road Tyres",
+      "tags": [
+        "Experimental",
+        "Sound effect"
+      ],
+      "nks_types": [
+        [
+          "Sound Effects",
+          "Other FX"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "b991de4c-b5bc-3a33-a84c-f09526ceccf2"
+    },
+    {
+      "filename": "Rubbery Bass Kick 22.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Rubbery Bass Kick 22.nksf",
+      "name": "Rubbery Bass Kick 22",
+      "xml_name": "Rubbery Bass Kick 22",
+      "tags": [
+        "Kick",
+        "Electronic"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "8f4939cc-d947-3ab1-ace8-a0317c7e5c32"
+    },
+    {
+      "filename": "Sim Bass Kick.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Sim Bass Kick.nksf",
+      "name": "Sim Bass Kick",
+      "xml_name": "Sim Bass Kick",
+      "tags": [
+        "Kick",
+        "Electronic"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "d2db21de-62e7-3a9b-bd8b-6e0999786fde"
+    },
+    {
+      "filename": "Sim Drum.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Sim Drum.nksf",
+      "name": "Sim Drum",
+      "xml_name": "Sim Drum",
+      "tags": [
+        "Drum"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "5815e681-64cd-366c-91ab-3947b0814b3a"
+    },
+    {
+      "filename": "Skin Tambourine.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Skin Tambourine.nksf",
+      "name": "Skin Tambourine",
+      "xml_name": "Skin Tambourine",
+      "tags": [
+        "Metal",
+        "Skin",
+        "Hand drum"
+      ],
+      "nks_types": [
+        [
+          "Percussion",
+          "Small Metal"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "51c1de3a-8c1e-3db0-bb63-bed7733182b5"
+    },
+    {
+      "filename": "Small Claves.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Small Claves.nksf",
+      "name": "Small Claves",
+      "xml_name": "Small Claves",
+      "tags": [
+        "Wood"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "cf99b2e3-08a1-3df6-a3bb-bf833f7424f8"
+    },
+    {
+      "filename": "Snare 1 Brush.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Snare 1 Brush.nksf",
+      "name": "Snare 1 Brush",
+      "xml_name": "Snare 1 Brush",
+      "tags": [
+        "Snare",
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Snare Brush"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "6cb967ae-e81f-3850-bdff-e973a59b41fd"
+    },
+    {
+      "filename": "Snare 1 Side.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Snare 1 Side.nksf",
+      "name": "Snare 1 Side",
+      "xml_name": "Snare 1 Side",
+      "tags": [
+        "Snare",
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Snare Rimshot"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "2048b025-c64b-3af6-a06b-44752e90da14"
+    },
+    {
+      "filename": "Snare 1.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Snare 1.nksf",
+      "name": "Snare 1",
+      "xml_name": "Snare 1",
+      "tags": [
+        "Snare",
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Drums",
+          "Snare Drum"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "b7c1003f-1817-3d51-9a4a-034a35663f8f"
+    },
+    {
+      "filename": "Snare 2 Brush.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Snare 2 Brush.nksf",
+      "name": "Snare 2 Brush",
+      "xml_name": "Snare 2 Brush",
+      "tags": [
+        "Snare",
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "edab7e5a-b512-305b-a748-a1559ef653f0"
+    },
+    {
+      "filename": "Snare 2 Side.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Snare 2 Side.nksf",
+      "name": "Snare 2 Side",
+      "xml_name": "Snare 2 Side",
+      "tags": [
+        "Snare",
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "f1220772-7edb-33ac-8914-ee3cf5a8c467"
+    },
+    {
+      "filename": "Snare 2.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Snare 2.nksf",
+      "name": "Snare 2",
+      "xml_name": "Snare 2",
+      "tags": [
+        "Snare",
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "76c908bf-5dfd-304d-b263-052ae088fc44"
+    },
+    {
+      "filename": "Snare 3.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Snare 3.nksf",
+      "name": "Snare 3",
+      "xml_name": "Snare 3",
+      "tags": [
+        "Snare",
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "b145f34e-b8c9-3bbb-8dfd-2c882766151e"
+    },
+    {
+      "filename": "Snare 4.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Snare 4.nksf",
+      "name": "Snare 4",
+      "xml_name": "Snare 4",
+      "tags": [
+        "Snare",
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "b874e0a7-0682-3f9b-b2cc-fb3c2e0a838e"
+    },
+    {
+      "filename": "Steel Drum.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Steel Drum.nksf",
+      "name": "Steel Drum",
+      "xml_name": "Steel Drum",
+      "tags": [
+        "Metal",
+        "Chromatic",
+        "Drum"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "1767ca3c-44b2-3387-af23-3b4d850c7e25"
+    },
+    {
+      "filename": "Synth Bass 90s.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Synth Bass 90s.nksf",
+      "name": "Synth Bass 90s",
+      "xml_name": "Synth Bass 90s",
+      "tags": [
+        "Chromatic",
+        "Electronic",
+        "Bass",
+        "String"
+      ],
+      "nks_types": [
+        [
+          "Bass",
+          "Synth"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "a700090a-5b18-3f8d-b2b2-f1bd7c6c37d5"
+    },
+    {
+      "filename": "Synth Fretless Bass.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Synth Fretless Bass.nksf",
+      "name": "Synth Fretless Bass",
+      "xml_name": "Synth Fretless Bass",
+      "tags": [
+        "Chromatic",
+        "Electronic",
+        "Bass",
+        "String"
+      ],
+      "nks_types": [
+        [
+          "Bass",
+          "Fretless"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "29cb96f8-940a-3d48-a7e8-5efd955f093b"
+    },
+    {
+      "filename": "Synth Lead.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Synth Lead.nksf",
+      "name": "Synth Lead",
+      "xml_name": "Synth Lead",
+      "tags": [
+        "Chromatic",
+        "Electronic",
+        "String"
+      ],
+      "nks_types": [
+        [
+          "Synth Lead",
+          "Dirty Lead"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "7dc9f0a0-d4f6-32b2-984f-5834b009a30a"
+    },
+    {
+      "filename": "Synth String Bass 80s 1.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Synth String Bass 80s 1.nksf",
+      "name": "Synth String Bass 80s 1",
+      "xml_name": "Synth String Bass 80s 1",
+      "tags": [
+        "Chromatic",
+        "Electronic",
+        "Bass",
+        "String"
+      ],
+      "nks_types": [
+        [
+          "Bass",
+          "Synth"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "bca9b7f2-9c29-3841-8e8d-4624589a6c98"
+    },
+    {
+      "filename": "Synth String Bass 80s 2.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Synth String Bass 80s 2.nksf",
+      "name": "Synth String Bass 80s 2",
+      "xml_name": "Synth String Bass 80s 2",
+      "tags": [
+        "Chromatic",
+        "Electronic",
+        "Bass",
+        "String"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "18625732-ab39-3a21-ada5-ce642b95cd73"
+    },
+    {
+      "filename": "Tabla Bell.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Tabla Bell.nksf",
+      "name": "Tabla Bell",
+      "xml_name": "Tabla Bell",
+      "tags": [
+        "Skin",
+        "Metal",
+        "Hand drum",
+        "Hybrid"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "cc532c40-2c5e-32ba-9832-975a9077e60f"
+    },
+    {
+      "filename": "Tambourine.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Tambourine.nksf",
+      "name": "Tambourine",
+      "xml_name": "Tambourine",
+      "tags": [
+        "Metal"
+      ],
+      "nks_types": [
+        [
+          "Percussion",
+          "Small Metal"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "1e6183b8-6195-3bfe-803b-8d80eb945339"
+    },
+    {
+      "filename": "Timpani 1.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Timpani 1.nksf",
+      "name": "Timpani 1",
+      "xml_name": "Timpani 1",
+      "tags": [
+        "Chromatic",
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Percussion",
+          "Timpani"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "c8f198d2-d922-3a58-81fe-3af03aee290d"
+    },
+    {
+      "filename": "Timpani 2.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Timpani 2.nksf",
+      "name": "Timpani 2",
+      "xml_name": "Timpani 2",
+      "tags": [
+        "Chromatic",
+        "Drum",
+        "Skin"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "21647cf6-4dc5-39a9-b62f-d1c0ad176e85"
+    },
+    {
+      "filename": "Triangle.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Triangle.nksf",
+      "name": "Triangle",
+      "xml_name": "Triangle",
+      "tags": [
+        "Metal"
+      ],
+      "nks_types": [
+        [
+          "Percussion",
+          "Small Metal"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "81cb1164-114d-315b-88aa-14b479c1f044"
+    },
+    {
+      "filename": "Tubular Bells.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Tubular Bells.nksf",
+      "name": "Tubular Bells",
+      "xml_name": "Tubular Bells",
+      "tags": [
+        "Metal",
+        "Chromatic"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "1b2d1f4a-c949-3cc3-8ecd-96dc9d8ec4bb"
+    },
+    {
+      "filename": "Tubular Vibes.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Tubular Vibes.nksf",
+      "name": "Tubular Vibes",
+      "xml_name": "Tubular Vibes",
+      "tags": [
+        "Metal",
+        "Chromatic",
+        "Hybrid"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "8481793f-56e9-320c-9717-39df17812393"
+    },
+    {
+      "filename": "Vibraphone.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Vibraphone.nksf",
+      "name": "Vibraphone",
+      "xml_name": "Vibraphone",
+      "tags": [
+        "Metal",
+        "Chromatic"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "c8354974-09ec-372e-95b4-8fc38caa7039"
+    },
+    {
+      "filename": "Wind Horror.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Wind Horror.nksf",
+      "name": "Wind Horror",
+      "xml_name": "Wind Horror",
+      "tags": [
+        "Experimental",
+        "Pad"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "727335b2-450b-363f-a2a4-11462f1d8f52"
+    },
+    {
+      "filename": "Wood Block African Claves.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Wood Block African Claves.nksf",
+      "name": "Wood Block African Claves",
+      "xml_name": "Wood Block African Claves",
+      "tags": [
+        "Wood",
+        "Hybrid"
+      ],
+      "nks_types": [
+        [
+          "Percussion",
+          "Clave"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "165bab78-9cbe-35ec-a459-a1c932c5627c"
+    },
+    {
+      "filename": "Wood Djembe.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Wood Djembe.nksf",
+      "name": "Wood Djembe",
+      "xml_name": "Wood Djembe",
+      "tags": [
+        "Wood",
+        "Skin",
+        "Hybrid",
+        "Hand drum"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "e864d33c-9a34-3d46-813d-9c72d4cbcdfb"
+    },
+    {
+      "filename": "Wood Mallet.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Wood Mallet.nksf",
+      "name": "Wood Mallet",
+      "xml_name": "Wood Mallet",
+      "tags": [
+        "Wood",
+        "Chromatic"
+      ],
+      "nks_types": [
+        [
+          "Mallet Instruments",
+          "Other Mallet"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "5ef73b4c-2202-32b8-a77b-785fcad9bfc3"
+    },
+    {
+      "filename": "Woody Bass Kick.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Woody Bass Kick.nksf",
+      "name": "Woody Bass Kick",
+      "xml_name": "Woody Bass Kick",
+      "tags": [
+        "Kick",
+        "Electronic",
+        "Wood",
+        "Hybrid"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "92dac7b4-ab2f-335e-9b80-6166764f9a87"
+    },
+    {
+      "filename": "Xylophone.nksf",
+      "path": "/Library/Application Support/RefVendor/REF Percussion Designer/Factory Percussion/Xylophone.nksf",
+      "name": "Xylophone",
+      "xml_name": "Xylophone",
+      "tags": [
+        "Wood",
+        "Chromatic"
+      ],
+      "nks_types": [
+        [
+          "Percussion"
+        ]
+      ],
+      "modes": [
+        "Physical Model"
+      ],
+      "author": "RefVendor",
+      "uuid": "0621e453-fe44-3c12-9243-41bd437d121d"
+    }
+  ]
+}

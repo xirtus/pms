@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Moan-Vox Neural · Real-Human Trained (22 Singers: NUS-48E + GTSinger + Reference Vocal Engine)</title>
+<style>
+  :root { --bg:#080b12; --card:#101726; --border:rgba(160,185,225,0.16); --text:#e8effc; --dim:#8a9bb8; --ref:#38bdf8; --old:#f59e0b; --new:#10b981; --accent:#a855f7; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px 20px 72px; background:radial-gradient(ellipse 80% 50% at 50% 0%, #132036 0%, #080b12 65%, #04060a 100%); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",sans-serif; max-width:1240px; margin-inline:auto; }
+  h1 { margin:0 0 8px; font-size:24px; background:linear-gradient(90deg,#fff,#38bdf8 45%,#34d399 85%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  h2 { margin:30px 0 12px; font-size:13px; text-transform:uppercase; letter-spacing:0.12em; color:#7dd3fc; border-bottom:1px solid var(--border); padding-bottom:6px; }
+  .lead { color:var(--dim); margin:0 0 22px; font-size:14px; line-height:1.55; }
+  .pills { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+  .pill { font-size:11.5px; font-family:ui-monospace,Menlo,monospace; padding:4px 10px; border-radius:999px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.28); color:#bae6fd; }
+  .pill.green { background:rgba(16,185,129,0.14); border-color:rgba(16,185,129,0.34); color:#a7f3d0; }
+  .pill.purple { background:rgba(168,85,247,0.14); border-color:rgba(168,85,247,0.34); color:#e9d5ff; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(540px,1fr)); gap:14px; }
+  .card { background:linear-gradient(180deg,rgba(22,34,54,0.75),rgba(8,12,21,0.92)); border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
+  .title { font-weight:700; font-size:14.5px; margin-bottom:5px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .tag { font-size:11px; font-family:ui-monospace,Menlo,monospace; color:#a7f3d0; background:rgba(16,185,129,0.15); padding:2px 8px; border-radius:999px; white-space:nowrap; }
+  .lyric { font-size:12.5px; color:#93c5fd; margin-bottom:10px; font-style:italic; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .trio { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  .slot { background:#090e17; border:1px solid rgba(160,185,225,0.12); border-radius:8px; padding:8px 10px; }
+  .slot.ref .lbl { color:var(--ref); }
+  .slot.old .lbl { color:var(--old); }
+  .slot.new .lbl { color:var(--new); }
+  .slot.accent .lbl { color:#d8b4fe; }
+  .lbl { font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px; }
+  audio { width:100%; height:32px; }
+  .nav { display:flex; gap:18px; margin-bottom:16px; font-size:13px; flex-wrap:wrap; }
+  .nav a { color:var(--ref); text-decoration:none; font-weight:600; }
+</style>
+</head>
+<body>
+<div class="nav">
+  <a href="vocal_studio.html">✦ VRIL Vocal Studio</a>
+  <a href="vox_neural_ab.html">← Previous Reference Vocal Engine-Only Neural Room</a>
+  <a href="vox_ab.html">← Moan-Vox A/B</a>
+  <a href="/">← PMS Studio</a>
+</div>
+<h1>MOAN-VOX NEURAL · 22-SINGER REAL-HUMAN + Reference Vocal Engine ENGINE</h1>
+<div class="pills">
+  <span class="pill green">2.33 MB Total (All 22 Singers)</span>
+  <span class="pill">0 External Rust Crates · 0 Raw Samples · 0 Python at Inference</span>
+  <span class="pill purple">283.8 min Dry Studio Singing (NUS-48E + GTSinger + Reference Vocal Engine)</span>
+  <span class="pill green">Real-Human HF Sibilance/Air -17.7% Error</span>
+  <span class="pill">RTF ~0.19x Single-Thread CPU (5.3x Real-Time)</span>
+</div>
+<p class="lead">Trained on <b>14 real dry studio human vocalists</b> (<code>NUS-48E</code> 12 singers + <code>GTSinger</code> English Alto &amp; Tenor across 7 vocal techniques, <b>74,937</b> manually aligned phonemes) jointly with all 8 <b>Reference Vocal Engine</b> voices. Every synthesized clip below was rendered natively by our zero-dependency Rust CLI (<code>vox-neural</code>).</p>
+
+<h2>1. Real-Human &amp; Reference Vocal Engine Held-Out Copy-Synthesis (Original Studio vs. 1.02 MB NSF-HiFiGAN Vocoder)</h2>
+<div class="grid">
+<div class="card">
+  <div class="title"><span>GTSinger EN-Alto-1 (Real Human Alto · Held-Out 8s)</span><span class="tag">Real Human · HF-Mel -17.7% · Mel-L1 0.451</span></div>
+  <div class="pair">
+    <div class="slot ref"><div class="lbl">Original Dry Studio Recording</div><audio controls preload="none" src="ab_clips/nsfh_copy_gtsinger_en_alto_1_ref.wav?v=1797194699"></audio></div>
+    <div class="slot new"><div class="lbl">1.02 MB NSF-HiFiGAN Reconstructed</div><audio controls preload="none" src="ab_clips/nsfh_copy_gtsinger_en_alto_1_syn.wav?v=1797194699"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>GTSinger EN-Tenor-1 (Real Human Tenor · Held-Out 8s)</span><span class="tag">Real Human · MR-STFT 1.033 · Mel-L1 0.432</span></div>
+  <div class="pair">
+    <div class="slot ref"><div class="lbl">Original Dry Studio Recording</div><audio controls preload="none" src="ab_clips/nsfh_copy_gtsinger_en_tenor_1_ref.wav?v=1797194699"></audio></div>
+    <div class="slot new"><div class="lbl">1.02 MB NSF-HiFiGAN Reconstructed</div><audio controls preload="none" src="ab_clips/nsfh_copy_gtsinger_en_tenor_1_syn.wav?v=1797194699"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>NUS-48E MCUR (Real Human Studio Singing · Held-Out 8s)</span><span class="tag">Real Human · Dry 48 kHz Copy-Syn</span></div>
+  <div class="pair">
+    <div class="slot ref"><div class="lbl">Original Dry Studio Recording</div><audio controls preload="none" src="ab_clips/nsfh_copy_nus48e_mcur_sing_ref.wav?v=1797194699"></audio></div>
+    <div class="slot new"><div class="lbl">1.02 MB NSF-HiFiGAN Reconstructed</div><audio controls preload="none" src="ab_clips/nsfh_copy_nus48e_mcur_sing_syn.wav?v=1797194699"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>Avela (Reference Vocal Engine · Held-Out 8s)</span><span class="tag">Reference Vocal Engine · Zero Forgetting</span></div>
+  <div class="pair">
+    <div class="slot ref"><div class="lbl">Original Dry Studio Recording</div><audio controls preload="none" src="ab_clips/nsfh_copy_avela_ref.wav?v=1797194699"></audio></div>
+    <div class="slot new"><div class="lbl">1.02 MB NSF-HiFiGAN Reconstructed</div><audio controls preload="none" src="ab_clips/nsfh_copy_avela_syn.wav?v=1797194699"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>Corven (Reference Vocal Engine · Held-Out 8s)</span><span class="tag">Reference Vocal Engine · Zero Forgetting</span></div>
+  <div class="pair">
+    <div class="slot ref"><div class="lbl">Original Dry Studio Recording</div><audio controls preload="none" src="ab_clips/nsfh_copy_corven_ref.wav?v=1797194699"></audio></div>
+    <div class="slot new"><div class="lbl">1.02 MB NSF-HiFiGAN Reconstructed</div><audio controls preload="none" src="ab_clips/nsfh_copy_corven_syn.wav?v=1797194699"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>Liora (Reference Vocal Engine · Held-Out 8s)</span><span class="tag">Reference Vocal Engine · Zero Forgetting</span></div>
+  <div class="pair">
+    <div class="slot ref"><div class="lbl">Original Dry Studio Recording</div><audio controls preload="none" src="ab_clips/nsfh_copy_liora_ref.wav?v=1797194699"></audio></div>
+    <div class="slot new"><div class="lbl">1.02 MB NSF-HiFiGAN Reconstructed</div><audio controls preload="none" src="ab_clips/nsfh_copy_liora_syn.wav?v=1797194699"></audio></div>
+  </div>
+</div>
+</div>
+<h2>2. Direct Before vs. After — Reference Vocal Engine-Only Baseline vs. Real-Human-Trained 22-Singer Engine (SH / S / CH / C Stress)</h2>
+<div class="grid">
+<div class="card">
+  <div class="title"><span>Avela (Pop Soprano)</span><span class="tag">avela</span></div>
+  <div class="lyric">"she sees the shining sea so sweet" &nbsp;·&nbsp; MIDI [64,67,69,67,64,62,64]</div>
+  <div class="pair">
+    <div class="slot old"><div class="lbl">Before · Reference Vocal Engine-Only (vox_flow + vox_nsf)</div><audio controls preload="none" src="ab_clips/nsfh_ba_avela_old.wav?v=1797194699"></audio></div>
+    <div class="slot new"><div class="lbl">After · Real-Human Trained (vox_flow_human + vox_nsf_human)</div><audio controls preload="none" src="ab_clips/nsfh_ba_avela_new.wav?v=1797194699"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>Corven (Pop/Rock Tenor)</span><span class="tag">corven</span></div>
+  <div class="lyric">"chase the shadow so close to me" &nbsp;·&nbsp; MIDI [55,57,60,59,57,55,52]</div>
+  <div class="pair">
+    <div class="slot old"><div class="lbl">Before · Reference Vocal Engine-Only (vox_flow + vox_nsf)</div><audio controls preload="none" src="ab_clips/nsfh_ba_corven_old.wav?v=1797194699"></audio></div>
+    <div class="slot new"><div class="lbl">After · Real-Human Trained (vox_flow_human + vox_nsf_human)</div><audio controls preload="none" src="ab_clips/nsfh_ba_corven_new.wav?v=1797194699"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>Liora (Powerhouse Female)</span><span class="tag">Liora</span></div>
+  <div class="lyric">"show me the silver light so high" &nbsp;·&nbsp; MIDI [62,65,69,72,70,69,67]</div>
+  <div class="pair">
+    <div class="slot old"><div class="lbl">Before · Reference Vocal Engine-Only (vox_flow + vox_nsf)</div><audio controls preload="none" src="ab_clips/nsfh_ba_liora_old.wav?v=1797194699"></audio></div>
+    <div class="slot new"><div class="lbl">After · Real-Human Trained (vox_flow_human + vox_nsf_human)</div><audio controls preload="none" src="ab_clips/nsfh_ba_liora_new.wav?v=1797194699"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>Rasko (Urban Male)</span><span class="tag">rasko</span></div>
+  <div class="lyric">"catch the chance and switch the sound" &nbsp;·&nbsp; MIDI [50,53,55,53,50,52,50]</div>
+  <div class="pair">
+    <div class="slot old"><div class="lbl">Before · Reference Vocal Engine-Only (vox_flow + vox_nsf)</div><audio controls preload="none" src="ab_clips/nsfh_ba_rasko_old.wav?v=1797194699"></audio></div>
+    <div class="slot new"><div class="lbl">After · Real-Human Trained (vox_flow_human + vox_nsf_human)</div><audio controls preload="none" src="ab_clips/nsfh_ba_rasko_new.wav?v=1797194699"></audio></div>
+  </div>
+</div>
+</div>
+<h2>3. Pure Open Real-Human Singers (GTSinger &amp; NUS-48E) — End-to-End Pure-Rust Score Singing</h2>
+<div class="grid">
+<div class="card">
+  <div class="title"><span>GTSinger EN-Alto-1 (#20 · Real Human Alto)</span><span class="tag">en_alto_1 · Pure Rust</span></div>
+  <div class="lyric">"she sells seashells by the shining shore" &nbsp;·&nbsp; MIDI [62,65,67,69,67,65,62]</div>
+  <div class="pair">
+    <div class="slot new"><div class="lbl">Real-Human Neural Lead (Mono)</div><audio controls preload="none" src="ab_clips/nsfh_hum_en_alto_1_mono.wav?v=1797194699"></audio></div>
+    <div class="slot accent"><div class="lbl">Stereo Double-Track (2 Retake Seeds)</div><audio controls preload="none" src="ab_clips/nsfh_hum_en_alto_1_dt.wav?v=1797194699"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>GTSinger EN-Tenor-1 (#21 · Real Human Tenor)</span><span class="tag">en_tenor_1 · Pure Rust</span></div>
+  <div class="lyric">"chase the shadow and sing so sweet" &nbsp;·&nbsp; MIDI [55,58,60,62,60,58,55]</div>
+  <div class="pair">
+    <div class="slot new"><div class="lbl">Real-Human Neural Lead (Mono)</div><audio controls preload="none" src="ab_clips/nsfh_hum_en_tenor_1_mono.wav?v=1797194699"></audio></div>
+    <div class="slot accent"><div class="lbl">Stereo Double-Track (2 Retake Seeds)</div><audio controls preload="none" src="ab_clips/nsfh_hum_en_tenor_1_dt.wav?v=1797194699"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>NUS-48E ADIZ (#8 · Real Human Female)</span><span class="tag">adiz · Pure Rust</span></div>
+  <div class="lyric">"wish she could sing so soft and clear" &nbsp;·&nbsp; MIDI [64,66,68,71,69,68,66,64]</div>
+  <div class="pair">
+    <div class="slot new"><div class="lbl">Real-Human Neural Lead (Mono)</div><audio controls preload="none" src="ab_clips/nsfh_hum_adiz_mono.wav?v=1797194699"></audio></div>
+    <div class="slot accent"><div class="lbl">Stereo Double-Track (2 Retake Seeds)</div><audio controls preload="none" src="ab_clips/nsfh_hum_adiz_dt.wav?v=1797194699"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>NUS-48E KENN (#11 · Real Human Male)</span><span class="tag">kenn · Pure Rust</span></div>
+  <div class="lyric">"shine through the chill and reach the sky" &nbsp;·&nbsp; MIDI [52,55,57,60,58,57,55,52]</div>
+  <div class="pair">
+    <div class="slot new"><div class="lbl">Real-Human Neural Lead (Mono)</div><audio controls preload="none" src="ab_clips/nsfh_hum_kenn_mono.wav?v=1797194699"></audio></div>
+    <div class="slot accent"><div class="lbl">Stereo Double-Track (2 Retake Seeds)</div><audio controls preload="none" src="ab_clips/nsfh_hum_kenn_dt.wav?v=1797194699"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>NUS-48E MCUR (#12 · Real Human Female)</span><span class="tag">mcur · Pure Rust</span></div>
+  <div class="lyric">"such a soft hush on the silver sea" &nbsp;·&nbsp; MIDI [60,64,67,69,67,64,62,60]</div>
+  <div class="pair">
+    <div class="slot new"><div class="lbl">Real-Human Neural Lead (Mono)</div><audio controls preload="none" src="ab_clips/nsfh_hum_mcur_mono.wav?v=1797194699"></audio></div>
+    <div class="slot accent"><div class="lbl">Stereo Double-Track (2 Retake Seeds)</div><audio controls preload="none" src="ab_clips/nsfh_hum_mcur_dt.wav?v=1797194699"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>NUS-48E SAMF (#17 · Real Human Female)</span><span class="tag">samf · Pure Rust</span></div>
+  <div class="lyric">"choose six sharp shadows in the mist" &nbsp;·&nbsp; MIDI [62,64,67,69,67,64,62]</div>
+  <div class="pair">
+    <div class="slot new"><div class="lbl">Real-Human Neural Lead (Mono)</div><audio controls preload="none" src="ab_clips/nsfh_hum_samf_mono.wav?v=1797194699"></audio></div>
+    <div class="slot accent"><div class="lbl">Stereo Double-Track (2 Retake Seeds)</div><audio controls preload="none" src="ab_clips/nsfh_hum_samf_dt.wav?v=1797194699"></audio></div>
+  </div>
+</div>
+</div>
+<h2>4. GTSinger Vocal Technique Sweeps (Breathy → Clear Studio → Pharyngeal / Belt)</h2>
+<div class="grid" style="grid-template-columns:1fr;">
+<div class="card">
+  <div class="title"><span>GTSinger EN-Alto-1 (#20 · Real Human)</span><span class="tag">en_alto_1 · Continuous Technique Control</span></div>
+  <div class="lyric">"show me the shining sea tonight" &nbsp;·&nbsp; MIDI [64,67,69,71,69,67]</div>
+  <div class="trio">
+    <div class="slot ref"><div class="lbl">Breathy (breath=0.78, tension=-0.25)</div><audio controls preload="none" src="ab_clips/nsfh_sweep_en_alto_1_breathy.wav?v=1797194699"></audio></div>
+    <div class="slot new"><div class="lbl">Clear Studio (breath=0.15, tension=0.00)</div><audio controls preload="none" src="ab_clips/nsfh_sweep_en_alto_1_control.wav?v=1797194699"></audio></div>
+    <div class="slot old"><div class="lbl">Pharyngeal / Belt (breath=0.08, tension=0.75)</div><audio controls preload="none" src="ab_clips/nsfh_sweep_en_alto_1_belt.wav?v=1797194699"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>Avela (#0 · Cross-Singer GTSinger Transfer)</span><span class="tag">avela · Continuous Technique Control</span></div>
+  <div class="lyric">"show me the shining sea tonight" &nbsp;·&nbsp; MIDI [64,67,69,71,69,67]</div>
+  <div class="trio">
+    <div class="slot ref"><div class="lbl">Breathy (breath=0.78, tension=-0.25)</div><audio controls preload="none" src="ab_clips/nsfh_sweep_avela_breathy.wav?v=1797194699"></audio></div>
+    <div class="slot new"><div class="lbl">Clear Studio (breath=0.15, tension=0.00)</div><audio controls preload="none" src="ab_clips/nsfh_sweep_avela_control.wav?v=1797194699"></audio></div>
+    <div class="slot old"><div class="lbl">Pharyngeal / Belt (breath=0.08, tension=0.75)</div><audio controls preload="none" src="ab_clips/nsfh_sweep_avela_belt.wav?v=1797194699"></audio></div>
+  </div>
+</div>
+</div>
+<script>
+document.addEventListener('play', e => {
+  document.querySelectorAll('audio').forEach(a => { if (a !== e.target) { a.pause(); a.currentTime = 0; } });
+}, true);
+</script>
+</body></html>

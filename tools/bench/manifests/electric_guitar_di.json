@@ -1,0 +1,625 @@
+{
+ "electric_guitar_di": {
+  "note040_v040": {
+   "ref": "electric_guitar_di/note040_v040.wav",
+   "dur": 4.0,
+   "note": 40,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     40,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     40
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note040_v080": {
+   "ref": "electric_guitar_di/note040_v080.wav",
+   "dur": 4.0,
+   "note": 40,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     40,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     40
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note040_v115": {
+   "ref": "electric_guitar_di/note040_v115.wav",
+   "dur": 4.0,
+   "note": 40,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     40,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     40
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note045_v040": {
+   "ref": "electric_guitar_di/note045_v040.wav",
+   "dur": 4.0,
+   "note": 45,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     45,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     45
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note045_v080": {
+   "ref": "electric_guitar_di/note045_v080.wav",
+   "dur": 4.0,
+   "note": 45,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     45,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     45
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note045_v115": {
+   "ref": "electric_guitar_di/note045_v115.wav",
+   "dur": 4.0,
+   "note": 45,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     45,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     45
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note050_v040": {
+   "ref": "electric_guitar_di/note050_v040.wav",
+   "dur": 4.0,
+   "note": 50,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     50,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     50
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note050_v080": {
+   "ref": "electric_guitar_di/note050_v080.wav",
+   "dur": 4.0,
+   "note": 50,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     50,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     50
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note050_v115": {
+   "ref": "electric_guitar_di/note050_v115.wav",
+   "dur": 4.0,
+   "note": 50,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     50,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     50
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note055_v040": {
+   "ref": "electric_guitar_di/note055_v040.wav",
+   "dur": 4.0,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     55,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note055_v080": {
+   "ref": "electric_guitar_di/note055_v080.wav",
+   "dur": 4.0,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     55,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note055_v115": {
+   "ref": "electric_guitar_di/note055_v115.wav",
+   "dur": 4.0,
+   "note": 55,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     55,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     55
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note059_v040": {
+   "ref": "electric_guitar_di/note059_v040.wav",
+   "dur": 4.0,
+   "note": 59,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     59,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     59
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note059_v080": {
+   "ref": "electric_guitar_di/note059_v080.wav",
+   "dur": 4.0,
+   "note": 59,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     59,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     59
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note059_v115": {
+   "ref": "electric_guitar_di/note059_v115.wav",
+   "dur": 4.0,
+   "note": 59,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     59,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     59
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note064_v040": {
+   "ref": "electric_guitar_di/note064_v040.wav",
+   "dur": 4.0,
+   "note": 64,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     64,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     64
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note064_v080": {
+   "ref": "electric_guitar_di/note064_v080.wav",
+   "dur": 4.0,
+   "note": 64,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     64,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     64
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note064_v115": {
+   "ref": "electric_guitar_di/note064_v115.wav",
+   "dur": 4.0,
+   "note": 64,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     64,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     64
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note069_v040": {
+   "ref": "electric_guitar_di/note069_v040.wav",
+   "dur": 4.0,
+   "note": 69,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     69,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     69
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note069_v080": {
+   "ref": "electric_guitar_di/note069_v080.wav",
+   "dur": 4.0,
+   "note": 69,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     69,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     69
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note069_v115": {
+   "ref": "electric_guitar_di/note069_v115.wav",
+   "dur": 4.0,
+   "note": 69,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     69,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     69
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note074_v040": {
+   "ref": "electric_guitar_di/note074_v040.wav",
+   "dur": 4.0,
+   "note": 74,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     74,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     74
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note074_v080": {
+   "ref": "electric_guitar_di/note074_v080.wav",
+   "dur": 4.0,
+   "note": 74,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     74,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     74
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note074_v115": {
+   "ref": "electric_guitar_di/note074_v115.wav",
+   "dur": 4.0,
+   "note": 74,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     74,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     74
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note076_v040": {
+   "ref": "electric_guitar_di/note076_v040.wav",
+   "dur": 4.0,
+   "note": 76,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     76,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     76
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note076_v080": {
+   "ref": "electric_guitar_di/note076_v080.wav",
+   "dur": 4.0,
+   "note": 76,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     76,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     76
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz"
+  },
+  "note076_v115": {
+   "ref": "electric_guitar_di/note076_v115.wav",
+   "dur": 4.0,
+   "note": 76,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "on",
+     76,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     76
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz"
+  }
+ }
+}

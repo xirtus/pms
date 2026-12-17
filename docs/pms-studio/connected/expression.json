@@ -1,0 +1,46 @@
+{
+  "fit": "18 phrases + 4 calibration probes, refit on 22. Same library and controller as synthesis.",
+  "sha256": "073c7d86192f363602f07c41c8f8798fdc73c28fccd6f4e5315273b9db0eba4b",
+  "voices": {
+    "natalie_2": {
+      "training_prefix_sha256": "c0e81300f0a32f1737ad86bb4251ea61a2d696907baa3b39878ea422cba5f1a1",
+      "before": 3.312134803196304,
+      "after": 2.3346468670470983
+    },
+    "hayden_2": {
+      "training_prefix_sha256": "b1d995d733cc473f326d402e831dcae1f983267d5268b93d95ccc8d9f764ca60",
+      "before": 4.817151038591022,
+      "after": 3.2372963302106665
+    },
+    "ritchy_2": {
+      "training_prefix_sha256": "47f51f379d9e615c9c777bc2f6161447ce1e1b3b3653c8b98aa8567f2dfc6f4e",
+      "before": 5.218988368495274,
+      "after": 3.724202927191239
+    },
+    "sheena_2": {
+      "training_prefix_sha256": "2c19bc6979cf209aa35839ba969483edb82e78536a42afb7fac8f430d458c0e9",
+      "before": 4.585690471975263,
+      "after": 3.3723250429427774
+    },
+    "mo_xu": {
+      "training_prefix_sha256": "4fb3b9434d33bff110e633b6eafc529864ea29df8b97f0ecb3f86d123439654a",
+      "before": 5.417052777702701,
+      "after": 3.6999276924657303
+    },
+    "kevin": {
+      "training_prefix_sha256": "bf01635b7bac36331a72739b5c288f2512c9d9f6482e615bcd526f3849be72c9",
+      "before": 2.318721820229251,
+      "after": 1.7151232750822802
+    },
+    "nyl_ii": {
+      "training_prefix_sha256": "033bcba4c9656548066cf3e7768e8af762736c00d8b943970f5a0cb27bd906f3",
+      "before": 4.968466323108542,
+      "after": 3.6074642614143904
+    },
+    "solaria": {
+      "training_prefix_sha256": "db02dcffc7d42f7e173f4aadeecc786181ab88aaabdaff9d7e19d703bdd9d9df",
+      "before": 4.108038897685434,
+      "after": 2.5877494686567264
+    }
+  }
+}

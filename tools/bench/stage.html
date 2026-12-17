@@ -1,0 +1,112 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moan · Soundstage</title>
+<style>
+*{box-sizing:border-box}body{background:#101313;color:#e8ede8;font:15px system-ui;margin:auto;padding:3vh 4vw;max-width:1200px}
+header,section,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-bottom:18px;border-bottom:1px solid #35413e}strong{font-size:26px;letter-spacing:-1.4px}
+a{color:#b5e1c3;text-decoration:none}small{font:12px ui-monospace,monospace;text-transform:uppercase;color:#b5e1c3;letter-spacing:1.5px}
+h1{font-size:clamp(30px,5vw,54px);letter-spacing:-.05em;margin:18px 0 5px}p{color:#bac6c0;line-height:1.55}
+button{background:#272e2c;border:1px solid transparent;color:inherit;padding:10px 16px;border-radius:9px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{border-color:#b5e1c3;color:#b5e1c3}button:hover{background:#35423e}
+#play{background:#b5e1c3;color:#14261c;font-weight:bold;min-width:116px}
+canvas{background:radial-gradient(ellipse at center,#273634,#1a201e);border-radius:14px;width:100%;height:clamp(340px,50vh,570px);margin-top:18px;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}label{display:flex;gap:12px;align-items:center}input{width:120px;accent-color:#b5e1c3}section{padding:12px 0}output{font:13px monospace;color:#ffc480}#players{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:650px){button{padding:9px 11px;font-size:13px}p{font-size:13px}canvas{height:360px}section{gap:12px}small{display:none}}
+</style>
+<header><strong>moan</strong><small>Session 01 &nbsp; / &nbsp; Soundstage preview</small><a href="index.html">All instruments ↗</a></header>
+<div class="row"><h1>After hours</h1><button id="play">▶ Play</button></div>
+<p>Drag a player closer or farther away. Use the arrow keys for fine moves and height for the vertical axis. Headphones recommended.</p>
+<div id="players"></div>
+<canvas tabindex="0" aria-label="Quintet positions. Select an instrument then use the arrow keys."></canvas>
+<section><output id="position"></output><label>Height <input type="range" id="height" min=".2" max="3.6" step=".1"></label>
+<label>Reflections <input type="range" id="room" min="0" max="1" step=".01" value=".42"></label>
+<button id="solo" aria-pressed="false">Solo</button><button id="reset">Reset</button></section>
+<p>10 × 10 × 4 m room · Listener height 1.5 m. Five synchronized mono sources, direct sound and six first reflections. This browser study leaves out late reverberation and diffraction.</p>
+<script src="stems.js"></script>
+<script>
+const $=s=>document.querySelector(s),cv=$('canvas'),g=cv.getContext('2d'),base=[[0,7,1.1],[-2.1,5,1.3],[-3.4,2.7,1],[3.25,3.8,1.2],[.65,2.6,1.55]]
+const players=['Drums','Bass','Keys','Guitar','Tenor'].map((name,i)=>{
+ const image=new Image();image.src='../../docs/pms-studio/svg_plates/'+stems[i][0]+'.svg';image.onload=draw
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>{select(i);cv.focus()};$('#players').append(b)
+ return {name,image,b,xyz:base[i].slice(),volume:[.86,.94,.57,.74,1][i]}
+})
+let current=4,solo=false,w,h,drag,ctx,buffers,sources=[],playing=false,master
+const clamp=(v,l,r)=>Math.min(r,Math.max(l,v))
+function project(x,y,z=0){const s=1/(1+.065*y);return [w*(.5+.093*x*s),h*(.89-(.114*y+.062*z)*s)]}
+function draw(){
+ w=cv.clientWidth;h=cv.clientHeight;const d=devicePixelRatio;cv.width=w*d;cv.height=h*d;g.setTransform(d,0,0,d,0,0)
+ function line(a,b,color='#445750'){g.beginPath();g.moveTo(...project(...a));g.lineTo(...project(...b));g.strokeStyle=color;g.stroke()}
+ for(let i=0;i<=10;i++){line([i-5,0],[i-5,9]);line([-5,i*.9],[5,i*.9])}
+ for(let x of [-5,5]){line([x,9],[x,9,4]);line([x,9,4],[x,0,4]);line([x,0,4],[x,0])}line([-5,9,4],[5,9,4])
+ g.font='12px system-ui';g.textAlign='center';g.fillStyle='#cce0d3';g.fillText('LISTENER',w/2,h-10)
+ line([0,0,0],players[current].xyz,'#d9a866')
+ for(const p of [...players].sort((a,b)=>b.xyz[1]-a.xyz[1])){
+  const active=p===players[current];g.globalAlpha=solo&&!active?.32:1
+  let [x,y,z]=p.xyz;const [u,v]=project(x,y,z),bottom=project(x,y)[1],size=Math.min(235,w*.26)/(1+y*.075)
+  p.hit=[u,v];line([x,y],[x,y,z],active?'#ffd48d':'#b7d3bf')
+  g.fillStyle=active?'#ffc480':'#c8e4d1';g.beginPath();g.ellipse(u,bottom,6,3,0,0,Math.PI*2);g.fill()
+  if(p.image.naturalWidth)g.drawImage(p.image,u-size/2,v-size*.2,size,size*.4)
+  g.fillText(p.name,u,v-size*.2-5)
+ }
+ g.globalAlpha=1
+}
+function update(){
+ let p=players[current], [x,y,z]=p.xyz
+ $('#position').textContent=p.name+' · '+x.toFixed(1)+' m lateral · '+y.toFixed(1)+' m deep · '+z.toFixed(1)+' m high'
+ $('#height').value=z
+ players.forEach((p,i)=>{
+  p.b.setAttribute('aria-pressed',i===current)
+  if(!p.paths)return
+  let [x,y,z]=p.xyz
+  const points=[[x,y,z],[-10-x,y,z],[10-x,y,z],[x,-2-y,z],[x,18-y,z],[x,y,-z],[x,y,8-z]]
+  p.paths.forEach(({gain,delay,pan},j)=>{
+    const [a,b,c]=points[j],r=Math.hypot(a,b,c-1.5)
+    const level=(solo&&i!==current?0:p.volume)*Math.min(1,2.1/r)*(j?$('#room').value*.62:1)
+    delay.delayTime.setTargetAtTime(r/343,ctx.currentTime,.035)
+    gain.gain.setTargetAtTime(level,ctx.currentTime,.016)
+    pan.pan.setTargetAtTime(a/Math.max(.01,r),ctx.currentTime,.02)
+  })
+ })
+ draw()
+}
+function select(i){current=i;update()}
+function move(x,y){const p=players[current].xyz;p[0]=clamp(x,-4.35,4.35);p[1]=clamp(y,.75,8.4);update()}
+cv.onpointerdown=e=>{
+ const dist=players.map(p=>Math.hypot(e.offsetX-p.hit[0],e.offsetY-p.hit[1]));if(Math.min(...dist)>80)return
+ select(dist.indexOf(Math.min(...dist)));drag=[players[current].hit[0]-e.offsetX,players[current].hit[1]-e.offsetY];cv.setPointerCapture(e.pointerId)
+}
+cv.onpointermove=e=>{if(!drag)return;const t=.89-(e.offsetY+drag[1])/h,y=(t-.062*players[current].xyz[2])/(.114-.065*t);move(((e.offsetX+drag[0])/w-.5)*(1+.065*y)/.093,y)}
+cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=()=>drag=null
+cv.onkeydown=e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();let [x,y]=players[current].xyz;move(x+.15*((e.key==='ArrowRight')-(e.key==='ArrowLeft')),y+.15*((e.key==='ArrowUp')-(e.key==='ArrowDown')))}
+$('#height').oninput=e=>{players[current].xyz[2]=+e.target.value;update()};$('#room').oninput=update
+$('#solo').onclick=()=>{$('#solo').setAttribute('aria-pressed',solo=!solo);update()}
+$('#reset').onclick=()=>{players.forEach((p,i)=>p.xyz=base[i].slice());$('#room').value=.42;solo=false;$('#solo').setAttribute('aria-pressed',false);select(4)}
+async function init(){
+ ctx=new AudioContext();await ctx.resume()
+ buffers=await Promise.all(stems.map(([id,s])=>ctx.decodeAudioData(Uint8Array.from(atob(s),v=>v.charCodeAt(0)).buffer)))
+ master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination)
+ for(const p of players){
+  p.input=ctx.createGain()
+  p.paths=Array.from({length:7},(_,i)=>{
+   let delay=ctx.createDelay(.1),gain=ctx.createGain(),pan=ctx.createStereoPanner()
+   gain.gain.value=0
+   if(i){let filter=ctx.createBiquadFilter();filter.frequency.value=i>=5?4200:6100;filter.Q.value=-3;p.input.connect(filter).connect(delay)}
+   else p.input.connect(delay)
+   delay.connect(pan).connect(gain).connect(master)
+   return {delay,gain,pan}
+  })
+ }
+ update()
+}
+$('#play').onclick=async()=>{
+ const btn=$('#play');btn.disabled=true
+ try{
+ if(!ctx)await init()
+ if(playing){master.gain.setTargetAtTime(0,ctx.currentTime,.007);sources.forEach(s=>s.stop(ctx.currentTime+.045));return}
+ await ctx.resume();playing=true;btn.textContent='Stop';let t=ctx.currentTime+.09
+ master.gain.setTargetAtTime(.26,ctx.currentTime,.018)
+ sources=players.map((p,i)=>{let s=ctx.createBufferSource();s.buffer=buffers[i];s.connect(p.input);s.start(t);return s})
+ sources[0].onended=()=>{sources.forEach(s=>s.disconnect());playing=false;btn.textContent='▶ Play'}
+ }catch(e){$('#position').textContent=e.message;ctx=null;playing=false}finally{btn.disabled=false}
+}
+window.onresize=draw;update()
+</script></html>

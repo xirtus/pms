@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Moan-Vox Neural V2 · Gate 1 — 48 kHz HNM-Vocos (MPD + MRD) Copy-Synthesis A/B</title>
+<style>
+  :root { --bg:#070a11; --card:#101726; --border:rgba(160,185,225,0.16); --text:#e8effc; --dim:#8a9bb8; --ref:#38bdf8; --old:#f59e0b; --new:#10b981; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px 20px 72px; background:radial-gradient(ellipse 80% 50% at 50% 0%, #102438 0%, #070a11 65%, #04060a 100%); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",sans-serif; max-width:1240px; margin-inline:auto; }
+  h1 { margin:0 0 8px; font-size:24px; background:linear-gradient(90deg,#fff,#38bdf8 45%,#34d399 85%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  h2 { margin:28px 0 12px; font-size:13px; text-transform:uppercase; letter-spacing:0.12em; color:#7dd3fc; border-bottom:1px solid var(--border); padding-bottom:6px; }
+  .lead { color:var(--dim); margin:0 0 20px; font-size:14px; line-height:1.55; }
+  .pills { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px; }
+  .pill { font-size:11.5px; font-family:ui-monospace,Menlo,monospace; padding:4px 10px; border-radius:999px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.28); color:#bae6fd; }
+  .pill.green { background:rgba(16,185,129,0.15); border-color:rgba(16,185,129,0.38); color:#a7f3d0; }
+  .grid { display:grid; grid-template-columns:1fr; gap:14px; }
+  .card { background:linear-gradient(180deg,rgba(20,33,52,0.78),rgba(8,12,21,0.94)); border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
+  .title { font-weight:700; font-size:15px; margin-bottom:4px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+  .tag { font-size:11px; font-family:ui-monospace,Menlo,monospace; color:#a7f3d0; background:rgba(16,185,129,0.16); padding:2px 9px; border-radius:999px; }
+  .meta { font-size:11.5px; font-family:ui-monospace,Menlo,monospace; color:#93c5fd; margin-bottom:10px; }
+  .trio { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .slot { background:#090e17; border:1px solid rgba(160,185,225,0.13); border-radius:8px; padding:8px 10px; }
+  .slot.ref .lbl { color:var(--ref); }
+  .slot.old .lbl { color:var(--old); }
+  .slot.new .lbl { color:var(--new); }
+  .lbl { font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px; }
+  audio { width:100%; height:32px; }
+  .nav { display:flex; gap:18px; margin-bottom:16px; font-size:13px; flex-wrap:wrap; }
+  .nav a { color:var(--ref); text-decoration:none; font-weight:600; }
+</style>
+</head>
+<body>
+<div class="nav">
+  <a href="vocal_studio.html">✦ VRIL Vocal Studio</a>
+  <a href="vox_neural_human_ab.html">← Previous V1 Neural Room</a>
+  <a href="/">← PMS Studio</a>
+</div>
+<h1>MOAN-VOX NEURAL V2 · GATE 1 — 48 kHz HNM-VOCOS (`VOXVOC01`) STUDIO VOCODER</h1>
+<div class="pills">
+  <span class="pill green">Mel-L1: 0.449 → 0.163 (-63.6%)</span>
+  <span class="pill green">HF-Mel 3.5–18k: 0.355 → 0.131 (-63.0%)</span>
+  <span class="pill green">MR-STFT: 1.208 → 0.749 (-38.0%)</span>
+  <span class="pill">19.9 MB FP16 · 0 External Rust Crates · RTF 0.37x CPU</span>
+  <span class="pill green">PyTorch vs Pure-Rust Parity: MAE 0.000096 (-80.4 dB)</span>
+</div>
+<p class="lead"><b>Gate 1 Verification (Vocoder Only — Before Upgrading the Acoustic Model in Gate 2):</b> Compare each held-out 8-second dry studio recording against our old tinny/reverby <code>1.02 MB</code> <code>NSF-HiFiGAN</code> (MPD-only) and our brand-new <code>19.9 MB</code> <b>48 kHz Harmonic-Plus-Noise Vocos (<code>VOXVOC01</code>)</b> trained with both <b>MPD + MRD (Multi-Resolution STFT Discriminator)</b> and direct complex overlap-add <code>iSTFT</code> (zero transposed convolutions, zero checkerboard hiss).</p>
+
+<h2>3-Way Held-Out Copy-Synthesis (Original Studio vs. Old NSF-HiFiGAN vs. New HNM-Vocos)</h2>
+<div class="grid">
+<div class="card">
+  <div class="title"><span>GTSinger EN-Alto-1 — Real Human Studio Alto (Held-Out 8.0s)</span><span class="tag">Mel-L1: 0.451 → 0.196 · MR-STFT: 1.436 → 0.847</span></div>
+  <div class="meta">ZCR: ref 3297 Hz vs Vocos 3309 Hz · Floor p10: ref -44.8 dB vs Vocos -44.7 dB</div>
+  <div class="trio">
+    <div class="slot ref"><div class="lbl">A · Original Dry Studio Recording</div><audio controls preload="none" src="ab_clips/vocos_g1_gtsinger_en_alto_1_ref.wav?v=1797198554"></audio></div>
+    <div class="slot old"><div class="lbl">B · Old 1.02 MB NSF-HiFiGAN (MPD-only)</div><audio controls preload="none" src="ab_clips/vocos_g1_gtsinger_en_alto_1_old_nsf.wav?v=1797198554"></audio></div>
+    <div class="slot new"><div class="lbl">C · NEW 19.9 MB HNM-Vocos (MPD + MRD)</div><audio controls preload="none" src="ab_clips/vocos_g1_gtsinger_en_alto_1_new_vocos.wav?v=1797198554"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>GTSinger EN-Tenor-1 — Real Human Studio Tenor (Held-Out 8.0s)</span><span class="tag">Mel-L1: 0.432 → 0.161 · MR-STFT: 1.033 → 0.764</span></div>
+  <div class="meta">ZCR: ref 1488 Hz vs Vocos 1395 Hz · Floor p10: ref -35.0 dB vs Vocos -34.8 dB</div>
+  <div class="trio">
+    <div class="slot ref"><div class="lbl">A · Original Dry Studio Recording</div><audio controls preload="none" src="ab_clips/vocos_g1_gtsinger_en_tenor_1_ref.wav?v=1797198554"></audio></div>
+    <div class="slot old"><div class="lbl">B · Old 1.02 MB NSF-HiFiGAN (MPD-only)</div><audio controls preload="none" src="ab_clips/vocos_g1_gtsinger_en_tenor_1_old_nsf.wav?v=1797198554"></audio></div>
+    <div class="slot new"><div class="lbl">C · NEW 19.9 MB HNM-Vocos (MPD + MRD)</div><audio controls preload="none" src="ab_clips/vocos_g1_gtsinger_en_tenor_1_new_vocos.wav?v=1797198554"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>NUS-48E MCUR — Real Human Dry Studio Singing (Held-Out 8.0s)</span><span class="tag">Mel-L1: 0.523 → 0.200 · MR-STFT: 1.196 → 0.700</span></div>
+  <div class="meta">ZCR: ref 2661 Hz vs Vocos 2720 Hz · Floor p10: ref -48.4 dB vs Vocos -48.6 dB</div>
+  <div class="trio">
+    <div class="slot ref"><div class="lbl">A · Original Dry Studio Recording</div><audio controls preload="none" src="ab_clips/vocos_g1_nus48e_mcur_sing_ref.wav?v=1797198554"></audio></div>
+    <div class="slot old"><div class="lbl">B · Old 1.02 MB NSF-HiFiGAN (MPD-only)</div><audio controls preload="none" src="ab_clips/vocos_g1_nus48e_mcur_sing_old_nsf.wav?v=1797198554"></audio></div>
+    <div class="slot new"><div class="lbl">C · NEW 19.9 MB HNM-Vocos (MPD + MRD)</div><audio controls preload="none" src="ab_clips/vocos_g1_nus48e_mcur_sing_new_vocos.wav?v=1797198554"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>Avela — Reference Vocal Engine Pop Soprano (Held-Out 8.0s)</span><span class="tag">Mel-L1: 0.426 → 0.147 · MR-STFT: 1.122 → 0.688</span></div>
+  <div class="meta">ZCR: ref 1211 Hz vs Vocos 3642 Hz · Floor p10: ref -97.9 dB vs Vocos -93.7 dB</div>
+  <div class="trio">
+    <div class="slot ref"><div class="lbl">A · Original Dry Studio Recording</div><audio controls preload="none" src="ab_clips/vocos_g1_avela_ref.wav?v=1797198554"></audio></div>
+    <div class="slot old"><div class="lbl">B · Old 1.02 MB NSF-HiFiGAN (MPD-only)</div><audio controls preload="none" src="ab_clips/vocos_g1_avela_old_nsf.wav?v=1797198554"></audio></div>
+    <div class="slot new"><div class="lbl">C · NEW 19.9 MB HNM-Vocos (MPD + MRD)</div><audio controls preload="none" src="ab_clips/vocos_g1_avela_new_vocos.wav?v=1797198554"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>Corven — Reference Vocal Engine Pop/Rock Tenor (Held-Out 8.0s)</span><span class="tag">Mel-L1: 0.417 → 0.134 · MR-STFT: 1.267 → 0.784</span></div>
+  <div class="meta">ZCR: ref 1512 Hz vs Vocos 3790 Hz · Floor p10: ref -94.4 dB vs Vocos -92.0 dB</div>
+  <div class="trio">
+    <div class="slot ref"><div class="lbl">A · Original Dry Studio Recording</div><audio controls preload="none" src="ab_clips/vocos_g1_corven_ref.wav?v=1797198554"></audio></div>
+    <div class="slot old"><div class="lbl">B · Old 1.02 MB NSF-HiFiGAN (MPD-only)</div><audio controls preload="none" src="ab_clips/vocos_g1_corven_old_nsf.wav?v=1797198554"></audio></div>
+    <div class="slot new"><div class="lbl">C · NEW 19.9 MB HNM-Vocos (MPD + MRD)</div><audio controls preload="none" src="ab_clips/vocos_g1_corven_new_vocos.wav?v=1797198554"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>Liora — Reference Vocal Engine Powerhouse Female (Held-Out 8.0s)</span><span class="tag">Mel-L1: 0.428 → 0.140 · MR-STFT: 1.218 → 0.713</span></div>
+  <div class="meta">ZCR: ref 2027 Hz vs Vocos 4119 Hz · Floor p10: ref -101.8 dB vs Vocos -94.7 dB</div>
+  <div class="trio">
+    <div class="slot ref"><div class="lbl">A · Original Dry Studio Recording</div><audio controls preload="none" src="ab_clips/vocos_g1_liora_ref.wav?v=1797198554"></audio></div>
+    <div class="slot old"><div class="lbl">B · Old 1.02 MB NSF-HiFiGAN (MPD-only)</div><audio controls preload="none" src="ab_clips/vocos_g1_liora_old_nsf.wav?v=1797198554"></audio></div>
+    <div class="slot new"><div class="lbl">C · NEW 19.9 MB HNM-Vocos (MPD + MRD)</div><audio controls preload="none" src="ab_clips/vocos_g1_liora_new_vocos.wav?v=1797198554"></audio></div>
+  </div>
+</div>
+</div>
+<script>
+document.addEventListener('play', e => {
+  document.querySelectorAll('audio').forEach(a => { if (a !== e.target) { a.pause(); a.currentTime = 0; } });
+}, true);
+</script>
+</body></html>

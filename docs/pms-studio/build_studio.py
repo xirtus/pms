@@ -2201,11 +2201,27 @@ function midiToName(m) { return NOTE_NAMES[((m % 12) + 12) % 12] + (Math.floor(m
 function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
+function mappedCC(spec) {
+  if (state.inst.id !== "variflute" || (state.params.borealis_response ?? 1) > 0) return spec.cc;
+  return ({flutter:20, growl:21, breath_noise:23, overblow:26, edge:82})[spec.id] ?? spec.cc;
+}
+
+function proDefault(pr) {
+  if (state.inst.family === "flutes") {
+    const value = window.STUDIO_PLUS?.defaults?.[state.inst.id]?.[pr.id];
+    if (value !== undefined) return value;
+    if (pr.id === "borealis_response") return 1;
+    if (["bore_type", "split", "edge"].includes(pr.id)) return 0;
+  }
+  return pr.bipolar ? 0.5 : 0.35;
+}
+
 function initParamsForInstrument(inst) {
   const p = {};
-  inst.pro.forEach(pr => { p[pr.id] = pr.bipolar ? 0.5 : 0.35; });
+  inst.pro.forEach(pr => { p[pr.id] = proDefault(pr); });
   inst.easy.forEach(e => { p[e.id] = e.default; });
   state.params = p;
+  state.fluteBore = Math.min(2, Math.floor((p.bore_type ?? 0) * 3));
   const fm = FAMILY_META[inst.family] || FAMILY_META.strings;
   state.harmonics = [...fm.harmonics];
   state.env = { ...fm.env };
@@ -2246,7 +2262,7 @@ function sendWasmControl(id, normVal) {
   const v = clamp(normVal, 0, 1);
   const spec = (state.inst.pro || []).find(c => c.id === id);
   if (!spec) return;
-  if (spec.cc !== null && spec.cc !== undefined) {
+  if (state.inst.id !== "variflute" && spec.cc !== null && spec.cc !== undefined) {
     wasmWorkletNode.port.postMessage({ type: "cc", cc: spec.cc, value: Math.round(v * 127) });
   } else if (spec.nrpn !== undefined) {
     const v14 = Math.round(v * 16383);
@@ -2852,6 +2868,7 @@ function renderBrowserList() {
 function setParam(id, val, skipStage = false) {
   const v = clamp(val, 0, 1);
   state.params[id] = v;
+  if (id === "bore_type") state.fluteBore = Math.min(2, Math.floor(v * 3));
   if (!state.touchedParams) state.touchedParams = new Set();
   state.touchedParams.add(id);
   if (wasmWorkletReady) sendWasmControl(id, v);
@@ -2927,7 +2944,7 @@ const INST_SPECS = {
   piccolo:    { model: "CONCERT WOOD PICCOLO", arch: "HALF-SIZE GRENADILLA EBONY · CONICAL BORE", shape: "piccolo" },
   alto_flute: { model: "G ALTO FLUTE", arch: "EXTENDED WIDE-BORE SILVER-NICKEL · WARM LOW REGISTER", shape: "alto_flute" },
   bass_flute: { model: "C BASS FLUTE", arch: "J-CURVED U-RETURN HEADJOINT · LARGE ACOUSTIC BORE", shape: "bass_flute" },
-  variflute:  { model: "VARIFLUTE ACOUSTIC MORPH", arch: "MORPHING BORE: CYLINDER / PANPIPE / BAROQUE TRAVERSO", shape: "variflute" },
+  variflute:  { model: "BOREALIS FLUTE ACOUSTIC MORPH", arch: "MORPHING BORE: CYLINDER / PANPIPE / BAROQUE TRAVERSO", shape: "variflute" },
   // Basses (7)
   p_bass:      { model: "PRECISION BASS (P-BASS)", arch: "3-TONE SUNBURST · TORTOISE GUARD · SPLIT-COIL PU", shape: "p_bass" },
   j_bass:      { model: "OFFSET JAZZ BASS (J-BASS)", arch: "OFFSET WAIST · DUAL SINGLE-COILS · CHROME CONTROL PLATE", shape: "j_bass" },
@@ -3413,6 +3430,7 @@ function renderDiegeticStage() {
       b.textContent = bName;
       b.onclick = () => {
         state.fluteBore = idx;
+        setParam("bore_type", idx / 2, true);
         if (idx === 1) state.harmonics = state.harmonics.map((h, i) => i % 2 === 1 ? h * 0.25 : h);
         else state.harmonics = [...FAMILY_META.flutes.harmonics];
         renderDiegeticStage();
@@ -4004,7 +4022,7 @@ function getParamMidiBadge(id) {
   }
   const spec = (state.inst.pro || []).find(p => p.id === id);
   if (spec) {
-    if (spec.cc !== null && spec.cc !== undefined) return `CC ${spec.cc}`;
+    if (spec.cc !== null && spec.cc !== undefined) return `CC ${mappedCC(spec)}`;
     if (spec.nrpn !== undefined) return `NRPN ${spec.nrpn}`;
   }
   return DEFAULT_CC_HINTS[id] || "NRPN";
@@ -4651,7 +4669,7 @@ function renderProMatrix() {
   list.innerHTML = "";
   const shown = state.proGroup === "All" ? inst.pro : inst.pro.filter(p => p.group === state.proGroup);
   shown.forEach(pr => {
-    const defVal = pr.bipolar ? 0.5 : 0.35;
+    const defVal = proDefault(pr);
     const val = state.params[pr.id] !== undefined ? state.params[pr.id] : defVal;
     const card = document.createElement("div");
     card.className = "c-knob-card";
@@ -4666,7 +4684,7 @@ function renderProMatrix() {
       <span class="c-knob-val" data-pro-num="${pr.id}">${pr.bipolar ? ((val - 0.5) * 200).toFixed(0) + "%" : Math.round(val * 100) + "%"}</span>
       <div class="c-knob-badges">
         <span class="nrpn-badge">NRPN ${pr.nrpn}</span>
-        ${learnedCc !== null ? `<span class="cc-badge">CC ${learnedCc} ★</span>` : (pr.cc !== null ? `<span class="cc-badge">CC ${pr.cc}</span>` : "")}
+        ${learnedCc !== null ? `<span class="cc-badge">CC ${learnedCc} ★</span>` : (pr.cc !== null ? `<span class="cc-badge">CC ${mappedCC(pr)}</span>` : "")}
       </div>`;
     card.addEventListener("click", e => {
       if (state.midiLearnMode) {
@@ -5329,6 +5347,10 @@ function handleMidiMessage(ev) {
         [...sustainedRustNotes].forEach(m => { if (!state.activeNotes.has(m)) releaseRustVoice(m); });
         sustainedRustNotes.clear();
       }
+    } else if (state.inst.family === "flutes") {
+      const spec = state.inst.pro.find(p => mappedCC(p) === cc);
+      if (spec) setParam(spec.id, norm);
+      else if (wasmWorkletReady) sendWasmMsg({ type: "cc", cc, value: val });
     } else if (cc === 20) {
       setParam("flutter_tongue", norm);
     } else if (cc === 22) {

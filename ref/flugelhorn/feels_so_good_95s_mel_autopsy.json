@@ -1,0 +1,155 @@
+[
+  {
+    "demo": "flugelhorn_feels_so_good",
+    "instrument_id": "bb_flugelhorn",
+    "family": "brass",
+    "dur_s": 95.0,
+    "notes": 198,
+    "n_frames": 9496,
+    "n_active_frames": 9340,
+    "active_frame_ratio": 0.9835720303285594,
+    "n_mel_bands": 48,
+    "n_active_bands": 48,
+    "baseline_db": 5.618080121449019,
+    "stored_active_log_mel_db": 5.618,
+    "comp1_lag": {
+      "global_lag_ms": 31,
+      "global_lag_db": 5.4936214567005015,
+      "global_saved_db": 0.1244586647485173,
+      "local_20ms_db": 5.328643440748703,
+      "local_20ms_saved_db": 0.2894366807003159,
+      "local_20ms_env_only_db": 5.536625892759449,
+      "local_20ms_env_only_saved_db": 0.08145422868956942,
+      "local_lag_mean_ms": 1.8228051391862956,
+      "local_lag_std_ms": 15.518662324887805
+    },
+    "comp2_env": {
+      "env_norm_db": 5.34416257588191,
+      "env_saved_db": 0.2739175455671088,
+      "env_l1_opt_db": 5.311533908137479,
+      "env_l1_saved_db": 0.30654621331154,
+      "frame_energy_mae_db": 4.770273130624155,
+      "frame_energy_p90_db": 10.04271284396087,
+      "frame_energy_bias_db": 0.370273319345296
+    },
+    "comp3_harm_valley": {
+      "harmonic": {
+        "cell_pct": 54.16711277658815,
+        "mean_db": 3.7335412682872633,
+        "signed_bias_db": -1.6382943279705877,
+        "share_pct": 35.997199499390824,
+        "contrib_db": 2.0223515093536215
+      },
+      "valley_all": {
+        "cell_pct": 23.530960028551036,
+        "mean_db": 11.067338796606885,
+        "signed_bias_db": -8.279462262028378,
+        "share_pct": 46.35482250442162,
+        "contrib_db": 2.6042510684538875
+      },
+      "valley_inter_harmonic": {
+        "cell_pct": 12.942094932191292,
+        "mean_db": 7.004213782100337,
+        "signed_bias_db": -4.296738723490886,
+        "share_pct": 16.13526288940231,
+        "contrib_db": 0.9064919969330518
+      },
+      "valley_sub_f0": {
+        "cell_pct": 10.588865096359743,
+        "mean_db": 16.033437540955113,
+        "signed_bias_db": -13.147291406640411,
+        "share_pct": 30.219559615019314,
+        "contrib_db": 1.6977590715208357
+      },
+      "unvoiced": {
+        "cell_pct": 22.301927194860813,
+        "mean_db": 4.445703436203411,
+        "signed_bias_db": -0.8846849114179942,
+        "share_pct": 17.64797799618756,
+        "contrib_db": 0.9914775436415102
+      }
+    },
+    "comp4_static_eq": {
+      "static_eq_clamped_db": 4.8015593734273585,
+      "static_bias_saved_db": 0.8165207480216603,
+      "static_eq_preclamp_db": 4.591550645878538,
+      "static_preclamp_saved_db": 1.0265294755704808,
+      "mean_abs_band_bias_db": 3.6076581167742128,
+      "max_abs_band_bias_db": 19.05510331240392,
+      "worst_bands": [
+        {
+          "band": 1,
+          "hz": 134.9,
+          "bias_db": -19.06,
+          "l1_db": 20.7
+        },
+        {
+          "band": 0,
+          "hz": 83.4,
+          "bias_db": -18.22,
+          "l1_db": 18.63
+        },
+        {
+          "band": 2,
+          "hz": 189.9,
+          "bias_db": -12.08,
+          "l1_db": 15.97
+        },
+        {
+          "band": 3,
+          "hz": 248.5,
+          "bias_db": -11.69,
+          "l1_db": 14.87
+        },
+        {
+          "band": 4,
+          "hz": 310.9,
+          "bias_db": -10.62,
+          "l1_db": 14.34
+        }
+      ]
+    },
+    "comp5_regimes": {
+      "attack_60ms": {
+        "frames": 1334,
+        "frame_pct": 14.282655246252677,
+        "mean_db": 6.198725377790334,
+        "share_pct": 15.758810060249175,
+        "contrib_db": 0.8853425753717672
+      },
+      "sustain": {
+        "frames": 6695,
+        "frame_pct": 71.68094218415418,
+        "mean_db": 5.792975084218579,
+        "share_pct": 73.91242259090765,
+        "contrib_db": 4.1524591208611765
+      },
+      "release_gap": {
+        "frames": 1311,
+        "frame_pct": 14.036402569593148,
+        "mean_db": 4.134096484758306,
+        "share_pct": 10.328767348843167,
+        "contrib_db": 0.5802784252160749
+      }
+    },
+    "comp7_oracle": {
+      "oracle_env_eq_db": 4.728185313387621,
+      "oracle_saved_db": 0.8898948080613982,
+      "oracle_env_pre_eq_db": 4.372087105774246,
+      "oracle_l1env_eq_db": 4.599661876660462,
+      "oracle_per_pitch_eq_db": 3.3631635059006917,
+      "oracle_glag_env_eq_db": 4.593444196546827,
+      "oracle_loc_env_eq_db": 4.544167069243857,
+      "oracle_harm_db": 3.468404930467148,
+      "oracle_valley_db": 8.044478547927609,
+      "oracle_sustain_harm_db": 3.337456691325413,
+      "oracle_plus_dyn_tilt_db": 5.093371129683709,
+      "pitch_med_cents": 3.749054846781519,
+      "pitch_gt50c_pct": 7.081986482515427,
+      "pms_drop_pct": 0.8886509635974303,
+      "mod_slow_0_3hz_pct": 83.75680542794747,
+      "mod_vib_3_9hz_pct": 10.566154077397787,
+      "mod_fast_9_50hz_pct": 5.677040494652885
+    }
+  }
+]

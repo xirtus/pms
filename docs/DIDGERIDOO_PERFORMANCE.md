@@ -1,9 +1,23 @@
 # Playing the didgeridoo by hand: MIDI keys, controllers, OSC, and the six reference recordings
 
+[Open Air showcase and original timing](../out/didge-review/index.html) · [Phrase test results](OPEN_AIR.md) · [Compare the six calls by ear](../out/call-pass/listen/index.html) · [Measurements and exact playback settings](CALL_AND_PARITY.md)
+
 The three didgeridoos (`didgeridoo` Yidaki, `mago_didgeridoo`, `acid_didgeridoo`) split the keyboard in two:
 
 - **Below C4 (MIDI 0–59): the drone.** Hold a key and the lips buzz the tube at that note. Legato between keys slides (Portamento, CC 5).
 - **C4 and up (MIDI 60–93): performance keys.** One-shot mouth gestures and the falsetto animal calls measured from the reference players, played over the drone. Velocity sets how strong. If no drone key is held, a performance key starts the instrument's home drone (Yidaki C#2, Mago E2, Acid C2) and stops it when you let go.
+
+## Bass drone
+
+[Listen to the updated drone](../out/didge-review/index.html) and choose **Yips** or **Whistle**. Enable **Bass only** and switch among Musician, Previous and PMS. The monitor rolls off between 215 and 260 Hz. The normal mix and all scores use full-range audio.
+
+Use CC40 for the drone fundamental, CC41 for its octave, CC42 for the third harmonic and CC43 for the fifth harmonic. The center values 63 and 64 are neutral. The extremes give −15 and +15 dB of adjustment around each moving harmonic. The controls track drone pitch and bend. CC13 still moves the call independently. The controls adjust the live bore before the call takes over. The measured call layer retains its own harmonic balance.
+
+To play the second half of Open Air, move from drone key 37 to 42 and set CC40 to 70, CC41 to 121 and CC42 to 38. Use the default fifth harmonic. For a subtler version, move CC41 toward 64. Reduce output volume if the combined boosts overload a hot mix.
+
+## Connected calls
+
+Hold a cycling whistle, yip, squeal or whoop until just before the next strike to continue the mouth movement between attacks. Release early for the short one-shot. The final take in each cycle returns to the underlying drone. The long warble and chirps retain their original duration. A new strike interrupts the previous gesture. For a worked example load the [whistle sequence](../out/didge-review/whistle.mid) on a fresh Yidaki instance.
 
 ## Performance keys
 
@@ -24,7 +38,7 @@ The three didgeridoos (`didgeridoo` Yidaki, `mago_didgeridoo`, `acid_didgeridoo`
 
 C6 (84) plays the **whole warble of reference 1 as recorded** (the measured call layer, over the live drone). D6 86, E6 88, F6 89, G6 91 and A6 93 play the fullest take of whistle, yips, squeal, chirps and whoops.
 
-Calls are templates cut from the six player recordings; their pitch follows **Falsetto pitch (CC 13)**: 0.5 is the pitch the player sang, 0 and 1 are 0.6 octave down and up.
+The keys resynthesize frequency and amplitude tracks measured from six recordings. The high voice follows **Falsetto pitch (CC 13)**: 0.5 is the pitch the player sang, 0 and 1 are 0.6 octave down and up.
 
 ## Controllers (MIDI CC)
 

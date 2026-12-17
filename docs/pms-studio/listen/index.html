@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moan-Vox · Blind listening</title>
+<style>
+*{box-sizing:border-box}body{margin:9vh auto;padding:0 5vw;background:#0b101c;color:#edf3ff;font:16px/1.5 system-ui;max-width:810px}header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{letter-spacing:.12em;color:#91e7cd;font-size:12px;font-weight:700}progress{width:100%;height:5px;accent-color:#91e7cd}h1{line-height:1.1;letter-spacing:-.04em;font-size:clamp(30px,6vw,44px)}p,small{color:#acbbd4}fieldset{border:0;padding:0;margin:22px 0;min-width:0}legend{margin-bottom:9px}section,fieldset div{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+button,label{display:block;border:1px solid #364966;color:inherit;background:#162339;border-radius:12px;font:inherit;padding:14px 5px;cursor:pointer;text-align:center}label:has(:checked),button.active{color:#91e7cd;border-color:#91e7cd;background:#103337}input{accent-color:#91e7cd}button:disabled,fieldset:disabled{opacity:.5}footer button,a{color:#071d1b;background:#91e7cd;font-weight:650;padding:12px 24px;border-radius:10px}button:hover:not(:disabled){border-color:white}#status{min-height:1.6em;color:#91e7cd}a{text-decoration:none}
+</style>
+<header>MOAN-VOX / LISTENING STUDY <span id="count"></span></header>
+<progress max="24" value="0"></progress>
+<h1>Listen for a human voice</h1>
+<p>Use headphones at a comfortable level. Play each clip through at least once. Judge how natural each performance sounds, then how closely it matches the reference. Replay as needed.</p>
+<form>
+<section></section>
+<p id="status" role="status"></p>
+<fieldset disabled><legend>Which sounds more like a person singing?</legend><div></div></fieldset>
+<fieldset disabled><legend>Which sounds closer to the reference?</legend><div></div></fieldset>
+<footer><small>Your responses stay on this device.</small><button disabled>Next →</button></footer>
+</form>
+<div id="done" hidden><p>All comparisons complete. Save your anonymous responses for the researcher.</p><a download="listening.json">Save responses ↓</a></div>
+<script>
+const $=s=>document.querySelector(s), form=$('form'), next=$('footer button'), statusText=$('#status')
+const questions=['natural','similar'], ballot={id:crypto.randomUUID(),answers:[]}
+function shuffle(list){
+  for(let i=list.length-1;i>0;--i){
+    const j=Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296*(i+1))
+    ;[list[i],list[j]]=[list[j],list[i]]
+  }
+  return list
+}
+const groups=[...document.querySelectorAll('fieldset')]
+groups.forEach((group,i)=>{
+  group.querySelector('div').innerHTML=['A','B','Tie'].map((s,j)=>
+    '<label><input type="radio" required name="'+questions[i]+'" value="'+j+'"> '+s+'</label>').join('')
+})
+let trials, trial, playing
+function advance(){
+  $('progress').value=ballot.answers.length
+  if(!trials.length){
+    form.hidden=true
+    $('h1').textContent='Thank you'
+    $('#count').textContent='COMPLETE'
+    $('#done').hidden=false
+    $('a').href=URL.createObjectURL(new Blob([JSON.stringify(ballot)],{type:'application/json'}))
+    return
+  }
+  form.reset()
+  groups.forEach(g=>g.disabled=true)
+  next.disabled=true
+  next.textContent=trials.length===1?'Finish':'Next →'
+  $('#count').textContent=(ballot.answers.length+1)+' / 24'
+  $('section').replaceChildren()
+  const {ref,options}=trials.pop(), order=shuffle(options), heard=new Set()
+  trial={ref,order}
+  statusText.textContent='0 of 3 heard'
+  ;[ref,...order].forEach((id,i)=>{
+    const b=document.createElement('button'), title=['Reference','A','B'][i]
+    b.type='button'
+    b.textContent='▶ '+title
+    const sound=new Audio('audio/'+id+'.wav')
+    sound.onpause=()=>b.classList.remove('active')
+    sound.onended=()=>{
+      heard.add(id)
+      b.textContent='✓ '+title
+      statusText.textContent=heard.size+' of 3 heard'
+      if(heard.size===3)groups.forEach(g=>g.disabled=false)
+    }
+    b.onclick=async()=>{
+      if(playing)playing.pause()
+      playing=sound
+      sound.currentTime=0
+      try{await sound.play();b.classList.add('active')}
+      catch(e){if(e.name!=='AbortError')statusText.textContent='Could not play clip. Please retry.'}
+    }
+    $('section').append(b)
+  })
+}
+form.onchange=()=>next.disabled=!form.checkValidity()
+form.onsubmit=e=>{
+  e.preventDefault()
+  if(next.disabled)return
+  playing.pause()
+  const data=new FormData(form)
+  for(const q of questions)trial[q]=trial.order[Number(data.get(q))]||'tie'
+  ballot.answers.push(trial)
+  advance()
+}
+fetch('trials.json',{cache:'no-store'}).then(r=>r.json()).then(rows=>{
+  if(rows.length!==24)throw Error()
+  trials=shuffle(rows)
+  advance()
+}).catch(()=>statusText.textContent='Stimuli unavailable. Rebuild the listening set.')
+</script></html>
