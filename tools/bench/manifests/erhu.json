@@ -1,0 +1,634 @@
+{
+ "erhu": {
+  "note062_v040": {
+   "ref": "erhu/note062_v040.wav",
+   "dur": 4.0,
+   "note": 62,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     62,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     62
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note062_v080": {
+   "ref": "erhu/note062_v080.wav",
+   "dur": 4.0,
+   "note": 62,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     62,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     62
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note062_v115": {
+   "ref": "erhu/note062_v115.wav",
+   "dur": 4.0,
+   "note": 62,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     62,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     62
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note065_v040": {
+   "ref": "erhu/note065_v040.wav",
+   "dur": 4.0,
+   "note": 65,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     65,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     65
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note065_v080": {
+   "ref": "erhu/note065_v080.wav",
+   "dur": 4.0,
+   "note": 65,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     65,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     65
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note065_v115": {
+   "ref": "erhu/note065_v115.wav",
+   "dur": 4.0,
+   "note": 65,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     65,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     65
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note069_v040": {
+   "ref": "erhu/note069_v040.wav",
+   "dur": 4.0,
+   "note": 69,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     69,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     69
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note069_v080": {
+   "ref": "erhu/note069_v080.wav",
+   "dur": 4.0,
+   "note": 69,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     69,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     69
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note069_v115": {
+   "ref": "erhu/note069_v115.wav",
+   "dur": 4.0,
+   "note": 69,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     69,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     69
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note072_v040": {
+   "ref": "erhu/note072_v040.wav",
+   "dur": 4.0,
+   "note": 72,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     72,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     72
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note072_v080": {
+   "ref": "erhu/note072_v080.wav",
+   "dur": 4.0,
+   "note": 72,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     72,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     72
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note072_v115": {
+   "ref": "erhu/note072_v115.wav",
+   "dur": 4.0,
+   "note": 72,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     72,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     72
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note076_v040": {
+   "ref": "erhu/note076_v040.wav",
+   "dur": 4.0,
+   "note": 76,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     76,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     76
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note076_v080": {
+   "ref": "erhu/note076_v080.wav",
+   "dur": 4.0,
+   "note": 76,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     76,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     76
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note076_v115": {
+   "ref": "erhu/note076_v115.wav",
+   "dur": 4.0,
+   "note": 76,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     76,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     76
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note079_v040": {
+   "ref": "erhu/note079_v040.wav",
+   "dur": 4.0,
+   "note": 79,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     79,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     79
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note079_v080": {
+   "ref": "erhu/note079_v080.wav",
+   "dur": 4.0,
+   "note": 79,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     79,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     79
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note079_v115": {
+   "ref": "erhu/note079_v115.wav",
+   "dur": 4.0,
+   "note": 79,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     79,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     79
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  },
+  "note081_v040": {
+   "ref": "erhu/note081_v040.wav",
+   "dur": 4.0,
+   "note": 81,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     40
+    ],
+    [
+     0.0,
+     "on",
+     81,
+     40
+    ],
+    [
+     2.0,
+     "off",
+     81
+    ]
+   ],
+   "hit": null,
+   "vel": 40,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 40
+  },
+  "note081_v080": {
+   "ref": "erhu/note081_v080.wav",
+   "dur": 4.0,
+   "note": 81,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     80
+    ],
+    [
+     0.0,
+     "on",
+     81,
+     80
+    ],
+    [
+     2.0,
+     "off",
+     81
+    ]
+   ],
+   "hit": null,
+   "vel": 80,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 80
+  },
+  "note081_v115": {
+   "ref": "erhu/note081_v115.wav",
+   "dur": 4.0,
+   "note": 81,
+   "kind": "note",
+   "events": [
+    [
+     0.0,
+     "cc",
+     11,
+     115
+    ],
+    [
+     0.0,
+     "on",
+     81,
+     115
+    ],
+    [
+     2.0,
+     "off",
+     81
+    ]
+   ],
+   "hit": null,
+   "vel": 115,
+   "by": "hand",
+   "source": "cc0_sfz",
+   "cc11": 115
+  }
+ }
+}

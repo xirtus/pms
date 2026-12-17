@@ -1,0 +1,75 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connected singing · Moan-Vox</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:940px;background:#101619;color:#f5f3eb;padding:4vh 5vw 8vh;font:16px/1.5 system-ui}nav,.line,.controls,.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}nav,.line{justify-content:space-between}nav,small,summary{color:#a7bdbd;font-size:13px}a{color:#97e9ce}h1{font:normal clamp(36px,6vw,60px)/1.1 Georgia;margin:2rem 0 1rem}p{color:#b9cecb}button,select,textarea,input{font:inherit;color:inherit;background:#1e282c;border:1px solid #415356;border-radius:8px;padding:.65rem .9rem}button,select,summary{cursor:pointer}button:hover{border-color:#a3efd1}button:disabled{opacity:.5;cursor:wait}button.active,.primary{background:#a3efd1;color:#10211c}select{display:block;width:100%;margin-top:6px}.controls label{flex:1 1 210px;font-size:14px}canvas{width:100%;height:120px;display:block;margin:24px 0;border-block:1px solid #33464a}details{margin-top:24px;padding-block:16px;border-block:1px solid #33464a}textarea{font-family:monospace;width:100%;margin-top:12px}summary{font-size:16px}#status{color:#edc086;min-height:24px}input{width:100%;accent-color:#90e9ce}.row{margin:12px 0}h2{font-size:18px}#vote{padding:8px 0} [hidden]{display:none!important}
+button:focus-visible,select:focus-visible{outline:2px solid #a3efd1;outline-offset:3px}
+#joins{margin:18px 0 0;gap:6px}#joins button{font-size:14px;padding:.42rem .72rem;border-radius:99px}
+#joins [aria-pressed=true]{background:#223e39;color:#b3f8df;border-color:#71cbb1}
+#scope{margin:15px 0 10px;background:#121d20;border-radius:8px}
+#listen{gap:9px}#listen [data-mode="11"]{background:#ffdaa0;color:#271c0c}#listen [data-mode="4"]{border-color:#91d3cd}
+#vote button{font-size:14px}#status{font-size:14px}
+#short{display:flex;gap:10px;align-items:center;padding:8px 0;font-size:14px;color:#b9cecb}
+#short input{width:auto}#archive{font-size:14px}
+#listen .older{font-size:13px;color:#adc6c1;background:transparent;padding:.4rem .65rem}
+#listen .break{flex-basis:100%;height:0}
+@media(max-width:540px){body{padding-top:20px}h1{margin:20px 0 10px;font-size:38px}p{font-size:14px}#listen button{padding:.55rem .65rem}#scope{height:90px}.row{gap:8px}}
+#analysis .row{gap:6px;font-size:14px;margin:18px 0 0}
+#traceMode{margin:0 auto 0 0;width:auto}#analysis button,#traceMode{padding:.4rem .65rem}
+#analysis [aria-pressed=true]{background:#223e39;color:#b3f8df;border-color:#71cbb1}
+#curves{height:192px;touch-action:pan-y;cursor:crosshair;margin:9px 0 0;border:none}
+#moment{margin:0 0 0 38px;width:calc(100% - 42px);padding:0;display:block}
+#traceValue{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;margin:14px 0 6px;font-variant-numeric:tabular-nums}
+#sourceValue{color:#f7d49a}#renderValue{color:#8aefd6}
+#sourceValue:before,#renderValue:before{content:"";display:inline-block;width:16px;margin:0 6px 4px 0;border-top:2px dashed}
+#renderValue:before{border-top-style:solid}
+#studyStatus:not(:empty){margin-top:12px;font-size:14px;color:#b9cecb}
+#errors{display:flex;flex-wrap:wrap;gap:5px 24px;margin:14px 0 5px;font-size:14px;font-variant-numeric:tabular-nums}
+#errors b{font-weight:600;margin-left:5px}
+#errors b[data-pass=true]{color:#8aefd6}#errors b[data-pass=false]{color:#f7d49a}
+#metricNote{display:block;font-size:12px;line-height:1.5;color:#abc3c4}
+#keyGuide{display:block;margin-top:10px;color:#f3d09a}
+.controls label.key{flex:0 1 168px}#key:disabled{opacity:.7}
+@media(max-width:665px){.controls label.key{flex:auto}}
+@media(max-width:510px){#traceMode{width:100%}#analysis button{flex:auto}#traceValue{display:grid;gap:3px}}
+</style>
+<nav><b>MOAN-VOX　 /　 48 kHz</b><a href="../vox_ab.html">All comparisons ↗</a></nav>
+<h1>Connected singing</h1>
+<p>Pick a word pair to hear where the syllables meet. <b>Contour</b> sings from the score. <b>Follow take</b> reconstructs the original recording and lets you change the melody.</p>
+<div class="controls"><label>Singer<select id="voice"></select></label><label>Phrase<select id="phrase"></select></label>
+<label class="key">Key<select id="key" aria-describedby="keyGuide">
+<option value="3">+3 semitones</option><option value="2">+2 semitones</option><option value="1">+1 semitone</option>
+<option value="0" selected>Original key</option>
+<option value="-1">−1 semitone</option><option value="-2">−2 semitones</option><option value="-3">−3 semitones</option>
+<option value="custom" disabled hidden>Custom notes</option></select></label></div>
+<small id="keyGuide" hidden></small>
+<div id="joins" class="row" role="group" aria-label="Focus on a transition"></div>
+<label id="short" hidden><input type="checkbox" checked id="repeat"> Repeat this join three times at normal speed</label>
+<canvas id="scope" width="1600" height="240" aria-label="Playback waveform"></canvas>
+<div class="line"><b id="title">Ready to sing</b><button id="stop">Stop</button></div>
+<div class="row" id="listen"><button class="primary" data-mode="11">▶ Follow take</button><button data-mode="12">▶ Contour</button><button data-mode="4">▶ Original take</button><button data-mode="10">▶ Previous</button><button data-mode="3">▶ Phrase Legato</button><span class="break"></span><button class="older" data-mode="8">▶ Tuned Legato</button><button class="older" data-mode="6">▶ Original Legato</button><button class="older" data-mode="5">▶ Previous Connected</button><button class="older" data-mode="0">▶ Hybrid Airflow</button><button class="older" data-mode="1">▶ Pure VOXSEQ2</button><button class="older" data-mode="2">▶ Recorded units only</button></div>
+<div class="row"><button id="blind">Blind vs original take</button><button id="compare">Blind vs Phrase Legato</button><button id="assisted">Blind · Follow take vs original</button><span id="vote" hidden><button data-pick="A">Prefer A</button> <button data-pick="B">Prefer B</button> <button data-pick="tie">Tie</button></span></div>
+<div id="status" role="status"></div>
+<button id="archive" hidden>Download listening results</button>
+<details id="analysis"><summary>Compare pitch, level and brightness</summary>
+<div class="row"><select id="traceMode" aria-label="Render to compare"><option value="12">Contour</option><option value="11">Follow take</option></select>
+<button data-axis="pitch" aria-pressed="true">Pitch</button>
+<button data-axis="level" aria-pressed="false">Level</button>
+<button data-axis="colour" aria-pressed="false">Brightness</button></div>
+<div id="studyStatus" role="status"></div>
+<div id="traceBody" hidden>
+<div id="errors"></div>
+<small id="metricNote"></small>
+<canvas id="curves" aria-label="Original and rendered performance. Use the slider for exact values." aria-describedby="traceLabel"></canvas>
+<input id="moment" type="range" aria-label="Time in the performance" step="1">
+<output id="traceValue" for="moment"><span id="inspectTime"></span><span id="sourceValue"></span><span id="renderValue"></span><span id="deltaValue"></span></output>
+<small id="traceLabel"></small>
+</div></details>
+<details id="edit"><summary>Edit the singing score</summary>
+<p>One syllable per line. Enter a consonant, vowel, MIDI pitch (48–72) and seconds (0.25–1.5). Up to 12 notes. You can move individual notes by up to five semitones in Follow take. Keep the preset syllables, durations, tension and vibrato for that mode.</p>
+<small>m n r l s sh f hh p t k b d g w y v dh　 / 　aa ae ah eh iy ow uw ey ih er</small>
+<textarea rows="5" id="score" aria-label="Singing score" spellcheck="false"></textarea>
+<div class="controls"><label>Tension<input type="range" min="-.5" max=".5" step=".01" id="tension"></label><label>Vibrato<input type="range" min="0" max=".6" step=".01" id="vibrato"></label></div>
+<button id="reset">Restore phrase</button></details>
+<p><small>Previous plays the prior Contour engine. Contour uses separate vocal exercises. Follow take uses encoded audio from each preset recording. The browser scores these comparisons separately. Blind comparisons shuffle A and B. Votes stay in this tab until you download them or reload.</small></p>
+<script type="module" src="studio.js?contour=25"></script></html>

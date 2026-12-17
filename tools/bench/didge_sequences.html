@@ -1,0 +1,55 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Open Air · Didgeridoo sessions</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#121813;color:#f8f4e6;font:16px/1.55 system-ui}main{max-width:990px;margin:auto;padding:28px clamp(16px,4vw,42px)}header,.row,nav,.options{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{padding-bottom:20px;border-bottom:1px solid #455449}header b{font-size:23px;letter-spacing:-1px}a{color:#edc08d;text-underline-offset:4px;font-size:14px}small,label{font:12px/1.6 ui-monospace,monospace;letter-spacing:1px;color:#bfccb9}h1{font:normal clamp(58px,10vw,104px)/1 Georgia;margin:18px 0;letter-spacing:-.05em}h2{font:normal 33px Georgia;margin:0 0 8px}h3{margin:0}p{color:#c4cebf;max-width:74ch;margin:8px 0 20px}article{padding:26px 0}audio{width:100%;height:44px;margin:8px 0}section{background:#1e2a21;padding:clamp(15px,3vw,29px);border-radius:20px;margin:10px 0 24px}button{font:inherit;border:1px solid #516353;color:inherit;background:transparent;border-radius:9px;padding:10px 16px;cursor:pointer}button:hover{border-color:#efbd83}button[aria-pressed=true],#play{color:#182117;background:#f3c085;border-color:#f3c085}nav{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:22px}nav button{padding:12px 3px}.options{justify-content:start}#wave{position:relative;margin:14px 0 4px;height:130px}canvas{width:100%;height:100%}input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}#wave:focus-within{outline:1px solid #edc08d}output{font:14px monospace}#play{min-width:105px}footer{border-top:1px solid #415346;padding:15px 0;color:#afbeaa;font-size:14px}summary{cursor:pointer;margin-bottom:14px}details{margin:18px 0}#score{font-variant-numeric:tabular-nums}#archive{display:grid;grid-template-columns:repeat(auto-fit,minmax(216px,1fr));gap:12px}@media(max-width:660px){nav{grid-template-columns:repeat(3,1fr)}.options button{padding:8px 13px}#wave{height:96px}}
+</style>
+<main><header><b>moan &nbsp; / &nbsp; PMS</b><a href="../players/index.html">Phrase room ↗</a><a href="../showcase/index.html#didgeridoo">All instruments ↗</a></header>
+<article><small>YIDAKI &nbsp; / &nbsp; SHOWCASE PREVIEW</small><h1>Open Air</h1>
+<p>One continuous performance on the modeled didgeridoo. Listen for the low drone changing pitch at 10 seconds and the final chirps bending independently above it.</p>
+<audio controls preload=metadata src="open-air.wav"></audio><div class=row><small>29 SEC &nbsp; · &nbsp; PMS ONLY</small><a href=open-air.mid download>Performance MIDI ↓</a><a href=open-air.wav download>WAV ↓</a></div></article>
+<section><h2>Inside the calls</h2><p>Play a phrase, then switch between the musician and PMS at the same point. Choose Bass only to hear the low drone without the high calls. Previous and PMS use identical MIDI.</p><nav></nav>
+<div class=row><div class=options><button id=ref>Musician</button><button id=old>Previous</button><button id=mod>PMS</button><button id=bass aria-pressed=false>Bass only</button></div><small id=info></small></div>
+<div id=wave><canvas></canvas><input aria-label="Playback position" type=range min=0 max=1 step=.0001 value=0></div>
+<div class=row><button id=play>Play</button><output></output><button id=loop aria-pressed=false>Loop</button><a id=midi download>MIDI ↓</a><a id=wav download>WAV ↓</a></div>
+<p id=score></p><small id=tip></small></section>
+<details><summary>How to play and read the scores</summary>
+<p>Hold drone note 42 and repeat the indicated upper key. Hold it until just before the next call for the mouth movement between calls. Use 37 with 84 for the long warble. The MIDI includes a one-second lead-in, pitch bend, level and articulation. Start with a fresh PMS didgeridoo to reset the take cycle.</p>
+<p>The source takes supplied the model’s oscillator tracks and the MIDI dynamics. Scores measure spectral energy across 48 bands. Lower is closer. The short windows reveal differences that whole phrases can hide. The comparisons are level matched for listening.</p>
+<a href=bass.csv>Bass movement</a> · <a href=sequences.csv>Sequence metrics</a> · <a href=windows.csv>In-phrase windows</a> · <a href=final/calls.csv>Individual triggers</a> · <a href=seeds.csv>Noise variations</a></details>
+<details><summary>Six additional drone comparisons</summary><p>Each file plays a reference excerpt first, then the previous settings, then the new bass settings. Controls were tuned on the first half of each recording and evaluated on the second half.</p><div id=archive></div><a href=archive/drones.csv>Settings and scores ↓</a></details>
+<footer>Local listening session &nbsp; / &nbsp; Original recordings remain in your workspace.</footer></main>
+<script>
+const data=/*DATA*/, peaks=/*WAVES*/, $=s=>document.querySelector(s), range=$('input'), can=$('canvas'), ctx=can.getContext('2d'), el=$('audio')
+let bass=false, pair, side=0, track, playing=false, loop=false, version=0
+const current=()=>pair[side]
+const pressed=(b,v)=>b.setAttribute('aria-pressed',String(v))
+function paint(){
+ const a=current(),t=a.currentTime||0, f=t/track.duration, w=can.width=can.clientWidth*2,h=can.height=can.clientHeight*2
+ const p=peaks[track.name][side]
+ for(let i=0;i<p.length;i++){let y=Math.max(2,h*.46*p[i]/255)
+ ctx.fillStyle=i/p.length<=f?'#f6be7e':'#89a98c';ctx.fillRect(w*i/p.length,h/2-y,w/p.length*.68,2*y)}
+ range.value=f; $('output').textContent=t.toFixed(2)+' / '+track.duration.toFixed(2)+' s'
+ $('#play').textContent=playing?'Pause':'Play'
+}
+function stop(){version++;playing=false;pair?.forEach(a=>a.pause())}
+async function start(){const v=++version;el.pause();playing=true;try{await current().play()}catch(e){if(v===version){playing=false;$('#tip').textContent=e.message}}}
+function change(n){let pos=current().currentTime,run=playing;stop();side=n;current().currentTime=pos
+ pressed($('#ref'),n%3===0);pressed($('#mod'),n%3===1);pressed($('#old'),n%3===2);$('#wav').href=current().src;if(run)start();paint()}
+function select(i){let run=playing;stop();track=data[i]
+ pair=['player','pms','prior','player-bass','pms-bass','prior-bass'].map(tag=>{let a=new Audio(track.name+'-'+tag+'.wav');a.loop=loop;a.onended=()=>{if(a===current()){stop();a.currentTime=0;paint()}};return a})
+ document.querySelectorAll('nav button').forEach((b,k)=>pressed(b,k===i))
+ $('#info').textContent='MIDI '+track.key+' · '+track.count+(track.count===1?' CALL':' CALLS')
+ $('#midi').href=track.name+'.mid';$('#score').textContent='Phrase distance '+track.sequence_tv.toFixed(4)+'  ·  '+track.passed+' of '+track.count+' individual calls below 0.02'
+ $('#tip').textContent=['Listen for the high slide above the steady drone.','Follow the lower tone between the whistles.','Listen for the quick replies at two seconds.','Compare the rising edge of the longer squeals.','Listen for each chirp separating from the next.','Follow the long breath between the third and fourth calls.'][i]
+ change(side);if(run)start()
+}
+data.forEach((r,i)=>{let b=document.createElement('button');b.textContent=r.name[0].toUpperCase()+r.name.slice(1);b.onclick=()=>select(i);$('nav').append(b)})
+$('#ref').onclick=()=>change(bass?3:0);$('#mod').onclick=()=>change(bass?4:1);$('#old').onclick=()=>change(bass?5:2)
+$('#bass').onclick=()=>{bass=!bass;pressed($('#bass'),bass);change(side%3+(bass?3:0))}
+$('#play').onclick=()=>{playing?stop():start();paint()};el.onplay=()=>{stop();paint()}
+$('#loop').onclick=()=>{loop=!loop;pair.forEach(a=>a.loop=loop);pressed($('#loop'),loop)}
+range.oninput=()=>{current().currentTime=+range.value*track.duration;paint()}
+select(0);window.onresize=paint;setInterval(()=>{if(playing)paint()},45)
+for(let n of ['yidaki_172m_a','yidaki_172m_b','rob_jouke_drone','user_didge_ref','yogis_trip_drone','yogis_trip_rhythm']){
+ let a=document.createElement('a');a.href='archive/'+n+'-bass.wav';a.textContent=n.replaceAll('_',' ')+' ↗';$('#archive').append(a)}
+</script></html>

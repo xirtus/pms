@@ -1,0 +1,148 @@
+{
+  "voices": [
+    "avela",
+    "corven",
+    "rasko",
+    "mireli",
+    "veyra",
+    "tavren",
+    "ordan",
+    "liora",
+    "kaelia",
+    "jianor",
+    "noxen",
+    "sylva",
+    "sable",
+    "dorian",
+    "bramor",
+    "kiyra",
+    "maren",
+    "caelis",
+    "orelia",
+    "kragor",
+    "soraia",
+    "talia",
+    "elowen",
+    "solen",
+    "aurelia"
+  ],
+  "phrases": {
+    "low": {
+      "text": "we know the way",
+      "tension": -0.12,
+      "vibrato": 0.12,
+      "score": "w iy 53 0.38\nn ow 56 0.5\ndh ah 55 0.32\nw ey 54 0.78"
+    },
+    "mid": {
+      "text": "show me the sea",
+      "tension": 0.11,
+      "vibrato": 0.27,
+      "score": "sh ow 63 0.46\nm iy 59 0.32\ndh ah 61 0.53\ns iy 62 0.86"
+    },
+    "high": {
+      "text": "so we may see",
+      "tension": 0.31,
+      "vibrato": 0.38,
+      "score": "s ow 67 0.55\nw iy 69 0.4\nm ey 66 0.36\ns iy 68 0.83"
+    },
+    "additional-low": {
+      "text": "we go to you",
+      "tension": -0.2,
+      "vibrato": 0.19,
+      "score": "w iy 55 0.37\ng ow 52 0.53\nt uw 54 0.43\ny uw 53 0.74"
+    },
+    "additional-middle": {
+      "text": "may we go low",
+      "tension": 0.05,
+      "vibrato": 0.34,
+      "score": "m ey 61 0.45\nw iy 62 0.37\ng ow 58 0.33\nl ow 60 0.8"
+    },
+    "additional-high": {
+      "text": "see me go low",
+      "tension": 0.24,
+      "vibrato": 0.41,
+      "score": "s iy 67 0.42\nm iy 69 0.48\ng ow 68 0.42\nl ow 66 0.85"
+    },
+    "fresh-low": {
+      "text": "do we know you",
+      "tension": -0.16,
+      "vibrato": 0.18,
+      "score": "d uw 56 0.48\nw iy 53 0.36\nn ow 55 0.5\ny uw 57 0.71"
+    },
+    "fresh-middle": {
+      "text": "show me the way",
+      "tension": 0.09,
+      "vibrato": 0.28,
+      "score": "sh ow 64 0.39\nm iy 61 0.51\ndh ah 60 0.34\nw ey 63 0.82"
+    },
+    "fresh-high": {
+      "text": "we may go see",
+      "tension": 0.22,
+      "vibrato": 0.36,
+      "score": "w iy 65 0.37\nm ey 68 0.45\ng ow 66 0.47\ns iy 67 0.72"
+    },
+    "replication-low": {
+      "text": "we see the sea",
+      "tension": -0.08,
+      "vibrato": 0.21,
+      "score": "w iy 54 0.35\ns iy 56 0.47\ndh ah 57 0.38\ns iy 54 0.85"
+    },
+    "replication-middle": {
+      "text": "may you know me",
+      "tension": 0.16,
+      "vibrato": 0.23,
+      "score": "m ey 58 0.46\ny uw 62 0.42\nn ow 61 0.38\nm iy 60 0.74"
+    },
+    "replication-high": {
+      "text": "so we go low",
+      "tension": 0.18,
+      "vibrato": 0.42,
+      "score": "s ow 69 0.42\nw iy 65 0.31\ng ow 68 0.58\nl ow 67 0.81"
+    },
+    "probe-low": {
+      "text": "we know you see me",
+      "tension": -0.17,
+      "vibrato": 0.16,
+      "score": "w iy 56 0.35\nn ow 53 0.39\ny uw 54 0.38\ns iy 56 0.45\nm iy 52 0.65"
+    },
+    "probe-middle": {
+      "text": "you may know the way",
+      "tension": 0.13,
+      "vibrato": 0.31,
+      "score": "y uw 59 0.34\nm ey 62 0.47\nn ow 60 0.33\ndh ah 63 0.4\nw ey 60 0.72"
+    },
+    "probe-high": {
+      "text": "so we see you go",
+      "tension": 0.25,
+      "vibrato": 0.4,
+      "score": "s ow 67 0.42\nw iy 65 0.29\ns iy 68 0.4\ny uw 64 0.45\ng ow 66 0.71"
+    }
+  },
+  "names": [
+    "Avela",
+    "Corven",
+    "Rasko",
+    "Mireli",
+    "Veyra",
+    "Tavren",
+    "Ordan",
+    "Liora",
+    "Kaelia",
+    "Jianor",
+    "Noxen",
+    "Sylva",
+    "Sable",
+    "Dorian",
+    "Bramor",
+    "Kiyra",
+    "Maren",
+    "Caelis",
+    "Orelia",
+    "Kragor",
+    "Soraia",
+    "Talia",
+    "Elowen",
+    "Solen",
+    "Aurelia"
+  ]
+}

@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Didgeridoo · Six performances</title>
+<style>
+*{box-sizing:border-box}body{background:#10191b;color:#eff6ef;font:16px/1.5 system-ui;margin:auto;max-width:940px;padding:6vw 4vw}
+small,header{font:12px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#8bdebd}header{border-bottom:1px solid #405150;padding-bottom:20px}
+nav,section{display:flex;flex-wrap:wrap;gap:9px;margin:22px 0}
+button{font:inherit;border-radius:9px;background:#1d2b2e;color:inherit;padding:10px 14px;cursor:pointer;border:1px solid #526769}
+button:hover,button:focus-visible{border-color:#8bdebd}button[aria-pressed=true]{color:#132724;background:#8bdebd}
+article{border:1px solid #405150;border-radius:20px;padding:clamp(16px,4vw,42px);background:#182529}
+audio{width:100%;margin:8px 0}h1{font:normal clamp(42px,7vw,76px) Georgia;margin:12px 0}p{color:#b5c2be}output{display:block;color:#8bdebd;margin:16px 0}
+a{color:#8bdebd}label{display:block;margin-top:12px}input{accent-color:#8bdebd}
+</style>
+<header>PMS &nbsp; / &nbsp; Yidaki Didgeridoo</header>
+<nav aria-label="Performances"></nav>
+<article><small id="take"></small><h1></h1>
+<label><input id="blind" type="checkbox"> Hide model identities and randomize A/B</label>
+<section id="sources"></section>
+<audio controls preload="auto"></audio>
+<label><input id="loop" type="checkbox"> Loop excerpt</label>
+<output aria-live="polite"></output>
+<button id="reveal" hidden>Reveal models</button>
+</article>
+<p>Compare the same call from the recording and two builds. Switch sources to restart the gesture. Levels are matched by RMS with a peak cap. Spectral distance measures energy distribution across 48 bands. The six recordings guided calibration.</p>
+<a href="calls.csv">All full and cycling takes</a>
+<script>
+const takes=/*TAKES*/;
+const $=s=>document.querySelector(s),audio=$('audio'),nav=$('nav'),blind=$('#blind'),reveal=$('#reveal');
+let i=0,order=[],active=0;
+function listen(j,play){
+ active=j;audio.pause();audio.src=takes[i].call+'-'+order[j]+'.wav';
+ [...$('#sources').children].forEach((b,n)=>b.setAttribute('aria-pressed',n===j));
+ if(play)audio.play().catch(e=>{if(e.name!=='AbortError')$('output').textContent='Press play to hear the excerpt.'});
+}
+function result(){
+ const r=takes[i];
+ $('output').textContent=(blind.checked?'A = '+order[1]+' · B = '+order[2]+' · ':'')+'Distance '+r.before+' → '+r.after;
+ reveal.hidden=true;
+}
+function choose(index){
+ i=index;const r=takes[i];
+ [...nav.children].forEach((b,n)=>b.setAttribute('aria-pressed',n===i));
+ $('h1').textContent=nav.children[i].textContent;
+ $('#take').textContent='Drone '+(i?'F♯2':'C♯2')+' · MIDI '+r.key+' · '+r.seconds+' seconds';
+ order=['reference','previous','current'];
+ if(blind.checked&&Math.random()<.5)order=['reference','current','previous'];
+ $('#sources').replaceChildren();
+ (blind.checked?['Reference','A','B']:['Reference','Previous','Current']).forEach((label,j)=>{
+ const b=document.createElement('button'); b.textContent=label;b.onclick=()=>listen(j,true);$('#sources').append(b)});
+ if(blind.checked){reveal.hidden=false;$('output').textContent='Compare A and B before revealing the builds.'}else result();
+ listen(0,false);
+}
+takes.forEach((r,k)=>{const b=document.createElement('button');b.textContent=r.call[0].toUpperCase()+r.call.slice(1);b.onclick=()=>choose(k);nav.append(b)});
+reveal.onclick=result;blind.onchange=()=>choose(i);$('#loop').onchange=e=>audio.loop=e.target.checked;choose(0);
+</script></html>

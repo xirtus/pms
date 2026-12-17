@@ -1,10 +1,10 @@
-//! Clean-room, zero-dependency, CC0-calibrated World & Folk Plucked Strings
+//! Clean-room, zero-dependency World & Folk Plucked Strings
 //! physical modeling engine (`WorldPluckedSynth`).
 //!
 //! Models eight distinct acoustic plucked-string instruments using dispersive
 //! digital-waveguide (Karplus-Strong) double-course strings, velocity-dependent
 //! pluck transients, curved *jawari* flat-bridge grazing nonlinearity, a
-//! 13-string sympathetic *taraf* resonator bank, CC0-measured 3-band body
+//! 13-string sympathetic *taraf* resonator bank, 3-band body
 //! chamber formants, stereo stage ambience, and 5-domain deterministic
 //! physical [`Wear`]:
 //!
@@ -40,6 +40,9 @@ use crate::wear::{Wear, WearDomain};
 const MAX_VOICES: usize = 12;
 const NUM_SYMPATHETIC: usize = 13;
 const CTRL_BLOCK: usize = 32;
+// Remove the bridge's subsonic offset without pulling the higher partials
+// flat relative to the fundamental. The output has a separate 16 Hz blocker.
+const LOOP_DC_HZ: f64 = 2.0;
 
 /// The eight world & folk plucked-string instruments.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -128,9 +131,9 @@ impl WorldPluckedParams {
     pub fn defaults_for(kind: WorldPluckedKind) -> Self {
         match kind {
             WorldPluckedKind::SteelGuitar => Self {
-                pluck_pos: 0.24,
-                pick_hardness: 0.56,
-                body_res: 0.72,
+                pluck_pos: 0.12,
+                pick_hardness: 0.12,
+                body_res: 0.62,
                 damping: 0.30,
                 course_detune: 0.14,
                 jawari_buzz: 0.0,
@@ -138,15 +141,15 @@ impl WorldPluckedParams {
                 tremolo: 0.0,
                 tremolo_rate: 0.45,
                 pitch_glide: 0.04,
-                brightness: 0.52,
+                brightness: 0.25,
                 room: 0.24,
                 room_size: 0.48,
                 volume: 0.80,
             },
             WorldPluckedKind::TwelveString => Self {
-                pluck_pos: 0.22,
-                pick_hardness: 0.62,
-                body_res: 0.76,
+                pluck_pos: 0.46,
+                pick_hardness: 0.12,
+                body_res: 0.32,
                 damping: 0.22,
                 course_detune: 0.52,
                 jawari_buzz: 0.0,
@@ -154,13 +157,13 @@ impl WorldPluckedParams {
                 tremolo: 0.0,
                 tremolo_rate: 0.45,
                 pitch_glide: 0.04,
-                brightness: 0.60,
+                brightness: 0.25,
                 room: 0.30,
                 room_size: 0.55,
                 volume: 0.80,
             },
             WorldPluckedKind::Banjo => Self {
-                pluck_pos: 0.18,
+                pluck_pos: 0.27,
                 pick_hardness: 0.78,
                 body_res: 0.84,
                 damping: 0.46,
@@ -176,25 +179,25 @@ impl WorldPluckedParams {
                 volume: 0.80,
             },
             WorldPluckedKind::Mandolin => Self {
-                pluck_pos: 0.20,
-                pick_hardness: 0.74,
-                body_res: 0.78,
-                damping: 0.40,
+                pluck_pos: 0.49,
+                pick_hardness: 0.12,
+                body_res: 0.92,
+                damping: 0.15,
                 course_detune: 0.48,
                 jawari_buzz: 0.0,
                 sympathetic: 0.16,
                 tremolo: 0.18,
                 tremolo_rate: 0.62,
                 pitch_glide: 0.04,
-                brightness: 0.64,
+                brightness: 0.25,
                 room: 0.26,
                 room_size: 0.46,
                 volume: 0.80,
             },
             WorldPluckedKind::Sitar => Self {
-                pluck_pos: 0.16,
+                pluck_pos: 0.12,
                 pick_hardness: 0.70,
-                body_res: 0.80,
+                body_res: 0.32,
                 damping: 0.18,
                 course_detune: 0.20,
                 jawari_buzz: 0.78,
@@ -208,9 +211,9 @@ impl WorldPluckedParams {
                 volume: 0.80,
             },
             WorldPluckedKind::Koto => Self {
-                pluck_pos: 0.26,
-                pick_hardness: 0.60,
-                body_res: 0.76,
+                pluck_pos: 0.32,
+                pick_hardness: 0.3,
+                body_res: 0.92,
                 damping: 0.26,
                 course_detune: 0.16,
                 jawari_buzz: 0.08,
@@ -218,16 +221,16 @@ impl WorldPluckedParams {
                 tremolo: 0.0,
                 tremolo_rate: 0.45,
                 pitch_glide: 0.28,
-                brightness: 0.56,
+                brightness: 0.25,
                 room: 0.34,
                 room_size: 0.58,
                 volume: 0.80,
             },
             WorldPluckedKind::Guzheng => Self {
-                pluck_pos: 0.22,
+                pluck_pos: 0.18,
                 pick_hardness: 0.68,
-                body_res: 0.78,
-                damping: 0.20,
+                body_res: 0.32,
+                damping: 0.72,
                 course_detune: 0.18,
                 jawari_buzz: 0.04,
                 sympathetic: 0.44,
@@ -240,10 +243,10 @@ impl WorldPluckedParams {
                 volume: 0.80,
             },
             WorldPluckedKind::Oud => Self {
-                pluck_pos: 0.30,
-                pick_hardness: 0.42,
-                body_res: 0.82,
-                damping: 0.56,
+                pluck_pos: 0.425,
+                pick_hardness: 0.12,
+                body_res: 0.32,
+                damping: 0.15,
                 course_detune: 0.42,
                 jawari_buzz: 0.0,
                 sympathetic: 0.18,
@@ -298,9 +301,9 @@ struct InstrumentSpec {
 
 fn spec_for(kind: WorldPluckedKind) -> InstrumentSpec {
     match kind {
-        // Measured CC0 SteelGuitar: f1=328Hz, f2=785Hz, f3=2216Hz, B=0.000159, T60_lo=5.41s, T60_hi=0.86s
+        // Steel body with a low air mode and a dip between string and bridge bands.
         WorldPluckedKind::SteelGuitar => InstrumentSpec {
-            formants: [(328.0, 4.2, 2.2), (785.0, 3.0, 2.8), (2216.0, 4.5, 2.8)],
+            formants: [(166.9, 10.0, 2.0), (383.1, -10.4, 3.7), (871.5, 8.9, 1.3)],
             tilt_hz: 2800.0,
             tilt_db: 1.5,
             hp_hz: 60.0,
@@ -319,9 +322,9 @@ fn spec_for(kind: WorldPluckedKind) -> InstrumentSpec {
             release_damp: 0.992,
             output_gain: 1.06,
         },
-        // Measured CC0 TwelveString: f1=328Hz, f2=582Hz, f3=2450Hz, B=0.000399, lush long sustain
+        // The low body boost sits above the fundamental of the lowest octave courses.
         WorldPluckedKind::TwelveString => InstrumentSpec {
-            formants: [(328.0, 5.2, 2.0), (582.0, 3.8, 2.6), (2450.0, 5.4, 2.6)],
+            formants: [(235.4, 9.4, 2.6), (567.9, -1.7, 1.5), (840.8, 0.2, 2.3)],
             tilt_hz: 3000.0,
             tilt_db: 3.5,
             hp_hz: 52.0,
@@ -340,7 +343,7 @@ fn spec_for(kind: WorldPluckedKind) -> InstrumentSpec {
             release_damp: 0.994,
             output_gain: 0.67,
         },
-        // Measured CC0 Banjo: f1=311Hz, f2=699Hz (Remo head), f3=2497Hz (twang), B=0.000491, rolloff=-4.5dB/oct
+        // Banjo model targets: f1=311Hz, f2=699Hz (Remo head), f3=2497Hz (twang), B=0.000491, rolloff=-4.5dB/oct
         WorldPluckedKind::Banjo => InstrumentSpec {
             formants: [(311.0, 4.4, 2.4), (699.0, 6.8, 3.0), (2497.0, 6.4, 3.0)],
             tilt_hz: 3200.0,
@@ -361,9 +364,9 @@ fn spec_for(kind: WorldPluckedKind) -> InstrumentSpec {
             release_damp: 0.988,
             output_gain: 0.74,
         },
-        // Measured CC0 Mandolin: f1=292Hz, f2=1176Hz (carved top), f3=1982Hz, B=0.000814, rolloff=-1.9dB/oct
+        // Carved top balance fitted jointly to tremolo and chord captures.
         WorldPluckedKind::Mandolin => InstrumentSpec {
-            formants: [(292.0, 4.8, 2.4), (1176.0, 5.0, 3.0), (1982.0, 5.2, 3.0)],
+            formants: [(280.2, 8.5, 2.1), (452.3, 0.8, 2.9), (1102.5, -6.6, 2.7)],
             tilt_hz: 3000.0,
             tilt_db: 1.0,
             hp_hz: 110.0,
@@ -382,7 +385,7 @@ fn spec_for(kind: WorldPluckedKind) -> InstrumentSpec {
             release_damp: 0.990,
             output_gain: 0.72,
         },
-        // Measured CC0 Sitar: f1=339Hz, f2=523Hz, f3=2112Hz (jawari), B=0.000229, rolloff=-0.72dB/oct!
+        // Sitar model targets: f1=339Hz, f2=523Hz, f3=2112Hz (jawari), B=0.000229, rolloff=-0.72dB/oct!
         WorldPluckedKind::Sitar => InstrumentSpec {
             formants: [(339.0, 4.2, 2.4), (523.0, 5.4, 2.8), (2112.0, 7.8, 3.0)],
             tilt_hz: 3200.0,
@@ -401,9 +404,10 @@ fn spec_for(kind: WorldPluckedKind) -> InstrumentSpec {
             base_detune_cents: 3.0,
             pitch_stretch_cents: 14.0,
             release_damp: 0.997, // Sitar strings ring freely into sympathetic taraf
-            output_gain: 0.20,
+            // Recover some output level after removing the self-excited drone.
+            output_gain: 0.40,
         },
-        // Measured CC0 Koto: f1=320Hz (paulownia), f2=793Hz, f3=2150Hz, B=0.000216, T60_lo=5.58s
+        // Koto model targets: f1=320Hz (paulownia), f2=793Hz, f3=2150Hz, B=0.000216, T60_lo=5.58s
         WorldPluckedKind::Koto => InstrumentSpec {
             formants: [(320.0, 5.4, 2.3), (793.0, 4.4, 2.8), (2150.0, 5.6, 2.8)],
             tilt_hz: 2600.0,
@@ -424,9 +428,9 @@ fn spec_for(kind: WorldPluckedKind) -> InstrumentSpec {
             release_damp: 0.996,
             output_gain: 0.71,
         },
-        // Measured CC0 Guzheng: f1=260Hz, f2=653Hz, f3=1969Hz, B=0.000100, shimmering brilliance
+        // Two closely spaced bridge peaks preserve the upper course response.
         WorldPluckedKind::Guzheng => InstrumentSpec {
-            formants: [(260.0, 5.0, 2.2), (653.0, 4.2, 2.8), (1969.0, 6.2, 2.8)],
+            formants: [(213.6, -10.7, 1.1), (652.0, 9.5, 3.5), (701.4, 8.9, 2.0)],
             tilt_hz: 3000.0,
             tilt_db: 4.2,
             hp_hz: 65.0,
@@ -445,9 +449,9 @@ fn spec_for(kind: WorldPluckedKind) -> InstrumentSpec {
             release_damp: 0.997,
             output_gain: 0.74,
         },
-        // Measured CC0 Oud: f1=331Hz (bowl), f2=598Hz (cedar), f3=1988Hz, B=0.000079, T60_lo=4.88s, T60_hi=0.27s
+        // Warm low bowl resonance with a broad upper-mid dip.
         WorldPluckedKind::Oud => InstrumentSpec {
-            formants: [(331.0, 6.2, 2.0), (598.0, 6.8, 2.4), (1988.0, -1.5, 2.2)],
+            formants: [(309.3, 8.8, 1.9), (524.7, -10.9, 1.3), (2727.4, 0.1, 2.4)],
             tilt_hz: 1400.0,
             tilt_db: -8.5,
             hp_hz: 58.0,
@@ -482,8 +486,9 @@ struct WaveguideString {
     loop_delay: f64,
     /// Scalar per-round-trip feedback gain.
     loop_gain: f64,
-    /// Running RMS energy estimate for amplitude-dependent jawari grazing.
-    env: f64,
+    // DcBlocker has pole r and peak gain 2/(1+r). Account for it inside
+    // the loop so changing sample rate cannot add round-trip energy.
+    dc_pole: f64,
 }
 
 impl WaveguideString {
@@ -495,12 +500,12 @@ impl WaveguideString {
             lp: OnePole::new(),
             disp1: Allpass1::new(0.0),
             disp2: Allpass1::new(0.0),
-            dc: DcBlocker::new(fs, 18.0),
+            dc: DcBlocker::new(fs, LOOP_DC_HZ),
             comb_delay: DelayLine::new(max_len / 2 + 16),
             pluck_lp: OnePole::new(),
             loop_delay: 100.0,
             loop_gain: 0.996,
-            env: 0.0,
+            dc_pole: (1.0 - TWO_PI * LOOP_DC_HZ / fs).clamp(0.95, 0.9999),
         }
     }
 
@@ -512,7 +517,6 @@ impl WaveguideString {
         self.dc.reset();
         self.comb_delay.clear();
         self.pluck_lp.reset();
-        self.env = 0.0;
     }
 
     fn configure(
@@ -534,7 +538,12 @@ impl WaveguideString {
         let phase_d = self.lp.phase_delay(fs, f0)
             + self.disp1.phase_delay(fs, f0)
             + self.disp2.phase_delay(fs, f0);
-        self.loop_delay = (period - phase_d).max(2.0);
+        // H(z) = (1 - z^-1)/(1 - r z^-1). Its phase lead shortens the
+        // loop, most noticeably on low strings, so add the missing delay.
+        let w = TWO_PI / period;
+        let dc_lead = ((1.0 - self.dc_pole) / (1.0 + self.dc_pole))
+            .atan2((0.5 * w).tan());
+        self.loop_delay = (period - phase_d + dc_lead / w).max(2.0);
 
         // Compute round-trip gain g such that g^(f0 * t60) = 10^(-3) = 0.001
         let cycles = (f0 * t60.max(0.08)).max(1.0);
@@ -559,10 +568,7 @@ impl WaveguideString {
         let raw = self.delay.read_cubic(self.loop_delay);
         let filt = self.lp.process(raw);
         let disp = self.disp2.process(self.disp1.process(filt));
-        let clean = self.dc.process(disp);
-
-        // Track amplitude envelope for physical grazing nonlinearity
-        self.env = 0.996 * self.env + 0.004 * clean.abs();
+        let clean = self.dc.process(disp) * (0.5 * (1.0 + self.dc_pole));
 
         // Curved jawari flat-bridge grazing nonlinearity (asymmetric barrier + harmonic edge)
         let mut loop_sig = clean;
@@ -573,8 +579,11 @@ impl WaveguideString {
                 // Gentle grazing compression + crisp upper-harmonic edge
                 loop_sig -= jawari * 0.38 * over / (1.0 + 4.5 * over);
             }
-            // Subtle amplitude-dependent harmonic injection
-            let buzz_edge = (loop_sig * (1.0 + 5.5 * jawari)).tanh() - loop_sig;
+            // A passive bridge can redistribute energy but cannot sustain
+            // an unforced string. Normalize the saturator to unit slope at
+            // zero. The stronger radiated buzz remains outside the loop.
+            let drive = 1.0 + 5.5 * jawari;
+            let buzz_edge = (loop_sig * drive).tanh() / drive - loop_sig;
             loop_sig += jawari * 0.14 * buzz_edge;
         }
         if buzz_fault > 1e-4 {
@@ -762,7 +771,9 @@ impl SympatheticBank {
         let mut sum_l = 0.0;
         let mut sum_r = 0.0;
         for i in 0..NUM_SYMPATHETIC {
-            let r = self.delays[i].read_linear(self.period[i]);
+            // Avoid the fractional-sample treble loss accumulating on every
+            // round trip, particularly in the short upper sympathetic courses.
+            let r = self.delays[i].read_cubic(self.period[i]);
             let y = self.lps[i].process(r) * self.gain[i];
             self.delays[i].write((y + drive).clamp(-1.5, 1.5));
             if i % 2 == 0 {
@@ -1234,6 +1245,16 @@ impl PmsInstrument for WorldPluckedSynth {
         let symp_amt = self.params.sympathetic.clamp(0.0, 1.0);
         let spec = self.spec;
         let fs = self.fs;
+        // A pulled steel course releases stored displacement in a coherent
+        // pulse. Random pick scrape alone left the fundamental at the mercy
+        // of the seed. Pulse width follows the string period and hardness.
+        let steel = matches!(self.kind, WorldPluckedKind::SteelGuitar
+            | WorldPluckedKind::TwelveString | WorldPluckedKind::Mandolin);
+        let release_width = 0.68 - 0.38 * self.params.pick_hardness;
+        let release = |period: f64, age: usize| {
+            let phase = (age as f64 + 0.5) / (period * release_width).max(2.0);
+            if phase < 1.0 { (PI * phase).sin().powi(2) } else { 0.0 }
+        };
         let params = self.params;
         let sustain = self.sustain_pedal;
 
@@ -1290,7 +1311,11 @@ impl PmsInstrument for WorldPluckedSynth {
                     v.exc_rem -= 1;
                     let noise = self.rng.next_bipolar();
                     let imp = if prog < 0.18 { 0.45 } else { 0.0 };
-                    (noise * 0.78 + imp) * win * spec.attack_gain * v.velocity * v.wear_exc_scale
+                    let force = if steel {
+                        let pulse = release(v.primary.loop_delay, v.exc_total - v.exc_rem - 1);
+                        0.8 * pulse + noise * 0.12 * win
+                    } else { (noise * 0.78 + imp) * win };
+                    force * spec.attack_gain * v.velocity * v.wear_exc_scale
                 } else {
                     0.0
                 } + trem_exc;
@@ -1304,7 +1329,11 @@ impl PmsInstrument for WorldPluckedSynth {
                     let win = (PI * prog).sin();
                     v.sec_exc_rem -= 1;
                     let noise = self.rng.next_bipolar();
-                    noise * 0.85 * win * spec.attack_gain * v.velocity * v.wear_exc_scale
+                    let force = if steel {
+                        let pulse = release(v.secondary.loop_delay, v.exc_total - v.sec_exc_rem - 1);
+                        0.8 * pulse + noise * 0.12 * win
+                    } else { noise * 0.85 * win };
+                    force * spec.attack_gain * v.velocity * v.wear_exc_scale
                 } else {
                     0.0
                 } + trem_exc * 0.8;
@@ -1446,6 +1475,60 @@ mod tests {
                     "{name} @ {fs}Hz pitch off: expected={expected_hz:.1}Hz, got={est:.1}Hz ({cents_err:.1} cents)"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn low_e_fundamental_tracks_tuning_across_sample_rates() {
+        let f0 = 440.0 * (-29.0_f64 / 12.0).exp2();
+        for fs in [44_100, 48_000, 96_000] {
+            let mut s = WorldPluckedSynth::new(WorldPluckedKind::SteelGuitar, fs as f64, 2026);
+            s.note_on(40, 90);
+            let mut l = vec![0.0; fs / 2];
+            let mut r = l.clone();
+            s.render(&mut l, &mut r);
+            // Locate the fundamental, not a potentially stronger upper partial.
+            // Ignore the first 100 ms of the tension transient.
+            let sustain = &l[fs / 10..];
+            let power = |cents: i32| {
+                let w = TWO_PI * f0 * (cents as f64 / 1200.0).exp2() / fs as f64;
+                let (mut re, mut im) = (0.0, 0.0);
+                for (i, &x) in sustain.iter().enumerate() {
+                    let hann = 0.5 - 0.5 * (TWO_PI * i as f64 / sustain.len() as f64).cos();
+                    let (sin, cos) = (w * i as f64).sin_cos();
+                    re += x as f64 * hann * cos;
+                    im += x as f64 * hann * sin;
+                }
+                re * re + im * im
+            };
+            let (cents, _) = (-80..=80).step_by(2)
+                .map(|c| (c, power(c)))
+                .max_by(|a, b| a.1.total_cmp(&b.1))
+                .unwrap();
+            assert!(cents.abs() <= 4, "{fs} Hz, E2 pitch error {cents} cents");
+        }
+    }
+
+    #[test]
+    fn unforced_jawari_rings_down_without_a_permanent_drone() {
+        for buzz in [0.78, 1.0] {
+            let mut s = WorldPluckedSynth::new(WorldPluckedKind::Sitar, FS, 2026);
+            s.set_control("jawari_buzz", buzz);
+            s.note_on(45, 90);
+            let mut l = vec![0.0; FS as usize / 2];
+            let mut r = l.clone();
+            let mut power = |s: &mut WorldPluckedSynth| {
+                s.render(&mut l, &mut r);
+                l.iter().chain(&r).map(|x| (x * x) as f64).sum::<f64>()
+            };
+            let attack = power(&mut s);
+            s.note_off(45);
+            for _ in 0..9 {
+                power(&mut s);
+            }
+            let tail = power(&mut s);
+            assert!(attack > 0.0 && tail < attack * 1e-4,
+                "jawari {buzz} must lose at least 40 dB after release, attack {attack}, tail {tail}");
         }
     }
 

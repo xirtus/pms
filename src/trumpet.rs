@@ -18,8 +18,12 @@
 //! - Ear: the player trims the tube until the sounding pitch matches the intended one.
 
 use crate::bowed_string::MicroTuningPreset;
-use crate::dsp::{midi_to_hz, Biquad, Decimator2x, PinkNoise, Rng, TWO_PI};
+use crate::dsp::{midi_to_hz, Allpass1, Biquad, DcBlocker, Decimator2x, OnePole, PinkNoise, Rng, TWO_PI};
+use crate::exciter_ssm::{ExciterSsm16, ExciterSsmWeights, ExciterSsmWeights16, ReadoutWeights, SsmBlockWeights};
 use crate::instrument::{ControlGroup, ControlSpec, PmsInstrument};
+use crate::non_note::{NonNoteEngine, NonNoteProfile};
+use crate::player_state::{PlayerFrame, PlayerState};
+use crate::reed::BreathMotion;
 use crate::reverb::StageAmbience;
 use crate::wear::{Wear, WearDomain};
 use std::f64::consts::PI;
@@ -244,11 +248,11 @@ impl BrassKind {
 }
 
 // Fitted constants per instrument (everything not listed keeps the family default).
-const X_BB_TRUMPET: &[(usize, f64)] = &[(X_BELL_FC, 1320.0), (X_BELL_TRK, 0.10), (X_LOOP_G, 0.995), (X_VISC_FC, 10500.0), (X_MP_F, 880.0), (X_MP_Z, 1.45), (X_LIP_Q, 2.05), (X_LIP_TH, 1.404), (X_LIP_G, 0.288), (X_LIP_G_REG, 0.08), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 4.1), (X_GAM_POW, 0.82), (X_GAM_MIN, 0.006), (X_STEEP, 12.5), (X_NOISE, 0.55), (X_NOISE_Q, 1.158), (X_DIR_F, 1100.0), (X_DIR_DB, 3.8), (X_OUT, 0.42), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.0082), (X_ATT, 0.85), (X_VEL, 0.60), (X_REL, 7.0), (X_ROOM, 0.55), (X_SPREAD, 0.85), (X_H0_REG, 1.55), (X_GAM_REG, -0.95), (X_VEL_T, 48.0), (X_STEEP_REG, -0.55), (X_BELL_Q, 0.78), (X_NOISE_LP, 4800.0), (X_KICK, 0.75), (X_KICK_T, 10.0), (X_ER_T, 1.65), (X_ER_G, 0.20), (X_JIT, 0.0), (X_JIT_BW, 398.1)];
-const X_C_TRUMPET: &[(usize, f64)] = &[(X_BELL_FC, 1360.0), (X_BELL_TRK, 0.10), (X_LOOP_G, 0.995), (X_VISC_FC, 11500.0), (X_MP_F, 960.0), (X_MP_Z, 1.44), (X_LIP_Q, 2.05), (X_LIP_TH, 1.404), (X_LIP_G, 0.288), (X_LIP_G_REG, 0.08), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 3.9), (X_GAM_POW, 0.85), (X_GAM_MIN, 0.006), (X_STEEP, 11.8), (X_NOISE, 0.52), (X_NOISE_Q, 1.158), (X_DIR_F, 1150.0), (X_DIR_DB, 4.8), (X_OUT, 0.42), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.0082), (X_ATT, 0.75), (X_VEL, 0.62), (X_REL, 6.5), (X_ROOM, 0.58), (X_SPREAD, 0.95), (X_H0_REG, 1.55), (X_GAM_REG, -0.95), (X_VEL_T, 48.0), (X_STEEP_REG, -0.50), (X_BELL_Q, 0.78), (X_NOISE_LP, 5400.0), (X_KICK, 0.85), (X_KICK_T, 9.0), (X_ER_T, 1.75), (X_ER_G, 0.20), (X_JIT, 0.0), (X_JIT_BW, 431.7)];
-const X_PICCOLO: &[(usize, f64)] = &[(X_BELL_FC, 1620.0), (X_BELL_TRK, 0.12), (X_LOOP_G, 0.995), (X_VISC_FC, 16000.0), (X_MP_F, 1280.0), (X_MP_Z, 1.42), (X_LIP_Q, 2.05), (X_LIP_TH, 1.404), (X_LIP_G, 0.288), (X_LIP_G_REG, 0.10), (X_H0A, 9.09e-05), (X_H0B, 0.125), (X_GAM_MAX, 3.75), (X_GAM_POW, 0.88), (X_GAM_MIN, 0.005), (X_STEEP, 11.5), (X_NOISE, 0.48), (X_NOISE_Q, 1.158), (X_DIR_F, 1400.0), (X_DIR_DB, 6.5), (X_OUT, 0.38), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.0080), (X_ATT, 0.75), (X_VEL, 0.60), (X_REL, 6.0), (X_ROOM, 0.65), (X_SPREAD, 1.05), (X_H0_REG, 1.55), (X_GAM_REG, -0.95), (X_VEL_T, 46.0), (X_STEEP_REG, -0.35), (X_BELL_Q, 0.78), (X_NOISE_LP, 7000.0), (X_KICK, 0.75), (X_KICK_T, 8.5), (X_ER_T, 1.85), (X_ER_G, 0.22), (X_JIT, 0.0), (X_JIT_BW, 500.0)];
+const X_BB_TRUMPET: &[(usize, f64)] = &[(X_BELL_FC, 1320.0), (X_BELL_TRK, 0.10), (X_LOOP_G, 0.995), (X_VISC_FC, 10500.0), (X_MP_F, 880.0), (X_MP_Z, 1.45), (X_LIP_Q, 2.05), (X_LIP_TH, 1.404), (X_LIP_G, 0.288), (X_LIP_G_REG, 0.08), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 4.1), (X_GAM_POW, 0.82), (X_GAM_MIN, 0.006), (X_STEEP, 12.5), (X_NOISE, 0.16), (X_NOISE_Q, 1.158), (X_DIR_F, 1100.0), (X_DIR_DB, 3.8), (X_OUT, 0.42), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.0082), (X_ATT, 0.85), (X_VEL, 0.60), (X_REL, 7.0), (X_ROOM, 0.55), (X_SPREAD, 0.85), (X_H0_REG, 1.55), (X_GAM_REG, -0.95), (X_VEL_T, 48.0), (X_STEEP_REG, -0.55), (X_BELL_Q, 0.78), (X_NOISE_LP, 4800.0), (X_KICK, 0.75), (X_KICK_T, 10.0), (X_ER_T, 1.65), (X_ER_G, 0.20), (X_JIT, 0.0), (X_JIT_BW, 398.1)];
+const X_C_TRUMPET: &[(usize, f64)] = &[(X_BELL_FC, 1360.0), (X_BELL_TRK, 0.10), (X_LOOP_G, 0.995), (X_VISC_FC, 11500.0), (X_MP_F, 960.0), (X_MP_Z, 1.44), (X_LIP_Q, 2.05), (X_LIP_TH, 1.404), (X_LIP_G, 0.288), (X_LIP_G_REG, 0.08), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 3.9), (X_GAM_POW, 0.85), (X_GAM_MIN, 0.006), (X_STEEP, 11.8), (X_NOISE, 0.16), (X_NOISE_Q, 1.158), (X_DIR_F, 1150.0), (X_DIR_DB, 4.8), (X_OUT, 0.42), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.0082), (X_ATT, 0.75), (X_VEL, 0.62), (X_REL, 6.5), (X_ROOM, 0.58), (X_SPREAD, 0.95), (X_H0_REG, 1.55), (X_GAM_REG, -0.95), (X_VEL_T, 48.0), (X_STEEP_REG, -0.50), (X_BELL_Q, 0.78), (X_NOISE_LP, 5400.0), (X_KICK, 0.85), (X_KICK_T, 9.0), (X_ER_T, 1.75), (X_ER_G, 0.20), (X_JIT, 0.0), (X_JIT_BW, 431.7)];
+const X_PICCOLO: &[(usize, f64)] = &[(X_BELL_FC, 1620.0), (X_BELL_TRK, 0.12), (X_LOOP_G, 0.995), (X_VISC_FC, 16000.0), (X_MP_F, 1280.0), (X_MP_Z, 1.42), (X_LIP_Q, 2.05), (X_LIP_TH, 1.404), (X_LIP_G, 0.288), (X_LIP_G_REG, 0.10), (X_H0A, 9.09e-05), (X_H0B, 0.125), (X_GAM_MAX, 3.75), (X_GAM_POW, 0.88), (X_GAM_MIN, 0.005), (X_STEEP, 11.5), (X_NOISE, 0.15), (X_NOISE_Q, 1.158), (X_DIR_F, 1400.0), (X_DIR_DB, 6.5), (X_OUT, 0.38), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.0080), (X_ATT, 0.75), (X_VEL, 0.60), (X_REL, 6.0), (X_ROOM, 0.65), (X_SPREAD, 1.05), (X_H0_REG, 1.55), (X_GAM_REG, -0.95), (X_VEL_T, 46.0), (X_STEEP_REG, -0.35), (X_BELL_Q, 0.78), (X_NOISE_LP, 7000.0), (X_KICK, 0.75), (X_KICK_T, 8.5), (X_ER_T, 1.85), (X_ER_G, 0.22), (X_JIT, 0.0), (X_JIT_BW, 500.0)];
 const X_BB_FLUGEL: &[(usize, f64)] = &[(X_BELL_FC, 1150.0), (X_BELL_TRK, 0.12), (X_LOOP_G, 0.994), (X_VISC_FC, 9500.0), (X_MP_F, 640.0), (X_MP_Z, 1.58), (X_LIP_Q, 2.35), (X_LIP_TH, 1.32), (X_LIP_G, 0.32), (X_LIP_G_REG, 0.08), (X_H0A, 0.0015), (X_H0B, 0.128), (X_GAM_MAX, 4.6), (X_GAM_POW, 1.05), (X_GAM_MIN, 0.008), (X_STEEP, 12.0), (X_NOISE, 0.50), (X_NOISE_Q, 1.20), (X_DIR_F, 950.0), (X_DIR_DB, 1.8), (X_OUT, 0.56), (X_COLL, 7.5), (X_DC, 0.52), (X_SOFT, 0.012), (X_ATT, 1.15), (X_VEL, 0.60), (X_REL, 12.0), (X_ROOM, 0.55), (X_SPREAD, 0.95), (X_H0_REG, 1.35), (X_GAM_REG, -0.80), (X_VEL_T, 45.0), (X_STEEP_REG, -0.25), (X_BELL_Q, 0.76), (X_NOISE_LP, 3800.0), (X_KICK, 0.50), (X_KICK_T, 9.0), (X_ER_T, 1.80), (X_ER_G, 0.22), (X_JIT, 0.0), (X_JIT_BW, 398.5)];
-const X_EB_FLUGEL: &[(usize, f64)] = &[(X_BELL_FC, 1260.0), (X_BELL_TRK, 0.12), (X_LOOP_G, 0.994), (X_VISC_FC, 10500.0), (X_MP_F, 760.0), (X_MP_Z, 1.55), (X_LIP_Q, 2.30), (X_LIP_TH, 1.34), (X_LIP_G, 0.32), (X_LIP_G_REG, 0.08), (X_H0A, 0.0012), (X_H0B, 0.128), (X_GAM_MAX, 4.2), (X_GAM_POW, 0.95), (X_GAM_MIN, 0.008), (X_STEEP, 10.5), (X_NOISE, 0.48), (X_NOISE_Q, 1.20), (X_DIR_F, 1050.0), (X_DIR_DB, 2.4), (X_OUT, 0.52), (X_COLL, 7.8), (X_DC, 0.52), (X_SOFT, 0.011), (X_ATT, 1.05), (X_VEL, 0.62), (X_REL, 10.0), (X_ROOM, 0.58), (X_SPREAD, 0.95), (X_H0_REG, 1.40), (X_GAM_REG, -0.85), (X_VEL_T, 45.0), (X_STEEP_REG, -0.25), (X_BELL_Q, 0.77), (X_NOISE_LP, 4200.0), (X_KICK, 0.58), (X_KICK_T, 8.5), (X_ER_T, 1.78), (X_ER_G, 0.20), (X_JIT, 0.0), (X_JIT_BW, 450.0)];
+const X_EB_FLUGEL: &[(usize, f64)] = &[(X_BELL_FC, 1260.0), (X_BELL_TRK, 0.12), (X_LOOP_G, 0.994), (X_VISC_FC, 10500.0), (X_MP_F, 760.0), (X_MP_Z, 1.55), (X_LIP_Q, 2.30), (X_LIP_TH, 1.34), (X_LIP_G, 0.32), (X_LIP_G_REG, 0.08), (X_H0A, 0.0012), (X_H0B, 0.128), (X_GAM_MAX, 4.2), (X_GAM_POW, 0.95), (X_GAM_MIN, 0.008), (X_STEEP, 10.5), (X_NOISE, 0.48), (X_NOISE_Q, 1.20), (X_DIR_F, 1700.0), (X_DIR_DB, -1.6), (X_OUT, 0.52), (X_COLL, 7.8), (X_DC, 0.52), (X_SOFT, 0.011), (X_ATT, 1.05), (X_VEL, 0.62), (X_REL, 10.0), (X_ROOM, 0.58), (X_SPREAD, 0.95), (X_H0_REG, 1.40), (X_GAM_REG, -0.85), (X_VEL_T, 45.0), (X_STEEP_REG, -0.25), (X_BELL_Q, 0.77), (X_NOISE_LP, 4200.0), (X_KICK, 0.58), (X_KICK_T, 8.5), (X_ER_T, 1.78), (X_ER_G, 0.20), (X_JIT, 0.0), (X_JIT_BW, 450.0)];
 const X_ALTO_TBN: &[(usize, f64)] = &[(X_BELL_FC, 1098.0), (X_LOOP_G, 0.995), (X_VISC_FC, 8136.0), (X_MP_F, 946.8), (X_MP_Z, 1.452), (X_LIP_Q, 2.0), (X_LIP_TH, 1.404), (X_LIP_G, 0.2883), (X_LIP_G_REG, 0.06732), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 4.637), (X_GAM_POW, 0.7843), (X_GAM_MIN, 0.003246), (X_STEEP, 13.5), (X_NOISE, 0.7937), (X_NOISE_Q, 1.158), (X_DIR_F, 1179.0), (X_DIR_DB, 1.254), (X_OUT, 0.1783), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.008186), (X_ATT, 0.9623), (X_VEL, 0.5906), (X_REL, 9.997), (X_ROOM, 0.8369), (X_SPREAD, 0.9384), (X_H0_REG, 1.649), (X_GAM_REG, -0.9467), (X_VEL_T, 43.33), (X_STEEP_REG, -0.6767), (X_BELL_Q, 0.774), (X_NOISE_LP, 3916.0), (X_KICK, 0.6489), (X_KICK_T, 12.52), (X_ER_T, 1.757), (X_ER_G, 0.2003), (X_JIT, 0.0), (X_JIT_BW, 300.0)];
 const X_TENOR_TBN: &[(usize, f64)] = &[(X_BELL_FC, 811.3), (X_LOOP_G, 0.9924), (X_VISC_FC, 15080.0), (X_MP_F, 672.1), (X_MP_Z, 1.285), (X_LIP_Q, 2.358), (X_LIP_TH, 1.43), (X_LIP_G, 0.3333), (X_LIP_G_REG, -0.0225), (X_H0A, 0.0), (X_H0B, 0.124), (X_GAM_MAX, 5.74), (X_GAM_POW, 0.9269), (X_GAM_MIN, 0.0071), (X_STEEP, 15.43), (X_NOISE, 0.7072), (X_NOISE_Q, 0.9579), (X_DIR_F, 1401.0), (X_DIR_DB, -0.5681), (X_OUT, 0.1215), (X_COLL, 5.279), (X_DC, 0.4653), (X_SOFT, 0.01222), (X_ATT, 0.5023), (X_VEL, 0.5531), (X_REL, 3.577), (X_ROOM, 0.5753), (X_SPREAD, 1.04), (X_H0_REG, 1.927), (X_GAM_REG, -0.9743), (X_VEL_T, 47.98), (X_STEEP_REG, -0.8074), (X_BELL_Q, 0.8157), (X_NOISE_LP, 7747.0), (X_KICK, 1.053), (X_KICK_T, 18.6), (X_ER_T, 1.793), (X_ER_G, 0.2278), (X_JIT, 0.0), (X_JIT_BW, 252.5)];
 const X_TENOR_BASS_TBN: &[(usize, f64)] = &[(X_BELL_FC, 798.7), (X_LOOP_G, 0.995), (X_VISC_FC, 14800.0), (X_MP_F, 657.8), (X_MP_Z, 1.27), (X_LIP_Q, 2.73), (X_LIP_TH, 1.298), (X_LIP_G, 0.3724), (X_LIP_G_REG, 0.03457), (X_H0A, 0.0), (X_H0B, 0.126), (X_GAM_MAX, 5.715), (X_GAM_POW, 0.8946), (X_GAM_MIN, 0.00311), (X_STEEP, 14.29), (X_NOISE, 1.005), (X_NOISE_Q, 1.059), (X_DIR_F, 1337.0), (X_DIR_DB, -2.67), (X_OUT, 0.1835), (X_COLL, 6.776), (X_DC, 0.4072), (X_SOFT, 0.0113), (X_ATT, 0.7436), (X_VEL, 0.4746), (X_REL, 16.01), (X_ROOM, 0.7381), (X_SPREAD, 1.048), (X_H0_REG, 1.504), (X_GAM_REG, -0.7361), (X_VEL_T, 63.06), (X_STEEP_REG, -0.5135), (X_BELL_Q, 0.6587), (X_NOISE_LP, 3425.0), (X_KICK, 0.8275), (X_KICK_T, 14.1), (X_ER_T, 1.802), (X_ER_G, 0.2891), (X_JIT, 0.0), (X_JIT_BW, 300.0)];
@@ -385,6 +389,10 @@ pub struct TrumpetParams {
     pub scoop: f64,
     /// Fall off each release [-1 fall .. 0 none .. 1 doit]
     pub fall: f64,
+    /// Virtual player autonomous expression amount [0..1] (default 0.75)
+    pub virtual_player: f64,
+    /// Moonshot 3 causal ExciterSSM-16 micro-residual blend [0..1] (0.0 = bit-identical pure physics)
+    pub exciter_ssm: f64,
 }
 
 impl Default for TrumpetParams {
@@ -433,6 +441,8 @@ impl Default for TrumpetParams {
             shake: 0.0,
             scoop: 0.0,
             fall: 0.0,
+            virtual_player: 0.75,
+            exciter_ssm: 1.0,
         }
     }
 }
@@ -500,10 +510,601 @@ impl Svf {
     }
 }
 
-/// Phase lag (rad) of the SVF low-pass at `g0 = tan(pi f / fs)`.
-fn svf_lp_lag(g0: f64, g: f64, k: f64) -> f64 {
+/// Phase lag (rad) of the SVF Levine–Schwinger bell reflection `b_lp + nu * b_bp` at `g0 = tan(pi f / fs)`.
+fn svf_ls_lag(g0: f64, g: f64, k: f64, nu: f64) -> f64 {
     let r = g0 / g;
-    (k * r).atan2(1.0 - r * r)
+    (k * r).atan2(1.0 - r * r) - (nu * r).atan()
+}
+
+/// Levine–Schwinger reflection zero nuance (Silva et al. 2009, scaled gently for fitted SVF bell).
+const BELL_LS_NU: f64 = 0.12;
+
+/// Exact discrete-time phase lag (rad) of 1st-order allpass H(z) = (a + z^-1)/(1 + a z^-1)
+/// at normalized radian frequency `w0 = 2*pi*f0/fs`.
+#[inline]
+fn allpass1_phase_lag(a: f64, w0: f64) -> f64 {
+    let (s, c) = w0.sin_cos();
+    w0 - 2.0 * (a * s).atan2(1.0 + a * c)
+}
+
+/// Unity-magnitude 2nd-order allpass for near-field bell-diffraction high-harmonic phase decorrelation.
+#[derive(Clone, Copy, Default)]
+struct Allpass2 {
+    r2: f64,
+    a1: f64,
+    x1: f64,
+    x2: f64,
+    y1: f64,
+    y2: f64,
+}
+
+impl Allpass2 {
+    fn reset(&mut self) {
+        self.x1 = 0.0;
+        self.x2 = 0.0;
+        self.y1 = 0.0;
+        self.y2 = 0.0;
+    }
+
+    #[inline]
+    fn set(&mut self, fs: f64, fc: f64, r: f64) {
+        let w = TWO_PI * fc.clamp(300.0, 0.44 * fs) / fs;
+        let r = r.clamp(0.0, 0.96);
+        self.r2 = r * r;
+        self.a1 = -2.0 * r * w.cos();
+    }
+
+    #[inline]
+    fn process(&mut self, x: f64) -> f64 {
+        let y = self.r2 * x + self.a1 * self.x1 + self.x2 - self.a1 * self.y1 - self.r2 * self.y2;
+        self.x2 = self.x1;
+        self.x1 = x;
+        self.y2 = self.y1;
+        self.y1 = y;
+        y
+    }
+}
+
+// E2E-TRUMPET-BELL-BEGIN (generated by Wave 3 Direct Differentiable 6-anchor E2E bell optimizer)
+/// Shared-pole 6-register chromatic/valve-register (F3..C6) end-to-end calibrated Bb Trumpet bell radiation matrix.
+/// Anchors in MIDI note space: `[55.0, 60.0, 65.0, 69.0, 73.0, 78.0]`.
+const TRUMPET_BELL_ANCHORS_MIDI: [f64; 6] = [55.0, 60.0, 65.0, 69.0, 73.0, 78.0];
+/// 16 shared continuous-time poles `(alpha, omega)` in rad/s.
+const TRUMPET_BELL_POLES: [(f64, f64); 16] = [
+    (  483.3741,  1447.0174),
+    (  597.9471,  1780.3268),
+    (  654.2654,  2151.0824),
+    (  680.6388,  2606.0781),
+    (  823.0044,  3916.9352),
+    (  654.5169,  4863.4822),
+    (  737.8830,  5619.9446),
+    (  719.7042,  8357.0550),
+    (  833.7120,  9888.6953),
+    ( 1015.7352, 15198.7709),
+    (  756.9050, 16872.9713),
+    ( 1392.1541, 20952.3748),
+    ( 4373.3571, 23870.9481),
+    ( 1568.6955, 35832.5529),
+    ( 2169.2443, 47559.0664),
+    ( 5921.3033, 56505.0581),
+];
+const TRUMPET_BELL_Z0: [f64; 6] = [0.053607, 0.043322, 0.055150, 0.056633, 0.033617, 0.048052];
+/// Per-register complex residues `(residue_re, residue_im)` for 6 chromatic anchors `[55, 60, 65, 69, 73, 78]`.
+const TRUMPET_BELL_RESIDUES: [[(f64, f64); 16]; 6] = [
+    [
+        (   -3.061938,    86.197148),
+        ( -133.069245,  -190.202884),
+        (  254.659393,    76.343134),
+        (  -70.804419,    36.596587),
+        (  -33.136870,    64.211628),
+        (    9.346361,   -46.404005),
+        (   60.216556,   -42.234203),
+        (   39.080439,    -4.440070),
+        (    1.691154,   -11.580601),
+        (    4.726823,    -7.001962),
+        (    3.083949,     5.341124),
+        (   23.640130,    -9.816637),
+        (    3.078849,   166.867413),
+        (  -18.619964,     8.772160),
+        (   35.430385,   206.821327),
+        (  285.603034,  -119.038269),
+    ],
+    [
+        (   22.367945,    91.869940),
+        ( -181.894790,  -164.318753),
+        (  283.763851,    82.007150),
+        (  -93.594950,     7.006451),
+        (  -54.314939,    72.596269),
+        (  -51.431297,   -41.041343),
+        (   99.524817,  -117.230236),
+        (   40.057588,   -13.889853),
+        (   21.776696,   -18.967954),
+        (   24.326237,   -27.394670),
+        (   15.523225,     8.927408),
+        (   39.507610,   -27.886183),
+        (   54.863797,   188.394879),
+        (  -27.877673,    18.809555),
+        (   26.128996,   167.971226),
+        (  214.829899,   -98.851650),
+    ],
+    [
+        (   42.518186,    72.889289),
+        ( -196.024308,  -114.168284),
+        (  325.109583,    11.353302),
+        ( -154.251405,   120.654959),
+        ( -110.417528,     5.794395),
+        (    1.705875,  -118.236859),
+        (   93.041202,   -27.175493),
+        (   68.888925,    51.709610),
+        (   -0.861448,   -81.106907),
+        (  -39.933220,   -87.027985),
+        (   44.117041,   -41.738881),
+        (   45.395453,   -77.528404),
+        (  154.124126,   149.278039),
+        (  -37.119377,     9.110084),
+        (   48.648294,   129.914899),
+        (  210.711818,   -89.646955),
+    ],
+    [
+        (   29.736058,    47.735466),
+        ( -156.647951,   -71.492890),
+        (  188.828518,    28.670226),
+        (  -73.796269,    40.541918),
+        (  -26.355808,    58.200413),
+        ( -130.100742,     6.700628),
+        (   90.485358,   -94.310521),
+        (  -10.786757,   -44.304547),
+        (  158.140630,  -109.071666),
+        (  -20.135763,  -176.965559),
+        (  161.110121,   -53.702489),
+        (   82.545669,   -35.448689),
+        (  410.835851,   174.929653),
+        (   -9.847702,    52.229805),
+        (   98.988543,    47.629819),
+        (   48.387373,   -58.375693),
+    ],
+    [
+        (   32.494601,    17.598734),
+        ( -142.095180,    -3.101084),
+        (  186.297066,    59.105690),
+        ( -123.205141,   -35.557191),
+        (  -93.782702,     6.524747),
+        (   -7.612627,    11.267413),
+        (   44.718071,  -130.199526),
+        (  -18.740837,   -36.797381),
+        (  206.134225,  -124.214766),
+        (  129.176072,   -95.014368),
+        (    0.097928,    67.999391),
+        (   36.501960,   -94.680140),
+        (  331.796603,   218.039028),
+        (  -36.064790,   -56.536376),
+        (  114.856416,    24.670891),
+        (  204.278201,  -132.850314),
+    ],
+    [
+        (    4.552753,    18.135798),
+        (  -81.592032,   -52.856173),
+        (  128.059741,    20.159576),
+        (  -35.409514,    16.369218),
+        (  -41.637007,    20.696448),
+        (   10.725468,    30.440877),
+        (   65.766064,   -52.593933),
+        (   47.825129,   -31.240005),
+        (  108.110066,   -58.342576),
+        (  158.777386,   -80.983309),
+        (   54.991751,    31.897490),
+        (    3.642293,    -8.422879),
+        (  447.893724,   136.416987),
+        (   15.150499,   -29.228819),
+        (  178.550823,    34.922118),
+        (  316.652923,  -248.604921),
+    ],
+];
+// E2E-TRUMPET-BELL-END
+
+/// Number of chromatic/valve-register anchors in `IowaBellResonator`.
+const N_BELL_REG: usize = 6;
+
+/// Zero-allocation, unconditionally Jury-stable 6-register chromatic shared-pole 16-mode
+/// Bilinear TDF-II pole-residue bell radiation stage smoothly crossfaded by `f0` with C1
+/// smoothstep weights and 0 dB passband normalization (exact 1x audio-rate CPU cost).
+#[derive(Clone, Copy)]
+struct IowaBellResonator {
+    anchors_midi: [f64; N_BELL_REG],
+    a1: [f64; 16],
+    a2: [f64; 16],
+    z0_reg: [f64; N_BELL_REG],
+    b0_reg: [[f64; 16]; N_BELL_REG],
+    b1_reg: [[f64; 16]; N_BELL_REG],
+    b2_reg: [[f64; 16]; N_BELL_REG],
+    w_cur: [f64; N_BELL_REG],
+    z0_cur: f64,
+    b0_cur: [f64; 16],
+    b1_cur: [f64; 16],
+    b2_cur: [f64; 16],
+    s1: [f64; 16],
+    s2: [f64; 16],
+}
+
+impl IowaBellResonator {
+    fn bypass() -> Self {
+        let mut w_init = [0.0; N_BELL_REG];
+        w_init[3] = 1.0; // Anchor 3 = A4 (MIDI 69)
+        Self {
+            anchors_midi: TRUMPET_BELL_ANCHORS_MIDI,
+            a1: [0.0; 16],
+            a2: [0.0; 16],
+            z0_reg: [1.0; N_BELL_REG],
+            b0_reg: [[0.0; 16]; N_BELL_REG],
+            b1_reg: [[0.0; 16]; N_BELL_REG],
+            b2_reg: [[0.0; 16]; N_BELL_REG],
+            w_cur: w_init,
+            z0_cur: 1.0,
+            b0_cur: [0.0; 16],
+            b1_cur: [0.0; 16],
+            b2_cur: [0.0; 16],
+            s1: [0.0; 16],
+            s2: [0.0; 16],
+        }
+    }
+
+    fn new(fs: f64, freq_scale: f64) -> Self {
+        let fs = fs.max(8000.0);
+        let ct = 2.0 * fs;
+        let sc = freq_scale.clamp(0.5, 2.0);
+        let mut r = Self::bypass();
+        r.anchors_midi = TRUMPET_BELL_ANCHORS_MIDI;
+        for (k, &(al0, om0)) in TRUMPET_BELL_POLES.iter().enumerate() {
+            let alpha = al0 * sc;
+            let omega = (om0 * sc).min(TWO_PI * 0.45 * fs);
+            let s2 = alpha * alpha + omega * omega;
+            let d0 = ct * ct + 2.0 * alpha * ct + s2;
+            r.a1[k] = 2.0 * (s2 - ct * ct) / d0;
+            r.a2[k] = (ct * ct - 2.0 * alpha * ct + s2) / d0;
+            for reg in 0..N_BELL_REG {
+                let (ar0, bi0) = TRUMPET_BELL_RESIDUES[reg][k];
+                let a_re = ar0 * sc;
+                let b_im = bi0 * sc;
+                let gamma = a_re * alpha - b_im * omega;
+                r.b0_reg[reg][k] = 2.0 * (a_re * ct + gamma) / d0;
+                r.b1_reg[reg][k] = 4.0 * gamma / d0;
+                r.b2_reg[reg][k] = 2.0 * (gamma - a_re * ct) / d0;
+            }
+        }
+        // Normalize each register anchor's passband average across [400*sc, 4000*sc] Hz to exact 0 dB.
+        let f_lo = (400.0 * sc).min(0.35 * fs);
+        let f_hi = (4000.0 * sc).min(0.42 * fs).max(f_lo * 1.1);
+        let n_pts = 64usize;
+        for reg in 0..N_BELL_REG {
+            r.z0_reg[reg] = TRUMPET_BELL_Z0[reg];
+            let mut sum_db = 0.0;
+            for i in 0..n_pts {
+                let u = i as f64 / (n_pts - 1) as f64;
+                let f = f_lo * (f_hi / f_lo).powf(u);
+                let mag = r.mag_response_reg(fs, f, reg).max(1e-12);
+                sum_db += 20.0 * mag.log10();
+            }
+            let mean_db = sum_db / n_pts as f64;
+            let norm = 10.0_f64.powf(-mean_db / 20.0);
+            r.z0_reg[reg] *= norm;
+            for k in 0..16 {
+                r.b0_reg[reg][k] *= norm;
+                r.b1_reg[reg][k] *= norm;
+                r.b2_reg[reg][k] *= norm;
+            }
+        }
+        r.w_cur = [0.0; N_BELL_REG];
+        r.w_cur[3] = 1.0;
+        r.refresh_cur();
+        r
+    }
+
+    #[inline]
+    fn weights_for_f0(&self, f0_hz: f64) -> [f64; N_BELL_REG] {
+        let m = 69.0 + 12.0 * (f0_hz.max(30.0) / 440.0).log2();
+        let mut w = [0.0; N_BELL_REG];
+        if m <= self.anchors_midi[0] {
+            w[0] = 1.0;
+            return w;
+        }
+        if m >= self.anchors_midi[N_BELL_REG - 1] {
+            w[N_BELL_REG - 1] = 1.0;
+            return w;
+        }
+        for i in 0..(N_BELL_REG - 1) {
+            let m0 = self.anchors_midi[i];
+            let m1 = self.anchors_midi[i + 1];
+            if m < m1 {
+                let u = ((m - m0) / (m1 - m0).max(1e-6)).clamp(0.0, 1.0);
+                let t = u * u * (3.0 - 2.0 * u);
+                w[i] = 1.0 - t;
+                w[i + 1] = t;
+                return w;
+            }
+        }
+        w[N_BELL_REG - 1] = 1.0;
+        w
+    }
+
+    #[inline]
+    fn refresh_cur(&mut self) {
+        let mut z0 = 0.0;
+        for reg in 0..N_BELL_REG {
+            z0 += self.w_cur[reg] * self.z0_reg[reg];
+        }
+        self.z0_cur = z0;
+        for k in 0..16 {
+            let mut b0 = 0.0;
+            let mut b1 = 0.0;
+            let mut b2 = 0.0;
+            for reg in 0..N_BELL_REG {
+                let wr = self.w_cur[reg];
+                if wr != 0.0 {
+                    b0 += wr * self.b0_reg[reg][k];
+                    b1 += wr * self.b1_reg[reg][k];
+                    b2 += wr * self.b2_reg[reg][k];
+                }
+            }
+            self.b0_cur[k] = b0;
+            self.b1_cur[k] = b1;
+            self.b2_cur[k] = b2;
+        }
+    }
+
+    #[inline]
+    fn set_f0(&mut self, f0_hz: f64, slew: f64) {
+        let tgt = self.weights_for_f0(f0_hz);
+        let s = slew.clamp(0.0, 1.0);
+        let mut sum = 0.0;
+        for i in 0..N_BELL_REG {
+            self.w_cur[i] += s * (tgt[i] - self.w_cur[i]);
+            sum += self.w_cur[i];
+        }
+        if sum > 1e-12 {
+            let inv = 1.0 / sum;
+            for i in 0..N_BELL_REG {
+                self.w_cur[i] *= inv;
+            }
+        }
+        self.refresh_cur();
+    }
+
+    fn reset(&mut self) {
+        self.s1 = [0.0; 16];
+        self.s2 = [0.0; 16];
+    }
+
+    fn mag_response_reg(&self, fs: f64, f_hz: f64, reg: usize) -> f64 {
+        let w = TWO_PI * f_hz / fs;
+        let (s1, c1) = (-w).sin_cos();
+        let (s2, c2) = (-2.0 * w).sin_cos();
+        let mut hr = self.z0_reg[reg];
+        let mut hi = 0.0;
+        for k in 0..16 {
+            let nr = self.b0_reg[reg][k] + self.b1_reg[reg][k] * c1 + self.b2_reg[reg][k] * c2;
+            let ni = self.b1_reg[reg][k] * s1 + self.b2_reg[reg][k] * s2;
+            let dr = 1.0 + self.a1[k] * c1 + self.a2[k] * c2;
+            let di = self.a1[k] * s1 + self.a2[k] * s2;
+            let den = (dr * dr + di * di).max(1e-30);
+            hr += (nr * dr + ni * di) / den;
+            hi += (ni * dr - nr * di) / den;
+        }
+        hr.hypot(hi)
+    }
+
+    #[cfg(test)]
+    fn mag_response(&self, fs: f64, f_hz: f64) -> f64 {
+        let w = TWO_PI * f_hz / fs;
+        let (s1, c1) = (-w).sin_cos();
+        let (s2, c2) = (-2.0 * w).sin_cos();
+        let mut hr = self.z0_cur;
+        let mut hi = 0.0;
+        for k in 0..16 {
+            let nr = self.b0_cur[k] + self.b1_cur[k] * c1 + self.b2_cur[k] * c2;
+            let ni = self.b1_cur[k] * s1 + self.b2_cur[k] * s2;
+            let dr = 1.0 + self.a1[k] * c1 + self.a2[k] * c2;
+            let di = self.a1[k] * s1 + self.a2[k] * s2;
+            let den = (dr * dr + di * di).max(1e-30);
+            hr += (nr * dr + ni * di) / den;
+            hi += (ni * dr - nr * di) / den;
+        }
+        hr.hypot(hi)
+    }
+
+    #[cfg(test)]
+    fn is_jury_stable(&self) -> bool {
+        (0..16).all(|k| self.a2[k].abs() < 1.0 && self.a1[k].abs() < 1.0 + self.a2[k])
+    }
+
+    #[inline]
+    fn process(&mut self, x: f64) -> f64 {
+        let mut acc = self.z0_cur * x;
+        for k in 0..16 {
+            let y = self.b0_cur[k] * x + self.s1[k];
+            self.s1[k] = self.b1_cur[k] * x - self.a1[k] * y + self.s2[k];
+            self.s2[k] = self.b2_cur[k] * x - self.a2[k] * y;
+            acc += y;
+        }
+        acc
+    }
+}
+
+/// Energy-conserving unitary 2x2 Householder valve bypass coupler (`v` in [0, 1]).
+/// At v=0: `w_thru = w_in` (bypass isolated); at v=1: `w_thru = w_slide_ret`, `w_to_slide = w_in`.
+#[inline]
+pub fn valve_unitary_scatter(w_in: f64, w_slide_ret: f64, v: f64) -> (f64, f64) {
+    let theta = std::f64::consts::FRAC_PI_2 * v.clamp(0.0, 1.0);
+    let (s, c) = theta.sin_cos();
+    let w_thru = c * w_in + s * w_slide_ret;
+    let w_to_slide = s * w_in - c * w_slide_ret;
+    (w_thru, w_to_slide)
+}
+
+/// Upstream K-formant vocal-tract acoustic impedance Z_vt(s) in Bilinear TDF-II.
+/// Strictly passive with zero DC attenuation (steady lung pressure passes unattenuated).
+#[derive(Clone, Copy)]
+pub struct VocalTractZvt<const K: usize> {
+    r_sub: f64,
+    r_inst: f64,
+    b0: [f64; K],
+    a1: [f64; K],
+    a2: [f64; K],
+    s1: [f64; K],
+    s2: [f64; K],
+}
+
+impl<const K: usize> Default for VocalTractZvt<K> {
+    fn default() -> Self {
+        Self {
+            r_sub: 0.0,
+            r_inst: 0.0,
+            b0: [0.0; K],
+            a1: [0.0; K],
+            a2: [0.0; K],
+            s1: [0.0; K],
+            s2: [0.0; K],
+        }
+    }
+}
+
+impl<const K: usize> VocalTractZvt<K> {
+    pub fn reset(&mut self) {
+        self.s1 = [0.0; K];
+        self.s2 = [0.0; K];
+    }
+
+    pub fn set_formant(&mut self, k: usize, fs: f64, f_hz: f64, q: f64, r_peak: f64) {
+        let ct = 2.0 * fs;
+        let w = TWO_PI * f_hz.clamp(120.0, 0.42 * fs);
+        let alpha = 0.5 * w / q.max(0.7);
+        let d0 = ct * ct + 2.0 * alpha * ct + w * w;
+        self.b0[k] = (2.0 * alpha * r_peak * ct) / d0;
+        self.a1[k] = 2.0 * (w * w - ct * ct) / d0;
+        self.a2[k] = (ct * ct - 2.0 * alpha * ct + w * w) / d0;
+        self.r_inst = self.r_sub + self.b0.iter().sum::<f64>();
+    }
+
+    #[inline]
+    pub fn predict_hist(&self) -> (f64, f64) {
+        let mut p_hist = 0.0;
+        for k in 0..K {
+            p_hist += self.s1[k];
+        }
+        (self.r_inst, p_hist)
+    }
+
+    #[inline]
+    pub fn update(&mut self, u_tot: f64) -> f64 {
+        let mut p = self.r_sub * u_tot;
+        for k in 0..K {
+            let y = self.b0[k] * u_tot + self.s1[k];
+            self.s1[k] = -self.a1[k] * y + self.s2[k];
+            self.s2[k] = -self.b0[k] * u_tot - self.a2[k] * y;
+            p += y;
+        }
+        p
+    }
+}
+
+/// 3-pole passive diffusive sqrt(s) viscothermal boundary-layer wall-loss filter
+/// (Bilbao & Harrison 2016; Thibault & Chabassier 2021). Exact trapezoidal ZDF solve
+/// with closed-form discrete phase lag for sub-cent bore tuning compensation.
+#[derive(Clone, Copy)]
+struct Viscothermal3Pole {
+    p: [f64; 3],
+    w_unit: [f64; 3],
+    w: [f64; 3],
+    wp: [f64; 3],
+    g: [f64; 3],
+    rho: [f64; 3],
+    inv_d: f64,
+    s: [f64; 3],
+}
+
+impl Viscothermal3Pole {
+    fn new(fs: f64) -> Self {
+        let ct = 2.0 * fs;
+        let f_poles: [f64; 3] = [320.0, 2400.0, 15000.0];
+        let mut p = [0.0; 3];
+        let mut g = [0.0; 3];
+        let mut rho = [0.0; 3];
+        let mut w_raw = [0.0; 3];
+        for k in 0..3 {
+            let fk = f_poles[k].min(0.42 * fs);
+            let pk = TWO_PI * fk;
+            p[k] = pk;
+            g[k] = 1.0 / (ct + pk);
+            rho[k] = (ct - pk) / (ct + pk);
+            w_raw[k] = pk.sqrt();
+        }
+        let f_ref = 10500.0_f64.min(0.40 * fs);
+        let om_ref = ct * (PI * f_ref / fs).tan();
+        let om2 = om_ref * om_ref;
+        let mut re = 0.0;
+        let mut im = 0.0;
+        for k in 0..3 {
+            let denom = p[k] * p[k] + om2;
+            re += w_raw[k] * om2 / denom;
+            im += w_raw[k] * p[k] * om_ref / denom;
+        }
+        let norm = re.hypot(im).max(1e-12);
+        let w_unit = [w_raw[0] / norm, w_raw[1] / norm, w_raw[2] / norm];
+        let mut f = Self {
+            p,
+            w_unit,
+            w: [0.0; 3],
+            wp: [0.0; 3],
+            g,
+            rho,
+            inv_d: 1.0,
+            s: [0.0; 3],
+        };
+        f.set_alpha(fs, 0.055);
+        f
+    }
+
+    fn reset(&mut self) {
+        self.s = [0.0; 3];
+    }
+
+    fn set_alpha(&mut self, fs: f64, alpha: f64) {
+        let ct = 2.0 * fs;
+        let a = alpha.max(0.0);
+        let mut d = 1.0;
+        for k in 0..3 {
+            let wk = a * self.w_unit[k];
+            self.w[k] = wk;
+            self.wp[k] = wk * self.p[k];
+            d += wk * ct * self.g[k];
+        }
+        self.inv_d = 1.0 / d;
+    }
+
+    #[inline]
+    fn tick(&mut self, x: f64) -> f64 {
+        let hist = self.wp[0] * self.s[0] + self.wp[1] * self.s[1] + self.wp[2] * self.s[2];
+        let y = (x + hist) * self.inv_d;
+        for k in 0..3 {
+            let phi = self.g[k] * y + self.s[k];
+            self.s[k] = self.rho[k] * phi + self.g[k] * y;
+        }
+        y
+    }
+
+    /// Exact discrete-time phase lag (rad) at normalized radian frequency `w0 = 2*pi*f0/fs`.
+    fn phase_lag(&self, fs: f64, w0: f64) -> f64 {
+        let om = 2.0 * fs * (0.5 * w0).tan();
+        let om2 = om * om;
+        let mut re = 1.0;
+        let mut im = 0.0;
+        for k in 0..3 {
+            let pk = self.p[k];
+            let denom = pk * pk + om2;
+            re += self.w[k] * om2 / denom;
+            im += self.w[k] * pk * om / denom;
+        }
+        im.atan2(re)
+    }
 }
 
 /// Tube choice for one note: semitones added to the open tube and the partial played on it.
@@ -561,6 +1162,379 @@ fn fingering(sp: &BrassAcoustics, note: f64) -> Fingering {
 
 const CTL: usize = 8; // oversampled ticks per control update (12 kHz)
 
+/// Strictly causal, zero-allocation 8-channel physical conditioning state for `ExciterSsm16`,
+/// matching `tools/diff_fit/train_exciter_ssm.py::extract_causal_features` to `< 1e-12`.
+#[derive(Clone, Copy)]
+struct ExciterFeatureState {
+    fs: f64,
+    y_prev: f64,
+    p_bore: f64,
+    env_sq: f64,
+    fast_sq: f64,
+    slow_sq: f64,
+    age: f64,
+    hf_sq: f64,
+    lf_sq: f64,
+    a_env: f64,
+    a_fast: f64,
+    a_slow: f64,
+    a_age: f64,
+    a_br: f64,
+}
+
+impl ExciterFeatureState {
+    fn new(fs: f64) -> Self {
+        let mut s = Self {
+            fs: 48_000.0,
+            y_prev: 0.0,
+            p_bore: 0.0,
+            env_sq: 0.0,
+            fast_sq: 0.0,
+            slow_sq: 0.0,
+            age: 0.0,
+            hf_sq: 0.0,
+            lf_sq: 0.0,
+            a_env: 0.0,
+            a_fast: 0.0,
+            a_slow: 0.0,
+            a_age: 0.0,
+            a_br: 0.0,
+        };
+        s.set_sample_rate(fs);
+        s
+    }
+
+    fn set_sample_rate(&mut self, fs: f64) {
+        let fs_safe = if fs.is_finite() && fs > 1.0 { fs } else { 48_000.0 };
+        self.fs = fs_safe;
+        self.a_env = (-1.0 / (0.010 * fs_safe)).exp();
+        self.a_fast = (-1.0 / (0.003 * fs_safe)).exp();
+        self.a_slow = (-1.0 / (0.035 * fs_safe)).exp();
+        self.a_age = (-1.0 / (0.060 * fs_safe)).exp();
+        self.a_br = (-1.0 / (0.015 * fs_safe)).exp();
+    }
+
+    #[inline]
+    fn reset(&mut self) {
+        self.y_prev = 0.0;
+        self.p_bore = 0.0;
+        self.env_sq = 0.0;
+        self.fast_sq = 0.0;
+        self.slow_sq = 0.0;
+        self.age = 0.0;
+        self.hf_sq = 0.0;
+        self.lf_sq = 0.0;
+    }
+
+    #[inline]
+    fn tick(&mut self, y: f64, f0_hz: f64) -> ([f64; 8], f64) {
+        let f0 = f0_hz.max(50.0);
+        let u_phys = y;
+        let a_bore = (-TWO_PI * f0 / self.fs).exp();
+        let b0_bore = (1.0 - a_bore) * std::f64::consts::SQRT_2;
+        self.p_bore = b0_bore * y + a_bore * self.p_bore;
+        let p_bore = self.p_bore;
+        let dy = y - self.y_prev;
+        self.y_prev = y;
+        let dp_mouth = dy * (self.fs / (TWO_PI * f0));
+        let f0_norm = (f0_hz.max(20.0) / 440.0).log2();
+        let y2 = y * y;
+        self.env_sq = (1.0 - self.a_env) * y2 + self.a_env * self.env_sq;
+        let env_rms = self.env_sq.max(0.0).sqrt();
+        let env = env_rms * 4.0;
+        self.fast_sq = (1.0 - self.a_fast) * y2 + self.a_fast * self.fast_sq;
+        self.slow_sq = (1.0 - self.a_slow) * y2 + self.a_slow * self.slow_sq;
+        let d_env = (self.fast_sq.max(0.0).sqrt() - self.slow_sq.max(0.0).sqrt()) * 12.0;
+        let active = if env_rms > 1.5e-3 { 1.0 } else { 0.0 };
+        self.age = (1.0 - self.a_age) * active + self.a_age * self.age;
+        let age_sat = self.age;
+        self.hf_sq = (1.0 - self.a_br) * (dp_mouth * dp_mouth) + self.a_br * self.hf_sq;
+        self.lf_sq = (1.0 - self.a_br) * y2 + self.a_br * self.lf_sq;
+        let bright_ctrl = (self.hf_sq.max(0.0).sqrt() / (self.lf_sq.max(0.0).sqrt() + 1.0e-3))
+            .clamp(0.0, 4.0)
+            * 0.25;
+        let e_phys = u_phys.hypot(p_bore);
+        ([u_phys, p_bore, dp_mouth, f0_norm, env, d_env, age_sat, bright_ctrl], e_phys)
+    }
+}
+
+/// Wave 3 generalization-gated `ExciterSSM-16` weights for Bb/C Trumpet (11,340 B = 11.07 KB, alpha_max=0.25).
+/// Trained via `tools/diff_fit/train_exciter_ssm.py --suite bb_trumpet_w3 --steps 420` on top of the
+/// 6-anchor chromatic bell matrix & vibrato-coupled lip/flare physics (`trumpet_iowa_a4` + first 70% of
+/// `trumpet_jazz` + `Trumpet_vib_A4_mf`); verified to improve all unseen holdouts (`trumpet_jazz` final 30%,
+/// `trumpet_taps`, `Trumpet_vib_G4_mf`, `Trumpet_vib_A4_pp`, `natmin_cc0`) with `1.527e-16` Python<->Rust
+/// parity and 0 crackle spikes (`d2 > 0.25`).
+const BB_TRUMPET_EXCITER_SSM16: ExciterSsmWeights16 = ExciterSsmWeights {
+    in_w: [
+        [1.2814455e+00, 7.0934725e-01, 2.9104853e-01, -6.7342639e-01, 3.4501046e-01, -3.4535754e-01, 4.6669520e-02, -5.3363925e-01],
+        [3.8680300e-01, 2.7998912e-01, -1.0763897e-01, -4.2982975e-01, -2.1231009e-01, -1.5222006e-01, -2.4966539e-01, 3.5423905e-01],
+        [7.6447850e-01, -1.8642972e-01, -2.3617746e-01, 1.7466624e-01, -3.8108191e-01, 2.4581735e-01, 1.6784702e-01, 4.8703882e-01],
+        [7.3677808e-01, 2.2260144e-01, 8.9403525e-02, 3.7384698e-01, -1.2898645e-01, -9.5736712e-02, -1.0997727e-01, 3.5824481e-01],
+        [-1.3740641e+00, -3.3914718e-01, 4.1729804e-02, 5.6082237e-01, 1.0535156e-01, -9.8968826e-02, 1.2228990e-01, -2.6347366e-01],
+        [-1.0341980e+00, 1.1432201e+00, -4.9970284e-01, -1.4241731e-01, -4.1836509e-01, 6.2946630e-01, -2.6497921e-01, -4.5908604e-02],
+        [-9.5439178e-01, -5.8460617e-01, -9.4998397e-02, 1.8418586e-01, -1.1449468e-01, 2.7536365e-01, -2.0024742e-01, -1.7819543e-01],
+        [-9.1944170e-01, 1.4956675e-02, -3.3456888e-02, 3.0384907e-01, -3.6174830e-03, 6.1009735e-01, -3.4817392e-01, 5.8315206e-01],
+        [1.0259554e+00, 2.9860166e-01, 8.2372546e-01, 1.7180507e-01, 2.1665865e-01, 2.3267491e-02, -3.1248805e-01, 4.7653875e-01],
+        [1.4721068e-02, 5.8748668e-01, -7.3947199e-02, 1.0237769e-01, 3.8732091e-01, -1.4155275e-01, -6.3391554e-01, -6.6295467e-02],
+        [5.7651635e-02, 2.0832223e-01, -5.4827935e-01, -1.8637311e-01, 5.8079191e-02, 2.2438379e-01, 2.9472432e-01, -1.3249327e-01],
+        [5.5062406e-02, -3.4045973e-01, -4.1862488e-01, 1.5484884e-01, -6.6030061e-01, -2.2820491e-01, 4.0623254e-01, 1.0786423e-01],
+        [-9.4816583e-01, 1.5625758e-01, 3.3681971e-01, 9.7993715e-04, 1.8670212e-01, 2.0394783e-01, 3.4852946e-01, -1.9271386e-01],
+        [-9.1006495e-03, 5.4733247e-01, 1.9143794e-01, 9.2868999e-02, 1.1037032e-01, 4.3346345e-01, 3.0918967e-02, -9.4847955e-02],
+        [-5.8831662e-01, 3.8994811e-02, -2.6029193e-01, 1.8806916e-01, 2.4601752e-01, 5.0420608e-02, -1.5639639e-01, 1.7835504e-01],
+        [1.7864400e-01, 6.0755247e-01, 2.9808414e-01, 2.4292301e-01, 3.0157635e-01, 1.0867459e-01, 1.6236691e-01, 5.9632324e-02],
+    ],
+    in_b: [6.7573905e-02, 1.5410299e-02, -1.1921942e-01, -8.2945880e-03, 1.0086236e-02, 1.5678804e-01, 8.8756882e-02, 6.3235328e-02, 5.4055411e-02, 1.5527539e-01, -1.1556556e-01, -6.2402025e-02, -3.3019103e-02, 2.0443987e-02, -1.3447653e-02, -8.8344239e-02],
+    block1: SsmBlockWeights {
+        alpha: [3.1436646e+02, 2.9851242e+02, 3.0466043e+02, 3.2518735e+02, 3.0941504e+02, 4.8086621e+02, 4.5218588e+02, 6.4776776e+02, 8.2789624e+02, 1.4849521e+03, 1.0891991e+03, 9.8039465e+02, 2.6761313e+03, 4.0686311e+03, 3.8375603e+03, 4.9388022e+03],
+        omega: [2.9797473e+03, 5.7878833e+02, 1.7688094e+03, 3.7527935e+03, 4.0927410e+03, 5.6635430e+03, 8.4408311e+03, 8.7122520e+03, 1.2079683e+04, 1.7064652e+04, 2.1794041e+04, 2.6315600e+04, 3.5882031e+04, 4.0351871e+04, 5.8085133e+04, 6.7955414e+04],
+        b_re: [6.2429449e+02, 1.8947523e+02, -1.9106729e+02, -4.1349380e+02, 3.3954294e+02, 1.0187692e+03, 4.3790402e+02, 7.3350110e+02, 1.0168911e+03, -7.6412964e+02, -1.3149858e+03, 9.3535883e+02, -4.6115100e+02, 6.3015869e+03, -5.5581851e+03, 3.4291658e+03],
+        b_im: [-1.0584272e+02, 2.2968527e+02, 3.1502359e+02, 3.8816687e+02, 2.1612315e+02, -1.5304781e+02, 1.2462724e+02, 3.0292358e+02, 9.6949274e+02, 1.4457621e+03, 3.0721219e+02, 2.0716873e+03, -4.3379053e+03, 5.0177944e+03, -3.4775981e+03, 2.8018066e+03],
+        c_re: [-1.6281797e+00, 7.9303849e-01, 6.8351515e-02, -5.3197396e-01, -1.1281118e+00, -1.3427277e+00, 6.8665886e-01, -1.3624278e+00, -1.4958289e+00, 1.0338808e+00, 8.1101388e-01, -4.6871829e-01, -1.1258947e+00, 1.5767859e+00, 1.4521657e+00, 1.1412735e+00],
+        c_im: [-2.2010627e-01, 3.3448261e-01, -6.2594193e-01, -1.0002182e+00, -1.0689297e+00, -1.9390165e+00, -1.0268277e+00, -6.4213628e-01, -1.1774961e+00, -1.1942660e+00, -1.2801541e+00, -1.5167437e+00, 1.0608184e+00, 1.1566945e+00, 4.7227049e-01, 2.8574279e-01],
+        d_skip: [-3.5623395e-01, -1.4897992e-01, -3.3530902e-02, -3.1827611e-01, 3.9815447e-01, 6.8893179e-02, 2.5398729e-02, -7.3353462e-03, -8.1385458e-03, -3.2534790e-01, 3.1217895e-02, 9.9200066e-03, -3.5952888e-02, -5.1340353e-01, 2.8397697e-01, -2.1230202e-02],
+        glu_w_val: [
+        [8.1153548e-01, -2.8438145e-01, 9.7571826e-03, 1.9073927e-01, 3.2592233e-02, -1.1868757e+00, -8.5521057e-02, 1.2459635e+00, 2.0592251e-01, 2.2725494e-01, -1.0279217e-01, 2.3553120e-01, 3.7279282e-02, 2.7766815e-01, 1.2290201e-01, -3.2572705e-02],
+        [-1.4527136e-01, 4.1572270e-01, 1.2160324e-02, -4.0452445e-01, 4.9096368e-02, 4.0402535e-01, 5.0399628e-02, -2.3194740e-02, 4.0875220e-01, 1.0873095e-01, -1.3108104e-01, -2.5455129e-01, 1.3714886e-01, -2.4772115e-01, 3.0271840e-01, -1.8137084e-01],
+        [-2.4584517e-01, -2.5092499e-02, 4.2361730e-01, -2.9026765e-01, -1.5223001e-01, 6.2318075e-01, 3.2972392e-01, 5.4840672e-01, -3.3663851e-01, -2.3032036e-01, 4.5454212e-02, -5.0435460e-01, -6.4848202e-01, -1.5713301e-01, -2.8589177e-01, 2.0066653e-01],
+        [1.2401978e-01, -4.3562391e-01, -1.5920740e-01, 2.7257353e-01, -2.4982196e-01, -4.1559353e-01, -2.9721912e-02, 6.3893306e-01, 5.9253556e-01, -1.8900181e-01, -6.5217501e-01, 8.9280635e-01, 4.1107693e-01, 6.1449724e-01, 1.4646466e-01, 7.7133183e-03],
+        [-1.2787843e-02, -3.2030004e-01, -4.4588181e-01, -1.1669727e-01, -2.8359133e-01, 5.2541184e-01, -4.6480682e-02, 2.7440587e-01, -6.3817483e-01, 7.5630404e-02, -1.6706410e-01, 1.7550024e-01, -4.6734385e-02, 1.6727678e-01, -7.8480744e-01, 1.8873130e-01],
+        [-3.4146434e-01, 7.6162595e-01, -3.0267632e-01, -4.0494797e-01, 2.2248937e-01, 2.8289533e-01, 1.1415344e-01, -7.5783455e-01, 6.1297756e-01, 3.3688346e-01, -3.6994112e-01, -3.1930074e-02, 2.8512114e-01, 1.2547995e-01, 4.0108603e-01, -3.4680569e-01],
+        [-1.6901250e-01, -2.5871786e-01, 1.8675867e-01, -8.3021261e-04, -2.2231571e-01, -5.2184737e-01, -8.1301257e-02, -6.0814458e-01, -1.2970227e-01, -1.6897965e-02, 1.0223354e+00, -3.7314048e-01, 2.0319185e-01, 1.7504397e-01, 4.3805230e-01, -1.0756607e-01],
+        [-1.2887514e-01, 5.7343680e-01, 2.7269211e-01, -3.9127207e-01, 3.2672155e-01, 2.7406219e-01, -3.1797197e-01, -7.2503769e-01, 1.0601505e+00, -3.1115380e-01, -2.3307483e-01, -2.8945673e-01, 4.6581540e-01, 3.5061955e-02, 7.5751132e-01, -4.6194822e-01],
+        [1.6550958e-01, 4.4458617e-02, 4.9269337e-02, -2.4687801e-02, 2.7304512e-01, 9.8738186e-02, 1.0430055e-03, -1.0607450e-01, 9.5858204e-01, 2.2150220e-01, -6.0181946e-01, 6.2130749e-01, 2.8545254e-01, 6.2950633e-02, 1.0324530e-01, -7.7621460e-02],
+        [4.1208801e-01, -2.1374565e-01, -2.1443874e-01, 4.9014428e-01, -3.8313538e-01, -2.3455022e-01, -2.8586152e-01, 1.6292578e-01, 7.1812874e-01, 4.4935104e-01, -2.6736107e-01, 5.7100832e-01, 4.0965351e-01, -1.3990435e-01, -4.2001765e-02, -1.0722195e-01],
+        [-2.6527473e-01, -5.6840581e-01, 2.6305858e-02, -1.0514437e-01, -2.4032412e-01, -1.7850778e-01, -5.4750036e-02, 6.7001456e-01, 6.7902470e-01, 1.9554946e-01, -5.9797323e-01, 2.4876748e-01, -5.6600726e-01, -1.3264848e-02, -7.2745866e-01, 6.1099178e-01],
+        [1.2730281e-01, -3.4580266e-01, 9.9867083e-02, 3.4581244e-01, 4.6125386e-02, 2.9033962e-01, 3.8375728e-02, 4.6266770e-01, -8.7052238e-01, -5.9990715e-02, -7.9811102e-01, 6.0697538e-01, -6.3501781e-01, 1.5755399e-01, -4.7505468e-01, 2.7749389e-01],
+        [-1.0460229e-01, 6.0498691e-01, 1.0041019e-01, -2.0732090e-01, 3.9343262e-01, -2.3080891e-01, 1.4196143e-02, -5.9526217e-01, 4.2387533e-01, -4.5048279e-01, 1.7736880e-01, -2.1876781e-01, 8.8603652e-01, -2.1517302e-01, 3.1388539e-01, -2.3179740e-01],
+        [9.7099990e-02, -3.6309534e-01, -8.0609336e-02, 2.6166070e-01, 3.4419829e-01, -4.9265590e-01, -4.7492263e-01, -2.5582016e-01, 7.7168500e-01, -3.6301216e-01, -8.6711138e-02, 9.2309660e-01, -5.5363592e-02, 2.5990444e-01, 8.1015217e-01, 5.3101325e-01],
+        [6.8233691e-02, -4.8193097e-01, -8.0813900e-02, 3.2775003e-01, -1.5994763e-01, -3.5775581e-01, -7.6186225e-02, -9.8124303e-02, 2.4339727e-01, -1.3329168e-01, -2.1380377e-01, 4.8964414e-01, 1.3145290e-01, 5.5205137e-02, -3.6723608e-01, 2.2727548e-01],
+        [-8.8237113e-01, 2.3872115e-01, 1.4655036e-01, -3.5698611e-01, -2.8490102e-02, 3.1800017e-01, 5.4676272e-02, -9.2350614e-01, 5.4644036e-01, -2.9626229e-01, 6.7103523e-01, -4.5857647e-01, 5.6013966e-01, -3.5287368e-01, -9.1403270e-01, -2.4936846e-01],
+    ],
+        glu_b_val: [2.9148975e-02, 3.5001386e-02, -1.2107100e-01, -2.1356583e-02, -1.5651293e-02, 1.3143910e-01, 1.7548574e-02, 4.5432106e-02, 3.1416818e-02, 1.2824716e-01, -7.2101377e-02, -1.1960569e-02, -9.2508465e-02, 2.3161422e-02, -2.2949366e-02, -1.1215913e-01],
+        glu_w_gate: [
+        [-1.2741181e-01, 5.7221830e-01, -8.7031525e-01, -5.0150377e-01, -1.7877777e-01, 1.1620395e+00, 2.2501309e-01, 3.5696432e-01, 7.3794419e-01, 4.9076140e-01, 6.7240065e-01, -4.2605737e-01, -6.8195283e-01, -1.0140841e+00, -1.3878177e+00, -3.1927019e-02],
+        [-5.5339426e-01, -2.0258808e-01, 6.3816592e-02, 6.8807083e-01, -6.9854194e-01, 3.5272930e-02, -4.4165853e-01, -9.9066693e-01, -4.9359408e-01, 3.1835899e-01, 8.6093336e-01, -4.2394421e-01, 3.2688066e-01, 3.5427600e-01, 2.8733552e-01, -2.1055296e-01],
+        [6.4601398e-01, 5.1019830e-01, -7.7781558e-01, 2.6221144e-01, -2.7343446e-01, 1.1045069e+00, -5.8971178e-02, -8.4924179e-01, -1.0774269e-01, 3.1305790e-01, -1.3852822e+00, 4.3611088e-01, -3.4519452e-01, -5.0785428e-01, 1.1581778e-02, 2.2364639e-02],
+        [2.3436846e-01, -4.9125776e-01, -1.6231117e-01, 2.2909868e-01, -5.7287419e-01, -1.1184663e-01, -1.9848269e-01, 1.0572491e+00, 5.2176070e-01, 1.8778181e-01, -1.0169197e+00, 6.2872505e-01, -1.1085389e-01, 8.4785998e-01, -8.4263697e-02, 7.9276659e-02],
+        [-9.1776621e-01, 1.3105395e-01, 4.7007793e-01, 1.1915613e+00, 3.9352569e-01, 7.7569328e-02, -8.2223785e-01, -9.8017222e-01, 4.1357848e-01, -6.0063678e-01, 4.3219935e-02, 1.8637472e-01, 8.9483184e-01, 9.2752993e-02, 6.4255440e-01, -3.5388988e-01],
+        [-5.2260631e-01, -8.1079952e-02, 1.8891673e-01, -3.4733334e-01, -8.6126991e-02, 8.3117731e-02, -3.2510212e-01, -1.0164551e+00, -2.0268749e-01, -1.0498612e-01, 8.5992381e-02, -1.7979774e-01, 5.2514207e-01, 4.1470090e-01, 7.9432476e-01, -3.1226671e-01],
+        [2.2956457e-02, 3.9992398e-01, -2.8605378e-01, -4.0596783e-01, 3.9008087e-01, -5.8825207e-01, -2.8812236e-01, -9.8752901e-03, 1.3021588e+00, -8.3332956e-02, 5.8323103e-01, 5.4005301e-01, 2.4219249e-01, 4.7678319e-01, 8.4839857e-01, -2.4099351e-01],
+        [-1.5237008e-01, -1.6189390e-01, 2.7581438e-01, 6.1882038e-02, 1.6618904e-01, -1.2689053e+00, -2.0435752e-01, -2.9921982e-02, 1.2479932e+00, -2.5028661e-01, 1.8935490e-01, 5.1022059e-01, 1.0733845e+00, 1.1322632e+00, 1.0898725e+00, 5.3302509e-01],
+        [2.4914071e-01, -1.0485812e-01, -1.1672153e-01, 2.6626629e-01, -5.7785636e-01, -6.4428967e-01, 3.6745511e-02, 6.6607434e-01, 9.8658609e-01, -1.6401739e-01, -1.7370310e-01, 8.0371737e-01, 4.1059878e-01, -1.2855786e-01, 5.7715613e-01, -1.0603391e-01],
+        [4.2730394e-01, -1.9454640e-01, -2.0823763e-01, -2.1610726e-02, -3.4945726e-01, -4.8661718e-01, -1.7726076e-01, 2.6313412e-01, 8.1580478e-01, 6.5017971e-03, -7.9207069e-01, 6.0035551e-01, 2.8079796e-01, 2.3159958e-01, 3.6026943e-01, 9.6096411e-02],
+        [-5.0014746e-01, 5.7608134e-01, -1.2351764e-01, -4.5900449e-01, -5.3198647e-01, -1.6859066e+00, 1.3689096e-01, 1.1419238e+00, 9.9634863e-03, 2.0644921e-01, 2.8880382e-01, -1.8189915e-01, 6.9841045e-01, -6.3267164e-04, -6.7034881e-03, -4.1835424e-01],
+        [8.9469272e-01, 1.1946074e+00, -4.0480694e-01, -7.0770495e-02, 1.4202135e+00, -4.5521495e-01, 2.3333888e-01, 1.0332397e+00, 9.5498413e-01, -2.7066261e-01, -2.2569610e-01, 7.9361475e-01, 1.0521938e+00, 7.3697931e-01, 8.9757210e-01, -8.1287511e-02],
+        [2.2094868e-01, 1.0327703e-01, 2.1201779e-01, 1.1848179e-01, 2.5915965e-01, -1.0505564e+00, -4.3758556e-01, 8.9953631e-01, 1.1227701e+00, -2.5595906e-01, -4.6985722e-01, 1.1115367e+00, 8.0604279e-01, 2.2886722e-01, 4.6524987e-01, 1.5297548e-01],
+        [-1.5076888e-01, -4.8324382e-01, -2.8293213e-01, -7.3371005e-01, -8.1336200e-01, 1.7348843e+00, 5.7800078e-01, 1.3843205e+00, -1.0463048e+00, 5.7137835e-01, -9.2187189e-02, 4.5193851e-01, -7.7185315e-01, 1.5795060e-01, -7.1013159e-01, -1.9093107e-01],
+        [3.0310234e-01, -3.9046052e-01, -1.0975913e-02, -2.5613445e-01, -3.2281247e-01, 4.6042961e-01, 4.9478912e-01, 5.9454286e-01, -3.1664851e-01, 6.0160596e-02, 1.1026987e+00, -9.4019419e-01, -2.1229048e-01, 7.7659160e-02, -1.9498795e-01, 1.5426406e-01],
+        [4.9240449e-01, -7.2561139e-01, -7.7764380e-01, 7.5365901e-01, -4.1876855e-01, 2.8373411e-01, 2.3357537e-01, 1.2250602e+00, 4.4952769e-02, 3.2040766e-01, -5.9652090e-01, 2.1243559e-01, -5.3369600e-01, 1.0032920e+00, 7.3727214e-01, 3.4891319e-01],
+    ],
+        glu_b_gate: [1.4350700e-01, 9.3861669e-02, 6.4865418e-02, 2.7893591e-01, 1.1771669e-01, 1.2553185e-01, 1.2707123e-01, -1.3376174e-02, 5.2079640e-02, 1.9776817e-01, 7.7285022e-02, 7.3523454e-02, -6.1260788e-03, 7.1471877e-02, -1.1146222e-02, 9.8197371e-02],
+        film_gamma: [
+        [1.0439645e+00, 4.5660555e-01, 1.8033186e-01, -1.5695114e-02, -4.7691709e-01, 7.2152877e-01, 1.4882635e-01, -2.2827083e-01],
+        [2.0474623e-01, 8.6955673e-01, -4.1136888e-01, -8.2920158e-01, -1.5287317e-01, 2.7672261e-02, 3.5586891e-01, 3.0178327e-02],
+        [-1.5203547e-01, 3.9969187e-02, 9.1907987e-03, 1.2215872e-01, -5.4512300e-02, 5.3582919e-01, 6.1904367e-02, -3.1058893e-02],
+        [-1.0209799e-02, 2.2643303e-02, -2.8498587e-01, -4.1660908e-01, 1.0078967e-01, -4.8673663e-01, 1.1793835e-01, 2.4902433e-01],
+        [5.6897901e-02, 7.2892493e-01, -1.5973453e-01, -6.5011090e-01, 2.9147398e-01, 3.0773049e-02, -8.1861489e-02, -4.6019420e-01],
+        [-4.6427328e-02, 7.8633142e-01, -3.5950688e-01, 3.1040883e-01, 3.9137197e-01, -4.1246215e-01, -9.7263366e-02, -1.9109337e-01],
+        [-7.9927847e-02, -2.3895665e-01, -3.9808819e-01, 4.1427600e-01, 3.4959742e-01, -5.1405102e-01, 6.0192496e-02, 6.2660420e-01],
+        [4.3205330e-01, 6.1336303e-01, -2.8383172e-01, 1.9333327e-01, 3.5530281e-01, -1.0826660e+00, -1.4340852e-01, 1.4432110e-01],
+        [5.9759045e-01, -2.1133712e-03, -6.7410445e-01, -1.5622304e-01, -7.3365092e-02, 1.5689741e-01, -7.1369283e-02, -2.6457010e-02],
+        [-1.0746469e-01, 2.0775636e-01, -1.4923187e-01, 5.7314117e-02, 7.2775468e-02, 1.3060169e-01, 4.6874233e-02, 9.2905156e-02],
+        [9.8763019e-01, 2.7935988e-01, 8.2722545e-02, 3.2267338e-01, 1.3287230e-01, -4.5440409e-01, 1.3692392e-01, 4.2680782e-01],
+        [-5.3597057e-01, -7.0214266e-01, -3.2115763e-01, 8.1960428e-01, 4.2210388e-01, 2.9055327e-01, 1.2494280e-01, 6.3914411e-02],
+        [4.4336677e-01, 1.6171508e-01, -2.4970950e-01, 3.7067237e-01, 2.8109086e-01, -1.9641027e-01, -9.0691335e-03, -1.0839409e-01],
+        [3.3945817e-01, 1.3690873e-04, 4.6111166e-01, -3.9849386e-01, -4.4159293e-01, 1.1592671e-01, -1.3559853e-01, 1.2541226e-01],
+        [2.3875852e-01, -8.6292809e-01, 1.2788685e-01, -9.6102737e-02, -1.5060878e-01, -1.7351204e-01, 6.4946637e-02, -1.6354445e-01],
+        [1.1195101e-01, -8.4696913e-01, -6.2113357e-01, 1.0820299e-01, -5.3923315e-01, 5.8611029e-01, -1.3899217e-02, 5.5997282e-02],
+    ],
+        film_beta: [
+        [-2.8678370e-01, -5.2567095e-01, 1.8796797e-01, 4.4295681e-01, 1.3348998e-01, -1.5534846e-01, -1.5413332e-01, -4.0787570e-02],
+        [7.7095014e-01, -4.6283320e-01, 8.1224509e-02, 1.4516981e-01, 1.1522679e-01, 2.4233969e-01, -6.7792691e-02, 1.2998089e-01],
+        [4.3523729e-01, -4.9526480e-01, 2.7314347e-01, 1.0162323e-01, -2.3040445e-01, 1.1067503e-01, -1.3693077e-02, -1.7459415e-01],
+        [-5.0913209e-01, -7.0180291e-01, -8.0782823e-02, -1.1651120e-01, -5.6827467e-02, -1.3795272e-02, -7.7921428e-02, 3.1124350e-01],
+        [-8.3092999e-01, -7.9792660e-01, 4.3387420e-02, -1.8417642e-01, -5.4690275e-02, -1.3660254e-02, 5.9342761e-02, -3.6705074e-01],
+        [-5.3340733e-01, -1.0404532e-01, 2.5296244e-01, 3.5466260e-01, -9.8490588e-02, -1.5373810e-01, -1.0711395e-02, 3.6124209e-01],
+        [3.7615439e-01, -9.0619817e-02, -3.2504055e-01, -3.4492749e-01, -3.0423892e-01, -6.1673772e-01, 2.2061789e-01, -7.5544737e-02],
+        [-3.4661114e-01, -2.9554743e-01, 1.5857207e-02, 3.8834903e-01, 2.3337430e-01, -1.6921085e-01, -1.9410256e-01, -1.7442804e-02],
+        [-1.5167697e-01, -2.6444180e-02, 7.6418892e-02, -2.4887592e-02, -3.7902722e-01, 8.3408542e-02, 3.3938706e-01, 1.5681665e-01],
+        [1.8993616e-01, 5.3061384e-01, 5.8158733e-02, -2.3143949e-01, 2.0662400e-01, 4.8176941e-01, 3.8290769e-01, 5.8339581e-02],
+        [1.0447633e+00, 1.8226503e-01, 2.0554405e-01, -2.0102140e-01, 3.4552261e-02, -1.0229797e-01, -1.5005051e-01, -5.2604705e-02],
+        [-6.6683449e-02, -4.5201135e-01, 4.3567866e-01, -4.4168118e-02, -5.3422701e-02, 2.8061590e-01, 1.2192686e-01, -1.9481951e-01],
+        [-1.9451876e-01, 7.2674915e-02, -3.0365238e-01, -3.5154845e-03, 5.3297635e-02, -4.0039122e-02, -1.2968750e-01, -1.3425530e-01],
+        [-3.4834709e-02, 3.2653293e-01, -3.9723176e-01, 2.2054420e-01, 2.8823656e-01, 7.1605747e-03, 1.6266128e-01, 1.5727279e-01],
+        [2.5611380e-01, 3.0858803e-01, 9.2986852e-02, 5.9630178e-02, 2.7229296e-02, -7.8256585e-02, 5.5509504e-02, -1.4808807e-01],
+        [7.2826320e-01, 8.0243146e-01, 3.2251507e-01, -1.0020256e-01, -1.4290851e-01, 2.7116412e-01, -1.6661730e-01, -1.6076684e-01],
+    ],
+        res_scale: [8.3645755e-01, 6.1990684e-01, 5.9840840e-01, 8.1898999e-01, 6.7015958e-01, 6.2537175e-01, 6.7609036e-01, 6.0649788e-01, 6.1677933e-01, 6.5967894e-01, 6.6285872e-01, 6.7696381e-01, 5.6993008e-01, 6.6750509e-01, 4.4890609e-01, 6.8410188e-01],
+    },
+    block2: SsmBlockWeights {
+        alpha: [2.3895187e+02, 2.0495026e+02, 3.7900995e+02, 2.1073717e+02, 6.8229504e+02, 6.7945587e+02, 4.5580435e+02, 1.0246331e+03, 1.4578862e+03, 1.2744858e+03, 1.9064017e+03, 2.5110227e+03, 3.7489851e+03, 6.9314834e+03, 4.7852808e+03, 1.4379129e+04],
+        omega: [4.4211736e+00, 1.8348096e+02, 1.0408556e+03, 7.4684227e+01, 2.2453367e+03, 4.4281992e+03, 8.1375273e+03, 7.3249849e+03, 1.1456799e+04, 1.1821475e+04, 1.9949924e+04, 2.6838115e+04, 3.0597471e+04, 4.7330609e+04, 6.5621836e+04, 8.2457734e+04],
+        b_re: [-7.5164055e+01, -9.8672203e+01, -6.3660267e+01, 1.4806442e+01, -6.6734137e+02, -2.4623851e+02, 6.0861768e+02, -7.6847406e+02, -1.0396720e+03, 1.2528507e+03, -2.8060077e+02, -2.0749683e+03, -2.7443596e+03, 1.1021369e+04, -3.9336946e+03, 4.6480400e+03],
+        b_im: [1.4650815e+02, -2.1211694e+02, 2.7278699e+02, -3.5388922e+02, -4.0392001e+02, -7.9459033e+02, -5.2822205e+02, -3.5787982e+02, -2.9963867e+02, 9.4249591e+02, 3.1667676e+03, -2.0306702e+03, -3.5374788e+03, 1.0722698e+03, -3.1622429e+03, -2.4187479e+04],
+        c_re: [-1.2368391e-01, -5.5695307e-01, -1.5543873e-02, -9.1490048e-01, 8.3516896e-01, 9.1523960e-02, -1.0175159e+00, 2.1173795e-01, -8.4716618e-01, 4.4514802e-01, 1.1458035e+00, -5.1625204e-01, 9.3210351e-01, 1.5050861e+00, 6.7249167e-01, 1.0656159e-01],
+        c_im: [6.5702528e-01, -6.2369347e-01, 8.9915830e-01, -3.4459746e-01, 8.1943625e-01, -6.3686401e-01, 1.1326275e+00, 6.6290998e-01, 7.5351685e-01, -9.9571997e-01, -1.7174194e+00, -1.4809771e-01, -5.4355618e-02, 5.6562668e-01, 1.0276793e+00, 1.5165336e+00],
+        d_skip: [1.0480744e-01, -8.7071396e-02, 4.6814969e-03, -2.7511260e-01, 3.2005444e-01, 3.4488201e-02, -3.9036099e-02, 3.5552915e-02, 6.3025169e-02, 5.3445064e-04, -8.1229366e-02, -1.1389615e-01, 1.1628478e-01, 2.5873475e-02, -1.3408656e-04, 3.3361159e-02],
+        glu_w_val: [
+        [1.0719682e-01, -1.2720196e-01, 6.6837037e-01, 1.1348839e-01, -3.7532218e-03, 4.8871148e-01, -3.2497948e-01, 2.4053283e-01, 4.0029487e-01, 1.3392368e-01, 2.2908786e-01, -5.3605731e-03, -7.7625653e-03, -4.3038434e-01, 2.3794901e-01, 3.1018731e-01],
+        [-6.7151025e-02, 3.5681149e-01, 5.9795458e-02, 4.5609493e-03, 6.3066609e-02, -3.5398349e-01, 2.5019599e-02, -1.4936371e-01, -2.5993386e-01, 3.3445030e-01, -1.1175182e-01, 2.8112786e-02, 3.3195447e-02, 4.5838249e-01, -6.4808840e-01, -8.7941706e-01],
+        [1.8166617e-01, -8.6153783e-02, -6.4988768e-01, 2.2550672e-01, 2.3164795e-01, -7.6154071e-01, 4.8470408e-02, 8.0747530e-03, 7.3845512e-01, -4.0918252e-01, 4.1745350e-01, -1.1156094e-01, -2.7681910e-02, -6.8786520e-01, 3.0312544e-01, -8.6153203e-01],
+        [1.5399432e-01, -5.5782998e-01, -3.4662116e-02, 1.8588652e-01, -3.0052662e-01, 2.2273304e-01, 7.4906334e-02, -2.9163040e-02, 2.1818157e-01, 5.5618954e-01, 1.9053055e-01, -3.1697091e-01, -9.4816916e-02, 1.6573146e-01, -4.8181823e-01, 2.2545590e-01],
+        [3.4113437e-01, -3.2430473e-01, -8.0327518e-02, 5.2407324e-01, -5.1294059e-01, 1.5476072e-01, 4.3410403e-01, 2.0720840e-01, -5.9948230e-05, 4.9274212e-01, -6.4264458e-01, -1.7487381e-01, 3.6366993e-01, -8.7677217e-01, 4.3250620e-01, 3.7183943e-01],
+        [-3.6265254e-01, 6.3504249e-01, -6.8045866e-01, -3.2014957e-01, 1.3189426e-01, 7.3089935e-02, 2.1544485e-01, -3.9429569e-01, -4.8283601e-01, -2.4085917e-01, -2.6983991e-01, -3.3657083e-01, 8.7930217e-02, 8.6812961e-01, -8.1967044e-01, -6.0327470e-01],
+        [-2.1448520e-01, 3.0340844e-01, 3.9782591e-02, 6.9885857e-02, 9.5429458e-02, -7.8073241e-02, 6.9914252e-02, -2.9729044e-01, -6.7314848e-02, -1.7562802e-01, 8.8149551e-03, 1.0462656e-03, 1.7620298e-01, 4.5643225e-01, -2.8774047e-01, -4.1207877e-01],
+        [-4.0514961e-01, 2.9301617e-01, -4.8482165e-01, -1.2923625e-01, 1.3777328e-01, -2.9700455e-01, 3.7238771e-01, -1.9178525e-01, -4.6538061e-01, 9.8180972e-02, -6.5708742e-02, -1.2107108e-01, -3.9471257e-01, 8.5276109e-01, -5.1749986e-01, -4.7810444e-01],
+        [-3.1572574e-01, 2.0821740e-01, -3.6346284e-01, 3.3983386e-01, 3.3244538e-01, 3.0997869e-01, 5.1834619e-01, -3.2045898e-01, -4.9207953e-01, -1.1711112e-01, -2.0996466e-01, -2.2652698e-01, 5.8798939e-02, 2.4773510e-01, -6.3840456e-02, 3.2644683e-01],
+        [-3.0529957e-02, -2.4877027e-01, 1.3405076e-01, -1.8437645e-01, -7.2133064e-01, 8.3297759e-01, 8.1670672e-01, 2.9720157e-01, -5.7400930e-01, 4.4128463e-01, -3.9153534e-01, 3.8853347e-02, -4.6243653e-02, 3.6139786e-01, -1.9400916e-01, 1.2282137e+00],
+        [5.0225109e-01, -3.1162891e-01, 1.2951955e-01, 2.6694903e-01, -9.7520083e-02, -3.7449801e-03, -3.6715433e-01, -4.6608500e-02, 4.0783760e-01, 2.6823854e-01, 3.1071612e-01, 1.6446237e-01, 2.2048345e-01, -4.0730977e-01, 5.8692306e-01, 9.6445131e-01],
+        [2.0087543e-01, -5.2825892e-01, 8.7071776e-02, 1.0733275e-01, -2.1974212e-01, 1.5113468e-01, -1.1070284e-01, 2.7942753e-01, 7.2371744e-02, 8.7181419e-02, 1.6212761e-02, 4.4639367e-01, 9.0595171e-02, -4.3962854e-01, 7.7379227e-01, 1.1538385e+00],
+        [-3.7698513e-01, 6.3515276e-01, -1.0965768e-01, 2.4148268e-01, 1.9391200e-01, 1.4044853e-01, 2.9552600e-01, -3.8437131e-01, -8.1809747e-01, -1.2057636e-01, -6.6326612e-01, -9.6026666e-02, -1.3099265e-01, 9.6019489e-01, -7.9115796e-01, -6.0499048e-01],
+        [1.0188072e-01, -4.7202009e-01, -3.7224045e-01, -2.4109793e-01, -1.0106615e-01, 2.2955136e-01, 5.5457753e-01, -2.4184044e-01, 7.0349681e-01, 9.2611693e-02, 1.4097388e-01, 1.1417983e-01, -1.7459327e-01, -2.2027169e-01, 5.3251129e-01, 1.0755897e+00],
+        [1.7923214e-01, -2.5649416e-01, -1.4576858e-01, 2.3615081e-02, -3.3052790e-01, 1.8425867e-01, 1.5708120e-01, 2.1258315e-01, 2.4519432e-01, 9.0696767e-02, 3.4793254e-02, 5.8117561e-02, -5.5007011e-02, -4.4027817e-01, 6.2463218e-01, 1.1232547e+00],
+        [-2.6974535e-01, 7.1939111e-02, -6.0110706e-01, 5.0121325e-01, 1.7883262e-01, -3.9549327e-01, -2.4516826e-02, -3.2950151e-01, -1.7964685e-01, -3.9880836e-01, -1.8872356e-01, -2.5992596e-01, -3.3683124e-01, 2.8186619e-01, -2.8844044e-01, -9.8370636e-01],
+    ],
+        glu_b_val: [7.2226092e-02, -2.2950338e-03, -1.2534140e-01, -1.6495803e-03, 2.9046642e-02, 1.0844509e-01, 7.1087033e-02, 3.8898818e-02, 2.4413617e-02, 1.2526128e-01, -1.1622626e-01, -6.8142086e-02, -9.3756709e-03, 3.9227225e-02, -1.0577250e-02, -9.3916036e-02],
+        glu_w_gate: [
+        [-5.1000379e-02, 1.1741515e-01, 9.8292761e-02, -5.2169907e-01, -9.2471108e-02, 3.7022775e-01, 4.1029623e-01, 3.5474995e-01, 4.6682332e-02, 1.0204187e-01, -7.5069255e-01, 1.2723005e-01, 1.4037475e-01, 9.0136118e-02, -1.6820194e-01, 8.2202166e-01],
+        [2.9215047e-01, 4.1385534e-01, -7.0871115e-01, 1.2691426e+00, -1.4007567e-01, 3.2143718e-01, 5.0066280e-01, -4.4008568e-01, -9.2688984e-01, 2.7543262e-01, -1.2919286e+00, 2.0406036e-01, 2.9473528e-01, 8.5472310e-01, -1.3397404e+00, 4.0650541e-01],
+        [1.9664086e-01, 4.8655558e-01, 3.4464541e-01, 9.0916777e-01, 1.0510365e-01, 6.1242968e-01, 5.9464467e-01, 1.4161572e-01, -3.2293010e-01, -1.8956168e-01, -5.5124849e-01, -2.9351437e-01, 5.4700124e-01, -2.6200587e-01, -3.0718952e-01, -1.0941260e-01],
+        [-2.3230201e-01, -3.2037425e-01, 5.2383173e-01, 2.2806439e-01, -3.0315131e-01, -4.7589087e-01, -5.7014960e-01, 4.3839970e-01, -2.7367771e-01, 1.4665102e-02, -4.3928453e-01, 6.1958486e-01, 8.1978545e-02, 2.7921620e-01, -8.5160337e-02, 2.6617897e-01],
+        [-1.7204805e-01, 4.0806118e-02, 9.5142198e-01, -8.7526137e-01, 2.5116602e-01, 1.6139197e-01, -2.9202476e-02, 8.5999407e-02, 7.7650577e-01, -2.9218435e-01, 4.0022081e-01, 3.2712534e-01, 7.0541739e-02, -2.0081615e-01, 4.4328922e-01, 7.3278487e-01],
+        [6.8442576e-02, 7.2218353e-01, 4.0528575e-01, -6.7613971e-01, 7.2573626e-01, 6.3618787e-02, 3.7753978e-01, 4.1035625e-01, 4.4919345e-01, -9.5846528e-01, 3.7770265e-01, 2.8379789e-01, 1.2997526e-01, 1.0145655e+00, 3.4701714e-01, 8.1690359e-01],
+        [3.3379367e-01, -3.3443063e-01, -4.3072902e-02, -4.6977928e-01, -5.4673251e-02, -5.5969691e-01, -3.0922431e-01, -3.6638731e-01, -6.1122531e-01, 8.3817154e-02, 1.0499408e-01, -2.9186821e-01, 4.4953495e-02, 5.1085389e-01, -2.8826776e-01, -4.2666775e-01],
+        [-3.5456172e-01, 4.4920444e-01, 4.6965033e-01, -6.5147913e-01, 1.1299696e+00, -1.9559208e-01, 1.2969860e-01, -4.4638005e-01, -4.1781104e-01, -4.6174929e-01, -1.1390159e+00, 1.2641281e-01, -1.9532529e-01, 1.8575948e+00, -8.3093083e-01, 2.1238099e-01],
+        [-1.1449950e-02, -7.6816745e-02, -3.4220409e-02, 2.3284988e-01, -4.1980506e-04, 3.8031965e-01, 7.2608256e-01, -3.8409062e-02, -3.1679466e-01, -8.7054920e-01, -4.8153707e-01, -4.1497138e-01, 1.0546391e-01, -2.6905110e-01, 7.7530938e-01, -4.8379821e-01],
+        [1.7858630e-01, -3.6369538e-01, 7.4433887e-01, -2.2021845e-01, -2.0562670e-01, -3.3312172e-01, 4.0430525e-01, 4.9568169e-02, 2.3807788e-02, 1.6079703e-01, 8.7730788e-02, -2.0768577e-01, 1.0757774e-01, -3.7568700e-01, 1.3022424e-01, 3.2241163e-01],
+        [3.5306925e-01, -7.7397740e-01, 1.8205450e-01, -1.7715469e-01, -3.4676203e-01, -3.3122328e-01, -7.3501372e-01, 3.3391190e-01, 8.6206681e-01, 1.3535862e-01, 5.2721089e-01, 1.6968419e-01, -1.7769666e-01, -4.1490889e-01, 4.5977113e-01, 8.7500328e-01],
+        [-4.2253420e-01, 3.6716527e-01, 4.5946795e-02, -4.0376875e-01, 1.7742608e-01, -5.9686225e-02, -1.8389942e-01, -2.3219866e-01, -3.2408792e-01, 2.1201858e-01, -2.1928224e-01, -1.7147603e-03, -3.2302630e-01, 1.0864460e+00, -8.5506016e-01, -2.8184083e-01],
+        [-3.5415509e-01, -3.4516007e-01, -9.2204612e-01, -3.7547651e-01, -1.4159707e+00, -6.7745727e-01, -2.6451811e-01, 8.5671520e-01, 8.6161995e-01, -1.6572666e-01, 2.5761491e-01, 9.5839381e-01, -3.5906017e-01, 6.3260555e-01, 1.7123692e-01, 1.4485766e+00],
+        [1.0027378e+00, -3.4958434e-01, -1.1193709e+00, 7.7368003e-01, -5.1731646e-01, -1.0549551e+00, -2.4571282e-01, 6.4515406e-01, -8.3131850e-02, 7.1420097e-01, -1.4942006e+00, 4.4795179e-01, 1.0399548e+00, -6.9165719e-01, -9.7737342e-01, 3.7213835e-01],
+        [1.0417661e-01, 8.5565254e-02, -3.5603172e-01, -3.2633370e-01, -4.1559279e-01, -4.1750348e-01, -7.0560597e-02, -6.1760806e-02, 5.3248876e-01, 2.9867303e-01, -1.2829117e-02, -3.3368211e-02, 5.3450644e-02, -5.8531672e-01, 3.6688712e-01, 6.1716062e-01],
+        [1.8238060e-01, 1.3530484e-01, 3.8488147e-01, 2.4982734e-01, 3.1331245e-02, 3.9704743e-01, -1.0611240e-01, 5.7121581e-01, 3.9110249e-01, 4.8033521e-01, -6.3996732e-01, -1.8054302e-01, 6.6689825e-01, -1.0531436e+00, 4.4844151e-01, 3.1595820e-01],
+    ],
+        glu_b_gate: [-1.2848806e-01, -8.1660710e-02, 4.1031707e-02, -1.3177374e-01, 1.0987506e-01, 9.4708540e-03, -3.8732400e-03, 8.4970318e-02, -4.9118932e-02, 1.2731571e-01, -1.1369015e-01, 5.5438466e-02, 1.8469112e-02, 9.4084583e-02, -1.9272573e-02, -3.9392080e-02],
+        film_gamma: [
+        [4.6274734e-01, 2.9330146e-01, 5.3913307e-01, 1.9918886e-01, 3.2424752e-02, 2.7577391e-01, -2.7786770e-01, -5.8736843e-01],
+        [-3.2533276e-01, 1.0253898e+00, 3.2841912e-01, -2.9673469e-01, -1.3281131e-01, 1.4004012e+00, 1.3123409e-01, -3.0156714e-01],
+        [-5.7497585e-01, 2.4399839e-02, 1.9938102e-01, -1.5137400e-01, -3.1385830e-01, 4.3533748e-01, -6.6411279e-02, -2.3272465e-01],
+        [-4.1853100e-01, -5.5009898e-02, -1.6297641e-01, -4.6324003e-03, -7.5891390e-02, 3.1562266e-01, -1.8932039e-01, -2.5206643e-01],
+        [-1.3330168e+00, -2.1193562e-01, -2.3486476e-01, 7.3628619e-02, 2.7501419e-01, -5.4274178e-01, 2.5637582e-01, 8.6200915e-02],
+        [-2.2963686e-01, -9.0469941e-02, 1.8697351e-02, 9.9270153e-01, 3.2147226e-01, -5.6275183e-01, 2.6862230e-02, 6.5224459e-03],
+        [-6.8519950e-02, -1.4204641e-01, -1.4500477e-02, 1.0172448e-02, -2.4428873e-01, -2.4658976e-01, 6.6925474e-02, 2.5455821e-01],
+        [-8.6029595e-01, 3.7199733e-01, 1.2418890e-01, 8.3855486e-01, 3.8146326e-01, -7.1760781e-02, 1.3006009e-01, -2.9928036e-02],
+        [-5.2162689e-01, 4.2321542e-01, -2.3479910e-01, 1.3324111e-02, -6.5678060e-02, 2.5785068e-01, 4.1536722e-02, 4.8839673e-02],
+        [-5.4301947e-01, -5.6956381e-01, 1.3722582e-01, -2.4315222e-01, 1.9706620e-01, 2.9009628e-01, 5.9491396e-02, 3.0570364e-01],
+        [2.0416158e-01, 1.0615459e-01, 1.0513420e-01, 1.0926950e-01, -1.5028888e-01, -6.0671546e-02, -5.6985822e-02, -1.7651286e-02],
+        [7.5732067e-02, 1.8103226e-01, -4.2343917e-01, 8.4322654e-02, -1.8481694e-02, -2.1009363e-01, -1.6835637e-01, 3.2583129e-01],
+        [8.4039557e-01, 1.2639014e+00, 5.6929398e-01, -1.9869708e-01, 2.9627702e-01, 5.0963658e-01, 1.9696525e-01, 4.4799423e-01],
+        [2.1875584e-01, 2.1911228e-01, 8.7777632e-01, -5.2690989e-01, -3.4497813e-03, 9.9817187e-01, 3.5830539e-02, 1.9375683e-01],
+        [-4.3297139e-01, -1.8477248e-01, 2.4754295e-01, 1.7295274e-01, -2.6302528e-01, -3.8707770e-02, 9.6145824e-02, -8.0013862e-03],
+        [2.0904364e-01, -4.2661315e-01, 2.5418350e-01, 2.9887870e-01, -9.3053438e-02, 4.0333626e-01, -2.7130085e-01, -1.6544461e-01],
+    ],
+        film_beta: [
+        [7.3099509e-02, -4.5402417e-01, 2.2885809e-02, 2.5941464e-01, 1.1044829e-02, 1.1653268e-01, 1.5771228e-01, -6.6726550e-02],
+        [1.3539425e+00, -3.2887307e-01, 6.1274178e-02, -2.9373854e-01, -1.2583430e-01, 1.8053514e-01, -7.9512082e-02, 1.7252508e-01],
+        [5.8696538e-01, -2.2053261e-01, 1.1119014e-01, -1.0992837e-01, -5.0921511e-02, 2.5409174e-01, -1.1386799e-01, -1.3754073e-01],
+        [2.4681503e-01, -2.2094303e-01, 1.4015685e-01, 1.5729047e-01, -2.2662422e-01, -4.0320076e-02, 6.9586985e-02, 1.9496937e-01],
+        [9.0180568e-02, 4.2915496e-01, 2.7245086e-01, -3.0038041e-01, -1.7088498e-01, 3.3056200e-01, 2.2234499e-01, 9.9766977e-02],
+        [-5.4437530e-01, -2.6980251e-02, -1.8996093e-01, 1.0931480e-01, -7.4787964e-03, -3.4370553e-01, -3.1338897e-01, 9.7578064e-02],
+        [-6.1089063e-01, -2.7768350e-01, 2.2439288e-01, 1.0380203e-01, 8.2373723e-02, -8.6933285e-02, 2.1209881e-01, 1.2236899e-01],
+        [-8.8434525e-02, 2.5876713e-01, -5.8078419e-02, 6.6396691e-02, 2.3189776e-01, -2.2324878e-01, -2.0262641e-01, 1.7552301e-01],
+        [3.0903096e-04, 1.8820684e-01, -8.5038513e-02, 2.2082864e-01, -2.0284854e-01, 1.9221716e-02, -3.0453423e-02, 9.9592202e-04],
+        [3.8843828e-01, 6.7201596e-01, 2.1669547e-01, -4.2703792e-01, 2.2922903e-02, -3.0764095e-02, 3.1455934e-01, -5.5459362e-02],
+        [3.6542797e-01, 2.0922016e-01, 1.3762173e-01, -4.2321202e-01, 4.9240861e-02, 7.3538415e-02, 7.8489169e-02, 2.9258391e-01],
+        [-5.8055196e-02, -2.0685911e-01, -5.6465711e-02, 6.1486706e-02, -1.5643346e-01, 2.8016010e-01, -4.2046344e-01, -3.7544720e-02],
+        [-6.3026756e-02, 3.7501308e-01, -4.5896184e-02, 3.0193996e-02, -2.1084887e-03, -1.4046302e-01, 2.1078615e-01, -3.2534641e-01],
+        [-3.0234629e-01, 1.6334660e-01, -1.4176953e-01, 2.0681500e-01, 7.3116347e-02, -1.2950468e-01, 1.7407093e-03, 9.1889640e-03],
+        [-2.2904569e-02, 1.8707839e-01, -4.6883305e-03, 2.5634151e-02, 3.0284733e-01, 1.3965866e-01, -6.4865038e-02, 1.7236404e-01],
+        [5.0748634e-01, 7.6693124e-01, -1.7936018e-01, -1.6824107e-01, -1.1102898e-01, 1.7916952e-01, -9.5183507e-02, -7.3587544e-02],
+    ],
+        res_scale: [4.1631714e-01, 6.3445795e-01, 5.5866700e-01, 3.4153631e-01, 6.3979089e-01, 5.2643102e-01, 4.8696434e-01, 6.0670710e-01, 4.8651844e-01, 5.8055973e-01, 3.4701672e-01, 5.1470768e-01, 6.7873847e-01, 8.4737200e-01, 4.4362822e-01, 4.5943779e-01],
+    },
+    readout: ReadoutWeights {
+        w1: [
+        [-2.6811235e-02, 2.2039457e-01, 8.6751118e-02, -4.8176024e-02, -3.0322855e-02, -8.5705198e-02, -4.7697671e-02, -1.1804651e-01, 3.7205759e-02, 1.7338383e-01, -1.1703492e-01, 1.1079942e-01, 6.7166522e-02, 6.9094196e-02, 3.1991908e-01, -8.2787819e-02],
+        [-2.3365322e-01, -2.3882171e-04, 7.0896849e-02, 7.5522341e-02, 4.3112602e-02, 4.4758194e-03, -1.1772839e-01, -1.9938284e-01, 1.6199555e-01, 5.4126292e-02, 1.5288492e-01, -4.3509077e-02, 1.5659544e-01, -2.9064858e-01, -1.0041589e-01, -2.4700019e-01],
+        [-1.8370175e-01, 9.1948904e-02, 6.5780483e-02, -6.5583326e-02, -1.4924936e-01, -1.7358939e-01, 1.5428375e-01, 4.5496993e-02, 1.0394224e-01, 1.6208896e-01, -2.5972211e-01, -1.2769617e-01, -7.1443498e-02, -2.0749867e-01, -3.7711643e-02, 1.0473155e-01],
+        [2.6938068e-02, 9.3026318e-02, 1.2495844e-01, 1.5488023e-01, -2.2498523e-01, 3.0049341e-02, -1.9966555e-01, 1.3108671e-01, 1.2604301e-02, -2.3551624e-02, -1.7459643e-01, 8.3490565e-02, 8.0050699e-02, -6.9500878e-02, -2.3218739e-01, 4.3509938e-02],
+        [-4.2153697e-02, 3.8187016e-02, -4.0159833e-02, -2.9234737e-01, 2.8784052e-01, 3.3441901e-02, 7.8881243e-03, 2.6563406e-01, -4.2877618e-02, -1.8887301e-01, 1.3773903e-02, -6.3170850e-02, 6.5902829e-02, -9.6124634e-02, -1.6972068e-01, -1.6201119e-01],
+        [2.1196273e-01, 1.5544459e-01, -7.2220333e-02, -3.1293344e-02, -1.8342051e-01, -2.2771265e-01, -2.2871161e-01, -2.1174982e-01, 1.6593631e-01, 1.5385690e-01, -8.9534335e-03, -2.0163302e-01, -1.7126186e-01, 1.7576973e-01, 4.9238630e-02, 1.1503079e-01],
+        [-2.0250551e-02, -1.8597429e-01, 2.4312313e-01, 1.4037754e-01, -9.8570310e-02, 5.0707921e-02, -3.0849125e-02, -1.0826205e-01, -1.5192671e-01, 3.1522065e-03, -8.0976553e-02, 1.5336408e-01, 9.8124824e-02, 8.8315338e-02, 9.0392724e-02, 2.0702714e-02],
+        [1.3756932e-01, 1.6125499e-01, 3.5766579e-02, -1.1633267e-01, 2.1447834e-02, -1.1237250e-01, 5.9828378e-02, 2.5768591e-02, -2.6202440e-01, 8.3384998e-02, 1.6466225e-02, -6.0174163e-02, -9.9276066e-02, 6.0002882e-02, 1.1307229e-02, 1.0700118e-01],
+        [1.9895593e-02, 1.5074854e-01, 2.3065566e-01, -2.7021793e-01, 2.1373142e-01, -3.3056624e-02, 3.3320239e-01, -1.7962512e-02, -1.9623342e-01, -2.8740627e-01, -2.4249697e-02, 9.1572858e-02, 1.1367199e-01, -3.3167771e-01, 6.4413123e-02, 4.8557453e-02],
+        [-3.5778454e-01, 5.5798363e-02, 1.6543823e-01, 1.1632773e-01, 2.3159340e-01, -2.7081310e-03, 1.7413490e-01, -2.4009956e-01, -9.3352973e-02, -1.6393986e-02, -3.2238871e-02, 1.0416364e-01, -3.0033027e-03, 1.3358964e-02, 8.3217502e-02, -1.4200028e-02],
+        [-2.9834384e-01, -3.4947615e-02, 7.8981020e-02, -7.2173670e-02, -1.9470587e-01, 5.3429130e-02, -8.5279234e-03, 2.4891213e-01, 2.8647708e-02, -2.5029990e-01, 1.4328329e-01, 1.1853927e-01, 2.3563397e-01, 1.7163220e-01, 2.2102582e-01, 1.1006349e-01],
+        [4.3035101e-02, -8.5996710e-02, -9.4007313e-02, 7.9903193e-02, -3.4626089e-02, -1.1756343e-01, 8.1015728e-02, -1.4640412e-02, 7.3652565e-02, -5.7890639e-02, -3.1779873e-01, -7.8496702e-02, -3.5561349e-02, -1.1425078e-01, -1.0783228e-01, -1.7757307e-01],
+        [3.1215104e-01, -1.1473407e-01, -3.2986325e-01, 7.6606520e-02, 1.2324634e-01, 5.2887671e-02, 1.3128258e-01, -1.7080919e-01, -3.8950991e-02, 3.1020632e-01, -1.1262862e-01, 1.5959406e-02, 1.4321896e-01, -1.2456651e-01, 1.1359218e-02, -3.1940438e-02],
+        [-2.6135975e-01, 4.4307481e-02, -6.5808713e-02, -7.4229918e-02, -1.5590902e-01, 2.0125775e-01, 8.8432785e-03, 3.5035038e-01, 9.7837664e-02, -2.1225324e-02, -1.5367249e-01, -6.3305140e-02, 3.0625850e-01, 1.6339198e-01, 6.1622620e-02, 1.4008693e-01],
+        [-7.0911705e-02, 7.4261642e-04, -3.7327046e-03, -1.6876394e-01, -8.1680119e-02, -9.7143367e-02, 2.0193590e-01, 1.3067672e-02, -2.9477680e-01, 8.2052737e-02, 2.5342267e-02, 1.6131584e-01, -1.4921494e-01, -8.0864191e-02, -1.4581487e-01, -2.0712177e-01],
+        [-1.4533456e-01, 2.8350463e-02, 1.5773711e-01, 1.5751003e-01, -6.6378757e-02, -3.6207855e-02, -1.7370881e-01, 2.9690447e-01, -5.7997997e-04, 1.5101779e-01, 9.6039824e-02, 7.7907898e-02, -1.7627488e-01, 6.5741077e-02, -2.4003930e-02, -6.6971816e-02],
+    ],
+        b1: [7.9900496e-02, 4.4596504e-02, -2.4228906e-02, 9.2809498e-02, 4.9108192e-02, 4.0512808e-02, 8.3994657e-02, -3.8715526e-02, -2.4197532e-02, -2.7892344e-02, 1.2719667e-01, -1.2198056e-02, -7.8813523e-02, -1.6576741e-02, 5.7023610e-03, 3.3750933e-02],
+        w2: [
+        [6.5102741e-02, 2.2925361e-01, 1.1797702e-01, 3.4215897e-01, -6.1056530e-01, -3.3155490e-02, -1.2783392e-01, -2.2032486e-01, -1.0180477e-01, -1.2418782e-01, 1.6859536e-01, 3.5308912e-02, -1.2879145e-01, 7.5152069e-02, -2.7737433e-01, 2.0508648e-01],
+        [2.2188284e-01, 1.0977495e-01, -2.1799262e-01, -1.4821129e-01, 1.8349877e-01, -7.2858430e-02, 7.9064153e-02, 5.8232538e-02, 1.3967804e-02, -1.3459346e-01, -1.2206693e-01, 7.3709957e-02, -2.1779802e-01, -1.0226429e-02, -3.1632033e-01, -2.2507410e-01],
+        [-1.1025313e-01, -5.8206912e-02, -4.5248860e-01, -9.8963790e-02, 3.4617156e-01, 2.6897511e-01, 2.1473145e-01, 1.2870249e-01, -9.5312580e-02, 2.2701454e-01, -3.9029408e-01, 1.7759411e-01, -8.3232410e-03, -3.4072402e-01, 1.6217713e-01, -1.5649121e-01],
+        [-7.7919610e-02, 3.0063331e-01, -4.3515798e-01, -4.7880247e-01, -3.3292392e-01, 2.4558650e-02, 1.8746570e-01, -3.1328157e-02, 6.2371496e-02, -3.6749932e-01, 7.8328870e-02, -5.1387944e-03, 2.9275179e-01, -3.0006206e-01, -6.0165036e-01, -1.5917771e-01],
+        [-3.7179310e-02, 4.9657822e-02, 3.5340905e-01, 5.5064118e-01, -5.4053164e-01, -1.3697806e-01, 3.8350058e-01, -1.4591689e-01, -1.5562269e-01, 1.8163314e-01, -4.5740673e-01, 2.5038701e-01, -6.2567836e-01, -2.5106627e-01, 1.1290548e-01, -2.6210603e-01],
+        [1.9394115e-01, 2.1375339e-01, -1.6722794e-01, -8.4768437e-02, 1.5227775e-01, 3.7048221e-02, 1.0383529e-01, -2.9019067e-01, -2.9058179e-01, 1.0807054e-01, -2.3474209e-01, 1.5385747e-01, -4.4305655e-01, -2.1376045e-02, -8.1354402e-02, -2.5106770e-01],
+        [-7.1121931e-02, 5.2392390e-02, 8.6595692e-02, -6.1841782e-02, 2.4618310e-01, 2.1098359e-01, 1.6819793e-01, -3.9592706e-02, 1.1148297e-01, 4.3306267e-01, -1.5006244e-01, 4.0160149e-02, -2.7434707e-01, -1.0487784e-01, -2.7464278e-02, -2.0405732e-02],
+        [1.8810597e-01, 1.1367361e-01, -2.0253198e-01, -1.4757283e-01, 2.6869392e-01, 6.9132246e-02, 7.4976377e-02, -8.9981042e-02, -9.6025892e-02, -2.5707414e-02, -3.5467181e-01, 1.5160516e-01, -5.7717096e-02, 7.4129887e-02, -1.7189698e-01, 7.2410494e-02],
+        [-7.4745810e-01, -1.3640973e-01, 6.0904074e-01, 8.9749593e-01, 5.1115739e-01, 4.6427962e-01, 6.1930197e-01, 1.9291085e-01, -3.9526019e-02, -6.5102410e-01, -1.3722855e-01, 4.2674091e-01, -9.8587759e-02, -4.3378446e-02, -7.4128382e-02, -3.8969627e-01],
+        [1.0965316e-01, 1.0423642e-01, 1.4377350e-01, -1.5363711e-01, 1.3566940e-01, -1.0922754e-02, -7.3630959e-02, 1.5872681e-01, -1.0364238e-01, 1.1792555e-01, 4.2504728e-02, 1.9947386e-01, 1.3974980e-02, -2.3057130e-01, -1.9492267e-01, -3.6688712e-01],
+        [8.7529778e-01, 2.8155094e-01, -2.1430679e-01, -3.7760264e-01, -4.2233080e-02, -2.2548229e-01, 2.6804388e-02, -9.7392756e-01, -3.1599101e-02, 1.1404757e-02, -1.8478333e-04, 2.2003332e-01, -3.3588234e-01, -9.1098839e-01, -4.6541151e-01, -2.8423968e-01],
+        [-2.1303628e-01, -2.4594977e-01, -2.0306534e-01, 4.3101367e-01, 4.7901136e-01, 1.0969576e-01, 3.0671769e-01, 3.5208577e-01, 1.9919920e-01, 8.7433048e-02, -3.6124152e-01, 1.5438423e-01, 1.4417708e-01, -4.5418538e-02, 1.2910321e-01, -2.8388165e-03],
+        [2.4198666e-01, -2.2189832e-01, -3.2118949e-01, -5.6874889e-01, 5.0878721e-01, 2.5415337e-01, 3.1803599e-01, -7.5030756e-01, -2.7659091e-01, -5.1432163e-01, 2.1910913e-01, 6.9776595e-01, 5.6812996e-01, -1.3632841e-01, -8.0098385e-01, -2.8568769e-01],
+        [5.0145209e-01, -1.1560953e-01, 7.3155910e-02, 1.0640685e-01, -1.5813231e-01, -3.7987104e-01, -2.8214717e-01, -6.1864465e-01, -3.6079954e-02, 1.1087125e-01, -5.6259256e-02, 4.9199057e-01, -4.2142949e-01, -3.3715683e-01, -3.8800785e-01, -4.6670058e-01],
+        [4.7616103e-01, 3.4778637e-01, 9.6227705e-02, -1.6569005e-02, -7.2949511e-01, 1.3448942e-01, 3.7686497e-02, -1.4279377e-01, 1.4459807e-01, 3.6829323e-01, 1.3184151e-01, 1.1420731e-02, -8.6802095e-02, -1.7203188e-02, -5.2547222e-01, 5.0111704e-02],
+        [-6.2036600e-02, 1.1644624e-01, 7.2962725e-01, 3.1534588e-01, -5.2356929e-01, 2.9319482e-02, -7.5566389e-02, 2.4145065e-01, -4.7418410e-03, 2.6902694e-01, 1.3889298e-01, 1.5511949e-01, -4.2409632e-02, 3.0009732e-01, -1.1927609e-01, 2.2456244e-01],
+    ],
+        b2: [-9.8274216e-02, -1.0797045e-01, -9.4094269e-02, -1.2365212e-01, -1.4110287e-01, -6.7228809e-02, -1.9107872e-01, -1.1674623e-01, -1.6990036e-01, -1.2337555e-01, -1.2778421e-01, -9.7310551e-02, -2.7287814e-01, -1.8850213e-02, -1.4080216e-01, -5.1377233e-02],
+        film_gamma: [
+        [6.3283992e-01, 3.9663380e-01, -2.8573945e-02, -3.4787104e-02, -4.4580102e-02, 2.8542274e-01, -2.7873731e-01, 7.8261703e-02],
+        [-4.6762090e-02, -5.4381216e-01, 6.7139447e-02, 6.9347978e-02, -4.6080220e-02, 3.7937003e-01, -8.1936657e-02, -1.0114347e-01],
+        [-7.3333496e-01, -2.7586368e-01, -3.5687730e-01, 1.6576375e-01, 1.2004621e-01, -2.5195250e-01, -2.0251540e-02, -2.8852344e-02],
+        [-9.5568031e-02, -4.2200315e-01, 4.3544492e-01, -7.7218026e-01, -1.0948148e-01, -6.0961876e-02, -2.6443160e-01, -6.1900351e-02],
+        [3.9028481e-02, -1.7448282e-01, -2.7742860e-01, -3.5721725e-01, -3.9478442e-01, -4.9164802e-01, -1.4347088e-01, -8.4533766e-02],
+        [5.4402515e-02, -3.5550228e-01, -5.6850661e-02, 4.6374962e-01, 3.1475100e-01, -2.7530926e-01, -1.0441020e-02, -6.7778021e-02],
+        [-3.5501227e-01, 2.9906985e-01, -1.0947770e-01, -2.1850483e-01, 9.1310903e-02, 2.7622852e-01, -3.5444528e-01, 2.0826217e-02],
+        [8.6373933e-02, 8.9079857e-02, -2.2220962e-02, 2.7740228e-01, -1.7436329e-01, -1.3919449e-01, -2.5007293e-01, -1.7968604e-01],
+        [-4.7485748e-01, -1.1767880e+00, 5.4149318e-02, 2.8856599e-01, -4.2432785e-01, 6.4460166e-02, 2.8786425e-02, 1.0745956e-02],
+        [4.8308961e-02, -5.8046222e-01, 4.2343137e-01, -1.1177479e-01, -1.5440489e-01, 5.9786279e-02, -9.1748498e-02, 3.5437290e-02],
+        [6.8102634e-01, -3.2369697e-01, 4.7281256e-01, -3.0080259e-01, -9.8910116e-02, -2.2236811e-01, -1.0979027e-01, -1.5297545e-01],
+        [-5.4867768e-01, 5.5663012e-02, 2.1389864e-01, 6.1173511e-01, -2.2184846e-01, -4.7282848e-01, -3.0697724e-02, 1.4586321e-01],
+        [-1.9266748e-01, -4.7277039e-01, 3.0584666e-01, -1.0010248e+00, -3.6090681e-01, 2.9080889e-01, -3.3144131e-02, -6.2151581e-01],
+        [4.5285103e-01, -4.2831564e-01, 2.0415778e-01, -2.6102826e-01, -3.4372175e-01, -3.9503419e-01, 2.3616689e-01, -1.0847902e-01],
+        [5.3018761e-01, 8.4197485e-01, -1.7146939e-01, -9.2271471e-01, -1.9817677e-01, -9.9003598e-02, -3.2966051e-01, 5.9657015e-02],
+        [6.1375600e-01, -1.1557768e-01, 7.8976020e-02, -8.7269686e-02, -1.3985012e-01, 3.9594153e-01, -2.6242424e-02, 6.6329479e-02],
+    ],
+        film_beta: [
+        [-4.5523325e-01, -2.9934171e-01, -5.1281039e-02, 2.2466342e-01, -2.9081872e-02, 3.1410392e-02, -2.5222912e-01, 1.6832317e-01],
+        [-8.0629051e-02, -1.7439233e-01, -6.6368356e-02, -2.8585436e-02, -1.4452167e-01, 2.0357764e-01, -1.0291389e-01, -5.8852196e-02],
+        [5.3492360e-02, -2.2938071e-02, -1.3561315e-02, 2.9681841e-01, 2.3791546e-01, -2.1984784e-01, 3.0314129e-02, 1.0770904e-01],
+        [3.6279136e-01, 1.7151989e-01, -1.0374846e-01, 2.7603748e-01, -1.3293396e-01, 6.2988080e-02, 1.9867303e-02, 1.5507994e-02],
+        [-5.1137573e-01, -2.4445571e-01, 2.4358580e-01, 9.5893525e-02, 2.1797065e-01, -4.8569497e-02, -8.5630618e-02, 8.4274568e-02],
+        [4.5197725e-01, -4.7101825e-01, 3.5211957e-01, -3.6232822e-02, -1.3301395e-01, -4.9609341e-02, 4.3357335e-02, 7.5093143e-02],
+        [2.3655926e-01, -2.7541727e-01, -3.3455133e-02, 2.0197166e-02, -6.1740030e-02, -1.3864939e-02, 2.8868753e-02, -1.7396496e-01],
+        [-5.0240245e-02, 3.8591158e-02, 2.0877405e-01, 1.2935272e-01, -8.9634635e-02, 6.9189809e-02, 7.0860423e-02, 7.5871974e-02],
+        [-1.4381637e-01, -4.4719437e-01, 2.4053384e-01, -1.8882146e-01, -3.6179110e-01, -1.7665549e-01, 3.6112130e-02, 1.0814413e-01],
+        [-1.1719070e-01, 1.2979835e-01, 1.2446103e-01, -7.7825792e-02, -7.3878460e-02, 1.2434427e-02, 7.4899606e-02, -8.3805032e-02],
+        [-3.9849868e-03, 5.4947478e-01, 1.3979851e-01, 5.2617002e-02, -7.8228787e-02, 2.7828464e-01, -2.9634413e-01, 8.5702054e-02],
+        [-6.4199018e-01, -3.9419654e-01, 3.2452744e-01, -7.4040167e-02, 2.5560297e-02, -6.4222872e-02, -1.0532633e-01, 1.7899227e-01],
+        [-9.0803498e-01, 6.0773399e-02, 5.3495556e-02, 2.0087643e-03, 9.1026597e-02, 2.9971428e-02, 1.7447490e-02, 5.8387082e-02],
+        [-4.5244190e-01, 1.8230972e-01, -9.4493270e-02, 2.5122259e-02, -9.1348447e-02, 2.2199308e-02, 2.6411527e-01, -1.3258365e-01],
+        [-3.1116122e-01, -1.5817589e-01, -7.8903876e-02, -7.9555400e-02, -1.9116148e-02, -1.2232580e-01, -6.5606028e-02, -1.1193859e-01],
+        [6.8034649e-02, 1.7175685e-01, -8.1314392e-02, 1.9549443e-01, 4.7550730e-02, -2.2020340e-01, -2.6139024e-01, 8.6047687e-02],
+    ],
+        out_w: [1.7982403e-02, 6.5075196e-03, -7.3175281e-02, -4.7389440e-02, -5.6789931e-02, 5.1076576e-02, 3.0544538e-03, 6.2875887e-03, -9.9449664e-02, 5.7277502e-03, -6.5830693e-02, -6.1774310e-02, 1.2095764e-01, -1.2341228e-01, 4.6545729e-02, 4.8795197e-02],
+        skip_w: [6.5829717e-03, -5.2308813e-02, -1.3532366e-02, 8.7569067e-03, 1.0880342e-01, -2.5687469e-03, -1.1548913e-02, -1.4111434e-02, 1.3324817e-02, 1.8745840e-02, -2.2739787e-03, 3.5382546e-02, -4.0577989e-02, 2.7335055e-02, 2.4125146e-02, -1.1899872e-02],
+        out_b: 1.9880680e-03,
+    },
+    alpha_max: 2.5000000e-01,
+    eps: 1.0000000e-06,
+};
+
 pub struct TrumpetVoice {
     kind: BrassKind,
     spec: BrassAcoustics,
@@ -568,9 +1542,17 @@ pub struct TrumpetVoice {
     fs_os: f64,
     ctl_dt: f64,
 
-    // bore: forward and return halves, tube A (current) and tube B (the one being left)
+    // bore: forward and return halves, tube A (current) and tube B (the one being left),
+    // plus unitary 2x2 Householder valve bypass slides.
     fwd: Ring,
     back: Ring,
+    valve_fwd: Ring,
+    valve_back: Ring,
+    valve_init: bool,
+    valve_active_f: bool,
+    valve_active_b: bool,
+    valve_lengthen_f: bool,
+    valve_lengthen_b: bool,
     d_f: f64,
     d_b: f64,
     dd_f: f64,
@@ -583,11 +1565,16 @@ pub struct TrumpetVoice {
     max_d: f64,
     adv: f64,
 
-    // lips, cup, backbore
+    // lips (2-DOF coupled valve: primary swinging mode + transverse stretching mode), upstream vocal tract Z_vt, cup, backbore
     lip: Svf,
+    lip2: Svf,
+    vt: VocalTractZvt<3>,
     lip_g: f64,
     lip_k: f64,
     lip_k_eff: f64,
+    lip2_g: f64,
+    lip2_k: f64,
+    lip2_c: f64,
     lip_gc: f64,
     lip_gs: f64,
     h0: f64,
@@ -612,8 +1599,20 @@ pub struct TrumpetVoice {
     bell: Svf,
     bell_g: f64,
     bell_k: f64,
-    visc: f64,
-    visc_a: f64,
+    visc: Viscothermal3Pole,
+    disp_ap: [Allpass1; 3],
+    disp_a: [f64; 3],
+    disp_da: [f64; 3],
+    disp_rng: Rng,
+    disp_phase: [f64; 3],
+    disp_lp1: [f64; 3],
+    disp_lp2: [f64; 3],
+    bore_jit_lp1: f64,
+    bore_jit_lp2: f64,
+    bore_jit_s: f64,
+    vt_drift_phase: [f64; 2],
+    vt_drift_lp1: [f64; 2],
+    vt_drift_lp2: [f64; 2],
     dc_x1: f64,
     dc_y1: f64,
     dc_r: f64,
@@ -631,6 +1630,7 @@ pub struct TrumpetVoice {
     pink: PinkNoise,
     nz: f64,
     nz_a: f64,
+    nz_hp: Biquad,
     jit: f64,
     jit_a: f64,
     jit_amp: f64,
@@ -644,6 +1644,8 @@ pub struct TrumpetVoice {
     zc_t: f64,
     zc_frac: f64,
     trim: f64,
+    trim_gain: f64,
+    ext_bend_env: f64,
     assist: f64,
     lip_trim: f64,
     f0: f64,
@@ -667,6 +1669,10 @@ pub struct TrumpetVoice {
     lip_note: f64,
     lip_c: f64,
     expr: f64,
+    // Pressure redistribution while the tongue and lips change fingering.
+    may_join: bool,
+    slur_time: f64,
+    slur_weight: f64,
     vel_mix: f64,
     e_att: f64,
     age: f64,
@@ -676,7 +1682,12 @@ pub struct TrumpetVoice {
     vib_phase: f64,
     vib_wander: f64,
     vib_env: f64,
+    vib_bp_slow: f64,
+    vib_bp_fast: f64,
+    vib_bp_pos: f64,
+    vib_bp_vel: f64,
     drift: f64,
+    motion: BreathMotion,
     growl_phase: f64,
     growl_lp: f64,
     flutter_phase: f64,
@@ -686,8 +1697,21 @@ pub struct TrumpetVoice {
     energy: f64,
 
     // radiated field at 48 kHz
+    rad_env: f64,
+    rad_env_a: f64,
+    rad_x2_dc: f64,
+    rad_dc_a: f64,
     decimator: Decimator2x,
+    rad_diff_ap: [Allpass2; 6],
+    rad_diff_fc: [f64; 6],
     dir_eq: Biquad,
+    iowa_bell: IowaBellResonator,
+    bell_rad_eq: [Biquad; 5],
+    bell_rad_gain: f64,
+    flare_db_smooth: f64,
+    phrase_eq: [Biquad; 5],
+    phrase_mix: f64,
+    phrase_connected: bool,
     body_hp: Biquad,
     last_dir: f64,
     mute_eq: [Biquad; 4],
@@ -716,6 +1740,42 @@ pub struct TrumpetVoice {
     sm: [f64; 20],
     sm_init: bool,
     static_cents: f64,
+
+    // nonlinear bore steepening, chaotic attack bifurcation, valve blip, and virtual player
+    bore_p_env: f64,
+    attack_bloom_t: f64,
+    attack_rad_lp: f64,
+    attack_chaos_t: f64,
+    attack_chaos_dur: f64,
+    attack_chaos_amp: f64,
+    attack_chaos_x: f64,
+    attack_chaos_lp: f64,
+    lip_pull_cents: f64,
+    valve_blip: f64,
+    // physical pressurized tongue-clamp (detached & re-tongued attacks; bypassed on legato slurs)
+    tongue_clamp_rem: f64,
+    tongue_clamp_dur: f64,
+    tongue_clamp_amt: f64,
+    tongue_ap_seal: f64,
+    tongue_rel_t: f64,
+    tongue_chiff_lp: f64,
+    tongue_chiff_hp: f64,
+    player: PlayerState,
+    player_frame: PlayerFrame,
+    non_note: NonNoteEngine,
+    nn_lp: Biquad,
+    nn_hp: Biquad,
+    nn_rest_sec: f64,
+    nn_f0_phase: f64,
+    nn_res_in: f64,
+    rest_air_noise: PinkNoise,
+    rest_air_hp: DcBlocker,
+    rest_air_lp: OnePole,
+    rest_air_env: f64,
+    rest_gate_env: f64,
+    rest_air_scale: f64,
+    exciter_ssm: ExciterSsm16,
+    exciter_feat: ExciterFeatureState,
 }
 
 #[inline]
@@ -735,6 +1795,13 @@ impl TrumpetVoice {
         let lowest = hz(spec.open_note - spec.slide - spec.valve_steps as f64 - spec.attach.iter().fold(0.0f64, |a, &b| a.max(b)) - 4.0);
         let max_d = fs_os / lowest;
         let mid = 0.5 * (spec.note_min + spec.note_max);
+        let mut player = PlayerState::new(seed ^ 0x504C_5952);
+        let player_frame = player.step(0.0, false, 0.0, 0.0);
+        let mut rest_air_lp = OnePole::new();
+        rest_air_lp.set_cutoff(
+            fs_out,
+            if kind.is_trombone() || kind.is_tuba_family() || kind.is_horn() { 820.0 } else { 980.0 },
+        );
         let mut v = Self {
             kind,
             spec,
@@ -743,6 +1810,13 @@ impl TrumpetVoice {
             ctl_dt: CTL as f64 / fs_os,
             fwd: Ring::new(max_d as usize + 64),
             back: Ring::new(max_d as usize + 64),
+            valve_fwd: Ring::new(max_d as usize + 64),
+            valve_back: Ring::new(max_d as usize + 64),
+            valve_init: false,
+            valve_active_f: false,
+            valve_active_b: false,
+            valve_lengthen_f: false,
+            valve_lengthen_b: false,
             d_f: 100.0,
             d_b: 100.0,
             dd_f: 0.0,
@@ -755,9 +1829,14 @@ impl TrumpetVoice {
             max_d,
             adv: 0.0,
             lip: Svf::default(),
+            lip2: Svf::default(),
+            vt: VocalTractZvt::default(),
             lip_g: 0.01,
             lip_k: 0.25,
             lip_k_eff: 0.25,
+            lip2_g: 0.015,
+            lip2_k: 0.20,
+            lip2_c: 0.0,
             lip_gc: 0.0,
             lip_gs: 0.0,
             h0: 0.0,
@@ -780,8 +1859,20 @@ impl TrumpetVoice {
             bell: Svf::default(),
             bell_g: 0.05,
             bell_k: 1.414,
-            visc: 0.0,
-            visc_a: 0.5,
+            visc: Viscothermal3Pole::new(fs_os),
+            disp_ap: [Allpass1::new(0.0); 3],
+            disp_a: [0.0; 3],
+            disp_da: [0.0; 3],
+            disp_rng: Rng::new(seed ^ 0xD159_A901),
+            disp_phase: [0.3, 1.9, 4.1],
+            disp_lp1: [0.0; 3],
+            disp_lp2: [0.0; 3],
+            bore_jit_lp1: 0.0,
+            bore_jit_lp2: 0.0,
+            bore_jit_s: 0.0,
+            vt_drift_phase: [0.7, 2.6],
+            vt_drift_lp1: [0.0; 2],
+            vt_drift_lp2: [0.0; 2],
             dc_x1: 0.0,
             dc_y1: 0.0,
             dc_r: 0.999,
@@ -797,6 +1888,7 @@ impl TrumpetVoice {
             pink: PinkNoise::new(seed ^ 0x51DE),
             nz: 0.0,
             nz_a: 0.2,
+            nz_hp: Biquad::highpass(fs_os, 200.0, 0.7071),
             jit: 0.0,
             jit_a: 0.01,
             jit_amp: 0.0,
@@ -808,6 +1900,8 @@ impl TrumpetVoice {
             zc_t: 0.0,
             zc_frac: 0.0,
             trim: 1.0,
+            trim_gain: 0.35,
+            ext_bend_env: 0.0,
             assist: 0.0,
             lip_trim: 1.0,
             f0: hz(mid),
@@ -829,6 +1923,9 @@ impl TrumpetVoice {
             lip_note: mid,
             lip_c: 1.0,
             expr: 0.75,
+            may_join: false,
+            slur_time: 0.0,
+            slur_weight: 0.0,
             vel_mix: 0.0,
             e_att: 0.5,
             age: 0.0,
@@ -838,7 +1935,12 @@ impl TrumpetVoice {
             vib_phase: 0.0,
             vib_wander: 0.4,
             vib_env: 0.0,
+            vib_bp_slow: 0.0,
+            vib_bp_fast: 0.0,
+            vib_bp_pos: 0.0,
+            vib_bp_vel: 0.0,
             drift: 0.0,
+            motion: BreathMotion::new(seed ^ 0x4252_4153_53, fs_os / CTL as f64),
             growl_phase: 0.0,
             growl_lp: 0.0,
             flutter_phase: 0.0,
@@ -846,8 +1948,47 @@ impl TrumpetVoice {
             shake_phase: 0.0,
             ctl_n: 0,
             energy: 0.0,
+            rad_env: 0.0,
+            rad_env_a: 1.0 - (-1.0 / (0.008 * fs_os)).exp(),
+            rad_x2_dc: 0.0,
+            rad_dc_a: 1.0 - (-TWO_PI * 25.0 / fs_os).exp(),
             decimator: Decimator2x::new(fs_os),
+            rad_diff_ap: [Allpass2::default(); 6],
+            rad_diff_fc: [1200.0, 1400.0, 1600.0, 1800.0, 2000.0, 2250.0],
             dir_eq: Biquad::bypass(),
+            iowa_bell: if matches!(kind, BrassKind::BbTrumpet | BrassKind::CTrumpet) {
+                let scale = if kind == BrassKind::CTrumpet { 2f64.powf(2.0 / 12.0) } else { 1.0 };
+                IowaBellResonator::new(fs_out, scale)
+            } else {
+                IowaBellResonator::bypass()
+            },
+            bell_rad_eq: if matches!(kind, BrassKind::BbTrumpet | BrassKind::CTrumpet) {
+                [
+                    Biquad::bypass(),
+                    Biquad::lowpass(fs_out, 11_800.0_f64.min(0.42 * fs_out), 0.7071),
+                    Biquad::bypass(),
+                    Biquad::bypass(),
+                    Biquad::bypass(),
+                ]
+            } else {
+                [Biquad::bypass(); 5]
+            },
+            bell_rad_gain: 1.0,
+            flare_db_smooth: 0.0,
+            phrase_eq: if matches!(kind, BrassKind::BbTrumpet | BrassKind::CTrumpet) {
+                // Phrase projection nuance + bell 2.45/3.18 kHz alignment on connected notes.
+                let scale = if kind == BrassKind::CTrumpet { 2f64.powf(2.0 / 12.0) } else { 1.0 };
+                let top = 0.42 * fs_out;
+                [
+                    Biquad::peaking(fs_out, (250.0 * scale).min(top), 0.8, 1.5),
+                    Biquad::peaking(fs_out, (1250.0 * scale).min(top), 0.8, 1.5),
+                    Biquad::high_shelf(fs_out, (3600.0 * scale).min(top), 0.75, -1.5),
+                    Biquad::peaking(fs_out, (2450.0 * scale).min(top), 2.2, -4.0),
+                    Biquad::peaking(fs_out, (3180.0 * scale).min(top), 2.3, 4.0),
+                ]
+            } else { [Biquad::bypass(); 5] },
+            phrase_mix: 0.,
+            phrase_connected: false,
             body_hp: Biquad::bypass(),
             last_dir: -1.0,
             mute_eq: [Biquad::bypass(); 4],
@@ -874,6 +2015,43 @@ impl TrumpetVoice {
             sm: [0.0; 20],
             sm_init: false,
             static_cents: 0.0,
+            bore_p_env: 0.0,
+            attack_bloom_t: 0.028,
+            attack_rad_lp: 0.0,
+            attack_chaos_t: 0.0,
+            attack_chaos_dur: 0.020,
+            attack_chaos_amp: 0.0,
+            attack_chaos_x: 0.37,
+            attack_chaos_lp: 0.0,
+            lip_pull_cents: 0.0,
+            valve_blip: 0.0,
+            tongue_clamp_rem: 0.0,
+            tongue_clamp_dur: 0.0,
+            tongue_clamp_amt: 0.0,
+            tongue_ap_seal: 0.0,
+            tongue_rel_t: 1.0,
+            tongue_chiff_lp: 0.0,
+            tongue_chiff_hp: 0.0,
+            player,
+            player_frame,
+            non_note: NonNoteEngine::new(NonNoteProfile::Brass, fs_out, seed ^ 0x4E4E_4252),
+            nn_lp: Biquad::lowpass(fs_out, 2200.0, 0.707),
+            nn_hp: Biquad::highpass(fs_out, 200.0, 0.7071),
+            nn_rest_sec: 0.0,
+            nn_f0_phase: 0.0,
+            nn_res_in: 0.0,
+            rest_air_noise: PinkNoise::new(seed ^ 0x4149_5254_4149_4C32),
+            rest_air_hp: DcBlocker::new(fs_out, 140.0),
+            rest_air_lp,
+            rest_air_env: 0.0,
+            rest_gate_env: 0.0,
+            rest_air_scale: 1.0,
+            exciter_ssm: if matches!(kind, BrassKind::BbTrumpet | BrassKind::CTrumpet) {
+                ExciterSsm16::new(fs_out, BB_TRUMPET_EXCITER_SSM16)
+            } else {
+                ExciterSsm16::identity_zero(fs_out)
+            },
+            exciter_feat: ExciterFeatureState::new(fs_out),
         };
         v.set_wear(Wear::default());
         v
@@ -904,18 +2082,73 @@ impl TrumpetVoice {
         if r.abs() <= 0.45 { r } else { r.signum() * (0.45 + 0.15 * ((r.abs() - 0.45) / 0.15).tanh()) }
     }
 
+    /// Reset deterministic recurrent state of the Moonshot 3 `ExciterSSM-16` micro-residual.
+    pub fn reset_exciter_ssm(&mut self) {
+        self.exciter_ssm.reset();
+        self.exciter_feat.reset();
+    }
+
+    /// Update sample rate for the Moonshot 3 `ExciterSSM-16` ZOH discretization & feature state.
+    pub fn set_sample_rate(&mut self, fs: f64) {
+        let fs_safe = if fs.is_finite() && fs > 1.0 { fs } else { 48_000.0 };
+        self.exciter_ssm.set_sample_rate(fs_safe);
+        self.exciter_feat.set_sample_rate(fs_safe);
+    }
+
     pub fn note_on(&mut self, note: f64, velocity: f64, p: &TrumpetParams) {
         let x = self.spec.x;
+        // A joined MIDI boundary often arrives as off then on. A short
+        // separation can keep the same air column, but not a stopped tongue
+        // or a repeated note, which should have a distinct articulation.
+        if self.active && self.may_join && !self.gate && self.rel_age < 0.012
+            && self.note != note && p.staccato < 0.5 && p.legato > 0.1
+        {
+            self.gate = true;
+            self.rel_age = 0.0;
+            self.nn_rest_sec = 0.0;
+            self.glide_accent(note, velocity, p);
+            return;
+        }
+        self.phrase_connected = self.active && self.may_join && self.rel_age < 0.12;
+        if !self.active {
+            self.phrase_mix = 0.;
+            self.iowa_bell.reset();
+            self.exciter_ssm.reset();
+            self.exciter_feat.reset();
+            for filter in &mut self.phrase_eq { filter.reset(); }
+            for filter in &mut self.bell_rad_eq { filter.reset(); }
+        }
+        self.may_join = true;
+        self.slur_weight = 0.0;
         let fresh = !self.active;
+        let vel_clamped = velocity.clamp(0.02, 1.0);
+        if self.nn_rest_sec >= 0.120 && (fresh || !self.phrase_connected) {
+            self.non_note.trigger_breath_intake(self.nn_rest_sec, vel_clamped);
+        }
+        self.nn_rest_sec = 0.0;
         let f = fingering(&self.spec, note);
+        if fresh && (f.combo != self.fing.combo || (note - self.note).abs() > 0.1) {
+            self.non_note.trigger_bore_click(hz(note), vel_clamped);
+        }
         if fresh {
             // Silent instrument: set the tube and the lips straight on the note.
             self.fwd.clear();
             self.back.clear();
+            self.valve_fwd.clear();
+            self.valve_back.clear();
+            self.valve_init = false;
+            self.valve_active_f = false;
+            self.valve_active_b = false;
             self.lip = Svf::default();
+            self.lip2 = Svf::default();
+            self.vt.reset();
             self.bell = Svf::default();
             self.servo = Svf::default();
-            self.visc = 0.0;
+            self.visc.reset();
+            for ap in &mut self.disp_ap {
+                ap.reset();
+            }
+            self.bore_jit_s = 0.0;
             self.dc_x1 = 0.0;
             self.dc_y1 = 0.0;
             self.pc = 0.0;
@@ -924,6 +2157,15 @@ impl TrumpetVoice {
             self.gam = 0.0;
             self.adv = 0.0;
             self.decimator.reset();
+            self.iowa_bell.reset();
+            self.iowa_bell.set_f0(hz(note), 1.0);
+            self.bell_rad_eq[0].reset();
+            self.flare_db_smooth = 0.0;
+            self.nz_hp.reset();
+            self.nn_hp.reset();
+            for ap in &mut self.rad_diff_ap {
+                ap.reset();
+            }
             self.sv_prev = 0.0;
             self.sv_amp = 0.0;
             self.zc_t = 0.0;
@@ -939,14 +2181,27 @@ impl TrumpetVoice {
             // The player knows roughly where the note sits before the ear takes over:
             // loaded lips run a little flat of the air column, more so when blown hard.
             self.trim = 2f64.powf(-(10.0 + 18.0 * (p.expression + p.pressure).clamp(0.0, 1.0)) / 1200.0);
+            self.trim_gain = 0.35;
+            self.ext_bend_env = 0.0;
             self.lip_note = note;
             self.expr = (p.expression + p.pressure).clamp(0.0, 1.0);
             self.ctl_n = 0;
             self.dd_f = 0.0;
             self.dd_b = 0.0;
             self.energy = 0.0;
+            self.bore_p_env = 0.0;
+            self.attack_bloom_t = 0.0;
+            self.attack_rad_lp = 0.0;
+            self.attack_chaos_lp = 0.0;
+            self.rad_env = 0.0;
+            self.rad_x2_dc = 0.0;
+            self.vib_bp_slow = p.pitch_bend;
+            self.vib_bp_fast = p.pitch_bend;
+            self.vib_bp_pos = 0.0;
+            self.vib_bp_vel = 0.0;
         } else {
             // Re-tongued while still sounding: the tube moves like a slur, the tongue interrupts.
+            self.attack_bloom_t = 0.012;
             self.begin_transition(note, f, p, true);
         }
         self.fing = f;
@@ -961,10 +2216,27 @@ impl TrumpetVoice {
         let hard = p.attack_tongue.clamp(0.0, 1.0);
         let soft_v = (1.0 - self.velocity) * (1.0 - self.velocity);
         let tired = 1.0 + 1.5 * self.wear.level(WearDomain::Exciter);
-        // Tongue release: hard tonguing opens the aperture at once on pressure already built up.
+        // Physical pressurized tongue-clamp (5-16 ms scaled by tongue & velocity):
+        // lung pressure pre-pressurizes behind the closed tongue, then snaps open
+        // into a pressurized mouthpiece cup pop + ~10 ms band-shaped chiff burst.
+        let clamp_ms = if fresh {
+            (5.0 + 7.5 * (1.0 - self.velocity) + 3.5 * hard * (1.0 - 0.65 * self.velocity)).clamp(5.0, 16.0)
+        } else {
+            (6.0 + 6.0 * (1.0 - self.velocity) + 3.0 * hard).clamp(5.0, 16.0)
+        };
+        self.tongue_clamp_dur = clamp_ms * 0.001;
+        self.tongue_clamp_rem = self.tongue_clamp_dur;
+        self.tongue_clamp_amt = ((0.20 + 0.80 * hard.powf(0.65)) * (0.45 + 0.55 * self.velocity)).clamp(0.0, 1.0);
+        self.tongue_ap_seal = ((0.35 - hard) / 0.35).clamp(0.0, 1.0).powi(2) * 0.25;
+        self.tongue_rel_t = 0.0;
+        if fresh {
+            self.ap = self.tongue_ap_seal;
+            self.tongue_chiff_lp = 0.0;
+            self.tongue_chiff_hp = 0.0;
+        }
+        // Tongue release: hard tonguing snaps the aperture open on pre-pressurized air.
         let ap_ms = x[X_ATT] * (0.4 + 1.3 * (1.0 - hard)) * (1.0 + 5.0 * soft_v) * tired;
-        self.ap_rate = 1.0 / (ap_ms.max(0.3) * 0.001 * self.fs_os);
-        self.ap = 0.0;
+        self.ap_rate = 1.0 / (ap_ms.max(0.75) * 0.001 * self.fs_os);
         self.ap_tgt = 1.0;
         let gam_ms = x[X_ATT] * (0.3 + 1.2 * (1.0 - hard)) * (1.0 + 14.0 * soft_v) * tired;
         self.gam_c = 1.0 - (-1.0 / (gam_ms.max(0.2) * 0.001 * self.fs_os)).exp();
@@ -975,6 +2247,17 @@ impl TrumpetVoice {
         self.scoop = p.scoop.clamp(0.0, 1.0);
         self.fall = 0.0;
         self.vib_env = 0.0;
+        // 15-30 ms pre-lock chaotic lip-buzz / air-burst transient + slight lip-pull pitch settle
+        self.attack_chaos_dur = 0.015 + 0.015 * (1.0 - 0.5 * hard) * (0.4 + 0.6 * self.velocity);
+        self.attack_chaos_t = 0.0;
+        self.attack_chaos_amp = if fresh {
+            (0.25 + 0.75 * hard) * (0.25 + 0.75 * self.velocity)
+        } else {
+            0.40 * hard * self.velocity
+        };
+        self.attack_chaos_x = 0.37;
+        self.lip_pull_cents = -(3.0 + 6.0 * hard * self.velocity);
+        self.player.note_on(note.round().clamp(0.0, 127.0) as u8, self.velocity, fresh);
         if p.valve_noise > 0.0 && f.combo & 0xFF != 0 && fresh {
             self.click_env = 0.25 * p.valve_noise;
         }
@@ -1005,9 +2288,19 @@ impl TrumpetVoice {
         } else if same_tube || p.pipe_gesture == PipeGesture::LipSlur {
             (0u8, 0.0)
         } else if (slide_like && !attach_change) || p.pipe_gesture == PipeGesture::HalfValveSlide {
-            // The slide arm covers about a position every 35 ms.
+            // During normal playing part of the movement happens in the
+            // tongue closure or the break between partials. Reserve the full
+            // audible travel for deliberately drawn-out slides.
             let smear = if p.pipe_gesture == PipeGesture::HalfValveSlide { 2.5 } else { 1.0 };
-            (2u8, ((22.0 + 30.0 * (tube_new - self.tube).abs().min(7.0)) * leg * smear + p.portamento_ms).max(8.0))
+            let travel = (tube_new - self.tube).abs().min(7.0);
+            let audible = if p.pipe_gesture == PipeGesture::HalfValveSlide {
+                22.0 + 30.0 * travel
+            } else if tongued {
+                7.0 + 2.5 * travel
+            } else {
+                12.0 + 8.0 * travel
+            };
+            (2u8, (audible * leg * smear + p.portamento_ms).max(8.0))
         } else {
             (1u8, (18.0 * leg * sticky + 0.5 * p.portamento_ms).max(4.0))
         };
@@ -1027,39 +2320,74 @@ impl TrumpetVoice {
             if kind == 1 {
                 self.d_f2 = self.d_f;
                 self.d_b2 = self.d_b;
+                self.valve_init = true;
+                self.ctl_n = 0;
                 self.tube = tube_new;
                 self.n_tube = self.n_new;
                 self.px = 0.0;
                 if p.valve_noise > 0.0 {
                     self.click_env = p.valve_noise * (0.6 + 0.8 * self.wear.level(WearDomain::Noise));
                 }
+                self.non_note.trigger_bore_click(hz(note), self.velocity);
             } else if kind == 2 {
                 // slide stocking rubbing in the outer tube
                 self.click_env = 0.35 * p.valve_noise * (1.0 + 2.0 * self.wear.level(WearDomain::Noise));
+                self.non_note.trigger_bore_click(hz(note), self.velocity * 0.7);
             } else if kind == 3 {
                 self.d_f2 = self.d_f;
                 self.d_b2 = self.d_b;
+                self.valve_init = true;
+                self.ctl_n = 0;
                 self.tube = tube_new;
                 self.n_old = 2f64.powf((self.note - tube_new) / 12.0).round().max(1.0);
+                self.non_note.trigger_bore_click(hz(note), self.velocity);
             }
         }
         // Lips cross to the new partial in a few milliseconds; portamento stretches it.
         let smear = if kind == 0 && p.pipe_gesture == PipeGesture::HalfValveSlide { 45.0 } else { 0.0 };
-        let lip_ms = if tongued { 1.5 } else { 5.0 * leg + smear + if kind == 0 { p.portamento_ms } else { 0.0 } };
+        let lip_ms = if tongued {
+            1.5
+        } else if kind == 1 {
+            3.5 * leg // the valve crossfade itself already smooths the target
+        } else {
+            5.0 * leg + smear + if kind == 0 { p.portamento_ms } else { 0.0 }
+        };
         self.lip_c = 1.0 - (-self.ctl_dt / (lip_ms * 0.001)).exp();
     }
 
     pub fn glide_to(&mut self, note: f64, p: &TrumpetParams) {
+        self.glide_accent(note, self.velocity, p);
+    }
+
+    fn glide_accent(&mut self, note: f64, velocity: f64, p: &TrumpetParams) {
         if self.active && self.gate {
             let f = fingering(&self.spec, note);
+            // Keep the resonators and diaphragm running. The interval and
+            // arrival velocity shape a soft tongue dip and the following
+            // pressure recovery, rather than firing a second attack.
+            self.slur_weight = (0.55 + 0.075 * (note - self.note).abs()).min(1.0);
+            self.slur_time = 0.0;
+            self.phrase_connected = true;
+            // Bypass tongue-clamp on legato slurs so slurs stay buttery smooth.
+            self.tongue_clamp_rem = 0.0;
+            self.tongue_clamp_dur = 0.0;
+            self.tongue_clamp_amt = 0.0;
+            self.tongue_ap_seal = 0.0;
+            self.tongue_rel_t = 1.0;
+            self.velocity = velocity.clamp(0.02, 1.0);
+            // Recover from the note-off time constant on nearly joined keys.
+            self.gam_c = 1.0 - (-1.0 / (0.003 * self.fs_os)).exp();
             self.begin_transition(note, f, p, false);
             self.fing = f;
             self.note = note;
+            self.player.note_on(note.round().clamp(0.0, 127.0) as u8, self.velocity, false);
         }
     }
 
     pub fn note_off(&mut self) {
         self.gate = false;
+        self.tongue_clamp_rem = 0.0;
+        self.player.note_off();
     }
 
     pub fn is_sounding(&self) -> bool {
@@ -1070,15 +2398,20 @@ impl TrumpetVoice {
     fn control(&mut self, p: &TrumpetParams) {
         let x = self.spec.x;
         let dt = self.ctl_dt;
-        // Every continuous control reaches the physics through a short slew: no steps while sounding.
+        let raw_pitch_bend = p.pitch_bend;
+        // Every continuous control reaches the physics through a smooth 1-pole slew:
+        // rapid 20 ms automation (brassiness, formant, breath_noise, lip_tension, air_support)
+        // uses an 18 ms time constant so step events never produce zipper/crackle artifacts.
         let raw = [
             p.hand_stop, p.half_valve, p.mute_wah, p.ear, p.formant, p.mouthpiece_depth, p.brassiness, p.lip_tension,
             p.breath_noise, p.air_support, p.dynamic_pitch, p.vibrato_depth, p.vibrato_type, p.growl, p.flutter_tongue,
             p.shake, p.pitch_bend, p.volume, p.staccato, p.vibrato_rate,
         ];
-        let c = if self.sm_init { (dt / 0.012).min(1.0) } else { 1.0 };
+        let c_fast = if self.sm_init { 1.0 - (-dt / 0.012).exp() } else { 1.0 };
+        let c_timbre = if self.sm_init { 1.0 - (-dt / 0.018).exp() } else { 1.0 };
         self.sm_init = true;
-        for (s, r) in self.sm.iter_mut().zip(raw) {
+        for (idx, (s, r)) in self.sm.iter_mut().zip(raw).enumerate() {
+            let c = if matches!(idx, 4 | 6 | 7 | 8 | 9) { c_timbre } else { c_fast };
             *s += c * (r - *s);
         }
         let mut q = *p;
@@ -1112,17 +2445,24 @@ impl TrumpetVoice {
             }
         }
         // The loop holds one period of the sounding partial: a change of partial on the same
-        // tube is a lip break, bridged by a short crossfade.
+        // tube is a lip break, bridged by a smooth equal-power crossfade (no virtual valve slide).
         if self.spec.x[X_TUBE] < 0.5 && self.n_tube != self.n_act && !(self.tr_kind == 1 && self.tr > 0.0) {
             self.d_f2 = self.d_f;
             self.d_b2 = self.d_b;
+            self.valve_init = true;
             self.n_tube = self.n_act;
             self.px = 1.0;
         }
-        self.px = (self.px - dt / 0.008).max(0.0);
+        self.px = (self.px - dt / 0.014).max(0.0);
         let vx = if matches!(self.tr_kind, 1 | 3) && self.tr > 0.0 { smooth(if self.tr_kind == 3 { (self.tr * 6.0 - 5.0).max(0.0) } else { self.tr }) } else { 0.0 };
         self.xf = vx.max(smooth(self.px));
-        let aim = if self.tr_kind == 1 && self.tr > 0.5 {
+        let aim = if self.tr_kind == 1 && self.tr > 0.0 && self.slur_weight > 0.0 {
+            // Move the lip target with the resonating air columns instead
+            // of jumping between partials halfway through valve travel.
+            let old = self.tube_old + 12.0 * self.n_old.log2();
+            let new = self.tube + 12.0 * self.n_new.log2();
+            new + vx * (old - new)
+        } else if self.tr_kind == 1 && self.tr > 0.5 {
             self.tube_old + 12.0 * self.n_old.log2()
         } else {
             self.tube + 12.0 * self.n_act.log2()
@@ -1147,8 +2487,45 @@ impl TrumpetVoice {
         self.vib_env += (1.0 - self.vib_env) * dt / 0.12;
         let vib = self.vib_phase.sin();
         let vtype = p.vibrato_type.clamp(0.0, 1.0);
+        // Causal 3-9 Hz vibrato bandpass tracker (zero DC offset, ~0 deg phase lag at 5 Hz)
+        // for physical lip-tension / bore-steepening / brass-flare vibrato coupling.
+        let vib_src = raw_pitch_bend + (p.vibrato_depth * self.vib_env * vib) / 100.0;
+        let is_trp_vib = matches!(self.kind, BrassKind::BbTrumpet | BrassKind::CTrumpet);
+        if !is_trp_vib || !self.gate || self.tr > 0.0 || self.age < 0.055 {
+            self.vib_bp_slow = vib_src;
+            self.vib_bp_fast = vib_src;
+            let dec = (-dt / 0.015).exp();
+            self.vib_bp_pos *= dec;
+            self.vib_bp_vel *= dec;
+        } else {
+            let a_slow = 1.0 - (-TWO_PI * 1.8 * dt).exp();
+            let a_fast = 1.0 - (-TWO_PI * 14.0 * dt).exp();
+            self.vib_bp_slow += a_slow * (vib_src - self.vib_bp_slow);
+            self.vib_bp_fast += a_fast * (vib_src - self.vib_bp_fast);
+            let prev_pos = self.vib_bp_pos;
+            let ramp = ((self.age - 0.055) / 0.060).clamp(0.0, 1.0);
+            let new_pos = (self.vib_bp_fast - self.vib_bp_slow).clamp(-0.30, 0.30) * ramp;
+            let raw_vel = ((new_pos - prev_pos) / (dt * TWO_PI * 5.0)).clamp(-0.35, 0.35);
+            let a_vel = 1.0 - (-TWO_PI * 14.0 * dt).exp();
+            self.vib_bp_pos = new_pos;
+            self.vib_bp_vel += a_vel * (raw_vel - self.vib_bp_vel);
+        }
+        let vib_pos = self.vib_bp_pos;
+        let vib_vel = self.vib_bp_vel;
         self.drift += dt * 2.0 * (self.w_rng_free() - self.drift);
         let support = p.air_support.clamp(0.0, 1.0);
+        // Small, nonperiodic corrections persist during supported long tones.
+        // Fade in after the tongue attack. Pressure acts on the lip aperture
+        // and harmonic balance before radiation, independently of vibrato.
+        let (lip, air) = self.motion.tick(self.fs_os / CTL as f64, 1.0 + 0.5 * (1.0 - support));
+        let motion = self.vib_env;
+        let (lip_cents, air_depth) = match self.kind {
+            BrassKind::BassTuba => (1.8, 0.035),
+            BrassKind::ContrabassTuba | BrassKind::BassTrombone
+            | BrassKind::TenorBassTrombone | BrassKind::FrenchHornF => (3.3, 0.035),
+            BrassKind::DoubleBassTrombone | BrassKind::FrenchHornBb => (4.0, 0.050),
+            _ => (4.8, 0.075),
+        };
         let pc_idx = ((self.note.round() as i32).rem_euclid(12)) as usize;
         let anti = [0.0, 2.2, -2.4, 4.1, -4.3][(p.unison_anti_phasing % 5) as usize];
         let stop = if self.kind.is_horn() || p.hand_stop > 0.0 { p.hand_stop.clamp(0.0, 1.0) } else { 0.0 };
@@ -1176,17 +2553,60 @@ impl TrumpetVoice {
         // Tuning wear: slides pulled out of place, different for every valve combination.
         let wear_cents = if w_tune > 0.0 { w_tune * (14.0 * self.wear.part_gauss(901, 2) + 16.0 * self.wear.part_gauss(combo, 3)) } else { 0.0 };
         let e_now = (p.expression + p.pressure).clamp(0.0, 1.0);
+        self.player.virtual_player = p.virtual_player.clamp(0.0, 1.0);
+        let pf = self.player.step(dt, self.gate, 0.0, e_now);
+        self.player_frame = pf;
+        self.lip_pull_cents *= (-dt / 0.022).exp();
+        if self.tongue_clamp_rem <= 0.0 {
+            self.attack_chaos_t += dt;
+        }
+        self.valve_blip = if self.tr_kind == 1 && self.tr > 0.0 {
+            (PI * self.tr).sin()
+        } else {
+            0.0
+        };
+        let valve_blip_cents = if self.valve_blip > 0.0 {
+            3.5 * self.valve_blip * (self.tube_new - self.tube_old).signum()
+        } else {
+            0.0
+        };
+        let pb_abs = p.pitch_bend.abs();
+        if pb_abs > self.ext_bend_env {
+            self.ext_bend_env = pb_abs;
+        } else {
+            self.ext_bend_env *= (-dt / 0.25).exp();
+            if self.ext_bend_env < 1e-6 {
+                self.ext_bend_env = 0.0;
+            }
+        }
+        let bend_suppress = 1.0 - (self.ext_bend_env / 0.05).clamp(0.0, 1.0);
+        // When external pitch_bend is active, slow the ear servo so it tracks smoothly
+        // without fighting the recorded pitch curve or inducing pitch wobble.
+        self.trim_gain = if bend_suppress < 0.95 {
+            0.12 + 0.23 * ((bend_suppress - 0.85) / 0.10).clamp(0.0, 1.0)
+        } else {
+            0.35
+        };
+        let motion_pitch_scale = if bend_suppress < 0.95 { bend_suppress } else { 1.0 };
+        let vib_blend = 0.25 + 0.75 * (p.vibrato_depth / 24.0).clamp(0.0, 1.0);
+        let player_pitch_cents = (pf.vibrato_cents * vib_blend
+            + (pf.total_pitch_cents - pf.vibrato_cents))
+            * bend_suppress;
         let stat = p.micro_tuning_cents[pc_idx] + anti + (1.0 - p.ear.clamp(0.0, 1.0)) * 100.0 * self.fing.nat_err + wear_cents;
         self.static_cents += (dt / 0.006).min(1.0) * (stat - self.static_cents);
         let cents = self.static_cents
+            + motion * (lip_cents * lip + 0.7 * air) * motion_pitch_scale
             + p.dynamic_pitch.clamp(0.0, 1.0) * 30.0 * (self.expr - 0.7)
             + p.vibrato_depth * self.vib_env * vib
-            + (1.0 - support) * 14.0 * self.drift
-            + 1.2 * self.drift * (p.vibrato_rate / 5.3)
+            + (1.0 - support) * 14.0 * self.drift * (0.25 + 0.75 * motion_pitch_scale)
+            + 1.2 * self.drift * (p.vibrato_rate / 5.3) * motion_pitch_scale
             + stop_pull
             + plunger_pull
             + scoop
-            + fall;
+            + fall
+            + self.lip_pull_cents
+            + valve_blip_cents
+            + player_pitch_cents;
         let tune = (p.tuning_hz / 440.0).clamp(0.8, 1.25);
         let semis = p.pitch_bend + cents / 100.0;
         let f_lo = hz(self.spec.note_min - 1.0);
@@ -1199,10 +2619,13 @@ impl TrumpetVoice {
         self.expr += (e_now - self.expr) * (dt / 0.012).min(1.0);
         self.vel_mix *= (-dt / (x[X_VEL_T] * 0.001)).exp();
         let e = (self.expr + (self.e_att - self.expr) * self.vel_mix).clamp(0.0, 1.0);
-        let gam_full = (x[X_GAM_MIN] + (x[X_GAM_MAX] - x[X_GAM_MIN]) * e.powf(x[X_GAM_POW])) * 2f64.powf(x[X_GAM_REG] * reg);
+        let gam_full = (x[X_GAM_MIN] + (x[X_GAM_MAX] - x[X_GAM_MIN]) * e.powf(x[X_GAM_POW]))
+            * 2f64.powf(x[X_GAM_REG] * reg)
+            * (1.0 - 0.18 * pf.pressure_sag);
         // Growl: the player sings into the instrument; the sung tone modulates the breath.
         let growl = p.growl.clamp(0.0, 1.0);
-        let mut gmod = 1.0 + 0.35 * vtype * vib * self.vib_env + (1.0 - support) * 0.25 * self.drift;
+        let motion_air_scale = 0.50 + 0.50 * motion_pitch_scale;
+        let mut gmod = 1.0 + motion * air_depth * air * motion_air_scale + 0.35 * vtype * vib * self.vib_env + (1.0 - support) * 0.25 * self.drift;
         if growl > 0.0 {
             let fg = if p.growl_freq > 20.0 { p.growl_freq } else { self.spec.growl_hz };
             self.growl_lp += 0.02 * (self.w_rng.next_bipolar() - self.growl_lp);
@@ -1213,15 +2636,44 @@ impl TrumpetVoice {
             let g = self.growl_phase.sin() + 0.2 * (2.0 * self.growl_phase + 0.7).sin();
             gmod *= 1.0 + growl * 0.26 * g;
         }
+        let mut turbulence = 0.0;
+        let mut edge = 0.0;
+        if self.slur_weight > 0.0 && self.slur_time < 0.28 {
+            self.slur_time += dt;
+            let t = self.slur_time;
+            let transit = (t / 0.011) * (1.0 - t / 0.011).exp() * self.slur_weight;
+            let arrival = (t / 0.046) * (1.0 - t / 0.046).exp() * self.slur_weight;
+            gmod *= 1.0 - (0.018 + 0.030 * p.attack_tongue.clamp(0.0, 1.0)) * transit
+                + 0.12 * (self.velocity - 0.54) * arrival;
+            // Residual breath and bell edge outlast the valve movement.
+            let residual = if self.kind.is_horn() {
+                1.0
+            } else if self.kind.is_tuba_family() {
+                0.0
+            } else {
+                0.35
+            };
+            turbulence = transit + arrival * residual;
+            edge = arrival * self.velocity * if self.kind.is_horn() { 1.8 } else { 1.0 };
+        }
         self.gam_mod = gmod.clamp(0.0, 3.0);
         let stacc = p.staccato.clamp(0.0, 1.0);
         // Pressure built up behind the tongue is released as an accent.
-        let kick = 1.0 + x[X_KICK] * self.velocity * (-self.age / (x[X_KICK_T] * 0.001)).exp();
+        let kick_age = if self.tongue_clamp_amt > 1e-4 { self.tongue_rel_t } else { self.age };
+        let kick = 1.0 + x[X_KICK] * self.velocity * (-kick_age / (x[X_KICK_T] * 0.001)).exp();
         self.gam_tgt = if self.gate { gam_full * kick } else { 0.0 };
         if !self.gate {
             // a fall or doit is blown through: the breath lasts while the pitch goes
             let blown = if p.fall != 0.0 { 140.0 * p.fall.abs() } else { 0.0 };
-            let rel_ms = x[X_REL] * (1.0 - 0.6 * stacc) * (1.0 + 0.8 * w_exc) * 4f64.powf(0.5 - self.rel_vel) + blown;
+            // Air support relaxes at the end of a slur, except when
+            // explicitly cut off with the tongue.
+            let release = if self.kind.is_trombone() || self.kind.is_tuba_family() || self.kind.is_horn() {
+                28.0
+            } else {
+                21.0
+            };
+            let carry_ms = self.slur_weight * (1.0 - stacc) * (release - x[X_REL]).max(0.0);
+            let rel_ms = (x[X_REL] + carry_ms) * (1.0 - 0.6 * stacc) * (1.0 + 0.8 * w_exc) * 4f64.powf(0.5 - self.rel_vel) + blown;
             self.gam_c = 1.0 - (-1.0 / (rel_ms.max(1.0) * 0.001 * self.fs_os)).exp();
         }
         // Flutter tongue: the rolled tongue chops the flow.
@@ -1240,17 +2692,44 @@ impl TrumpetVoice {
             self.fl_gate += 0.35 * (1.0 - self.fl_gate);
         }
 
+        // --- natural PlayerState multi-control co-modulation -----------------
+        // When virtual_player > 0, gently co-modulate formant (VocalTractZvt),
+        // brassiness (dynamic bloom), and lip_tension with expression & register.
+        let vp = self.player.virtual_player;
+        let reg_clamped = reg.clamp(-0.6, 0.6);
+        let phrase_env = 0.35 + 0.65 * self.vib_env;
+        let e_rel = self.expr - 0.50;
+        let (vp_lip_tension, vp_formant, vp_brass) = if vp > 0.0 {
+            (
+                vp * (0.07 * reg_clamped + 0.05 * (self.expr - 0.55) + 0.12 * pf.centroid_mod - 0.08 * pf.pressure_sag),
+                vp * (0.10 * e_rel * phrase_env + 0.08 * reg_clamped + 0.22 * pf.centroid_mod - 0.06 * pf.pressure_sag),
+                vp * (0.07 * e_rel * phrase_env + 0.04 * reg_clamped + 0.18 * pf.centroid_mod - 0.06 * pf.pressure_sag),
+            )
+        } else {
+            (0.0, 0.0, 0.0)
+        };
+
         // --- lips ------------------------------------------------------------
         // Tired lips answer slowly, leak air and lose the upper register.
         if w_exc > 0.0 {
             self.lip_jit += dt * 9.0 * (self.w_rng.next_bipolar() - self.lip_jit);
         }
         let shake = p.shake.clamp(0.0, 1.0) * 60.0 * self.shake_phase.sin().max(0.0);
-        let lip_cents = 60.0 * p.lip_tension.clamp(-1.0, 1.0) + shake + w_exc * (220.0 * self.lip_jit * (0.4 + reg.max(0.0)) - 12.0);
+        let lip_tension_eff = (p.lip_tension + vp_lip_tension).clamp(-1.0, 1.0);
+        let lip_cents = 60.0 * lip_tension_eff + shake + w_exc * (220.0 * self.lip_jit * (0.4 + reg.max(0.0)) - 12.0);
         let f_lip = (f0 * self.lip_trim * 2f64.powf(lip_cents / 1200.0)).min(0.2 * self.fs_os);
         self.lip_g = (PI * f_lip / self.fs_os).tan();
-        let q = (x[X_LIP_Q] * 2f64.powf(x[X_LIPQ_REG] * reg) * (1.0 - 0.5 * w_exc)).max(0.7);
+        let q = (x[X_LIP_Q] * 2f64.powf(x[X_LIPQ_REG] * reg) * (1.0 - 0.5 * w_exc) * (1.0 + 0.015 * vib_pos).clamp(0.98, 1.02)).max(0.7);
         self.lip_k = 1.0 / q;
+        // 2-DOF transverse stretching lip mode (w2 ~ 1.45 * w1, bounded coupling c2)
+        let f_lip2 = (1.45 * f_lip).min(0.24 * self.fs_os);
+        self.lip2_g = (PI * f_lip2 / self.fs_os).tan();
+        self.lip2_k = 1.0 / (q * 1.35).clamp(1.0, 6.0);
+        self.lip2_c = if matches!(self.kind, BrassKind::BbTrumpet | BrassKind::CTrumpet) {
+            (0.025 * (0.25 + 0.75 * e) * (1.0 + 0.15 * vib_pos)).clamp(0.0, 0.04)
+        } else {
+            0.0
+        };
         let th = x[X_LIP_TH] + x[X_TH_REG] * reg;
         // A note that does not take (extreme register at pp) is coaxed: the player firms the
         // embouchure until the lips and the air column lock.
@@ -1267,6 +2746,40 @@ impl TrumpetVoice {
         self.soft2 = soft * soft;
         self.coll = x[X_COLL];
 
+        // --- upstream 3-formant vocal-tract impedance Z_vt(s) with gentle orthogonal micro-drift ---
+        let f_ctrl = (p.formant + vp_formant).clamp(0.0, 1.0);
+        let e_vt = self.expr.clamp(0.0, 1.0);
+        let vt_open = 1.0 + 0.18 * vp * (e_vt - 0.45).clamp(-0.45, 0.55) * phrase_env;
+        let vt_rates = [1.85, 3.15];
+        let vt_lp_fcs = [3.2, 4.6];
+        let mut vt_d = [0.0; 2];
+        for k in 0..2 {
+            self.vt_drift_phase[k] += TWO_PI * vt_rates[k] * dt;
+            if self.vt_drift_phase[k] >= TWO_PI {
+                self.vt_drift_phase[k] -= TWO_PI;
+            }
+            let a_vt = (TWO_PI * vt_lp_fcs[k] * dt).min(0.5);
+            let w_vt = self.disp_rng.next_bipolar();
+            self.vt_drift_lp1[k] += a_vt * (w_vt - self.vt_drift_lp1[k]);
+            self.vt_drift_lp2[k] += a_vt * (self.vt_drift_lp1[k] - self.vt_drift_lp2[k]);
+            let norm = self.vt_drift_lp2[k] / (a_vt / 12.0).sqrt().max(1e-6);
+            vt_d[k] = (0.55 * self.vt_drift_phase[k].sin() + 0.45 * norm).clamp(-1.35, 1.35);
+        }
+        let vt_fam = if self.kind.is_tuba_family() { 0.45 } else { 1.0 };
+        let vt_mod = (0.25 + 0.75 * self.vib_env) * vt_fam;
+        let vt_f1 = (650.0 + 180.0 * f_ctrl + 120.0 * e_vt + vt_mod * 280.0 * vt_d[0]).clamp(410.0, 1400.0); // chest/mouth
+        let vt_f2 = (1350.0 + 350.0 * f_ctrl + 200.0 * e_vt + vt_mod * 450.0 * vt_d[1]).clamp(860.0, 2750.0); // vocal presence
+        let vt_f3 = (2380.0 + 340.0 * f_ctrl + 280.0 * reg.clamp(-0.6, 0.6) + 180.0 * e_vt + 220.0 * vib_pos + vt_mod * 110.0 * (0.6 * vt_d[0] - 0.5 * vt_d[1])).clamp(2200.0, 3300.0); // oral/mouthpiece-cavity formant
+        let vt_r1 = (0.30 + 0.25 * e_vt) * vt_open * (1.0 + vt_mod * 0.55 * vt_d[1]).clamp(0.35, 1.85);
+        let vt_r2 = (0.24 + 0.21 * e_vt) * vt_open * (1.0 + vt_mod * 0.56 * vt_d[0]).clamp(0.35, 1.85);
+        let vt_r3 = (0.12 - 0.03 * e_vt) * vt_open * vt_fam * (1.0 - 0.22 * vib_pos).clamp(0.75, 1.25);
+        let vt_q1 = (4.2 * (1.0 - vt_mod * 0.28 * vt_d[0])).clamp(2.2, 6.6);
+        let vt_q2 = (5.5 * (1.0 - vt_mod * 0.28 * vt_d[1])).clamp(2.9, 8.4);
+        let vt_q3 = (5.8 * (1.0 - 0.16 * vt_mod * vt_d[1])).clamp(3.6, 8.2);
+        self.vt.set_formant(0, self.fs_os, vt_f1, vt_q1, vt_r1);
+        self.vt.set_formant(1, self.fs_os, vt_f2, vt_q2, vt_r2);
+        self.vt.set_formant(2, self.fs_os, vt_f3, vt_q3, vt_r3);
+
         // --- mouthpiece ------------------------------------------------------
         let depth = 2f64.powf(1.2 * (p.mouthpiece_depth.clamp(0.0, 1.0) - 0.5));
         // In the top register the lips fill part of the cup, so its resonance stays above the note.
@@ -1279,15 +2792,16 @@ impl TrumpetVoice {
         let mute_in = if self.mute_cur == MuteType::Open { 0.0 } else { self.mute_mix };
         let hand = (1.0 - wah) * if self.mute_cur == MuteType::Open || self.mute_cur == MuteType::Plunger { 1.0 } else { 0.0 };
         let hv = p.half_valve.clamp(0.0, 1.0);
-        let form = 2f64.powf(1.0 * (p.formant.clamp(0.0, 1.0) - 0.5));
+        let form = 2f64.powf(1.0 * ((p.formant + 0.35 * vp_formant).clamp(0.0, 1.0) - 0.5));
         let f_tube = tune * hz(self.tube + semis);
-        let bell_fc = (x[X_BELL_FC] * form * (f0 / 233.0).powf(x[X_BELL_TRK]) * (1.0 - 0.22 * mute_in) * (1.0 - 0.45 * stop) * (1.0 - 0.3 * hand))
+        let bell_fc = (x[X_BELL_FC] * form * (f0 / 233.0).powf(x[X_BELL_TRK]) * (1.0 - 0.22 * mute_in) * (1.0 - 0.45 * stop) * (1.0 - 0.3 * hand) * (1.0 + 0.35 * pf.centroid_mod + 0.18 * vt_mod * vt_d[0]).clamp(0.7, 1.4))
             .clamp(1.7 * f_tube.min(f0), 0.2 * self.fs_os);
         self.bell_g = (PI * bell_fc / self.fs_os).tan();
         self.bell_k = 1.0 / x[X_BELL_Q].max(0.3);
-        // Red rot and dents roughen the wall: more high-frequency loss.
+        // Red rot and dents roughen the wall: more high-frequency loss via 3-pole sqrt(s) filter.
         let visc_fc = (x[X_VISC_FC] * (1.0 - 0.6 * w_struct)).min(0.4 * self.fs_os);
-        self.visc_a = 1.0 - (-TWO_PI * visc_fc / self.fs_os).exp();
+        let visc_alpha = (0.055 * (10500.0 / visc_fc.max(500.0)).powf(0.85)).clamp(0.015, 0.35);
+        self.visc.set_alpha(self.fs_os, visc_alpha);
         self.dc_r = 1.0 - (TWO_PI * x[X_DC] * f_tube / self.fs_os).min(0.2);
         // Water in the tube bubbles: the loss flickers.
         if w_loss > 0.0 {
@@ -1298,20 +2812,61 @@ impl TrumpetVoice {
         }
         let leak = w_loss * (0.03 + 0.10 * self.wear.fault(combo, 41, WearDomain::Loss, 0.6) + 0.10 * self.gurgle * (w_loss - 0.25).max(0.0));
         self.leak = leak;
-        self.loop_g = x[X_LOOP_G] * (1.0 - leak) * (1.0 - 0.04 * mute_in) * (1.0 - 0.10 * stop);
+        self.loop_g = x[X_LOOP_G] * (1.0 - leak) * (1.0 - 0.04 * mute_in) * (1.0 - 0.10 * stop) * (1.0 - 0.02 * self.valve_blip);
         // a half-pressed valve constricts the bore: less gets through to the bell, the top goes first
         self.hv_t = 1.0 - 0.30 * hv;
         self.hv_a = 1.0 - (-TWO_PI * (12000.0 * 0.03f64.powf(hv)).max(2.5 * f0) / self.fs_os).exp();
-        let br = p.brassiness.clamp(0.0, 1.0);
+        let br = (p.brassiness + vp_brass).clamp(0.0, 1.0);
+        // Effective tube length scales nonlinear propagation distance.
+        let tube_len_scale = (hz(self.spec.open_note) / f_tube.max(20.0)).powf(0.20).clamp(0.85, 1.02);
         // Below the default the bore is "widened"; above it the player also pushes harder into the shock regime.
-        self.steep = (x[X_STEEP] * 2f64.powf(x[X_STEEP_REG] * reg) * (br / 0.55).min(1.0) + 14.0 * (br - 0.55).max(0.0)) * (1.0 + 1.2 * stop);
+        self.steep = (x[X_STEEP] * 2f64.powf(x[X_STEEP_REG] * reg) * (br / 0.55).min(1.0) + 14.0 * (br - 0.55).max(0.0))
+            * (1.0 + 1.2 * stop)
+            * tube_len_scale;
+        self.steep *= (1.0 + 0.25 * edge * br)
+            * (1.0 + 0.15 * pf.centroid_mod).clamp(0.90, 1.05)
+            * (1.0 - 0.06 * vib_pos).clamp(0.94, 1.06);
         self.dent_g = if w_struct > 0.0 { 0.10 * w_struct * self.wear.part(902, 4) } else { 0.0 };
 
         // --- turbulence ------------------------------------------------------
         let bn = p.breath_noise.clamp(0.0, 1.0);
-// the reference instruments move only a few dB over the whole breath-noise travel
-        let bn_gain = (0.6 + 0.8 * bn) * (1.0 + 5.0 * w_exc + 3.0 * hv + 1.5 * fl + 1.0 * growl);
-        self.noise_amp = x[X_NOISE] * bn_gain + 0.3 * leak;
+        // Smooth per-register bell modal interpolation (zero-alloc shared-pole crossfade)
+        // + smoothly slewed (25 ms) physical dynamic brass-flare bright bloom across pp -> mf -> ff.
+        if matches!(self.kind, BrassKind::BbTrumpet | BrassKind::CTrumpet) {
+            let silent = self.age < 1.5 * dt && self.energy < 1e-4;
+            let reg_slew = if silent { 1.0 } else { (dt / 0.015).min(1.0) };
+            self.iowa_bell.set_f0(f0, reg_slew);
+            let br_scale = (br / 0.55).clamp(0.0, 1.35);
+            let dyn_u = ((self.expr - 0.35) / 0.65).clamp(0.0, 1.0);
+            let vel_flare = 0.85 + 0.30 * self.velocity.clamp(0.0, 1.0);
+            let flare_tgt = (5.5 * dyn_u.powf(1.2) * br_scale * vel_flare).clamp(0.0, 7.5);
+            let fl_slew = if silent { 1.0 } else { (dt / 0.018).min(1.0) };
+            self.flare_db_smooth += fl_slew * (flare_tgt - self.flare_db_smooth);
+            let scale = if self.kind == BrassKind::CTrumpet { 2f64.powf(2.0 / 12.0) } else { 1.0 };
+            let top = 0.42 * self.fs_out;
+            let flare_fc = (2300.0 * scale).min(top);
+            let flare_vib_db = (-10.0 * vib_pos + 2.0 * vib_vel).clamp(-2.4, 2.4);
+            let flare_eff = (self.flare_db_smooth + flare_vib_db).clamp(-2.5, 9.0);
+            self.bell_rad_eq[0].set_coeffs_from(Biquad::high_shelf(self.fs_out, flare_fc, 0.65, flare_eff));
+            // Dynamic ff brass-flare brilliance alignment (zero at pp/mf, smoothly engages at ff):
+            // recovers the 3.9 kHz & 5.7-7.1 kHz bell presence dip while rolling off >8.4 kHz fizz.
+            let ff_u = ((self.flare_db_smooth - 2.0) / 3.8).clamp(0.0, 1.0);
+            if ff_u > 1e-4 {
+                self.bell_rad_eq[2].set_coeffs_from(Biquad::peaking(self.fs_out, (3900.0 * scale).min(top), 1.8, 2.0 * ff_u));
+                self.bell_rad_eq[3].set_coeffs_from(Biquad::peaking(self.fs_out, (6150.0 * scale).min(top), 1.65, 4.6 * ff_u));
+                self.bell_rad_eq[4].set_coeffs_from(Biquad::high_shelf(self.fs_out, (8400.0 * scale).min(top), 0.90, -7.5 * ff_u));
+            } else {
+                self.bell_rad_eq[2].set_coeffs_from(Biquad::bypass());
+                self.bell_rad_eq[3].set_coeffs_from(Biquad::bypass());
+                self.bell_rad_eq[4].set_coeffs_from(Biquad::bypass());
+            }
+        }
+        // Pitch-tracked 2nd-order Butterworth HPF at ~0.85 * f0 cleans sub-f0 & low inter-harmonic valleys
+        let hp_fc = (0.85 * f0).clamp(80.0, 0.35 * self.fs_os);
+        self.nz_hp.set_coeffs_from(Biquad::highpass(self.fs_os, hp_fc, 0.7071));
+        self.nn_hp.set_coeffs_from(Biquad::highpass(self.fs_out, hp_fc.min(0.40 * self.fs_out), 0.7071));
+        let bn_gain = (0.45 + 1.10 * bn) * (1.0 + 5.0 * w_exc + 3.0 * hv + 1.5 * fl + 1.0 * growl);
+        self.noise_amp = x[X_NOISE] * bn_gain * (1.0 + 1.8 * turbulence * bn) + 0.3 * leak;
         self.jit_amp = (x[X_JIT] * bn_gain).min(0.9);
         self.jit_a = 1.0 - (-TWO_PI * x[X_JIT_BW] / self.fs_os).exp();
         self.noise_q = x[X_NOISE_Q];
@@ -1320,21 +2875,145 @@ impl TrumpetVoice {
         // --- tube length: N periods of the note minus everything else in the loop ----
         let w0 = TWO_PI * f0 / self.fs_os;
         let g0 = (0.5 * w0).tan();
-        let lag_bell = svf_lp_lag(g0, self.bell_g, self.bell_k);
-        let a = self.visc_a;
-        let lag_visc = ((1.0 - a) * w0.sin()).atan2(1.0 - (1.0 - a) * w0.cos());
+        let n_loop = if x[X_TUBE] >= 0.5 { 1.0 } else { 1.0 / self.n_tube };
+        let period_a = self.fs_os / f_tube * n_loop;
+        let lag_bell = svf_ls_lag(g0, self.bell_g, self.bell_k, BELL_LS_NU);
+        let lag_visc = self.visc.phase_lag(self.fs_os, w0);
         let lead_dc = w0.sin().atan2(1.0 - w0.cos()) - (self.dc_r * w0.sin()).atan2(1.0 - self.dc_r * w0.cos());
         let xr = w0 / self.mp_b - self.mp_a / w0;
         let lag_mp = PI + 2.0 * xr.atan();
-        let comp_d = (lag_bell + lag_visc - lead_dc + lag_mp) / w0 + 1.0;
-        let n_loop = if x[X_TUBE] >= 0.5 { 1.0 } else { 1.0 / self.n_tube };
-        let period_a = self.fs_os / f_tube * n_loop;
+        let base_comp_d = (lag_bell + lag_visc - lead_dc + lag_mp) / w0 + 1.0;
+
+        // 3-stage calibrated 1st-order allpass dispersion cascade inside the bore loop:
+        // coherent common-mode + differential dispersion slowly decorrelates high-harmonic
+        // phase (H5-H8) while exact analytical phase lag compensation keeps f0 locked.
+        // Budgeted dynamically against remaining bore delay headroom so extreme upper-register
+        // notes never hit the minimum-delay floor.
+        let headroom = (period_a * 0.85 - base_comp_d - 14.0).max(0.0);
+        let max_stage_tau = (headroom * 0.55 / 3.0).clamp(0.06, 12.0);
+        let a_floor = ((1.0 - max_stage_tau) / (1.0 + max_stage_tau)).clamp(-0.84, 0.90);
+        let a_hi = a_floor.max(-0.45);
+        let disp_base = [-0.66, -0.71, -0.76];
+        let disp_rates = [1.65, 2.75, 4.30];
+        let disp_fcs = [4.2, 6.5, 9.2];
+        let silent_start = self.age < 1.5 * dt && self.energy < 1e-4;
+        let disp_slew = if silent_start { 1.0 } else { (dt / 0.014).min(1.0) };
+        let disp_env = 0.25 + 0.75 * self.vib_env;
+        let mut mod_raw = [0.0; 3];
+        for k in 0..3 {
+            self.disp_phase[k] += TWO_PI * disp_rates[k] * dt;
+            if self.disp_phase[k] >= TWO_PI {
+                self.disp_phase[k] -= TWO_PI;
+            }
+            let a_lp = (TWO_PI * disp_fcs[k] * dt).min(0.5);
+            let w_d = self.disp_rng.next_bipolar();
+            self.disp_lp1[k] += a_lp * (w_d - self.disp_lp1[k]);
+            self.disp_lp2[k] += a_lp * (self.disp_lp1[k] - self.disp_lp2[k]);
+            let norm = self.disp_lp2[k] / (a_lp / 12.0).sqrt().max(1e-6);
+            // Unit-RMS smooth mixture of slow wander and bandlimited noise
+            mod_raw[k] = (0.78 * self.disp_phase[k].sin() + 0.55 * norm).clamp(-1.45, 1.45);
+        }
+        // Coherent common-mode bore dispersion + per-stage differential spread
+        let common_mod = (0.72 * mod_raw[0] + 0.52 * mod_raw[1]).clamp(-1.45, 1.45);
+        let mut lag_ap = 0.0;
+        for k in 0..3 {
+            let m_k = (0.85 * common_mod + 0.25 * mod_raw[k]).clamp(-1.45, 1.45);
+            let tgt_raw = (disp_base[k] + disp_env * 0.060 * m_k).clamp(a_floor, a_hi);
+            let next_a = self.disp_a[k] + disp_slew * (tgt_raw - self.disp_a[k]);
+            if silent_start {
+                self.disp_a[k] = next_a;
+                self.disp_da[k] = 0.0;
+                self.disp_ap[k].set_coeff(next_a);
+            } else {
+                self.disp_da[k] = (next_a - self.disp_a[k]) / CTL as f64;
+            }
+            lag_ap += allpass1_phase_lag(next_a, w0);
+        }
+        // Unity-gain near-field bell-diffraction phase decorrelation targets (H5-H8 band):
+        // smoothly sweeps 6 gentle, low-Q (r ~ 0.68..0.74) 2nd-order allpass stages across
+        // the bell-flare dispersion knee with slow pure-sinusoidal modulation (no pink-noise
+        // FM jitter) so high harmonics decorrelate organically with zero ringing, zero
+        // graininess, and strictly unity spectral magnitude.
+        let diff_mults = [2.6, 3.0, 3.4, 3.8, 4.3, 4.8];
+        let diff_mins = [950.0, 1100.0, 1250.0, 1400.0, 1600.0, 1800.0];
+        let diff_rs = [0.74, 0.73, 0.72, 0.71, 0.69, 0.68];
+        let rad_diff_slew = if silent_start { 1.0 } else { (dt / 0.045).min(1.0) };
+        let smooth_mod = (0.75 * self.disp_phase[0].sin() + 0.35 * self.disp_phase[1].sin()).clamp(-1.15, 1.15);
+        for k in 0..6 {
+            let fc_tgt = ((diff_mults[k] * f0).max(diff_mins[k]) * 2.0_f64.powf(0.72 * disp_env * smooth_mod))
+                .clamp(900.0, 0.42 * self.fs_out);
+            self.rad_diff_fc[k] += rad_diff_slew * (fc_tgt - self.rad_diff_fc[k]);
+            self.rad_diff_ap[k].set(self.fs_out, self.rad_diff_fc[k], diff_rs[k]);
+        }
+
+        // Subtle sub-ms phase-compensated bore jitter (cut 4x vs Wave 3 to preserve natural
+        // brass H6-H10 phase coherence and crest factor while staying orthogonal to pitch)
+        let a_jit = (TWO_PI * 8.0 * dt).min(0.5);
+        let w_jit = self.disp_rng.next_bipolar();
+        self.bore_jit_lp1 += a_jit * (w_jit - self.bore_jit_lp1);
+        self.bore_jit_lp2 += a_jit * (self.bore_jit_lp1 - self.bore_jit_lp2);
+        let norm_jit = (self.bore_jit_lp2 / (a_jit / 12.0).sqrt().max(1e-6)).clamp(-1.6, 1.6);
+        let jit_tgt = (0.0000055 * self.fs_os) * norm_jit * disp_env;
+        self.bore_jit_s += (dt / 0.016).min(1.0) * (jit_tgt - self.bore_jit_s);
+
+        let comp_d = base_comp_d + lag_ap / w0;
         let trim = 1.0 + p.ear.clamp(0.0, 1.0) * (self.trim - 1.0);
         let total = (period_a * trim - comp_d).clamp(6.0, self.max_d);
-        let df = (0.5 * total).floor().max(3.0);
-        let db = (total - df).max(2.5);
-        self.dd_f = (df - self.d_f) / CTL as f64;
-        self.dd_b = (db - self.d_b) / CTL as f64;
+        let df_base = (0.5 * total).max(3.0);
+        let db_base = (total - df_base).max(2.5);
+        let max_jit = (0.25 * (df_base - 3.0).min(db_base - 2.5)).clamp(0.0, 0.000040 * self.fs_os);
+        let jit_d = self.bore_jit_s.clamp(-max_jit, max_jit);
+        let df = df_base + jit_d;
+        let db = db_base - jit_d;
+        if self.valve_init {
+            self.valve_init = false;
+            self.d_f = df;
+            self.d_b = db;
+            self.dd_f = 0.0;
+            self.dd_b = 0.0;
+            let delta_b = (db - self.d_b2).abs();
+            let delta_f = (df - self.d_f2).abs();
+            let is_valve_slide = self.tr_kind == 1 && self.tr > 0.0;
+            self.valve_active_b = is_valve_slide && delta_b >= 2.5;
+            self.valve_active_f = is_valve_slide && delta_f >= 2.5;
+            self.valve_lengthen_b = db >= self.d_b2;
+            self.valve_lengthen_f = df >= self.d_f2;
+            if self.valve_active_b {
+                let n_fill = (delta_b.ceil() as usize + 6).min(self.valve_back.mask.saturating_sub(4));
+                if self.valve_lengthen_b {
+                    for _ in 0..n_fill {
+                        self.valve_back.write(0.0);
+                    }
+                } else {
+                    let d_min = db;
+                    let max_k = self.back.mask.saturating_sub(d_min as usize + 4);
+                    let n_fill = n_fill.min(max_k);
+                    for k in (1..=n_fill).rev() {
+                        self.valve_back.write(self.back.lin(d_min + k as f64));
+                    }
+                }
+            }
+            if self.valve_active_f {
+                let n_fill = (delta_f.ceil() as usize + 6).min(self.valve_fwd.mask.saturating_sub(4));
+                if self.valve_lengthen_f {
+                    for _ in 0..n_fill {
+                        self.valve_fwd.write(0.0);
+                    }
+                } else {
+                    let d_min = df;
+                    let max_r = (self.fwd.mask.saturating_sub(3)) as f64;
+                    let max_k = self.fwd.mask.saturating_sub(d_min as usize + 4);
+                    let n_fill = n_fill.min(max_k);
+                    for k in (1..=n_fill).rev() {
+                        let d_read = (d_min + k as f64 - self.adv).clamp(1.0, max_r);
+                        self.valve_fwd.write(self.fwd.lin(d_read));
+                    }
+                }
+            }
+        } else {
+            self.dd_f = (df - self.d_f) / CTL as f64;
+            self.dd_b = (db - self.d_b) / CTL as f64;
+        }
         self.dent_d = (total * (0.25 + 0.2 * self.wear.part(903, 5))).max(3.0);
         let _ = w_noise;
         self.out_gain = x[X_OUT] * p.volume;
@@ -1347,44 +3026,145 @@ impl TrumpetVoice {
 
     #[inline]
     fn tick(&mut self) -> f64 {
-        self.gam += self.gam_c * (self.gam_tgt - self.gam);
+        let dt_os = 1.0 / self.fs_os;
+        let clamped = self.tongue_clamp_rem > 0.0 && self.gate;
+        if clamped {
+            self.tongue_clamp_rem = (self.tongue_clamp_rem - dt_os).max(0.0);
+            // Lung pressure pre-pressurizes behind the closed tongue before snap release.
+            let pre_c = self.gam_c.max(1.0 - (-dt_os / 0.0028).exp());
+            self.gam += pre_c * (self.gam_tgt - self.gam);
+            // Smoothly close or hold aperture at the tongue seal floor (zero re-tongue click).
+            let close_rate = 1.0 / (0.0012 * self.fs_os);
+            if self.ap > self.tongue_ap_seal {
+                self.ap = (self.ap - close_rate).max(self.tongue_ap_seal);
+            } else {
+                self.ap = (self.ap + close_rate).min(self.tongue_ap_seal);
+            }
+        } else {
+            self.gam += self.gam_c * (self.gam_tgt - self.gam);
+            if self.tongue_rel_t < 1.0 {
+                self.tongue_rel_t = (self.tongue_rel_t + dt_os).min(1.0);
+            }
+            if self.ap < self.ap_tgt {
+                self.ap = (self.ap + self.ap_rate).min(self.ap_tgt);
+            }
+        }
         self.d_f += self.dd_f;
         self.d_b += self.dd_b;
-        if self.ap < self.ap_tgt {
-            self.ap = (self.ap + self.ap_rate).min(self.ap_tgt);
+
+        let w = self.rng.next_bipolar();
+        let mut chaos_win = 0.0;
+        if !clamped && self.attack_chaos_t < self.attack_chaos_dur && self.attack_chaos_amp > 1e-4 {
+            let u = (self.attack_chaos_t / self.attack_chaos_dur).clamp(0.0, 1.0);
+            chaos_win = self.attack_chaos_amp * (PI * u).sin().powf(0.75) * (1.0 - u);
+            self.attack_chaos_x = (1.0 - 1.92 * self.attack_chaos_x * self.attack_chaos_x + 0.08 * w).clamp(-1.0, 1.0);
+            let a_ch = (TWO_PI * 850.0 / self.fs_os).min(0.4);
+            self.attack_chaos_lp += a_ch * (self.attack_chaos_x - self.attack_chaos_lp);
         }
 
-        // lips
-        let (l_lp, l_bp, _) = self.lip.tick(self.dp, self.lip_g, self.lip_k_eff);
-        let h = self.h0 + self.lip_gc * l_lp - self.lip_gs * l_bp;
+        // Post-clamp pressurized mouthpiece cup pop (~2.8 ms C1 raised-sine) + ~10 ms chiff burst
+        let mut cup_pop = 0.0;
+        let mut chiff_flow = 0.0;
+        if !clamped && self.tongue_clamp_amt > 1e-4 && self.tongue_rel_t < 0.035 {
+            let pop_dur = 0.0028;
+            if self.tongue_rel_t < pop_dur {
+                let u = self.tongue_rel_t / pop_dur;
+                let s = (PI * u).sin();
+                let pop_scale = if self.kind.is_tuba_family() {
+                    0.12
+                } else if self.kind.is_trombone() || self.kind.is_horn() {
+                    0.16
+                } else {
+                    0.22
+                };
+                cup_pop = pop_scale * s * s * self.tongue_clamp_amt;
+            }
+            let fc_chiff = if self.kind.is_tuba_family() {
+                1100.0
+            } else if self.kind.is_trombone() || self.kind.is_horn() {
+                1800.0
+            } else {
+                2800.0
+            };
+            let a_lp = (TWO_PI * fc_chiff / self.fs_os).min(0.45);
+            let a_hp = (TWO_PI * (fc_chiff * 0.22) / self.fs_os).min(0.25);
+            self.tongue_chiff_lp += a_lp * (w - self.tongue_chiff_lp);
+            self.tongue_chiff_hp += a_hp * (self.tongue_chiff_lp - self.tongue_chiff_hp);
+            let chiff_nz = self.tongue_chiff_lp - self.tongue_chiff_hp;
+            let u_ch = self.tongue_rel_t / 0.0035;
+            let chiff_env = u_ch * (1.0 - u_ch).exp() * self.tongue_clamp_amt;
+            chiff_flow = chiff_env * 0.095 * chiff_nz * (self.gam + 0.15).min(3.5);
+        }
+
+        // lips (2-DOF coupled swinging + transverse stretching mode)
+        let lip_g_eff = self.lip_g * (1.0 + chaos_win * 0.08 * self.attack_chaos_lp);
+        let (l_lp, l_bp, _) = self.lip.tick(self.dp, lip_g_eff, self.lip_k_eff);
+        let h_lip2 = if self.lip2_c != 0.0 {
+            let (l2_lp, l2_bp, _) = self.lip2.tick(self.dp, self.lip2_g, self.lip2_k);
+            // Opposite-phase transverse stretching softens harsh upper-harmonic slap
+            -self.lip2_c * (self.lip_gc * l2_lp - self.lip_gs * l2_bp)
+        } else {
+            0.0
+        };
+        let h = self.h0 + self.lip_gc * l_lp - self.lip_gs * l_bp + h_lip2 + chaos_win * 0.018 * self.attack_chaos_lp;
         self.lip_k_eff = if h < 0.0 { self.lip_k * (1.0 + self.coll * (-h / (self.h0 + 1e-3)).min(1.0)) } else { self.lip_k };
         // lips cannot open without limit
         let h = h.min(12.0 * self.h0 + 0.05);
-        let w = self.rng.next_bipolar();
         self.jit += self.jit_a * (w - self.jit);
-        let hpos = 0.5 * (h + (h * h + self.soft2).sqrt()) * self.ap * self.fl_gate * (1.0 + self.jit_amp * self.jit / self.jit_a.sqrt()).clamp(0.2, 1.8);
+        let ap_eff = smooth(self.ap.clamp(0.0, 1.0));
+        let hpos = 0.5 * (h + (h * h + self.soft2).sqrt()) * ap_eff * self.fl_gate * (1.0 + self.jit_amp * self.jit / self.jit_a.sqrt()).clamp(0.2, 1.8);
 
-        // wave returning from the bell
-        let mut pm = self.back.cubic(self.d_b);
-        if self.xf > 0.0 {
-            pm += self.xf * (self.back.cubic(self.d_b2) - pm);
-        }
+        // wave returning from the bell (energy-preserving unitary 2x2 Householder valve bypass
+        // for physical valve slides; C1 equal-power crossfade for same-tube partial lip slurs)
+        let pm = if self.xf > 0.0 {
+            if self.valve_active_b {
+                let d_min = if self.valve_lengthen_b { self.d_b2 } else { self.d_b };
+                let d_delta = (self.d_b - self.d_b2).abs().clamp(2.0, self.max_d);
+                let v = if self.valve_lengthen_b { 1.0 - self.xf } else { self.xf };
+                let w_in = self.back.cubic(d_min);
+                let w_ret = self.valve_back.cubic(d_delta);
+                let (w_thru, w_to_slide) = valve_unitary_scatter(w_in, w_ret, v);
+                self.valve_back.write(w_to_slide * 0.9995);
+                if self.xf < 0.15 {
+                    let g = smooth((self.xf / 0.15).clamp(0.0, 1.0));
+                    let direct = self.back.cubic(self.d_b);
+                    direct + g * (w_thru - direct)
+                } else {
+                    w_thru
+                }
+            } else {
+                let (s_xf, c_xf) = (std::f64::consts::FRAC_PI_2 * self.xf.clamp(0.0, 1.0)).sin_cos();
+                c_xf * self.back.cubic(self.d_b) + s_xf * self.back.cubic(self.d_b2)
+            }
+        } else {
+            self.back.cubic(self.d_b)
+        };
 
-        // turbulence made by the jet through the lips
+        // turbulence made by the jet through the lips + pre-lock attack air-burst + tongue chiff
         self.nz += self.nz_a * (w - self.nz);
+        let nz_f = self.nz_hp.process(self.nz);
         // (the fluctuation cannot exceed the flow that carries it)
-        let lim = 0.7 * self.u_abs;
-        let un = (self.noise_amp * self.nz * (self.noise_q * (self.u_abs + 1e-9).ln()).exp()).clamp(-lim, lim);
+        let lim = 0.7 * self.u_abs + chaos_win * 0.08 + chiff_flow.abs();
+        let air_burst = chaos_win * 0.06 * nz_f * (self.gam + 0.1);
+        let un = (self.noise_amp * nz_f * (self.noise_q * (self.u_abs + 1e-9).ln()).exp() + air_burst + chiff_flow).clamp(-lim, lim);
 
-        // cup: C dp/dt = u_lip + u_noise - u_backbore, with Bernoulli flow solved implicitly
-        let gam = self.gam * self.gam_mod;
-        let xx = gam - self.pc + self.mp_a * (self.ubb - un);
-        let ah = self.mp_a * hpos;
-        let s = 0.5 * (-ah + (ah * ah + 4.0 * xx.abs()).sqrt());
+        // cup + upstream 2-formant vocal tract Z_vt(s):
+        //   p_m = gam - (r_vt_inst * u_lip + p_vt_hist)
+        //   C dp_c/dt = u_lip + u_noise - u_backbore, solved via cancellation-free Citardauq
+        let gam = self.gam * self.gam_mod * (1.0 + cup_pop);
+        let (r_vt_inst, p_vt_hist) = self.vt.predict_hist();
+        let p_mouth_eff = gam - p_vt_hist;
+        let r_tot = self.mp_a + r_vt_inst;
+        let xx = p_mouth_eff - self.pc + self.mp_a * (self.ubb - un);
+        let ah = r_tot * hpos;
+        let disc = (ah * ah + 4.0 * xx.abs()).sqrt();
+        let s = (2.0 * xx.abs()) / (ah + disc + 1e-18);
         let sg = if xx >= 0.0 { 1.0 } else { -1.0 };
         let dp = sg * s * s;
         self.u_abs = hpos * s;
-        self.pc = gam - dp;
+        let u_lip = sg * self.u_abs;
+        let p_vt = self.vt.update(u_lip);
+        self.pc = (gam - p_vt) - dp;
         self.dp = dp;
         // backbore inertance into the bore
         self.ubb = (self.ubb + self.mp_b * (self.pc - 2.0 * pm)) / (1.0 + self.mp_b);
@@ -1395,36 +3175,103 @@ impl TrumpetVoice {
             self.ubb = 0.0;
             self.pc = 0.0;
             self.lip = Svf::default();
+            self.lip2 = Svf::default();
+            self.vt.reset();
             self.bell = Svf::default();
-            self.visc = 0.0;
+            self.visc.reset();
+            for ap in &mut self.disp_ap {
+                ap.reset();
+            }
+            self.valve_fwd.clear();
+            self.valve_back.clear();
             self.dc_x1 = 0.0;
             self.dc_y1 = 0.0;
         }
         self.fwd.write(pp);
 
         // forward wave at the bell; loud crests travel faster and catch up (steepening)
-        let v0 = self.fwd.lin(self.d_f + 1.0);
-        let mut adv = (self.steep * v0).clamp(-0.3 * self.d_f, 0.6 * self.d_f);
-        if adv > self.adv + 0.85 {
-            adv = self.adv + 0.85;
+        // scaled by instantaneous bore pressure x effective tube length (brassiness gamma),
+        // with bidirectional monotone slope clamping and unitary Householder valve bypass.
+        let use_lip_xf = self.xf > 0.0 && !self.valve_active_f;
+        let (s_lxf, c_lxf) = if use_lip_xf {
+            (std::f64::consts::FRAC_PI_2 * self.xf.clamp(0.0, 1.0)).sin_cos()
+        } else {
+            (0.0, 1.0)
+        };
+        let d_f_eff = if self.xf > 0.0 && self.valve_active_f {
+            if self.valve_lengthen_f { self.d_f2 } else { self.d_f }
+        } else {
+            self.d_f
+        };
+        if !clamped && self.attack_bloom_t < 0.025 {
+            self.attack_bloom_t = (self.attack_bloom_t + dt_os).min(0.025);
         }
+        let bloom_u = (self.attack_bloom_t / 0.025).clamp(0.0, 1.0);
+        let attack_bloom = bloom_u * bloom_u * bloom_u * (10.0 - 15.0 * bloom_u + 6.0 * bloom_u * bloom_u);
+        let v0 = if use_lip_xf {
+            c_lxf * self.fwd.lin(self.d_f + 1.0) + s_lxf * self.fwd.lin(self.d_f2 + 1.0)
+        } else {
+            self.fwd.lin(d_f_eff + 1.0)
+        };
+        let p_alpha = (400.0 / self.fs_os).min(0.05);
+        self.bore_p_env += p_alpha * (v0.abs() - self.bore_p_env);
+        let p_inst = (0.5 * self.bore_p_env + 0.5 * v0.abs()) / 0.08;
+        let nl_base = (0.65 + 0.33 * p_inst.clamp(0.0, 1.0)).clamp(0.65, 0.98);
+        let nl_gamma = nl_base * (0.03 + 0.97 * attack_bloom);
+        let steep_eff = self.steep * nl_gamma;
+        let d_adv_lim = if use_lip_xf { self.d_f.min(self.d_f2) } else { d_f_eff };
+        let adv = (steep_eff * v0)
+            .clamp(self.adv - 0.95, self.adv + 0.85)
+            .clamp(-0.3 * d_adv_lim, 0.6 * d_adv_lim);
         self.adv = adv;
-        let mut pf = self.fwd.lin(self.d_f + 1.0 - adv);
-        if self.xf > 0.0 {
-            let vb = self.fwd.lin(self.d_f2 + 1.0);
-            let advb = (self.steep * vb).clamp(-0.3 * self.d_f2, 0.6 * self.d_f2);
-            pf += self.xf * (self.fwd.lin(self.d_f2 + 1.0 - advb) - pf);
+        let mut pf = if use_lip_xf {
+            let w_new = self.fwd.lin((self.d_f + 1.0 - adv).max(1.0));
+            let w_old = self.fwd.lin((self.d_f2 + 1.0 - adv).max(1.0));
+            c_lxf * w_new + s_lxf * w_old
+        } else if self.xf > 0.0 && self.valve_active_f {
+            let w_f_in = self.fwd.lin((d_f_eff + 1.0 - adv).max(1.0));
+            let d_delta = (self.d_f - self.d_f2).abs().clamp(2.0, self.max_d);
+            let v = if self.valve_lengthen_f { 1.0 - self.xf } else { self.xf };
+            let w_ret = self.valve_fwd.lin(d_delta);
+            let (w_thru, w_to_slide) = valve_unitary_scatter(w_f_in, w_ret, v);
+            self.valve_fwd.write(w_to_slide * 0.9995);
+            if self.xf < 0.15 {
+                let g = smooth((self.xf / 0.15).clamp(0.0, 1.0));
+                let direct = self.fwd.lin((self.d_f + 1.0 - adv).max(1.0));
+                direct + g * (w_thru - direct)
+            } else {
+                w_thru
+            }
+        } else {
+            self.fwd.lin((self.d_f + 1.0 - adv).max(1.0))
+        };
+        if self.valve_blip > 1e-4 {
+            pf *= 1.0 - 0.025 * self.valve_blip;
         }
 
         if self.hv_t < 1.0 {
             self.hv_lp += self.hv_a * (pf - self.hv_lp);
             pf = self.hv_t * (self.hv_lp + (pf - self.hv_lp) * (2.0 * self.hv_t - 1.0).max(0.0));
         }
-        // bell: low band reflects, high band radiates
-        let (b_lp, _, b_hp) = self.bell.tick(pf, self.bell_g, self.bell_k);
-        self.visc += self.visc_a * (b_lp - self.visc);
-        let dc = self.visc - self.dc_x1 + self.dc_r * self.dc_y1;
-        self.dc_x1 = self.visc;
+        // Subtle Class IV bore/bell non-note injection (kept clean on trumpets to preserve inter-harmonic valleys)
+        let nn_bore_g = if matches!(self.kind, BrassKind::BbTrumpet | BrassKind::CTrumpet | BrassKind::PiccoloTrumpet) {
+            0.0035
+        } else {
+            0.012
+        };
+        pf += self.nn_res_in * nn_bore_g;
+        // 3-stage calibrated 1st-order allpass dispersion cascade (phase-compensated in d_f/d_b)
+        for k in 0..3 {
+            self.disp_a[k] += self.disp_da[k];
+            self.disp_ap[k].set_coeff(self.disp_a[k]);
+            pf = self.disp_ap[k].process(pf);
+        }
+        // bell: Levine–Schwinger reflection zero nuance (b_lp + nu * b_bp) + 3-pole sqrt(s) viscothermal wall loss
+        let (b_lp, b_bp, b_hp) = self.bell.tick(pf, self.bell_g, self.bell_k);
+        let b_refl = b_lp + BELL_LS_NU * b_bp;
+        let v_out = self.visc.tick(b_refl);
+        let dc = v_out - self.dc_x1 + self.dc_r * self.dc_y1;
+        self.dc_x1 = v_out;
         self.dc_y1 = dc;
         let mut refl = dc * self.loop_g;
         if self.dent_g != 0.0 {
@@ -1443,9 +3290,10 @@ impl TrumpetVoice {
             self.zc_frac = frac;
             self.zc_t = 0.0;
             let e = (period * self.f0 / self.fs_os).ln();
-            if a.max(self.sv_amp) > 1e-4 {
+            let in_transient = clamped || self.tongue_rel_t < 0.012 || self.attack_chaos_t < self.attack_chaos_dur || self.tr > 0.0 || self.xf > 0.0;
+            if a.max(self.sv_amp) > 1e-4 && !in_transient {
                 if e.abs() < 0.2 {
-                    self.trim = (self.trim * (-0.5 * e).exp()).clamp(0.85, 1.18);
+                    self.trim = (self.trim * (-self.trim_gain * e).exp()).clamp(0.85, 1.18);
 
                     self.off_n = 0;
                 } else {
@@ -1456,7 +3304,32 @@ impl TrumpetVoice {
         self.sv_prev = sb;
 
         self.energy += 0.0005 * (b_hp.abs() + self.gam - self.energy);
-        b_hp + self.leak * 0.2 * pp
+        let mut rad = b_hp + self.leak * 0.2 * pp;
+        if matches!(self.kind, BrassKind::BbTrumpet | BrassKind::CTrumpet) {
+            // Smooth C-infinity asymmetric brass flare nonlinearity (96 kHz oversampled):
+            // generates warm even harmonics (H2, H4) without hard-clamp discontinuities.
+            self.rad_env += self.rad_env_a * (rad.abs() - self.rad_env);
+            let scale = 2.5 * self.rad_env + 0.08;
+            let u = (rad / scale).tanh();
+            let u2 = u * u;
+            self.rad_x2_dc += self.rad_dc_a * (u2 - self.rad_x2_dc);
+            let dyn_scale = self.expr.clamp(0.0, 1.0).powf(1.2)
+                * (0.35 + 0.65 * (self.bore_p_env / 0.12).clamp(0.0, 1.0));
+            let beta = 0.48 * dyn_scale * (0.04 + 0.96 * attack_bloom) * (1.0 - 0.25 * self.vib_bp_pos).clamp(0.85, 1.15);
+            rad -= beta * scale * (u2 - self.rad_x2_dc);
+        }
+        if attack_bloom < 0.9999 {
+            // Smooth C2-continuous attack harmonic bloom: H1-H4 establish cleanly while H5-H12
+            // open organically over the first ~25 ms without steady-state coloration.
+            let fc_bloom = 340.0 * 52.0_f64.powf(attack_bloom);
+            let a_bloom = 1.0 - (-TWO_PI * fc_bloom / self.fs_os).exp();
+            self.attack_rad_lp += a_bloom * (rad - self.attack_rad_lp);
+            let dry_mix = attack_bloom * attack_bloom;
+            rad = self.attack_rad_lp + dry_mix * (rad - self.attack_rad_lp);
+        } else {
+            self.attack_rad_lp = rad;
+        }
+        rad
     }
 
     /// Radiation filter of a mute: four sections and a gain. `sc` scales with the bell size.
@@ -1542,9 +3415,43 @@ impl TrumpetVoice {
 
     #[inline]
     pub fn process_stereo(&mut self, p: &TrumpetParams) -> (f32, f32) {
-        if !self.active && self.tail < 1e-6 {
-            return (0.0, 0.0);
+        let dt_out = 1.0 / self.fs_out;
+        if !self.gate {
+            self.nn_rest_sec = (self.nn_rest_sec + dt_out).min(5.0);
         }
+        if self.gate {
+            let a_up = 1.0 - (-dt_out / 0.030).exp();
+            self.rest_air_env += a_up * (1.0 - self.rest_air_env);
+            let a_g = 1.0 - (-dt_out / 0.015).exp();
+            self.rest_gate_env += a_g * (1.0 - self.rest_gate_env);
+            let target_scale = (self.expr / 0.72).powf(1.5).clamp(0.05, 1.0) * (0.45 + 0.55 * self.velocity);
+            self.rest_air_scale += a_up * (target_scale - self.rest_air_scale);
+        } else {
+            let a_g = 1.0 - (-dt_out / 0.025).exp();
+            self.rest_gate_env += a_g * (0.0 - self.rest_gate_env);
+            if self.rest_air_env > 0.0 {
+                let tau = if self.nn_rest_sec <= 0.45 { 0.45 } else { 0.028 };
+                self.rest_air_env *= (-dt_out / tau).exp();
+                if self.rest_air_env < 1e-5 {
+                    self.rest_air_env = 0.0;
+                }
+            }
+        }
+        if !self.active {
+            self.player.lung.step(dt_out, false, 0.0);
+            if self.tail < 1e-6 && self.rest_air_env < 1e-5 {
+                return (0.0, 0.0);
+            }
+        }
+        self.nn_f0_phase += TWO_PI * self.f0 / self.fs_out;
+        if self.nn_f0_phase >= TWO_PI {
+            self.nn_f0_phase -= TWO_PI;
+        }
+        let bn_sm = if self.sm_init { self.sm[8] } else { p.breath_noise };
+        let nn_amt = (0.16 + 0.14 * bn_sm.clamp(0.0, 1.0)) * (1.0 + 0.35 * self.wear.level(WearDomain::Noise));
+        let nn = self.non_note.tick(self.nn_f0_phase, self.expr, self.gate, nn_amt);
+        self.nn_res_in = if self.active { nn.resonator_in } else { 0.0 };
+
         let x = self.spec.x;
         let mut m = 0.0;
         if self.active {
@@ -1555,12 +3462,17 @@ impl TrumpetVoice {
             let s0 = self.tick();
             let s1 = self.tick();
             m = self.decimator.decimate(s0, s1) * self.out_gain;
+            if matches!(self.kind, BrassKind::BbTrumpet | BrassKind::CTrumpet) {
+                for ap in &mut self.rad_diff_ap {
+                    m = ap.process(m);
+                }
+            }
             if !self.gate && self.gam < 1e-5 && self.energy < 1e-6 {
                 self.active = false;
             }
 
-            // on-axis beaming of the bell, lost as the bell turns away
-            let ang = p.angle.clamp(0.0, 1.0);
+            // on-axis beaming of the bell, lost as the bell turns away + player sway HF beaming
+            let ang = (p.angle.clamp(0.0, 1.0) + (1.0 - self.player_frame.hf_beaming) * 0.6).clamp(0.0, 1.0);
             if (ang - self.last_dir).abs() > 1e-4 {
                 self.last_dir = if self.last_dir < 0.0 { ang } else { self.last_dir + (ang - self.last_dir).clamp(-4e-4, 4e-4) };
                 let ang = self.last_dir;
@@ -1568,6 +3480,19 @@ impl TrumpetVoice {
                 self.body_hp.set_coeffs_from(Biquad::highpass(self.fs_out, x[X_BODY_F].max(10.0), 0.707));
             }
             m = self.body_hp.process(self.dir_eq.process(m));
+            // Always-on 16-mode Iowa MIS pole-residue brass bell radiation stage + phrase projection nuance.
+            if matches!(self.kind, BrassKind::BbTrumpet | BrassKind::CTrumpet) {
+                m = self.iowa_bell.process(m);
+                for filter in &mut self.bell_rad_eq {
+                    m = filter.process(m);
+                }
+                m *= self.bell_rad_gain;
+                let target = if self.phrase_connected { 1.0 } else { 0.0 };
+                self.phrase_mix += (target - self.phrase_mix) / (0.022 * self.fs_out);
+                let mut projected = m;
+                for filter in &mut self.phrase_eq { projected = filter.process(projected); }
+                m += (projected - m) * self.phrase_mix;
+            }
 
             // mute, or a hand / plunger over the open bell
             let wah = p.mute_wah.clamp(0.0, 1.0);
@@ -1637,6 +3562,26 @@ impl TrumpetVoice {
                 m += wn * 1.6 * (hit - self.rattle_lp);
             }
         }
+        let pp_weight = (1.0 - self.expr).clamp(0.0, 1.0);
+        let is_trp = matches!(self.kind, BrassKind::BbTrumpet | BrassKind::CTrumpet | BrassKind::PiccoloTrumpet);
+        let rel_boost = if !self.gate { 1.0 } else if is_trp { 0.16 } else { 0.35 };
+        let nn_dir_g = if is_trp && self.gate { 0.032 } else { 0.08 };
+        let nn_raw = self.nn_lp.process(
+            nn.direct_out * nn_dir_g + nn.taper_air * 0.16 * (0.4 + 0.6 * pp_weight) * rel_boost,
+        );
+        let nn_hp_sig = self.nn_hp.process(nn_raw);
+        let nn_direct = if self.gate { nn_hp_sig } else { nn_raw };
+        let gap_blend = (1.0 - self.rest_gate_env).clamp(0.0, 1.0) * self.rest_air_env;
+        let rest_air = if gap_blend > 1e-5 {
+            let raw = self.rest_air_noise.next();
+            let warm = self.rest_air_lp.process(self.rest_air_hp.process(raw));
+            let amb_scale = 0.65 + 0.35 * p.ambience.clamp(0.0, 1.0);
+            let wear_scale = 1.0 + 0.20 * self.wear.level(WearDomain::Noise);
+            warm * 0.022 * gap_blend * self.rest_air_scale * amb_scale * wear_scale * p.volume
+        } else {
+            0.0
+        };
+        m += nn_direct * self.out_gain.max(0.25) + rest_air;
 
         // first reflection: longer path as the microphone moves away, weaker off axis
         self.er.write(m);
@@ -1644,8 +3589,22 @@ impl TrumpetVoice {
         // spaced microphones see that reflection at slightly different times
         let sp = 0.3 * (p.mic_spread.clamp(0.0, 1.0) - 0.5);
         let top = 0.028 * self.fs_out;
-        let ml = m + x[X_ER_G] * self.er.lin((er_d * (1.0 + sp)).clamp(1.0, top) + 1.0);
-        let mr = m + x[X_ER_G] * self.er.lin((er_d * (1.0 - sp)).clamp(1.0, top) + 1.0);
+        let sway = self.player_frame.stereo_offset;
+        let mut ml = (m + x[X_ER_G] * self.er.lin((er_d * (1.0 + sp)).clamp(1.0, top) + 1.0)) * (1.0 - 0.30 * sway);
+        let mut mr = (m + x[X_ER_G] * self.er.lin((er_d * (1.0 - sp)).clamp(1.0, top) + 1.0)) * (1.0 + 0.30 * sway);
+
+        // Moonshot 3 strictly energy-passive causal ExciterSSM-16 micro-residual on the close-mic
+        // dry signal (post near-field floor reflection, pre room ambience).
+        // At exciter_ssm == 0.0 this branch is bypassed completely (bit-identical pure physics),
+        // and whenever e_phys == 0.0 tick_with_energy() returns exact 0.0.
+        let ssm_amt = p.exciter_ssm.clamp(0.0, 1.0);
+        if ssm_amt > 0.0 {
+            let mono_dry = 0.5 * (ml + mr);
+            let (feat_x, e_phys) = self.exciter_feat.tick(mono_dry, self.f0);
+            let delta_u = ssm_amt * self.exciter_ssm.tick_with_energy(feat_x, e_phys);
+            ml += delta_u;
+            mr += delta_u;
+        }
         self.ambience.amount = (p.ambience * 2.0 * x[X_ROOM]).clamp(0.0, 1.0);
         self.ambience.room_size = p.room_size;
         self.ambience.mic_spread = 2.0 * p.mic_spread * x[X_SPREAD];
@@ -1673,6 +3632,7 @@ pub struct TrumpetSynth {
     pub pitch_bend_range: f64,
     held_notes: Vec<u8>,
     sustained_notes: Vec<u8>,
+    velocities: [u8; 128],
     sustain_down: bool,
     wheel: f64,
     note_bend: f64,
@@ -1687,6 +3647,7 @@ impl TrumpetSynth {
             pitch_bend_range: 2.0,
             held_notes: Vec::with_capacity(32),
             sustained_notes: Vec::with_capacity(32),
+            velocities: [0; 128],
             sustain_down: false,
             wheel: 0.0,
             note_bend: 0.0,
@@ -1716,14 +3677,20 @@ impl TrumpetSynth {
             return;
         }
         let vel = (velocity as f64 / 127.0).clamp(0.02, 1.0);
+        self.velocities[note.min(127) as usize] = velocity;
         let was_sounding = !self.held_notes.is_empty() || !self.sustained_notes.is_empty();
         self.sustained_notes.retain(|&n| n != note);
         Self::push(&mut self.held_notes, note);
-        if was_sounding && self.voice.gate {
-            self.voice.glide_to(note as f64, &self.params);
+        if was_sounding && self.voice.gate && self.voice.note != note as f64 {
+            self.voice.glide_accent(note as f64, vel, &self.params);
         } else {
             self.voice.note_on(note as f64, vel, &self.params);
         }
+    }
+
+    fn resume(&mut self, note: u8) {
+        let vel = self.velocities[note.min(127) as usize] as f64 / 127.0;
+        self.voice.glide_accent(note as f64, vel, &self.params);
     }
 
     pub fn note_off(&mut self, note: u8) {
@@ -1731,6 +3698,9 @@ impl TrumpetSynth {
     }
 
     fn note_off_vel(&mut self, note: u8, rel: f64) {
+        if !self.held_notes.contains(&note) {
+            return;
+        }
         let was_current = self.held_notes.last() == Some(&note);
         self.held_notes.retain(|&n| n != note);
         if self.sustain_down {
@@ -1739,7 +3709,7 @@ impl TrumpetSynth {
         }
         if let Some(&last) = self.held_notes.last().or(self.sustained_notes.last()) {
             if was_current {
-                self.voice.glide_to(last as f64, &self.params);
+                self.resume(last);
             }
         } else {
             self.voice.rel_vel = rel;
@@ -1755,7 +3725,13 @@ impl TrumpetSynth {
                 if self.sustain_down && !down {
                     self.sustain_down = false;
                     self.sustained_notes.clear();
-                    if self.held_notes.is_empty() {
+                    // Releasing the pedal restores a still-depressed key.
+                    // A key already sounding must not trigger a second glide.
+                    if let Some(&last) = self.held_notes.last() {
+                        if self.voice.note != last as f64 {
+                            self.resume(last);
+                        }
+                    } else {
                         self.voice.note_off();
                     }
                 } else {
@@ -1764,6 +3740,9 @@ impl TrumpetSynth {
             }
             120 | 123 => self.panic(),
             _ => {
+                if matches!(cc, 1 | 2 | 11 | 74) {
+                    self.voice.player.cc_override(cc, norm);
+                }
                 if let Some(i) = CONTROLS.iter().position(|c| c.cc == Some(cc)) {
                     access(&mut self.params, i, Some(norm));
                 }
@@ -1781,6 +3760,11 @@ impl TrumpetSynth {
         self.sustained_notes.clear();
         self.sustain_down = false;
         self.voice.note_off();
+        // A transport stop is not an invitation to slur on restart.
+        self.voice.slur_weight = 0.0;
+        self.voice.may_join = false;
+        self.voice.phrase_connected = false;
+        self.voice.reset_exciter_ssm();
     }
 
     pub fn render_stereo(&mut self, out_l: &mut [f32], out_r: &mut [f32]) {
@@ -1834,6 +3818,8 @@ pub static CONTROLS: &[ControlSpec] = &[
     ControlSpec::new("angle", "Bell angle off axis", Space, Some(13)),
     ControlSpec::new("mic_spread", "Microphone spread", Space, Some(9)),
     ControlSpec::new("volume", "Volume", Space, Some(7)),
+    ControlSpec::new("virtual_player", "Virtual player expression", Performance, None),
+    ControlSpec::new("exciter_ssm", "Causal ExciterSSM-16 micro-residual", Excitation, None),
 ];
 
 const GESTURES: [PipeGesture; 4] = [PipeGesture::NormalValve, PipeGesture::LipSlur, PipeGesture::HornRip, PipeGesture::HalfValveSlide];
@@ -1893,6 +3879,8 @@ fn access(p: &mut TrumpetParams, i: usize, set: Option<f64>) -> f64 {
         30 => lin(&mut p.angle, 0.0, 1.0, set),
         31 => lin(&mut p.mic_spread, 0.0, 1.0, set),
         32 => lin(&mut p.volume, 0.0, 1.25, set),
+        33 => lin(&mut p.virtual_player, 0.0, 1.0, set),
+        34 => lin(&mut p.exciter_ssm, 0.0, 1.0, set),
         _ => 0.0,
     }
 }
@@ -2016,6 +4004,90 @@ mod tests {
         let (a, b, c) = (ac(k - 1), ac(k), ac(k + 1));
         let lag = k as f64 + 0.5 * (a - c) / (a - 2.0 * b + c).min(-1e-12);
         1200.0 * (m * p0 / lag).log2()
+    }
+
+    #[test]
+    fn adjacent_keys_share_the_breath_but_repetitions_are_tongued() {
+        for kind in BrassKind::ALL {
+            let low = ((kind.spec().note_min + kind.spec().note_max) / 2.) as u8;
+            let mut s = TrumpetSynth::new(kind, FS, 393);
+            s.note_on(low, 67);
+            play(&mut s, 0.24);
+            s.note_off(low);
+            play(&mut s, 0.005);
+            s.note_on(low + 2, 102);
+            assert!(s.voice.age > 0.2 && s.voice.slur_weight > 0.0);
+            play(&mut s, 0.08);
+            s.note_on(low + 4, 45);
+            play(&mut s, 0.1);
+            s.note_off(low + 4);
+            assert!((s.voice.velocity - 102. / 127.).abs() < 1e-6);
+            play(&mut s, 0.08);
+            s.note_on(low + 2, 80);
+            assert_eq!(s.voice.age, 0.);
+            play(&mut s, 0.06);
+            s.panic();
+            s.note_on(low, 90);
+            assert_eq!(s.voice.age, 0.);
+            s.note_off(low);
+            play(&mut s, 0.03);
+            s.note_on(low + 2, 80);
+            assert_eq!(s.voice.age, 0.);
+        }
+    }
+
+    #[test]
+    fn phrase_projection_keeps_the_first_attack_and_resets_after_a_rest() {
+        for kind in [BrassKind::BbTrumpet, BrassKind::CTrumpet] {
+            let mut s = TrumpetSynth::new(kind, FS, 731);
+            s.note_on(62, 84);
+            play(&mut s, 0.18);
+            assert_eq!(s.voice.phrase_mix, 0.);
+            s.note_on(65, 90);
+            s.note_off(62);
+            play(&mut s, 0.12);
+            assert!(s.voice.phrase_mix > 0.95);
+            s.note_off(65);
+            play(&mut s, 0.5);
+            s.note_on(62, 84);
+            assert!(!s.voice.phrase_connected);
+            play(&mut s, 0.12);
+            assert!(s.voice.phrase_mix < 0.01);
+        }
+    }
+
+    #[test]
+    fn slur_velocity_drives_air_and_bell_without_a_second_tongue() {
+        for rate in [44100., 48000., 96000.] {
+            let render = |vel| {
+                let mut s = TrumpetSynth::new(BrassKind::BbTrumpet, rate, 934);
+                let mut left = vec![0.; (rate * 0.18) as usize];
+                let mut right = left.clone();
+                s.note_on(62, 80);
+                s.render(&mut left, &mut right);
+                s.note_on(65, vel);
+                s.render(&mut left, &mut right);
+                assert!(left.iter().all(|v|v.is_finite()));
+                assert!(s.voice.age > 0.34);
+                left
+            };
+            let (soft, hard) = (render(45), render(115));
+            assert!(db(&hard) > db(&soft) + 0.2, "{rate}: {} vs {}", db(&hard), db(&soft));
+        }
+    }
+
+    #[test]
+    fn pedal_lift_resumes_the_held_fingering() {
+        let mut s = TrumpetSynth::new(BrassKind::BbTrumpet, FS, 12);
+        s.control_change(64, 127);
+        s.note_off(63); // unmatched releases must not create a sustained note
+        assert!(s.sustained_notes.is_empty());
+        s.note_on(65, 96);
+        s.note_on(69, 88);
+        s.note_off(69);
+        assert_eq!(s.voice.note, 69.0);
+        s.control_change(64, 0);
+        assert_eq!(s.voice.note, 65.0);
     }
 
     #[test]
@@ -2184,5 +4256,730 @@ mod tests {
             }
             assert!(clicks < 3, "{}: {clicks} clicks", kind.name());
         }
+    }
+
+    #[test]
+    fn brassiness_steepening_scales_with_pressure_and_tube_length() {
+        let mut s_pp = TrumpetSynth::new(BrassKind::BbTrumpet, FS, 21);
+        s_pp.control_change(11, 25);
+        s_pp.note_on(60, 35);
+        let x_pp = play(&mut s_pp, 0.5);
+
+        let mut s_ff = TrumpetSynth::new(BrassKind::BbTrumpet, FS, 21);
+        s_ff.control_change(11, 127);
+        s_ff.note_on(60, 122);
+        let x_ff = play(&mut s_ff, 0.5);
+
+        let hf_ratio = |x: &[f32]| -> f64 {
+            let y = &x[12_000..];
+            let d: Vec<f32> = y.windows(2).map(|w| w[1] - w[0]).collect();
+            db(&d) - db(y)
+        };
+        assert!(hf_ratio(&x_ff) > hf_ratio(&x_pp) + 2.0, "ff should have brighter brassy edge than pp");
+        assert!(s_ff.voice.bore_p_env > s_pp.voice.bore_p_env);
+    }
+
+    #[test]
+    fn attack_chaotic_transient_and_lip_pull_settle() {
+        let mut s = TrumpetSynth::new(BrassKind::BbTrumpet, FS, 33);
+        s.set_control("tongue", 0.9);
+        s.note_on(65, 115);
+        assert!(
+            (0.015..=0.030).contains(&s.voice.attack_chaos_dur),
+            "expected 15-30 ms pre-lock duration, got {}",
+            s.voice.attack_chaos_dur
+        );
+        assert!(s.voice.lip_pull_cents < -5.0);
+        play(&mut s, 0.15);
+        assert!(s.voice.lip_pull_cents.abs() < 0.2, "lip pull should settle after attack");
+        assert!(s.voice.attack_chaos_t > s.voice.attack_chaos_dur);
+    }
+
+    #[test]
+    fn valve_transition_impedance_blip() {
+        let mut s = TrumpetSynth::new(BrassKind::BbTrumpet, FS, 44);
+        s.note_on(65, 95); // F4 (open)
+        play(&mut s, 0.2);
+        s.note_on(61, 95); // Db4 (1+2+3 valves)
+        play(&mut s, 0.008);
+        assert_eq!(s.voice.tr_kind, 1);
+        assert!(s.voice.valve_blip > 0.1, "expected valve impedance blip during transition");
+        play(&mut s, 0.15);
+        assert!(s.voice.valve_blip < 1e-4, "valve blip should clear after transition");
+    }
+
+    #[test]
+    fn player_state_integration_and_virtual_player_control() {
+        let mut s = TrumpetSynth::new(BrassKind::BbTrumpet, FS, 77);
+        assert!((s.get_control("virtual_player").unwrap() - 0.75).abs() < 1e-9);
+        assert!((s.params.virtual_player - 0.75).abs() < 1e-9);
+
+        s.note_on(65, 100);
+        let air_start = s.voice.player.lung.air;
+        play(&mut s, 0.6);
+        let air_after = s.voice.player.lung.air;
+        assert!(air_after < air_start, "lung air should deplete while sounding");
+
+        s.note_off(65);
+        play(&mut s, 0.5);
+        assert!(s.voice.player.lung.air > air_after, "lung air should refill after >= 120 ms rest");
+
+        assert!(s.set_control("virtual_player", 0.25));
+        assert!((s.params.virtual_player - 0.25).abs() < 1e-9);
+    }
+
+    #[test]
+    fn vocal_tract_zvt_passive_zero_dc_and_modulates_formants() {
+        let mut vt = VocalTractZvt::<2>::default();
+        vt.set_formant(0, 96_000.0, 800.0, 4.2, 0.20);
+        vt.set_formant(1, 96_000.0, 1650.0, 5.5, 0.14);
+        // Zero DC attenuation: constant unit flow settles to 0 pressure drop
+        let mut last = 0.0;
+        for _ in 0..40_000 {
+            let (r, h) = vt.predict_hist();
+            let p = vt.update(1.0);
+            assert!(((r * 1.0 + h) - p).abs() < 1e-12, "ZDF identity broken");
+            last = p;
+        }
+        assert!(last.abs() < 1e-4, "expected ~0 DC drop, got {last}");
+        // At formant F1 = 800 Hz, steady-state impedance approaches r_peak (~0.20)
+        vt.reset();
+        let w = TWO_PI * 800.0 / 96_000.0;
+        let mut peak = 0.0f64;
+        for n in 0..16_000 {
+            let u = (w * n as f64).sin();
+            let p = vt.update(u);
+            if n > 12_000 {
+                peak = peak.max(p.abs());
+            }
+        }
+        assert!(peak > 0.16 && peak < 0.26, "expected ~0.20 peak at F1, got {peak}");
+    }
+
+    #[test]
+    fn unitary_valve_scattering_conserves_energy_without_cancellation_dip() {
+        // Exact orthogonal Householder norm preservation across all v in [0, 1]
+        for i in 0..=20 {
+            let v = i as f64 / 20.0;
+            let (a, b) = (0.73, -0.41);
+            let (y1, y2) = valve_unitary_scatter(a, b, v);
+            let e_in = a * a + b * b;
+            let e_out = y1 * y1 + y2 * y2;
+            assert!((e_in - e_out).abs() < 1e-14, "non-unitary at v={v}: {e_in} vs {e_out}");
+        }
+        // Real valve transitions (lengthening F4->Db4 and shortening Db4->F4) must not dip > 6 dB
+        let mut s = TrumpetSynth::new(BrassKind::BbTrumpet, FS, 51);
+        s.control_change(11, 105);
+        s.note_on(65, 100); // F4 open
+        let pre = play(&mut s, 0.25);
+        let pre_db = db(&pre[pre.len() - 4800..]);
+        s.note_on(61, 100); // Db4 1+2+3 (lengthening)
+        let trans1 = play(&mut s, 0.10);
+        // Check 5 ms windowed RMS minimum during transition
+        let min_win_db = |buf: &[f32]| -> f64 {
+            buf.windows(240).step_by(48).map(db).fold(f64::INFINITY, f64::min)
+        };
+        let dip1 = pre_db - min_win_db(&trans1[..2400]);
+        assert!(dip1 < 8.0, "lengthening valve dip too deep: -{dip1:.2} dB");
+        let mid = play(&mut s, 0.20);
+        let mid_db = db(&mid[mid.len() - 4800..]);
+        s.note_on(65, 100); // back to F4 open (shortening)
+        let trans2 = play(&mut s, 0.10);
+        let dip2 = mid_db - min_win_db(&trans2[..2400]);
+        assert!(dip2 < 8.0, "shortening valve dip too deep: -{dip2:.2} dB");
+    }
+
+    #[test]
+    fn viscothermal_3pole_phase_lag_matches_time_domain_and_zero_crackle() {
+        let fs_os = 96_000.0;
+        let mut v = Viscothermal3Pole::new(fs_os);
+        v.set_alpha(fs_os, 0.06);
+        let f_test = 1000.0;
+        let w0 = TWO_PI * f_test / fs_os;
+        let lag_ana = v.phase_lag(fs_os, w0);
+        let mut re = 0.0;
+        let mut im = 0.0;
+        let n_start = 4800;
+        let n_len = 4800; // exact 50 periods of 1000 Hz at 96 kHz
+        for n in 0..(n_start + n_len) {
+            let y = v.tick((w0 * n as f64).cos());
+            if n >= n_start {
+                re += y * (w0 * n as f64).cos();
+                im -= y * (w0 * n as f64).sin();
+            }
+        }
+        let lag_sim = (-im).atan2(re);
+        assert!((lag_ana - lag_sim).abs() < 1e-5, "phase lag mismatch: ana={lag_ana} sim={lag_sim}");
+
+        // Crackle check: zero d2 > 0.25 spikes across ff brassy trumpet + valve transitions
+        for kind in [BrassKind::BbTrumpet, BrassKind::CTrumpet, BrassKind::TenorTrombone, BrassKind::FrenchHornF] {
+            let mut s = TrumpetSynth::new(kind, FS, 99);
+            s.control_change(11, 127);
+            s.set_control("brassiness", 0.95);
+            let mid = (0.5 * (kind.spec().note_min + kind.spec().note_max)) as u8;
+            s.note_on(mid, 125);
+            let mut x = play(&mut s, 0.35);
+            s.note_on(mid.saturating_sub(4), 120);
+            x.extend(play(&mut s, 0.35));
+            s.note_on(mid + 3, 120);
+            x.extend(play(&mut s, 0.35));
+            let mut max_d2 = 0.0f64;
+            let mut spikes = 0usize;
+            for w in x.windows(3) {
+                let d2 = ((w[2] - 2.0 * w[1] + w[0]) as f64).abs();
+                if d2 > max_d2 { max_d2 = d2; }
+                if d2 > 0.25 { spikes += 1; }
+            }
+            assert_eq!(spikes, 0, "{}: {spikes} crackle spikes (max d2 = {max_d2:.4})", kind.name());
+        }
+    }
+
+    #[test]
+    fn allpass_dispersion_phase_lag_and_partial_dance_decorrelation() {
+        let fs_os = 96_000.0;
+        let f_test = 440.0;
+        let w0 = TWO_PI * f_test / fs_os;
+        for &a in &[-0.82, -0.70, -0.45, 0.25] {
+            let mut ap = Allpass1::new(a);
+            let lag_ana = allpass1_phase_lag(a, w0);
+            let mut re = 0.0;
+            let mut im = 0.0;
+            let n_start = 4800;
+            let n_len = 9600;
+            for n in 0..(n_start + n_len) {
+                let y = ap.process((w0 * n as f64).cos());
+                if n >= n_start {
+                    re += y * (w0 * n as f64).cos();
+                    im -= y * (w0 * n as f64).sin();
+                }
+            }
+            let lag_sim = (-im).atan2(re);
+            let mut diff = lag_ana - lag_sim;
+            while diff > PI { diff -= TWO_PI; }
+            while diff < -PI { diff += TWO_PI; }
+            assert!(diff.abs() < 1e-4, "allpass a={a} phase lag mismatch: ana={lag_ana} sim={lag_sim}");
+        }
+
+        // Measure sustain H5-H8 psi_PLV and H2-H4 amplitude std (CV_h2_4 in dB) on BbTrumpet A4
+        let mut s = TrumpetSynth::new(BrassKind::BbTrumpet, FS, 42);
+        s.set_control("room", 0.0);
+        s.control_change(11, 105);
+        s.note_on(69, 100);
+        let x = play(&mut s, 1.1);
+        let f0 = 440.0;
+        let win = 1920usize; // 40 ms
+        let hop = 720usize; // 15 ms
+        let start = (0.20 * FS) as usize;
+        let end = x.len() - win;
+        let mut plv_re = [0.0f64; 9];
+        let mut plv_im = [0.0f64; 9];
+        let mut mags_db: [Vec<f64>; 9] = std::array::from_fn(|_| Vec::new());
+        let mut n_frames = 0usize;
+        let mut pos = start;
+        while pos <= end {
+            let mut ph = [0.0f64; 9];
+            for k in 1..=8usize {
+                let wk = TWO_PI * (k as f64 * f0) / FS;
+                let mut re = 0.0;
+                let mut im = 0.0;
+                for i in 0..win {
+                    let h = 0.5 - 0.5 * (TWO_PI * i as f64 / win as f64).cos();
+                    let sample = x[pos + i] as f64 * h;
+                    let ang = wk * (pos + i) as f64;
+                    re += sample * ang.cos();
+                    im -= sample * ang.sin();
+                }
+                ph[k] = im.atan2(re);
+                mags_db[k].push(20.0 * (re.hypot(im) + 1e-12).log10());
+            }
+            for k in 5..=8usize {
+                let psi = ph[k] - (k as f64) * ph[1];
+                plv_re[k] += psi.cos();
+                plv_im[k] += psi.sin();
+            }
+            n_frames += 1;
+            pos += hop;
+        }
+        let plv_h5_8: f64 = (5..=8)
+            .map(|k| plv_re[k].hypot(plv_im[k]) / n_frames as f64)
+            .sum::<f64>()
+            / 4.0;
+        let cv_h2_4: f64 = (2..=4)
+            .map(|k| {
+                let v = &mags_db[k];
+                let mean = v.iter().sum::<f64>() / v.len() as f64;
+                (v.iter().map(|&d| (d - mean).powi(2)).sum::<f64>() / v.len() as f64).sqrt()
+            })
+            .sum::<f64>()
+            / 3.0;
+        println!("BbTrumpet A4 sustain: H5-H8 psi_PLV={plv_h5_8:.3}, CV_h2_4={cv_h2_4:.3} dB");
+        assert!(plv_h5_8 < 0.45, "H5-H8 psi_PLV too phase-locked: {plv_h5_8:.3}");
+        assert!(cv_h2_4 > 0.65, "sustain CV_h2_4 too static: {cv_h2_4:.3} dB");
+    }
+
+    #[test]
+    fn attack_harmonic_staggering_blooms_high_harmonics_organically() {
+        let mut s = TrumpetSynth::new(BrassKind::BbTrumpet, FS, 17);
+        s.set_control("room", 0.0);
+        s.control_change(11, 118);
+        s.note_on(69, 112);
+        let x = play(&mut s, 0.20);
+        let f0 = 440.0;
+        let band_ratio = |center_ms: f64| -> f64 {
+            let win = (0.010 * FS) as usize;
+            let c = (center_ms * 0.001 * FS) as usize;
+            let start = c.saturating_sub(win / 2);
+            let mut e_low = 0.0;
+            let mut e_high = 0.0;
+            for k in 1..=8usize {
+                let wk = TWO_PI * (k as f64 * f0) / FS;
+                let mut re = 0.0;
+                let mut im = 0.0;
+                for i in 0..win {
+                    let h = 0.5 - 0.5 * (TWO_PI * i as f64 / win as f64).cos();
+                    let sample = x[start + i] as f64 * h;
+                    let ang = wk * i as f64;
+                    re += sample * ang.cos();
+                    im -= sample * ang.sin();
+                }
+                let p = re * re + im * im;
+                if k <= 3 { e_low += p; } else if k >= 5 { e_high += p; }
+            }
+            10.0 * ((e_high + 1e-18) / (e_low + 1e-18)).log10()
+        };
+        let early_db = band_ratio(8.0);
+        let bloom_db = band_ratio(22.0);
+        let sustain_db = (band_ratio(65.0) + band_ratio(85.0) + band_ratio(105.0)) / 3.0;
+        println!("BbTrumpet A4 H5-H8/H1-H3: @8ms={early_db:.2} dB, @22ms={bloom_db:.2} dB, sustain={sustain_db:.2} dB");
+        assert!(early_db < -14.0, "early attack H5-H8 @8ms should stay below -14 dB, got {early_db:.2}");
+        assert!(bloom_db > early_db + 2.0, "H5-H8 should bloom cleanly from @8ms ({early_db:.2}) to @22ms ({bloom_db:.2})");
+        assert!(early_db < sustain_db - 2.5, "early attack H5-H8 should lag sustain by >=2.5 dB: @8ms={early_db:.2} vs sustain={sustain_db:.2}");
+    }
+
+    #[test]
+    fn release_rest_air_stays_alive_in_phrase_gaps_and_decays_cleanly_after_600ms() {
+        for kind in [BrassKind::BbTrumpet, BrassKind::CTrumpet, BrassKind::TenorTrombone] {
+            let mut s = TrumpetSynth::new(kind, FS, 29);
+            // Before any note: exact digital silence
+            let pre = play(&mut s, 0.02);
+            assert!(pre.iter().all(|&v| v == 0.0), "{} must be silent before first note", kind.name());
+
+            let note = (0.5 * (kind.spec().note_min + kind.spec().note_max)) as u8;
+            s.note_on(note, 96);
+            let _ = play(&mut s, 0.35);
+            s.note_off(note);
+
+            let tail = play(&mut s, 1.40);
+            let gap = &tail[(0.25 * FS) as usize..(0.45 * FS) as usize];
+            let gap_db = db(gap);
+            let end = &tail[(1.20 * FS) as usize..];
+            let end_db = db(end);
+
+            // Dry mic (room = 0): living air ~-65 dBFS in phrase gap, exact silence (< -100 dBFS) after >0.6s
+            let mut dry = TrumpetSynth::new(kind, FS, 29);
+            dry.set_control("room", 0.0);
+            dry.note_on(note, 96);
+            let _ = play(&mut dry, 0.35);
+            dry.note_off(note);
+            let dry_tail = play(&mut dry, 1.20);
+            let dry_gap_db = db(&dry_tail[(0.25 * FS) as usize..(0.45 * FS) as usize]);
+            let dry_end_db = db(&dry_tail[(0.95 * FS) as usize..]);
+            println!("{} rest-air: wet_gap={gap_db:.2} dBFS, wet_end={end_db:.2} dBFS, dry_gap={dry_gap_db:.2} dBFS, dry_end={dry_end_db:.2} dBFS", kind.name());
+            assert!(
+                gap_db >= -75.0 && gap_db < -42.0,
+                "{} wet phrase rest should be in [-75, -42] dBFS, got {gap_db:.2} dBFS",
+                kind.name()
+            );
+            assert!(
+                end_db < -75.0,
+                "{} wet extended rest must decay cleanly (< -75 dBFS), got {end_db:.2} dBFS",
+                kind.name()
+            );
+            assert!(
+                dry_gap_db >= -75.0 && dry_gap_db < -50.0,
+                "{} dry phrase rest should be in [-75, -50] dBFS, got {dry_gap_db:.2} dBFS",
+                kind.name()
+            );
+            assert!(
+                dry_end_db < -100.0,
+                "{} dry extended rest (>0.6s) must decay to silence (< -100 dBFS), got {dry_end_db:.2} dBFS",
+                kind.name()
+            );
+        }
+    }
+
+    #[test]
+    fn tongue_clamp_pre_pressurizes_detached_and_retongued_and_bypasses_legato_slurs() {
+        // 1. Detached attack: clamp duration in [5, 16] ms, scales with tongue & velocity,
+        //    pre-pressurizes gam while sealing aperture, then releases cleanly with zero crackle.
+        let mut s_fast = TrumpetSynth::new(BrassKind::BbTrumpet, FS, 101);
+        s_fast.control_change(11, 120);
+        s_fast.set_control("tongue", 0.85);
+        s_fast.note_on(69, 122);
+        let dur_fast = s_fast.voice.tongue_clamp_dur;
+        assert!((0.005..=0.016).contains(&dur_fast), "fast clamp_dur out of 5-16 ms: {dur_fast}");
+        assert!(s_fast.voice.tongue_clamp_rem > 0.0 && s_fast.voice.tongue_clamp_amt > 0.5);
+
+        let mut s_soft = TrumpetSynth::new(BrassKind::BbTrumpet, FS, 101);
+        s_soft.control_change(11, 60);
+        s_soft.set_control("tongue", 0.45);
+        s_soft.note_on(69, 30);
+        let dur_soft = s_soft.voice.tongue_clamp_dur;
+        assert!((0.005..=0.016).contains(&dur_soft), "soft clamp_dur out of 5-16 ms: {dur_soft}");
+        assert!(dur_soft > dur_fast + 0.002, "softer attack should hold clamp longer: soft={dur_soft:.4} vs fast={dur_fast:.4}");
+
+        // Advance half-way through clamp: gam should already be pre-pressurized while ap stays sealed
+        let half = play(&mut s_fast, dur_fast * 0.5);
+        assert!(s_fast.voice.tongue_clamp_rem > 0.0);
+        assert!(s_fast.voice.gam > 1.0, "gam should pre-pressurize behind clamped tongue, got {}", s_fast.voice.gam);
+        assert!(s_fast.voice.ap <= s_fast.voice.tongue_ap_seal + 1e-6);
+
+        // Advance through release + sustain
+        let mut full = half;
+        full.extend(play(&mut s_fast, 0.25));
+        assert_eq!(s_fast.voice.tongue_clamp_rem, 0.0);
+        assert!(s_fast.voice.ap > 0.99);
+
+        // 2. Re-tongued repeated note while sounding: engages clamp cleanly
+        s_fast.note_on(69, 115);
+        assert!((0.005..=0.016).contains(&s_fast.voice.tongue_clamp_dur));
+        assert!(s_fast.voice.tongue_clamp_rem > 0.0);
+        full.extend(play(&mut s_fast, 0.25));
+
+        // 3. Legato slur (overlapping different note): completely bypasses tongue_clamp
+        s_fast.note_on(72, 110);
+        assert_eq!(s_fast.voice.tongue_clamp_rem, 0.0, "legato slur must bypass tongue_clamp_rem");
+        assert_eq!(s_fast.voice.tongue_clamp_amt, 0.0, "legato slur must bypass tongue_clamp_amt");
+        full.extend(play(&mut s_fast, 0.25));
+
+        // Verify zero crackle spikes (d2 > 0.25) across detached + re-tongued + legato slur
+        let mut max_d2 = 0.0f64;
+        let mut spikes = 0usize;
+        for w in full.windows(3) {
+            let d2 = ((w[2] - 2.0 * w[1] + w[0]) as f64).abs();
+            if d2 > max_d2 { max_d2 = d2; }
+            if d2 > 0.25 { spikes += 1; }
+        }
+        println!("tongue_clamp sequence: dur_fast={:.2}ms dur_soft={:.2}ms max_d2={max_d2:.4} spikes={spikes}", dur_fast * 1e3, dur_soft * 1e3);
+        assert_eq!(spikes, 0, "expected 0 crackle spikes, got {spikes} (max_d2={max_d2:.4})");
+    }
+
+    #[test]
+    fn bell_rad_eq_h4_presence_matches_iowa_mis_trumpet_without_hf_fizz() {
+        let mut s = TrumpetSynth::new(BrassKind::BbTrumpet, FS, 42);
+        s.set_control("room", 0.0);
+        s.control_change(11, 127);
+        s.note_on(69, 122); // A4 ff
+        let x = play(&mut s, 0.85);
+        let f0 = 440.0;
+        // Multi-frame STFT harmonic average (40 ms Hann frames, 15 ms hop across 0.20..0.75 s)
+        // matching real Iowa MIS sustain harmonic analysis.
+        let win = 1920usize; // 40 ms
+        let hop = 720usize;  // 15 ms
+        let start = (0.20 * FS) as usize;
+        let end = (0.75 * FS) as usize - win;
+        let mut power = [0.0f64; 9];
+        let mut p_8k = 0.0f64;
+        let mut n_frames = 0usize;
+        let mut pos = start;
+        while pos <= end {
+            for k in 1..=8usize {
+                // Peak over +/- 15 cents around k * f0 so slow vibrato doesn't smear DFT bin
+                let mut best_p = 0.0f64;
+                for &df in &[-0.008, 0.0, 0.008] {
+                    let wk = TWO_PI * (k as f64 * f0 * (1.0 + df)) / FS;
+                    let mut re = 0.0;
+                    let mut im = 0.0;
+                    for i in 0..win {
+                        let h = 0.5 - 0.5 * (TWO_PI * i as f64 / win as f64).cos();
+                        let sample = x[pos + i] as f64 * h;
+                        let ang = wk * i as f64;
+                        re += sample * ang.cos();
+                        im -= sample * ang.sin();
+                    }
+                    let p = re * re + im * im;
+                    if p > best_p { best_p = p; }
+                }
+                power[k] += best_p;
+            }
+            let wk_8k = TWO_PI * (18.0 * f0) / FS;
+            let (mut re8, mut im8) = (0.0, 0.0);
+            for i in 0..win {
+                let h = 0.5 - 0.5 * (TWO_PI * i as f64 / win as f64).cos();
+                let sample = x[pos + i] as f64 * h;
+                let ang = wk_8k * i as f64;
+                re8 += sample * ang.cos();
+                im8 -= sample * ang.sin();
+            }
+            p_8k += re8 * re8 + im8 * im8;
+            n_frames += 1;
+            pos += hop;
+        }
+        let h3_db = 10.0 * (power[3] / n_frames as f64 + 1e-24).log10();
+        let rel = |k: usize| 10.0 * (power[k] / n_frames as f64 + 1e-24).log10() - h3_db;
+        let fizz_8k = 10.0 * (p_8k / n_frames as f64 + 1e-24).log10() - h3_db;
+        println!(
+            "PMS Trumpet A4 ff (rel H3): H1={:.1}, H2={:.1}, H3={:.1}, H4={:.1}, H5={:.1}, H6={:.1}, H7={:.1}, H8={:.1}, 8kHz={:.1} dB",
+            rel(1), rel(2), rel(3), rel(4), rel(5), rel(6), rel(7), rel(8), fizz_8k
+        );
+        // Real Iowa MIS A4 ff: H1=-10.7, H2=-3.9, H3=0.0, H4=-3.9, H5=-9.3, H6=-12.2, H7=-18.6, H8=-21.4
+        assert!(rel(4) > -8.5 && rel(4) < 1.5, "H4 (1760 Hz) should sit near Iowa MIS target, got {:.1} dB", rel(4));
+        assert!(fizz_8k < -26.0, "8 kHz band must stay free of fizz (< -26 dB rel H3), got {fizz_8k:.1} dB");
+    }
+
+    #[test]
+    fn player_state_comodulates_formant_brassiness_and_lip_tension_with_expr_and_register() {
+        let probe = |vp: f64, cc11: u8, note: u8| -> (f64, f64, f64, f64, Vec<f32>) {
+            let mut s = TrumpetSynth::new(BrassKind::BbTrumpet, FS, 88);
+            s.set_control("room", 0.0);
+            s.set_control("virtual_player", vp);
+            s.control_change(11, cc11);
+            s.note_on(note, 100);
+            let audio = play(&mut s, 0.45);
+            (s.voice.steep, s.voice.bell_g, s.voice.vt.r_inst, s.voice.lip_g, audio)
+        };
+        let (steep_off_ff, bell_off_ff, vt_off_ff, lip_off_ff, audio_off) = probe(0.0, 122, 76);
+        let (steep_on_ff, bell_on_ff, vt_on_ff, lip_on_ff, audio_on) = probe(0.85, 122, 76);
+        let (steep_on_pp, bell_on_pp, vt_on_pp, _, _) = probe(0.85, 35, 76);
+        let (_, bell_off_lo, _, lip_off_lo, _) = probe(0.0, 90, 58);
+        let (_, bell_on_lo, _, lip_on_lo, _) = probe(0.85, 90, 58);
+
+        assert!(audio_off != audio_on, "virtual_player co-modulation should breathe differently from static MIDI");
+        assert!(steep_on_ff > steep_off_ff, "brassiness should bloom slightly on loud high phrase: {steep_on_ff:.3} vs {steep_off_ff:.3}");
+        assert!(bell_on_ff > bell_off_ff, "bell formant should open slightly on loud high phrase: {bell_on_ff:.5} vs {bell_off_ff:.5}");
+        assert!(vt_on_ff > vt_off_ff, "VocalTractZvt should open on loud phrase: {vt_on_ff:.5} vs {vt_off_ff:.5}");
+        assert!(lip_on_ff != lip_off_ff && lip_on_lo != lip_off_lo, "lip_tension should co-modulate with virtual_player");
+        // Same-note expression bloom (ff vs pp)
+        assert!(vt_on_ff > vt_on_pp && steep_on_ff > steep_on_pp && bell_on_ff > bell_on_pp);
+        // Register co-modulation: upper register lifts formant relative to lower register
+        assert!((bell_on_ff / bell_off_ff) > (bell_on_lo / bell_off_lo));
+
+        // Determinism check
+        let (_, _, _, _, audio_on_2) = probe(0.85, 122, 76);
+        assert_eq!(audio_on, audio_on_2, "PlayerState co-modulation must be deterministic per seed");
+    }
+
+    #[test]
+    fn iowa_bell_resonator_is_jury_stable_normalized_and_matches_fitted_transfer() {
+        for &fs in &[44_100.0, 48_000.0, 96_000.0] {
+            for &scale in &[1.0, 2.0_f64.powf(2.0 / 12.0)] {
+                let mut res = IowaBellResonator::new(fs, scale);
+                assert!(res.is_jury_stable(), "IowaBellResonator unstable at fs={fs} scale={scale}");
+                // Average passband gain across [400*scale, 4000*scale] must be normalized to 0 dB
+                let f_lo = 400.0 * scale;
+                let f_hi = 4000.0 * scale;
+                let n_pts = 64usize;
+                let mean_db: f64 = (0..n_pts)
+                    .map(|i| {
+                        let f = f_lo * (f_hi / f_lo).powf(i as f64 / (n_pts - 1) as f64);
+                        20.0 * res.mag_response(fs, f).max(1e-12).log10()
+                    })
+                    .sum::<f64>()
+                    / n_pts as f64;
+                assert!(mean_db.abs() < 0.05, "passband gain not 0 dB at fs={fs} scale={scale}: {mean_db:.4} dB");
+                // Impulse response decays cleanly and stays finite
+                let y0 = res.process(1.0);
+                assert!(y0.is_finite());
+                let mut tail_peak = 0.0f64;
+                for n in 1..4096 {
+                    let y = res.process(0.0);
+                    assert!(y.is_finite());
+                    if n > 3000 {
+                        tail_peak = tail_peak.max(y.abs());
+                    }
+                }
+                assert!(tail_peak < 1e-6, "impulse response did not decay at fs={fs}: {tail_peak}");
+            }
+        }
+        // Verify 6-register chromatic shared-pole 48 kHz BbTrumpet bell transfer (`[55, 60, 65, 69, 73, 78]`):
+        // smoothly crossfades across all 6 chromatic anchors, stays strictly finite/bounded, and
+        // preserves 0 dB passband normalization.
+        let mut bb = IowaBellResonator::new(48_000.0, 1.0);
+        let mut reg_1760 = [0.0; N_BELL_REG];
+        for (idx, &midi_a) in TRUMPET_BELL_ANCHORS_MIDI.iter().enumerate() {
+            let f0 = midi_to_hz(midi_a);
+            bb.set_f0(f0, 1.0);
+            let db_at = |f: f64| 20.0 * bb.mag_response(48_000.0, f).max(1e-12).log10();
+            let mean_pb: f64 = (0..64)
+                .map(|i| {
+                    let f = 400.0 * (4000.0_f64 / 400.0).powf(i as f64 / 63.0);
+                    db_at(f)
+                })
+                .sum::<f64>()
+                / 64.0;
+            assert!(mean_pb.abs() < 0.05, "register {idx} passband not 0 dB: {mean_pb:+.3} dB");
+            reg_1760[idx] = db_at(1760.0);
+            println!(
+                "IowaBellResonator 48kHz reg={idx} (midi={midi_a:.0}, f0={f0:.1}Hz): 440Hz={:+.2}, 1320Hz={:+.2}, 1760Hz={:+.2}, 5720Hz={:+.2}, 8kHz={:+.2} dB",
+                db_at(440.0), db_at(1320.0), db_at(1760.0), db_at(5720.0), db_at(8000.0)
+            );
+        }
+        let spread = reg_1760.iter().copied().fold(f64::NEG_INFINITY, f64::max)
+            - reg_1760.iter().copied().fold(f64::INFINITY, f64::min);
+        assert!(
+            spread > 0.5,
+            "6-register bell anchors should vary across chromatic pitch registers: {reg_1760:?}"
+        );
+    }
+
+    #[test]
+    fn rapid_20ms_control_modulation_stays_crackle_free() {
+        let mut s = TrumpetSynth::new(BrassKind::BbTrumpet, FS, 42);
+        s.set_control("room", 0.0);
+        s.control_change(11, 112);
+        s.note_on(69, 108); // A4 (trumpet_iowa_a4 scenario)
+        let mut full = Vec::new();
+        // Simulate duplicate_cc0_solo.py sending 20 ms continuous set events across 1.2 s
+        for step in 0..60usize {
+            let t = step as f64 * 0.020;
+            let u = 0.5 + 0.42 * (TWO_PI * 2.3 * t).sin();
+            let v = 0.5 + 0.38 * (TWO_PI * 3.1 * t + 1.1).cos();
+            s.set_control("brassiness", u);
+            s.set_control("formant", v);
+            s.set_control("breath_noise", 0.35 + 0.45 * u);
+            s.set_control("lip_tension", 0.5 + 0.25 * (v - 0.5));
+            s.set_control("air_support", 0.65 + 0.30 * u);
+            full.extend(play(&mut s, 0.020));
+        }
+        let mut max_d2 = 0.0f64;
+        let mut spikes = 0usize;
+        for w in full.windows(3) {
+            let d2 = ((w[2] - 2.0 * w[1] + w[0]) as f64).abs();
+            if d2 > max_d2 { max_d2 = d2; }
+            if d2 > 0.25 { spikes += 1; }
+        }
+        println!("rapid 20ms control mod A4: max_d2={max_d2:.4}, spikes={spikes}");
+        assert_eq!(spikes, 0, "expected 0 crackle spikes under 20ms set automation, got {spikes} (max_d2={max_d2:.4})");
+    }
+
+    #[test]
+    fn long_sustained_note_with_external_pitch_bend_has_no_wobble() {
+        // Simulate trumpet_taps 5.3s Bb4 (MIDI 70) with smooth external pitch-bend curve
+        let mut s = TrumpetSynth::new(BrassKind::BbTrumpet, FS, 19);
+        s.set_control("room", 0.0);
+        s.set_bend_range(2.0);
+        s.control_change(11, 102);
+        s.note_on(70, 96);
+        let mut x = Vec::with_capacity((5.3 * FS) as usize);
+        let target_semis = 0.12_f64; // +12 cents steady external bend with subtle slow bow
+        for step in 0..265usize {
+            let t = step as f64 * 0.020;
+            let semis = target_semis + 0.03 * (TWO_PI * 0.4 * t).sin();
+            let raw14 = (8192.0 + (semis / 2.0) * 8192.0).round().clamp(0.0, 16383.0) as u16;
+            s.pitch_bend(raw14);
+            x.extend(play(&mut s, 0.020));
+        }
+        assert!((s.voice.trim_gain - 0.12).abs() < 1e-6, "expected slowed trim_gain=0.12 under active bend, got {}", s.voice.trim_gain);
+        // Check pitch tracking across 0.5s..5.1s in 250 ms windows against expected bent pitch
+        let mut max_err = 0.0f64;
+        let win = (0.25 * FS) as usize;
+        for w_idx in 2..20usize {
+            let start = w_idx * win;
+            let t_mid = (start + win / 2) as f64 / FS;
+            let semis = target_semis + 0.03 * (TWO_PI * 0.4 * t_mid).sin();
+            let f_exp = midi_to_hz(70.0 + semis);
+            let err = cents(&x[start..start + win], f_exp).abs();
+            if err > max_err { max_err = err; }
+        }
+        let mut spikes = 0usize;
+        for w in x.windows(3) {
+            if ((w[2] - 2.0 * w[1] + w[0]) as f64).abs() > 0.25 {
+                spikes += 1;
+            }
+        }
+        println!("trumpet_taps 5.3s Bb4 external bend: max_pitch_err={max_err:.2}c, spikes={spikes}");
+        assert_eq!(spikes, 0, "expected 0 crackle spikes on 5.3s Bb4");
+        assert!(max_err < 6.0, "pitch wobble under external bend: max_err={max_err:.2}c");
+    }
+
+    #[test]
+    fn exciter_ssm_control_passivity_reset_and_sample_rate_work() {
+        // 1. Default control is 1.0 on TrumpetSynth; weights are < 12 KB and strictly passive.
+        assert!(core::mem::size_of::<ExciterSsmWeights16>() <= 12 * 1024);
+        let mut s_on = TrumpetSynth::new(BrassKind::BbTrumpet, FS, 42);
+        assert!((s_on.get_control("exciter_ssm").unwrap() - 1.0).abs() < 1e-9);
+        assert!(s_on.voice.exciter_ssm.alpha_max() <= 0.25);
+
+        // 2. Strict silence passivity: before note_on, e_phys == 0.0 => exact 0.0 output.
+        let silent = play(&mut s_on, 0.05);
+        assert!(silent.iter().all(|&v| v == 0.0), "ExciterSSM-16 must emit exact 0.0 in silence");
+
+        // 3. exciter_ssm = 0.0 is bit-identical pure physics and differs cleanly from 1.0 on BbTrumpet.
+        let run = |ssm_val: f64| {
+            let mut s = TrumpetSynth::new(BrassKind::BbTrumpet, FS, 42);
+            s.set_control("room", 0.0);
+            assert!(s.set_control("exciter_ssm", ssm_val));
+            s.control_change(11, 118);
+            s.note_on(69, 110);
+            play(&mut s, 0.35)
+        };
+        let off_a = run(0.0);
+        let off_b = run(0.0);
+        let on_a = run(1.0);
+        let on_b = run(1.0);
+        assert_eq!(off_a, off_b, "exciter_ssm=0.0 must be deterministic");
+        assert_eq!(on_a, on_b, "exciter_ssm=1.0 must be deterministic");
+        assert_ne!(off_a, on_a, "trained BbTrumpet ExciterSSM-16 should shape dry excitation");
+        assert!(on_a.iter().all(|v| v.is_finite()));
+        let spikes = on_a.windows(3).filter(|w| ((w[2] - 2.0 * w[1] + w[0]) as f64).abs() > 0.25).count();
+        assert_eq!(spikes, 0, "ExciterSSM-16 must introduce 0 crackle spikes");
+
+        // 4. set_sample_rate() & reset_exciter_ssm() remain Jury-stable and finite across 44.1/48/96 kHz.
+        for &fs in &[44_100.0, 48_000.0, 96_000.0] {
+            s_on.voice.set_sample_rate(fs);
+            s_on.voice.reset_exciter_ssm();
+            let (m1, m2) = s_on.voice.exciter_ssm.pole_magnitudes();
+            assert!(m1.iter().chain(m2.iter()).all(|&m| m.is_finite() && m < 1.0));
+        }
+    }
+
+    #[test]
+    fn vibrato_coupled_lip_and_flare_modulation_is_zero_dc_and_crackle_free() {
+        // 1. Steady +1 semitone pitch bend (DC, 0 Hz) must settle the 3-9 Hz causal vibrato
+        //    bandpass tracker back to ~0 (zero permanent timbre drift on steady bends).
+        let mut s = TrumpetSynth::new(BrassKind::BbTrumpet, FS, 2026);
+        s.set_control("room", 0.0);
+        s.set_control("exciter_ssm", 0.0);
+        s.control_change(11, 110);
+        s.note_on(69, 110);
+        let _ = play(&mut s, 0.40);
+        s.pitch_bend(12288); // +1 semitone step
+        let _ = play(&mut s, 0.80);
+        assert!(
+            s.voice.vib_bp_pos.abs() < 0.02 && s.voice.vib_bp_vel.abs() < 0.02,
+            "Steady DC pitch bend must not bias causal 3-9 Hz vibrato tracker: pos={:.4}, vel={:.4}",
+            s.voice.vib_bp_pos, s.voice.vib_bp_vel
+        );
+
+        // 2. Sinusoidal 5.5 Hz pitch-bend vibrato (±35 cents) must engage the causal tracker
+        //    cleanly with zero crackle spikes (d2 > 0.25 == 0) and finite output.
+        let mut s2 = TrumpetSynth::new(BrassKind::BbTrumpet, FS, 2026);
+        s2.set_control("room", 0.0);
+        s2.set_control("exciter_ssm", 0.0);
+        s2.control_change(11, 115);
+        s2.note_on(69, 115);
+        let mut out = Vec::with_capacity(48_000);
+        let mut max_abs_pos = 0.0_f64;
+        let step = 64usize;
+        for blk in 0..(48_000 / step) {
+            let t = (blk * step) as f64 / FS;
+            let semi = 0.35 * (TWO_PI * 5.5 * t).sin();
+            let pb = (8192.0 + (semi / 2.0) * 8192.0).round().clamp(0.0, 16383.0) as u16;
+            s2.pitch_bend(pb);
+            let mut l = vec![0f32; step];
+            let mut r = vec![0f32; step];
+            s2.render_stereo(&mut l, &mut r);
+            out.extend_from_slice(&l);
+            if t > 0.20 {
+                max_abs_pos = max_abs_pos.max(s2.voice.vib_bp_pos.abs());
+            }
+        }
+        assert!(out.iter().all(|v| v.is_finite()));
+        let spikes = out.windows(3).filter(|w| ((w[2] - 2.0 * w[1] + w[0]) as f64).abs() > 0.25).count();
+        assert_eq!(spikes, 0, "Vibrato-coupled lip/flare modulation must produce 0 crackle spikes");
+        assert!(
+            max_abs_pos > 0.05 && max_abs_pos < 0.60,
+            "5.5 Hz vibrato tracker should respond cleanly: max_abs_pos={max_abs_pos:.4}"
+        );
     }
 }

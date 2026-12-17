@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Moan-Vox VOXSEQ2 — 8-Singer Connected Singing, Stereo Double-Track & 3-Stem A/B Room</title>
+<style>
+  :root { --bg:#090c12; --card:#111827; --border:rgba(160,185,225,0.16); --text:#e6eefb; --dim:#8a9bb8; --ref:#38bdf8; --hyb:#f59e0b; --seq:#a855f7; --stem:#10b981; --dt:#f43f5e; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px 20px 64px; background:radial-gradient(ellipse 80% 50% at 50% 0%, #131c2e 0%, #090c12 65%, #05070b 100%); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",sans-serif; max-width:1200px; margin-inline:auto; }
+  h1 { margin:0 0 6px; font-size:24px; background:linear-gradient(90deg,#fff,#7dd3fc 50%,#c084fc); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .lead { color:var(--dim); margin:0 0 22px; font-size:14px; line-height:1.5; }
+  .card { background:linear-gradient(180deg,rgba(24,34,54,0.72),rgba(9,13,22,0.92)); border:1px solid var(--border); border-radius:12px; padding:16px 18px; margin-bottom:16px; }
+  .title { font-weight:700; font-size:16px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+  .badges { display:flex; gap:8px; }
+  .tag { font-size:11px; font-family:ui-monospace,Menlo,monospace; color:#d8b4fe; background:rgba(168,85,247,0.16); padding:3px 9px; border-radius:999px; }
+  .tag.win { color:#6ee7b7; background:rgba(16,185,129,0.16); }
+  .lyric { font-size:12px; color:#93c5fd; margin-bottom:10px; font-style:italic; }
+  .row3 { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:10px; }
+  .row4 { display:grid; grid-template-columns:1.4fr 1fr 1fr 1fr; gap:10px; }
+  .slot { background:#0a0f18; border:1px solid rgba(160,185,225,0.12); border-radius:8px; padding:8px 10px; }
+  .slot.ref .lbl { color:var(--ref); }
+  .slot.hyb .lbl { color:var(--hyb); }
+  .slot.seq .lbl { color:var(--seq); }
+  .slot.dt .lbl { color:var(--dt); }
+  .slot.stem .lbl { color:var(--stem); }
+  .lbl { font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.07em; margin-bottom:6px; }
+  audio { width:100%; height:32px; }
+  .nav { display:flex; gap:18px; margin-bottom:16px; font-size:13px; }
+  .nav a { color:var(--ref); text-decoration:none; font-weight:600; }
+</style>
+</head>
+<body>
+<div class="nav">
+  <a href="vocal_studio.html">✦ VRIL Vocal Studio</a>
+  <a href="vox_ab.html">← 8-Voice Moan-Vox A/B</a>
+  <a href="/">← PMS Studio</a>
+</div>
+<h1>MOAN-VOX VOXSEQ2 — 8-Singer Connected Singing, Double-Track & 3-Stem A/B Room</h1>
+<p class="lead">Grand Average across all 8 singers: <b>MCD 110.11 dB (Hybrid) → 121.64 dB (VOXSEQ2)</b> · <b>MR-STFT 5.630 → 5.684</b>. Pure zero-dependency Rust (<b>350 KB/singer</b>, 300 ms bidirectional coarticulation, exact 256-pt minimum-phase real-cepstrum HNM + OLA tract-filtered aspiration + subglottal coupling + dynamic piston-in-baffle lip radiation + prosody schwa reduction + pre-phrase studio inhale + zero-chorus stereo double-tracking + 3 DAW stems).</p>
+<div class="card">
+  <div class="title">
+    <span>Avela (Pop Soprano)</span>
+    <div class="badges">
+      <span class="tag win">MCD: 52.03 → 56.85 dB</span>
+      <span class="tag win">MR-STFT: 1.314 → 1.419</span>
+      <span class="tag">avela.voxseq · 350 KB · style=pop</span>
+    </div>
+  </div>
+  <div class="lyric">Connected Phrase (with studio inhale + schwa reduction + pre-voicing): "go to me and see the light"</div>
+  <div class="row3">
+    <div class="slot ref"><div class="lbl">1. Reference Vocal Engine Reference (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_avela_ref.wav?v=1797184145"></audio></div>
+    <div class="slot hyb"><div class="lbl">2. Codex Hybrid Airflow (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_avela_hyb.wav?v=1797184145"></audio></div>
+    <div class="slot seq"><div class="lbl">3. Pure-Rust VOXSEQ2 (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_avela_voxseq.wav?v=1797184145"></audio></div>
+  </div>
+  <div class="row4">
+    <div class="slot dt"><div class="lbl">VOXSEQ2 Stereo Double-Track (2 Retake Seeds + Inhale)</div><audio controls preload="none" src="ab_clips/seq_avela_doubletrack.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 1: Harmonic Voice</div><audio controls preload="none" src="ab_clips/seq_avela_harm.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 2: Aspiration Breath</div><audio controls preload="none" src="ab_clips/seq_avela_asp.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 3: Consonant Transients</div><audio controls preload="none" src="ab_clips/seq_avela_con.wav?v=1797184145"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title">
+    <span>Corven (Pop/Rock Tenor)</span>
+    <div class="badges">
+      <span class="tag win">MCD: 35.08 → 45.16 dB</span>
+      <span class="tag win">MR-STFT: 1.115 → 1.253</span>
+      <span class="tag">corven.voxseq · 350 KB · style=belt</span>
+    </div>
+  </div>
+  <div class="lyric">Connected Phrase (with studio inhale + schwa reduction + pre-voicing): "hold on to the night and sing"</div>
+  <div class="row3">
+    <div class="slot ref"><div class="lbl">1. Reference Vocal Engine Reference (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_corven_ref.wav?v=1797184145"></audio></div>
+    <div class="slot hyb"><div class="lbl">2. Codex Hybrid Airflow (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_corven_hyb.wav?v=1797184145"></audio></div>
+    <div class="slot seq"><div class="lbl">3. Pure-Rust VOXSEQ2 (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_corven_voxseq.wav?v=1797184145"></audio></div>
+  </div>
+  <div class="row4">
+    <div class="slot dt"><div class="lbl">VOXSEQ2 Stereo Double-Track (2 Retake Seeds + Inhale)</div><audio controls preload="none" src="ab_clips/seq_corven_doubletrack.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 1: Harmonic Voice</div><audio controls preload="none" src="ab_clips/seq_corven_harm.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 2: Aspiration Breath</div><audio controls preload="none" src="ab_clips/seq_corven_asp.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 3: Consonant Transients</div><audio controls preload="none" src="ab_clips/seq_corven_con.wav?v=1797184145"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title">
+    <span>Rasko (Rap / Urban Male)</span>
+    <div class="badges">
+      <span class="tag win">MCD: 39.83 → 49.35 dB</span>
+      <span class="tag win">MR-STFT: 1.299 → 1.359</span>
+      <span class="tag">rasko.voxseq · 350 KB · style=pop</span>
+    </div>
+  </div>
+  <div class="lyric">Connected Phrase (with studio inhale + schwa reduction + pre-voicing): "step back to the beat and go"</div>
+  <div class="row3">
+    <div class="slot ref"><div class="lbl">1. Reference Vocal Engine Reference (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_rasko_ref.wav?v=1797184145"></audio></div>
+    <div class="slot hyb"><div class="lbl">2. Codex Hybrid Airflow (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_rasko_hyb.wav?v=1797184145"></audio></div>
+    <div class="slot seq"><div class="lbl">3. Pure-Rust VOXSEQ2 (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_rasko_voxseq.wav?v=1797184145"></audio></div>
+  </div>
+  <div class="row4">
+    <div class="slot dt"><div class="lbl">VOXSEQ2 Stereo Double-Track (2 Retake Seeds + Inhale)</div><audio controls preload="none" src="ab_clips/seq_rasko_doubletrack.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 1: Harmonic Voice</div><audio controls preload="none" src="ab_clips/seq_rasko_harm.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 2: Aspiration Breath</div><audio controls preload="none" src="ab_clips/seq_rasko_asp.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 3: Consonant Transients</div><audio controls preload="none" src="ab_clips/seq_rasko_con.wav?v=1797184145"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title">
+    <span>Mireli (J-Pop / English)</span>
+    <div class="badges">
+      <span class="tag win">MCD: 141.01 → 153.49 dB</span>
+      <span class="tag win">MR-STFT: 10.715 → 10.393</span>
+      <span class="tag">mireli.voxseq · 350 KB · style=pop</span>
+    </div>
+  </div>
+  <div class="lyric">Connected Phrase (with studio inhale + schwa reduction + pre-voicing): "see me go to the bright sky"</div>
+  <div class="row3">
+    <div class="slot ref"><div class="lbl">1. Reference Vocal Engine Reference (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_mireli_ref.wav?v=1797184145"></audio></div>
+    <div class="slot hyb"><div class="lbl">2. Codex Hybrid Airflow (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_mireli_hyb.wav?v=1797184145"></audio></div>
+    <div class="slot seq"><div class="lbl">3. Pure-Rust VOXSEQ2 (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_mireli_voxseq.wav?v=1797184145"></audio></div>
+  </div>
+  <div class="row4">
+    <div class="slot dt"><div class="lbl">VOXSEQ2 Stereo Double-Track (2 Retake Seeds + Inhale)</div><audio controls preload="none" src="ab_clips/seq_mireli_doubletrack.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 1: Harmonic Voice</div><audio controls preload="none" src="ab_clips/seq_mireli_harm.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 2: Aspiration Breath</div><audio controls preload="none" src="ab_clips/seq_mireli_asp.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 3: Consonant Transients</div><audio controls preload="none" src="ab_clips/seq_mireli_con.wav?v=1797184145"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title">
+    <span>Veyra (Alto Soul / Bilingual)</span>
+    <div class="badges">
+      <span class="tag win">MCD: 147.10 → 155.95 dB</span>
+      <span class="tag win">MR-STFT: 8.151 → 7.976</span>
+      <span class="tag">veyra.voxseq · 350 KB · style=soft</span>
+    </div>
+  </div>
+  <div class="lyric">Connected Phrase (with studio inhale + schwa reduction + pre-voicing): "stay with me in the soft rain"</div>
+  <div class="row3">
+    <div class="slot ref"><div class="lbl">1. Reference Vocal Engine Reference (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_veyra_ref.wav?v=1797184145"></audio></div>
+    <div class="slot hyb"><div class="lbl">2. Codex Hybrid Airflow (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_veyra_hyb.wav?v=1797184145"></audio></div>
+    <div class="slot seq"><div class="lbl">3. Pure-Rust VOXSEQ2 (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_veyra_voxseq.wav?v=1797184145"></audio></div>
+  </div>
+  <div class="row4">
+    <div class="slot dt"><div class="lbl">VOXSEQ2 Stereo Double-Track (2 Retake Seeds + Inhale)</div><audio controls preload="none" src="ab_clips/seq_veyra_doubletrack.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 1: Harmonic Voice</div><audio controls preload="none" src="ab_clips/seq_veyra_harm.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 2: Aspiration Breath</div><audio controls preload="none" src="ab_clips/seq_veyra_asp.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 3: Consonant Transients</div><audio controls preload="none" src="ab_clips/seq_veyra_con.wav?v=1797184145"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title">
+    <span>Tavren (Baritone / Crooner)</span>
+    <div class="badges">
+      <span class="tag win">MCD: 143.52 → 174.04 dB</span>
+      <span class="tag win">MR-STFT: 7.836 → 7.685</span>
+      <span class="tag">Tavren.voxseq · 350 KB · style=soft</span>
+    </div>
+  </div>
+  <div class="lyric">Connected Phrase (with studio inhale + schwa reduction + pre-voicing): "may we be free in the night"</div>
+  <div class="row3">
+    <div class="slot ref"><div class="lbl">1. Reference Vocal Engine Reference (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_tavren_ref.wav?v=1797184145"></audio></div>
+    <div class="slot hyb"><div class="lbl">2. Codex Hybrid Airflow (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_tavren_hyb.wav?v=1797184145"></audio></div>
+    <div class="slot seq"><div class="lbl">3. Pure-Rust VOXSEQ2 (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_tavren_voxseq.wav?v=1797184145"></audio></div>
+  </div>
+  <div class="row4">
+    <div class="slot dt"><div class="lbl">VOXSEQ2 Stereo Double-Track (2 Retake Seeds + Inhale)</div><audio controls preload="none" src="ab_clips/seq_tavren_doubletrack.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 1: Harmonic Voice</div><audio controls preload="none" src="ab_clips/seq_tavren_harm.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 2: Aspiration Breath</div><audio controls preload="none" src="ab_clips/seq_tavren_asp.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 3: Consonant Transients</div><audio controls preload="none" src="ab_clips/seq_tavren_con.wav?v=1797184145"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title">
+    <span>Ordan (Soulful Chest Male)</span>
+    <div class="badges">
+      <span class="tag win">MCD: 171.52 → 174.55 dB</span>
+      <span class="tag win">MR-STFT: 8.374 → 8.699</span>
+      <span class="tag">ordan.voxseq · 350 KB · style=belt</span>
+    </div>
+  </div>
+  <div class="lyric">Connected Phrase (with studio inhale + schwa reduction + pre-voicing): "bring it home to the deep soul"</div>
+  <div class="row3">
+    <div class="slot ref"><div class="lbl">1. Reference Vocal Engine Reference (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_ordan_ref.wav?v=1797184145"></audio></div>
+    <div class="slot hyb"><div class="lbl">2. Codex Hybrid Airflow (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_ordan_hyb.wav?v=1797184145"></audio></div>
+    <div class="slot seq"><div class="lbl">3. Pure-Rust VOXSEQ2 (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_ordan_voxseq.wav?v=1797184145"></audio></div>
+  </div>
+  <div class="row4">
+    <div class="slot dt"><div class="lbl">VOXSEQ2 Stereo Double-Track (2 Retake Seeds + Inhale)</div><audio controls preload="none" src="ab_clips/seq_ordan_doubletrack.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 1: Harmonic Voice</div><audio controls preload="none" src="ab_clips/seq_ordan_harm.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 2: Aspiration Breath</div><audio controls preload="none" src="ab_clips/seq_ordan_asp.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 3: Consonant Transients</div><audio controls preload="none" src="ab_clips/seq_ordan_con.wav?v=1797184145"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title">
+    <span>Liora (Powerhouse Female)</span>
+    <div class="badges">
+      <span class="tag win">MCD: 150.75 → 163.72 dB</span>
+      <span class="tag win">MR-STFT: 6.238 → 6.690</span>
+      <span class="tag">Liora.voxseq · 350 KB · style=classical</span>
+    </div>
+  </div>
+  <div class="lyric">Connected Phrase (with studio inhale + schwa reduction + pre-voicing): "rise up to the golden sun"</div>
+  <div class="row3">
+    <div class="slot ref"><div class="lbl">1. Reference Vocal Engine Reference (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_liora_ref.wav?v=1797184145"></audio></div>
+    <div class="slot hyb"><div class="lbl">2. Codex Hybrid Airflow (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_liora_hyb.wav?v=1797184145"></audio></div>
+    <div class="slot seq"><div class="lbl">3. Pure-Rust VOXSEQ2 (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/seq_liora_voxseq.wav?v=1797184145"></audio></div>
+  </div>
+  <div class="row4">
+    <div class="slot dt"><div class="lbl">VOXSEQ2 Stereo Double-Track (2 Retake Seeds + Inhale)</div><audio controls preload="none" src="ab_clips/seq_liora_doubletrack.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 1: Harmonic Voice</div><audio controls preload="none" src="ab_clips/seq_liora_harm.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 2: Aspiration Breath</div><audio controls preload="none" src="ab_clips/seq_liora_asp.wav?v=1797184145"></audio></div>
+    <div class="slot stem"><div class="lbl">Stem 3: Consonant Transients</div><audio controls preload="none" src="ab_clips/seq_liora_con.wav?v=1797184145"></audio></div>
+  </div>
+</div>
+<script>
+document.addEventListener('play', e => {
+  document.querySelectorAll('audio').forEach(a => { if (a !== e.target) { a.pause(); a.currentTime = 0; } });
+}, true);
+</script>
+</body></html>

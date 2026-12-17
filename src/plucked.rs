@@ -39,6 +39,7 @@ mod partials;
 use crate::modal_bank::{Bank, Colour, Shape};
 use crate::dsp::{DcBlocker, Rng, TWO_PI};
 use crate::instrument::{ControlGroup, ControlSpec, PmsInstrument};
+use crate::non_note::{NonNoteEngine, NonNoteProfile};
 use crate::reverb::StageAmbience;
 use crate::wear::{Wear, WearDomain};
 use std::f64::consts::PI;
@@ -461,6 +462,8 @@ struct Pluck {
     u: f64,
     noise: f64,
     tm: f64,
+    tens_atk: f64,
+    tens_atk_k: f64,
     contact: f64,
     slip: f64,
     rel_sig: f64,
@@ -542,6 +545,8 @@ struct Voice {
     glide: f64,
     glide_k: f64,
     tm: f64,
+    tens_atk: f64,
+    tens_atk_k: f64,
     nbend: f64,
     npress: f64,
     timbre: f64,
@@ -625,6 +630,8 @@ impl Voice {
             glide: 0.0,
             glide_k: 0.0,
             tm: 0.0,
+            tens_atk: 0.0,
+            tens_atk_k: 0.0,
             nbend: 0.0,
             npress: 0.0,
             timbre: 0.5,
@@ -789,6 +796,7 @@ impl Voice {
             self.dsig = 0.0;
             self.glide = 0.0;
             self.tm = 0.0;
+            self.tens_atk = 0.0;
             self.nbend = 0.0;
             self.npress = 0.0;
             self.timbre = 0.5;
@@ -839,6 +847,8 @@ impl Voice {
         }
         self.rel_sig = p.rel_sig;
         self.tm = p.tm;
+        self.tens_atk = p.tens_atk;
+        self.tens_atk_k = p.tens_atk_k;
         self.glide = p.glide;
         self.glide_k = (-(TICK as f64) / (self.fs * 0.03)).exp();
         self.buzz = p.buzz;
@@ -859,10 +869,16 @@ impl Voice {
             self.dsig = tgt;
         }
         let vib = c.vib * (c.vib_depth + 50.0 * self.npress);
-        let cents = c.cents + 100.0 * self.nbend + vib + self.glide + self.tm + c.drift * self.u;
+        let cents = c.cents + 100.0 * self.nbend + vib + self.glide + self.tm + self.tens_atk + c.drift * self.u;
         self.glide *= self.glide_k;
         if self.ph != Ph::Push {
             self.tm *= 0.998; // ~0.33 s: follows the string's energy
+            if self.tens_atk > 0.0 {
+                self.tens_atk *= self.tens_atk_k;
+                if self.tens_atk < 0.01 {
+                    self.tens_atk = 0.0;
+                }
+            }
         }
         if (cents - self.cents_applied).abs() > 0.02 {
             self.retune(cents);
@@ -1377,6 +1393,10 @@ pub struct PluckedSynth {
     moved: Vec<f64>,
     /// Knocks waiting for their finger to let go: samples, bank, pluck force dB, whole or one sixth.
     waiting: Vec<(usize, usize, f64, bool)>,
+    non_note: NonNoteEngine,
+    non_note_phase: f64,
+    non_note_f0: f64,
+    last_note: Option<u8>,
 }
 
 impl PluckedSynth {
@@ -1416,6 +1436,10 @@ impl PluckedSynth {
             knocks: Vec::new(),
             moved: Vec::new(),
             waiting: Vec::with_capacity(64),
+            non_note: NonNoteEngine::new(NonNoteProfile::PluckedString, fs, seed ^ 0x4E6F_6E4E_6F74_6502),
+            non_note_phase: 0.0,
+            non_note_f0: 220.0,
+            last_note: None,
         };
         let id = kind as usize;
         for &(hm, _) in partials::table(kind) {
@@ -1638,6 +1662,11 @@ impl PluckedSynth {
         let inh = lerp_pairs(fit.inh, hm, true) * harm * harm;
         let push_ms = sp.push_ms.max(350.0 / f0) * 2f64.powf((c(C::Attack) - 0.5) * 4.0);
         let rel = c(C::Release);
+        let hi = ((vel - 0.50) / 0.50).clamp(0.0, 1.0);
+        let reg = (80.0 / f0.max(80.0)).powf(0.30).clamp(0.4, 1.25);
+        let tens_atk = if hi > 0.0 { (4.0 + 8.5 * reg) * hi * hi } else { 0.0 };
+        let tens_tau = (0.045 + 0.065 * (1.0 - (m - 40.0) / 48.0).clamp(0.0, 1.0)).clamp(0.045, 0.120);
+        let tens_atk_k = (-(TICK as f64) / (self.fs * tens_tau)).exp();
         Pluck {
             tab: partials::table(self.kind),
             hm,
@@ -1665,6 +1694,8 @@ impl PluckedSynth {
             u,
             noise,
             tm: (sp.tm_cents * vel * vel * 65.4 / f0).min(8.0),
+            tens_atk,
+            tens_atk_k,
             contact: 60.0,
             // about 12 ms in the references; quicker for hard plucks, a nail or a sharp attack
             slip: 0.012 * self.fs * 2f64.powf((0.5 - c(C::Attack)) * 3.0 + (0.5 - c(C::Nail)) * 1.5 + (0.7 - vel) * 0.5),
@@ -1690,8 +1721,22 @@ impl PluckedSynth {
         let vel = (velocity as f64 / 127.0).clamp(0.02, 1.0);
         self.age = self.age.wrapping_add(1);
         let age = self.age;
+        let (j0, j1, j2, j3, j4) = (
+            self.rng.next_bipolar(),
+            self.rng.next_bipolar(),
+            self.rng.next_bipolar(),
+            self.rng.next_bipolar(),
+            self.rng.next_bipolar(),
+        );
         if self.kind.is_harp() {
-            let cfg = self.pluck_cfg(note, vel, 0, 0.0);
+            let mut cfg = self.pluck_cfg(note, vel, 0, 0.0);
+            cfg.beta = (cfg.beta * (1.0 + 0.025 * j0)).clamp(0.02, 0.98);
+            cfg.fc = (cfg.fc * (1.0 + 0.04 * j1)).clamp(20.0, 0.4 * self.fs);
+            cfg.force *= 1.0 + 0.015 * j2;
+            cfg.r = (cfg.r * (1.0 + 0.06 * j3)).clamp(0.0, 1.0);
+            cfg.noise *= 1.0 + 0.12 * j4;
+            cfg.contact *= 1.0 + 0.10 * j1;
+            cfg.tens_atk *= 1.0 + 0.06 * j0;
             let i = self.voices.iter().position(|v| v.on && v.note == note).or_else(|| self.voices.iter().position(|v| !v.on)).unwrap_or_else(|| {
                 // Steal the quietest string.
                 let mut b = (f64::INFINITY, 0);
@@ -1704,24 +1749,51 @@ impl PluckedSynth {
                 b.1
             });
             let same = self.voices[i].on;
+            if let Some(prev) = self.last_note {
+                let leap = note as f64 - prev as f64;
+                if leap.abs() >= 2.0 {
+                    self.non_note.trigger_finger_slide(leap, vel * 0.45);
+                }
+            }
+            if !same {
+                self.non_note.trigger_body_tap(vel);
+            }
+            self.last_note = Some(note);
+            self.non_note_f0 = cfg.f0;
             self.knock(&cfg);
             self.voices[i].pluck(&cfg, note, !same, age);
         } else {
             let s = self.choose_string(note);
             let fret = note as f64 - GUITAR_OPEN[s] as f64;
             let mut cfg = self.pluck_cfg(note, vel, s, fret);
+            cfg.beta = (cfg.beta * (1.0 + 0.025 * j0)).clamp(0.02, 0.98);
+            cfg.fc = (cfg.fc * (1.0 + 0.04 * j1)).clamp(20.0, 0.4 * self.fs);
+            cfg.force *= 1.0 + 0.015 * j2;
+            cfg.r = (cfg.r * (1.0 + 0.06 * j3)).clamp(0.0, 1.0);
+            cfg.noise *= 1.0 + 0.12 * j4;
+            cfg.contact *= 1.0 + 0.10 * j1;
+            cfg.tens_atk *= 1.0 + 0.06 * j0;
+            cfg.buzz *= 1.0 + 0.12 * j3;
+            if fret > 0.0 && vel > 0.60 {
+                cfg.buzz += 0.008 * vel * vel * (0.5 + 0.5 * j4);
+            }
             let lg = self.cv[C::Legato as usize];
             let sq = self.cv[C::Squeak as usize].powf(2.5);
             let v = &self.voices[s];
             let shift = (fret - self.last_fret[s]).abs();
             let same = v.on && v.note == note;
             if v.on && v.held && !same && lg >= 0.25 && v.env > 1e-5 {
+                let leap = note as f64 - v.note as f64;
+                if leap.abs() >= 2.0 {
+                    self.non_note.trigger_finger_slide(leap, vel);
+                }
                 // Slur on one string: the left hand changes the length, the right hand rests.
                 cfg.glide = 100.0 * (v.note as f64 - note as f64) + v.glide;
                 cfg.cents += cfg.glide;
                 cfg.contact = 0.0;
                 cfg.slip = 0.002 * self.fs;
                 cfg.tm = 0.0;
+                cfg.tens_atk = 0.0;
                 if lg >= 0.75 {
                     cfg.force *= 0.03;
                     cfg.push = (0.02 * self.fs) as usize;
@@ -1737,6 +1809,20 @@ impl PluckedSynth {
                 v.glide_k = (-(TICK as f64) / (self.fs * if slide { 0.045 } else { 0.004 })).exp();
                 self.knock(&cfg);
             } else {
+                let fresh = !v.on;
+                let leap = if v.on && !same {
+                    fret - self.last_fret[s]
+                } else if let Some(prev) = self.last_note {
+                    note as f64 - prev as f64
+                } else {
+                    0.0
+                };
+                if leap.abs() >= 2.0 {
+                    self.non_note.trigger_finger_slide(leap, vel);
+                }
+                if fresh {
+                    self.non_note.trigger_body_tap(vel);
+                }
                 if v.on && !same && shift > 0.5 {
                     // The left hand shifts along a string that is still under the finger.
                     self.squeak.trigger(self.fs, if s < 3 { 0.5 } else { 0.12 } * sq * shift.min(7.0), 3100.0, 0.05);
@@ -1747,6 +1833,8 @@ impl PluckedSynth {
                 self.knock(&cfg);
                 self.voices[s].pluck(&cfg, note, !same, age);
             }
+            self.last_note = Some(note);
+            self.non_note_f0 = cfg.f0;
             self.voices[s].string = s;
             self.voices[s].fret = fret;
             self.last_fret[s] = fret;
@@ -1815,6 +1903,7 @@ impl PluckedSynth {
         }
         self.squeak.env = 0.0;
         self.diffuse.reset();
+        self.non_note.reset();
         self.cv[C::Sustain as usize] = 0.0;
         self.sost_down = false;
     }
@@ -1932,9 +2021,12 @@ impl PluckedSynth {
             let vol = (self.cs[C::Volume as usize] / 0.8).powi(2) * self.params.volume;
             let w_dif = if self.knocks.is_empty() { sp.diffuse } else { 0.0 } * (2.0 * self.cs[C::BodyRes as usize]).powf(1.6) * self.params.body_resonance;
             let w_sym = sp.symp * 1e-3 * (2.0 * self.cs[C::Symp as usize]).powi(2) * self.params.sympathetic;
+            let nn_amt = (0.35 + 0.65 * (self.cv[C::Noise as usize] / 0.2)).clamp(0.0, 1.5) * self.params.mechanical_noise.clamp(0.0, 2.0);
+            let nn_inc = TWO_PI * self.non_note_f0 / self.fs;
             for j in i..i + n {
                 let nz = self.rng.next_bipolar();
                 let (mut s0, mut s1, mut imp, mut side) = (self.squeak.process(nz), 0.0, 0.0, 0.0);
+                let (mut max_env, mut any_held) = (0.0f64, false);
                 for v in &mut self.voices {
                     if v.on {
                         let f = v.process(nz);
@@ -1942,8 +2034,16 @@ impl PluckedSynth {
                         side += v.side;
                         s1 += v.u * f;
                         imp += v.imp;
+                        max_env = max_env.max(v.env);
+                        any_held |= v.held;
                     }
                 }
+                self.non_note_phase += nn_inc;
+                if self.non_note_phase >= TWO_PI {
+                    self.non_note_phase -= TWO_PI;
+                }
+                let nn = self.non_note.tick(self.non_note_phase, (max_env * 8.0).clamp(0.0, 1.0), any_held, nn_amt);
+                s0 += nn.resonator_in * 0.012;
                 let mut ac = self.body.ac(s0);
                 if w_sym > 0.0 {
                     let (y0, y1) = self.symp.process(ac * w_sym);
@@ -1953,7 +2053,8 @@ impl PluckedSynth {
                 }
                 let (l, r) = self.body.process(s0, s1, ac);
                 let (dl, dr) = self.diffuse.process(imp);
-                let (l, r) = self.amb.process_stereo(l + w_dif * dl + side, r + w_dif * dr - side);
+                let nn_dir = nn.direct_out * 0.008;
+                let (l, r) = self.amb.process_stereo(l + w_dif * dl + side + nn_dir, r + w_dif * dr - side + nn_dir);
                 out_l[j] = soft_limit((self.dc_l.process(l + wood[0][j - i]) * vol) as f32);
                 out_r[j] = soft_limit((self.dc_r.process(r + wood[1][j - i]) * vol) as f32);
             }

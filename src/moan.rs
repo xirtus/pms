@@ -14,6 +14,7 @@ use crate::blender::{BlendLayerConfig, PresetBlender};
 use crate::ensemble::Ensemble;
 use crate::ensemble_engine::EnsemblePreset;
 use crate::instrument::{ControlGroup, ControlSpec, PmsInstrument};
+use crate::player_state::ExpressionMode;
 use crate::reverb::StageAmbience;
 use crate::suite::{InstrumentDef, Suite, CATALOG};
 use crate::wear::Wear;
@@ -69,6 +70,13 @@ pub fn resolve_moan_default(query: &str) -> MoanTarget {
         "metal drums" | "metal kit" => MoanTarget::Solo("metal_kit"),
         "jazz drums" | "jazz kit" => MoanTarget::Solo("jazz_kit"),
         "extreme drums" | "extreme kit" | "blast drums" => MoanTarget::Solo("extreme_kit"),
+        "klank" | "vibrational percussion" | "modal drums" => MoanTarget::Solo("klank"),
+        "vocal" | "voice" | "singer" | "soprano" | "pop vocal" => MoanTarget::Solo("soprano_pop"),
+        "alto" | "soul vocal" => MoanTarget::Solo("alto_soul"),
+        "tenor" | "rock vocal" => MoanTarget::Solo("tenor_rock"),
+        "opera" | "opera vocal" => MoanTarget::Solo("opera_diva"),
+        "choir" | "chorus" | "vocal choir" => MoanTarget::Solo("choir_ensemble"),
+        "chimera" | "chimera vocal" => MoanTarget::Solo("chimera_vocal"),
 
         // Pianos & Keys
         "piano" | "grand piano" | "acoustic piano" | "keys" | "keyboard" => {
@@ -207,14 +215,34 @@ pub fn resolve_moan_default(query: &str) -> MoanTarget {
     }
 }
 
-/// Adaptive UI complexity tier for SYMP.
+/// Adaptive 3-tier UI complexity model for SYMP / Moan.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiMode {
-    /// 6 curated, musically named macro knobs + preset & morph pad.
+    /// Tier 1: Curated, musically named macro knobs + Virtual Player & Expression Mode.
     Easy,
-    /// Full physical-modeling parameter tree (Performance, Excitation, Resonator,
-    /// Mechanics, Space, Tuning) + 5-domain Wear + MPE + PolyRef Stage/Humanize.
+    /// Tier 2: Full musical/performance parameter tree (Performance, Excitation,
+    /// Resonator, Mechanics, Space, Tuning) + 5-domain Wear + MPE + Stage/Humanize.
     ProStudio,
+    /// Tier 3: Expert Lab visibility — exposes raw physical-modeling DSP internals,
+    /// waveguide/modal/exciter micro-trims, and diagnostic tuning/wear parameters.
+    ExpertLab,
+}
+
+impl UiMode {
+    /// Whether Expert Lab tier controls should be visible in the UI.
+    #[inline]
+    pub const fn includes_expert_lab(self) -> bool {
+        matches!(self, Self::ExpertLab)
+    }
+
+    #[inline]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Easy => "easy",
+            Self::ProStudio => "pro_studio",
+            Self::ExpertLab => "expert_lab",
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -224,6 +252,18 @@ pub struct EasyMacro {
     pub default_value: f64,
 }
 
+impl EasyMacro {
+    /// Construct a Virtual Player macro descriptor (default `0.75`).
+    #[inline]
+    pub const fn virtual_player(default_value: f64) -> Self {
+        Self {
+            label: "Virtual Player",
+            control_id: "virtual_player",
+            default_value,
+        }
+    }
+}
+
 /// Complete adaptive UI descriptor exported to SYMP for any loaded instrument.
 #[derive(Clone, Debug)]
 pub struct AdaptiveUiSchema {
@@ -231,6 +271,12 @@ pub struct AdaptiveUiSchema {
     pub instrument_name: &'static str,
     pub family: &'static str,
     pub range: (u8, u8),
+    /// Default Virtual Player living-expression amount (`0.0..=1.0`, default `0.75`).
+    pub virtual_player: f64,
+    /// Expression blending mode (`Auto`, `Hybrid` default, `Manual`).
+    pub expression_mode: ExpressionMode,
+    /// Whether Tier 3 Expert Lab controls are visible.
+    pub expert_lab_visible: bool,
     pub easy_macros: Vec<EasyMacro>,
     pub pro_controls: Vec<ControlSpec>,
 }
@@ -414,11 +460,20 @@ pub fn build_ui_schema(suite: &Suite) -> AdaptiveUiSchema {
         }
     }
 
+    let virtual_player = suite
+        .engine()
+        .get_control("virtual_player")
+        .unwrap_or(0.75)
+        .clamp(0.0, 1.0);
+
     AdaptiveUiSchema {
         instrument_id: def.id,
         instrument_name: def.name,
         family: def.family,
         range: def.range,
+        virtual_player,
+        expression_mode: ExpressionMode::Hybrid,
+        expert_lab_visible: false,
         easy_macros,
         pro_controls: controls.to_vec(),
     }
@@ -435,7 +490,22 @@ fn group_name(g: ControlGroup) -> &'static str {
     }
 }
 
+fn expression_mode_str(mode: ExpressionMode) -> &'static str {
+    match mode {
+        ExpressionMode::Auto => "auto",
+        ExpressionMode::Hybrid => "hybrid",
+        ExpressionMode::Manual => "manual",
+    }
+}
+
 impl AdaptiveUiSchema {
+    /// Apply a [`UiMode`] tier, updating `expert_lab_visible` accordingly.
+    #[inline]
+    pub const fn with_ui_mode(mut self, mode: UiMode) -> Self {
+        self.expert_lab_visible = mode.includes_expert_lab();
+        self
+    }
+
     /// Zero-dependency JSON export for SYMP / Moan UI frontends.
     pub fn to_json(&self) -> String {
         let mut s = String::with_capacity(2048);
@@ -449,7 +519,13 @@ impl AdaptiveUiSchema {
         s.push_str(&self.range.0.to_string());
         s.push(',');
         s.push_str(&self.range.1.to_string());
-        s.push_str("],\"easy\":[");
+        s.push_str("],\"virtual_player\":");
+        s.push_str(&format!("{:.3}", self.virtual_player));
+        s.push_str(",\"expression_mode\":\"");
+        s.push_str(expression_mode_str(self.expression_mode));
+        s.push_str("\",\"expert_lab_visible\":");
+        s.push_str(if self.expert_lab_visible { "true" } else { "false" });
+        s.push_str(",\"easy\":[");
         for (i, m) in self.easy_macros.iter().enumerate() {
             if i > 0 {
                 s.push(',');
@@ -772,8 +848,29 @@ mod tests {
             let schema = build_ui_schema(&suite);
             assert!(!schema.easy_macros.is_empty(), "{} has no easy macros", def.id);
             assert!(!schema.pro_controls.is_empty(), "{} has no pro controls", def.id);
+            assert!((schema.virtual_player - 0.75).abs() < 1e-9);
+            assert_eq!(schema.expression_mode, ExpressionMode::Hybrid);
+            assert!(!schema.expert_lab_visible);
             let json = schema.to_json();
             assert!(json.starts_with("{\"id\":\"") && json.ends_with("]}"));
+            assert!(json.contains("\"virtual_player\":0.750"));
+            assert!(json.contains("\"expression_mode\":\"hybrid\""));
+            assert!(json.contains("\"expert_lab_visible\":false"));
         }
+    }
+
+    #[test]
+    fn ui_mode_three_tier_controls_expert_lab_visibility() {
+        let suite = Suite::new("solo_violin", FS, 1).unwrap();
+        let easy = build_ui_schema(&suite).with_ui_mode(UiMode::Easy);
+        assert!(!easy.expert_lab_visible);
+        let pro = build_ui_schema(&suite).with_ui_mode(UiMode::ProStudio);
+        assert!(!pro.expert_lab_visible);
+        let expert = build_ui_schema(&suite).with_ui_mode(UiMode::ExpertLab);
+        assert!(expert.expert_lab_visible);
+        assert!(expert.to_json().contains("\"expert_lab_visible\":true"));
+        let vp_macro = EasyMacro::virtual_player(0.75);
+        assert_eq!(vp_macro.control_id, "virtual_player");
+        assert!((vp_macro.default_value - 0.75).abs() < 1e-9);
     }
 }

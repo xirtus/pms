@@ -24,6 +24,7 @@
 
 use crate::dsp::{midi_to_hz, Biquad, DcBlocker, DelayLine, OnePole, PinkNoise, Rng, TWO_PI};
 use crate::instrument::{ControlGroup as G, ControlSpec, PmsInstrument};
+use crate::non_note::{NonNoteEngine, NonNoteProfile};
 use crate::reverb::StageAmbience;
 use crate::wear::{Wear, WearDomain as W};
 
@@ -359,6 +360,29 @@ impl Scale {
     }
 }
 
+#[path = "piano_bridge.rs"]
+mod piano_bridge;
+
+// Apply the measured bridge response at voice design time. Pedaled bass
+// strings must keep their own radiation pattern when a high key is struck.
+fn bridge_response(kind: PianoKind, note: u8, wear: f64) -> [f64; 16] {
+    let (table, depth) = match kind {
+        PianoKind::HonkyTonk => (piano_bridge::HONKY_TONK, 1.0),
+        // The measured concert grand was worn. Keep its clean voicing.
+        PianoKind::ConcertGrand if wear > 0.0 =>
+            (piano_bridge::CONCERT_GRAND, (wear / 0.8).min(1.0)),
+        _ => return [1.0; 16],
+    };
+    let j = table.partition_point(|r| r.0 < note);
+    let (lo, hi) = (&table[j.saturating_sub(1)], &table[j.min(table.len()-1)]);
+    let t = if hi.0 == lo.0 { 0.0 } else { (note-lo.0) as f64 / (hi.0-lo.0) as f64 };
+    let fade = 1.0 - (note.saturating_sub(hi.0) as f64/10.0).min(1.0);
+    std::array::from_fn(|k| {
+        let db10 = lo.1[k] as f64 * (1.0-t) + hi.1[k] as f64 * t;
+        10f64.powf(db10 * depth * fade / 200.0)
+    })
+}
+
 /// Railsback stretched tuning offset in cents for MIDI key `m`.
 fn railsback_cents(note: u8, stretch: f64) -> f64 {
     let m = note as f64;
@@ -594,6 +618,7 @@ struct Hammer {
     k: f64,
     p: f64,
     hyst: f64,
+    c_max: f64,
     /// Velocity the strike point gains per newton-second (truncated modal sum).
     adm: f64,
     dt: f64,
@@ -609,6 +634,7 @@ impl Hammer {
         if self.fresh {
             self.fresh = false;
             self.y = ys;
+            self.c_max = 0.0;
         }
         let inv = 1.0 / self.sub as f64;
         let h = self.dt * inv;
@@ -617,7 +643,15 @@ impl Hammer {
             c = self.y - yl;
             let f = if c > 0.0 {
                 self.touched = true;
-                (self.k * c.powf(self.p) * (1.0 + self.hyst * (self.v - vl))).clamp(0.0, 4.0e3)
+                self.c_max = self.c_max.max(c);
+                let rel = self.v - vl;
+                // Felt compression hysteresis: unloading lags peak compression.
+                let relax = if rel < 0.0 && self.c_max > 1e-12 {
+                    (c / self.c_max).clamp(0.0, 1.0).powf(0.18 * self.hyst.min(1.0))
+                } else {
+                    1.0
+                };
+                (self.k * c.powf(self.p) * relax * (1.0 + self.hyst * rel)).clamp(0.0, 4.0e3)
             } else {
                 0.0
             };
@@ -707,7 +741,11 @@ struct Voice {
     g_last: f32,
     pinch_last: f32,
     damp_slew: f32,
+    contact: f32,
+    contact_decay: f32,
     ratio: f32,
+    tens_cents: f32,
+    tens_decay: f32,
     q_gain: f32,
     q_dc: f32,
     q_dc2: f32,
@@ -739,7 +777,7 @@ impl Voice {
             gb: [0.0; KP], ph2: [0.0; KP], ph11: [0.0; KP], sr: [0.0; KP], si: [0.0; KP], xi: [0.0; KP],
             wr: [0.0; 3], we: [0.0; 3], we0: [0.0; 3], inv_ns: 1.0, ham: Hammer::default(), ham_age: 0, adm: 0.0,
             w_hard: 0.0, w_knock: 1.0, leak: 0.0, own: 0.0, g_damp: 0.0, g_over: 0.0, g_last: -1.0, pinch_last: 0.0,
-            damp_slew: 0.1, ratio: 1.0, q_gain: 0.0, q_dc: 0.0, q_dc2: 0.0, q_hp: 0.01, long: [0.0; 5], bloom: 0.0, bloom_e: 0.0,
+            contact: 0.0, contact_decay: 0.0, damp_slew: 0.1, ratio: 1.0, tens_cents: 0.0, tens_decay: 0.99, q_gain: 0.0, q_dc: 0.0, q_dc2: 0.0, q_hp: 0.01, long: [0.0; 5], bloom: 0.0, bloom_e: 0.0,
             bloom_c: 0.0, dup: [[0.0; 6]; 3], gdu: 0.0, buzz: 0.0, buzz_thr: 1.0, buzz_prev: 0.0, env: 0.0, tick_n: 0,
             ring: [1.0; 2], ring_c: [0.01; 2],
         }
@@ -759,8 +797,10 @@ impl Voice {
         self.q_dc2 = 0.0;
         self.buzz_prev = 0.0;
         self.env = 0.0;
+        self.tens_cents = 0.0;
         self.g_damp = 0.0;
         self.g_over = 0.0;
+        self.contact = 0.0;
         self.g_last = -1.0;
         self.dmp = [1.0; KP];
         self.ham.active = false;
@@ -824,7 +864,20 @@ impl Voice {
         let db1 = sc.a(1, &sc.db1, n) * nw.db / imp / p.mul(C::Direct, 1.0);
         let dint = sc.a(2, &sc.dint, n) / imp;
         let hf = sc.t(68, sc.hf) * nw.hf * (1.0 + 6.0 * nw.dead);
-        let drate = (140.0 + 60.0 * ((n - 21.0) / 39.0).min(1.0)) * nw.damp / p.mul(C::DampDur, 2.0);
+        // Damper felt dissipates the initial motion faster than the residual
+        // string tail. Upright and early actions have a softer landing.
+        let settled = match p.kind {
+            PianoKind::ConcertGrand => 0.65,
+            PianoKind::HonkyTonk => 0.60,
+            PianoKind::FeltUpright => 0.55,
+            PianoKind::Fortepiano => 0.80,
+            // Shorter release on the glassy electric preset leaves room
+            // between repeated attacks without retuning the held note.
+            PianoKind::DreamEp => 1.75,
+            _ => 1.0,
+        };
+        self.contact_decay = (-(CTRL as f64) / (fs * 0.044)).exp() as f32;
+        let drate = settled * (140.0 + 60.0 * ((n - 21.0) / 39.0).min(1.0)) * nw.damp / p.mul(C::DampDur, 2.0);
         let struct_w = x.wear.level(W::Structure);
 
         // Bridge position, microphones, lid.
@@ -848,6 +901,7 @@ impl Voice {
         let (direct, cres) = (sc.t(61, 1.0), sc.t(62, 1.2));
         let sy = p.mul(C::Symp, 2.0) * 2.0 * f1 / fs * Y_BRIDGE * sc.t(63, 1.0);
 
+        let radiation = bridge_response(p.kind, note, struct_w);
         let (mut j, mut k, mut adm) = (0usize, 0usize, 0.0);
         while k < KP {
             let kk = (k + 1) as f64;
@@ -881,7 +935,7 @@ impl Voice {
             // An unbaffled board cancels its own bass: steep roll-off below the corner.
             let rad = (fk * fk / (fk * fk + rad_fc * rad_fc)).powf(sc.t(93, 2.0)) * 10f64.powf((prof * kk.log2() - tilt) / 20.0)
                 / (1.0 + (fk / fcut).powi(4)).sqrt();
-            let g = gain0 * rad;
+            let g = gain0 * rad * radiation.get(k).copied().unwrap_or(1.0);
             let om = TWO_PI * fk;
             let mut c = [0.0; 4];
             // Above ~1.2 kHz a spruce soundboard enters the diffuse Schroeder modal-overlap
@@ -979,7 +1033,7 @@ impl Voice {
     }
 
     /// Throw the hammer. Returns its speed (m/s).
-    fn strike(&mut self, x: &Ctx, vel: f64) -> f64 {
+    fn strike(&mut self, x: &Ctx, vel: f64, ratio: f32, jitter: [f64; 4]) -> f64 {
         let (p, sc) = (x.p, x.sc);
         let n = self.note as f64;
         let d = n - 21.0;
@@ -996,8 +1050,9 @@ impl Voice {
             / hw.iter().sum::<f64>();
         let oct = sc.a(3, &sc.hard, n) + hard - 3.0 * (1.0 - p.v(C::Voicing)) + self.w_hard + 4.0 * (x.timbre - 0.5)
             - if grand { 3.0 * una } else { 0.0 }
-            - 6.0 * felt;
-        let v0 = 5.0 * vel.powf(1.3 * p.mul(C::Dynamics, 1.0)) * if grand { 1.0 } else { 1.0 - 0.3 * una };
+            - 6.0 * felt
+            + 0.12 * jitter[1];
+        let v0 = 5.0 * vel.powf(1.3 * p.mul(C::Dynamics, 1.0)) * if grand { 1.0 } else { 1.0 - 0.3 * una } * (1.0 + 0.012 * jitter[0]);
         let dp = sc.t(87, 0.0);
         self.ham = Hammer {
             active: true,
@@ -1010,11 +1065,26 @@ impl Voice {
             // steepens it about a 0.5 mm compression: softer at pp, harder at ff, same at mf.
             k: 10f64.powf(if n < 60.0 { 9.653 + 0.0439 * (n - 60.0) } else { 9.653 + 0.0652 * (n - 60.0) }) * 2f64.powf(oct) * 5e-4f64.powf(-dp),
             p: dp + if n < 60.0 { (2.5 + 0.00833 * (n - 60.0)).max(2.2) } else { (2.5 + 0.0139 * (n - 60.0)).min(3.2) },
-            hyst: sc.t(88, 0.12),
+            hyst: sc.t(88, 0.12) * (0.70 + 0.70 * vel.powf(1.2)),
+            c_max: 0.0,
             adm: self.adm,
             dt: 1.0 / x.fs,
             sub: (4.0 * 2f64.powf((n - 66.0) / 8.0)).clamp(4.0, 48.0) as u32,
         };
+        // Longitudinal tension attack pitch-glide: +4..+14 cents on high-velocity strikes, 45..120 ms settle.
+        let hi = ((vel - 0.50) / 0.50).clamp(0.0, 1.0);
+        let reg = (1.0 - d / 87.0).clamp(0.0, 1.0);
+        self.tens_cents = if hi > 0.0 {
+            ((4.0 + 9.5 * reg) * hi * hi * (1.0 + 0.06 * jitter[3])) as f32
+        } else {
+            0.0
+        };
+        let tau = 0.045 + 0.075 * reg;
+        self.tens_decay = (-(CTRL as f64) / (x.fs * tau)).exp() as f32;
+        if self.tens_cents > 0.0 {
+            self.ratio = ratio * 2f64.powf(self.tens_cents as f64 / 1200.0) as f32;
+            self.set_rotation();
+        }
         self.ham_age = 0;
         self.kact = self.k;
         self.bloom = 0.0;
@@ -1030,10 +1100,14 @@ impl Voice {
         // rapidly so decaying strings are caught cleanly without abrupt muting.
         let slew = if target < self.g_damp { self.damp_slew.max(0.45) } else { self.damp_slew };
         self.g_damp += slew * (target.min(1.0) - self.g_damp);
-        let g = if self.g_damp < 1e-5 { 0.0 } else { self.g_damp };
+        let g = if self.g_damp < 1e-5 { 0.0 } else { self.g_damp * (1.0 + self.contact) };
+        self.contact *= self.contact_decay;
+        if self.contact < 1e-5 {
+            self.contact = 0.0;
+        }
         if g != self.g_last || pinch != self.pinch_last {
             for i in 0..self.k {
-                self.dmp[i] = 1.0 - g * (1.0 - self.dfull[i]);
+                self.dmp[i] = (1.0 - g * (1.0 - self.dfull[i])).max(0.0);
             }
             if pinch > 0.0 {
                 // A finger at mid-string kills the partials that move there.
@@ -1044,8 +1118,19 @@ impl Voice {
             self.g_last = g;
             self.pinch_last = pinch;
         }
-        if ratio != self.ratio {
-            self.ratio = ratio;
+        if self.tens_cents > 0.0 {
+            self.tens_cents *= self.tens_decay;
+            if self.tens_cents < 0.01 {
+                self.tens_cents = 0.0;
+            }
+        }
+        let eff_ratio = if self.tens_cents > 0.0 {
+            ratio * 2f64.powf(self.tens_cents as f64 / 1200.0) as f32
+        } else {
+            ratio
+        };
+        if eff_ratio != self.ratio {
+            self.ratio = eff_ratio;
             self.set_rotation();
         }
         if !self.ham.active {
@@ -1315,7 +1400,31 @@ impl DuplexBank {
 // magnetic or electrostatic pickup whose nonlinearity makes the bark.
 // ---------------------------------------------------------------------------
 
+// Relative magnetic pickup partials at a medium strike, interpolated
+// across the tine scale. Values include compensation for the coil EQ.
+fn tine_spectrum(note: f64, vel: f64) -> [f64; 8] {
+    const SCALE: [(f64,[f64;8]);7] = [
+        (36., [0.14,0.37,0.46,0.05,0.46,0.22,0.19,0.34]),
+        (48., [0.33,0.40,0.59,0.12,0.45,0.17,0.08,0.13]),
+        (55., [0.54,0.40,0.62,0.16,0.21,0.15,0.02,0.05]),
+        (60., [0.74,0.35,0.55,0.12,0.13,0.05,0.0,0.0]),
+        (67., [0.82,0.42,0.42,0.09,0.05,0.01,0.0,0.0]),
+        (72., [0.95,0.37,0.17,0.02,0.0,0.0,0.0,0.0]),
+        (84., [0.99,0.11,0.02,0.0,0.0,0.0,0.0,0.0]),
+    ];
+    let k = SCALE.partition_point(|x| x.0 < note).clamp(1,6);
+    let (lo,a) = SCALE[k-1];
+    let (hi,b) = SCALE[k];
+    let t = ((note-lo)/(hi-lo)).clamp(0.,1.);
+    let drive = (vel*127./90.).powf(4.35).min(3.55);
+    let mut w = std::array::from_fn(|j| (a[j]+t*(b[j]-a[j])) * if j==0 {1.} else if j>=4 {drive*drive.powf(0.72)} else if j==2 {drive*(1.-0.08*(drive-1.).max(0.))} else {drive});
+    let norm = w.iter().map(|x| x*x).sum::<f64>().sqrt();
+    for x in &mut w { *x /= norm; }
+    w
+}
+
 struct EpVoice {
+    pickup: [f64;8],
     active: bool,
     note: u8,
     key_held: bool,
@@ -1329,6 +1438,9 @@ struct EpVoice {
     d_damp: [f64; 6],
     dc: DcBlocker,
     mech_env: f64,
+    mech_decay: f64,
+    felt: f64,
+    felt_slew: f64,
     mech_lp: Biquad,
     pan: (f64, f64),
     ratio: f64,
@@ -1340,8 +1452,8 @@ struct EpVoice {
 impl EpVoice {
     fn new(fs: f64) -> Self {
         Self {
-            active: false, note: 60, key_held: false, age: 0, w: [0.0; 6], re: [0.0; 6], im: [0.0; 6], cos_w: [1.0; 6],
-            sin_w: [0.0; 6], d_open: [0.999; 6], d_damp: [0.98; 6], dc: DcBlocker::new(fs, 18.0), mech_env: 0.0,
+            pickup: [0.;8], active: false, note: 60, key_held: false, age: 0, w: [0.0; 6], re: [0.0; 6], im: [0.0; 6], cos_w: [1.0; 6],
+            sin_w: [0.0; 6], d_open: [0.999; 6], d_damp: [0.98; 6], dc: DcBlocker::new(fs, 18.0), mech_env: 0.0, mech_decay: (-1.0 / (fs * 0.0052)).exp(), felt: 0.0, felt_slew: 1.0,
             mech_lp: Biquad::lowpass(fs, 140.0, 0.9), pan: (0.707, 0.707), ratio: 1.0, gap: 0.0, env: 0.0, tick_n: 0,
         }
     }
@@ -1359,9 +1471,12 @@ impl EpVoice {
             self.re = [0.0; 6];
             self.im = [0.0; 6];
             self.dc.reset();
+            self.mech_lp.reset();
         }
         let m = note as f64;
         let n = note as u32;
+        self.felt = 0.0;
+        self.felt_slew = 1.0 - (-1.0 / (fs * 0.006)).exp();
         let t_scale = 2.0_f64.powf(-(m - 60.0) / 30.0) * p.mul(C::Impedance, 1.5);
         // Worn: bent tines, tired grommets, pickups knocked out of line.
         let (lt, lx, ll) = (wear.level(W::Tuning), wear.level(W::Exciter), wear.level(W::Loss));
@@ -1375,6 +1490,9 @@ impl EpVoice {
         };
         let tip = 0.15 + 0.85 * p.v(C::Voicing);
         let v = vel.powf(p.mul(C::Dynamics, 1.0));
+        if p.kind == PianoKind::Rhodes {
+            self.pickup = tine_spectrum(m,v);
+        }
         for (i, &(ratio, t60_c4, amp_base, v_exp)) in table.iter().enumerate() {
             let hz = f0 * ratio * if i >= 3 { over } else { 1.0 };
             if hz >= fs * 0.45 {
@@ -1386,7 +1504,15 @@ impl EpVoice {
                 continue;
             }
             self.w[i] = TWO_PI * hz / fs;
-            let t_open = (t60_c4 * t_scale * dead).max(0.015);
+            // The electromagnetic pickup emphasizes the octave differently
+            // as displacement falls. Sustain the low tine modes beneath
+            // the short hammer transient, with less sustain up the keyboard.
+            let ring = if p.kind == PianoKind::Rhodes && i < 3 {
+                (3.65 - 0.40 * (m - 60.0).max(0.0)).max(0.84 + 0.033 * (m - 67.0).max(0.0))
+            } else {
+                1.0
+            };
+            let t_open = (t60_c4 * t_scale * dead * ring).max(0.015);
             let t_damp = ((0.075 * t_scale).clamp(0.025, 0.12) * p.mul(C::DampDur, 2.0)).max(0.012);
             self.d_open[i] = (-6.90775527898 / (t_open * fs)).exp();
             self.d_damp[i] = (-6.90775527898 / (t_damp * fs)).exp();
@@ -1397,6 +1523,10 @@ impl EpVoice {
 
     #[inline]
     fn process(&mut self, d_eff: f64, p: &PianoParams, n_pink: f64) -> f64 {
+        // A felt pad takes time to reach a moving tine or reed. A quick
+        // pedal catch lifts it again before the damping force settles.
+        self.felt += self.felt_slew * (d_eff - self.felt);
+        let d_eff = self.felt;
         let mut y = 0.0;
         for i in 0..6 {
             let r = self.d_open[i] * (1.0 - d_eff) + self.d_damp[i] * d_eff;
@@ -1413,7 +1543,20 @@ impl EpVoice {
             let b = (0.28 + 0.48 * bark) * pos;
             let a = 0.8 + 3.2 * bark;
             let u = (y + b) / (1.0 + a * (y + b) * (y + b)) - b / (1.0 + a * b * b);
-            self.dc.process(u) * 1.45
+            // Expand the pickup response in harmonics of the live tine.
+            // Preserve the original inharmonic strike and gap controls.
+            let r = (self.re[0]*self.re[0] + self.im[0]*self.im[0]).sqrt().max(1e-10);
+            let c = 2.0 * self.re[0] / r;
+            let (mut prev,mut cur) = (0.0,self.im[0]);
+            let mut field = 0.0;
+            for (k, weight) in self.pickup.iter().enumerate() {
+                let fade = ((2.83 - self.w[0]*(k+1) as f64)*4.0).clamp(0.,1.);
+                field += weight * cur * fade;
+                (prev,cur) = (cur,c*cur-prev);
+            }
+            let blend = (0.05 + 0.95*((pos-1.).abs()+2.*(bark-0.55).abs())).min(1.);
+            let strike = self.im[3]+self.im[4]+self.im[5];
+            self.dc.process((field+0.38*strike)*0.36*(1.-blend) + u*1.45*blend)
         } else {
             let k = ((0.26 + 0.30 * bark) * pos).min(0.9);
             let g_drv = 1.2 + 2.4 * bark;
@@ -1421,7 +1564,7 @@ impl EpVoice {
             (g_drv * self.dc.process(u_cap)).tanh() * 0.72
         };
         let mech = self.mech_lp.process(n_pink) * self.mech_env * 0.18;
-        self.mech_env *= 0.996;
+        self.mech_env *= self.mech_decay;
         let out = sig + mech;
         self.env = self.env * 0.9992 + out.abs() * 0.0008;
         self.tick_n = self.tick_n.wrapping_add(1);
@@ -1451,6 +1594,9 @@ pub struct PianoSynth {
     dc_r: DcBlocker,
     noise: PinkNoise,
     rng: Rng,
+    prev_wn: f64,
+    stage_tick: u32,
+    room_started: bool,
     seed: u64,
     wear: Wear,
     micro: [f64; 12],
@@ -1479,6 +1625,9 @@ pub struct PianoSynth {
     ep_hp_r: Biquad,
     ep_bright: f64,
     trem_phase: f64,
+    non_note: NonNoteEngine,
+    prev_sustain: f64,
+    nn_phase: f64,
 }
 
 fn hidden(kind: PianoKind, i: usize) -> bool {
@@ -1522,6 +1671,9 @@ impl PianoSynth {
             dc_r: DcBlocker::new(fs, 12.0),
             noise: PinkNoise::new(seed),
             rng: Rng::new(seed ^ 0x9E37_79B9),
+            prev_wn: 0.0,
+            stage_tick: 0,
+            room_started: false,
             seed,
             wear: Wear::default(),
             micro: [0.0; 12],
@@ -1550,6 +1702,9 @@ impl PianoSynth {
             ep_hp_r: Biquad::highpass(fs, 95.0, 0.707),
             ep_bright: -1.0,
             trem_phase: 0.0,
+            non_note: NonNoteEngine::new(NonNoteProfile::Piano, fs, seed ^ 0x4E4E_5049),
+            prev_sustain: 0.0,
+            nn_phase: 0.0,
         };
         s.update_stage();
         s
@@ -1613,6 +1768,12 @@ impl PianoSynth {
         self.voice_age = self.voice_age.wrapping_add(1);
         let age = self.voice_age;
         let ratio = self.ratio(note);
+        let jitter = [
+            self.rng.next_bipolar(),
+            self.rng.next_bipolar(),
+            self.rng.next_bipolar(),
+            self.rng.next_bipolar(),
+        ];
         if self.params.kind.is_electric() {
             let p = self.params;
             let n = note as u32;
@@ -1629,8 +1790,9 @@ impl PianoSynth {
             let pan = ((note as f64 - 60.0) / 48.0).clamp(-0.72, 0.72);
             let ang = (pan + 1.0) * 0.25 * std::f64::consts::PI;
             v.pan = (ang.cos(), ang.sin());
-            v.trigger(self.fs, note, vel, f0, &p, &self.wear, restrike);
-            v.mech_env = vel * if p.kind == PianoKind::Wurlitzer { 16.0 } else { 5.0 } * p.mul(C::KeyNoise, 2.0) * (1.0 + 3.0 * self.wear.level(W::Noise));
+            let vel_j = (vel * (1.0 + 0.010 * jitter[0])).clamp(0.005, 1.0);
+            v.trigger(self.fs, note, vel_j, f0, &p, &self.wear, restrike);
+            v.mech_env = vel * if p.kind == PianoKind::Wurlitzer { 16.0 } else { 5.0 } * p.mul(C::KeyNoise, 2.0) * (1.0 + 3.0 * self.wear.level(W::Noise)) * (1.0 + 0.06 * jitter[2]);
             v.env = v.env.max(0.15 * vel);
             return;
         }
@@ -1662,12 +1824,17 @@ impl PianoSynth {
         v.env = v.env.max(1e-3);
         // A key pressed too slowly to throw the hammer only lifts its damper.
         if velocity > 2 {
-            let v0 = v.strike(&x, vel);
+            let v0 = v.strike(&x, vel, ratio, jitter);
             let p = &self.params;
             let felt = p.v(C::FeltMute);
             let nz = 1.0 + 2.0 * self.wear.level(W::Noise);
-            self.thud += (sc.t(70, 0.002) * sc.knock * (v0 / 3.0).powf(1.3) * p.mul(C::KeyNoise, 2.0) * v.w_knock * (1.0 + felt)) as f32;
-            self.hn_env += (sc.t(71, 0.004) * v0 * p.mul(C::HammerNoise, 2.5) * nz * (1.0 + 2.0 * felt)) as f32;
+            let mj = 1.0 + 0.08 * jitter[2];
+            self.thud += (sc.t(70, 0.002) * sc.knock * (v0 / 3.0).powf(1.3) * p.mul(C::KeyNoise, 2.0) * v.w_knock * (1.0 + felt) * mj) as f32;
+            self.hn_env += (sc.t(71, 0.004) * v0 * p.mul(C::HammerNoise, 2.5) * nz * (1.0 + 2.0 * felt) * mj) as f32;
+            if vel >= 0.65 {
+                let tap_vel = ((vel - 0.65) / 0.35).clamp(0.0, 1.0);
+                self.non_note.trigger_body_tap(tap_vel * (0.5 + 0.5 * p.v(C::KeyNoise)));
+            }
         }
     }
 
@@ -1681,8 +1848,10 @@ impl PianoSynth {
         let lift = self.lift_target();
         let nz = 1.0 + 2.0 * self.wear.level(W::Noise);
         for v in &mut self.ep {
-            if v.active && v.note == note {
+            if v.active && v.note == note && v.key_held {
                 v.key_held = false;
+                let landing = (if p.kind == PianoKind::Wurlitzer { 0.006 } else { 0.010 }) * (1.6 - 1.2 * rel);
+                v.felt_slew = 1.0 - (-1.0 / (self.fs * landing)).exp();
             }
         }
         for v in &mut self.voices {
@@ -1690,13 +1859,21 @@ impl PianoSynth {
                 v.key_held = false;
                 let tau = 0.010 * p.mul(C::DampDur, 2.0) * (1.6 - 1.2 * rel);
                 v.damp_slew = (1.0 - (-(CTRL as f64) / (self.fs * tau)).exp()) as f32;
-                self.thud += (sc.t(72, 0.0006) * p.mul(C::KeyRelNoise, 2.5) * (0.4 + rel) * nz) as f32;
+                // Quiet, fully decayed notes should not produce an action
+                // thump louder than the note. Retain a mechanical floor.
+                let action = (0.10 + 0.90 * (v.env as f64 / 0.025).min(1.0).sqrt()) * nz;
+                self.thud += (sc.t(72, 0.0006) * p.mul(C::KeyRelNoise, 2.5) * (0.4 + rel) * action) as f32;
                 if !v.sost && !v.no_damper {
+                    v.contact = match p.kind {
+                        PianoKind::ConcertGrand => 1.7,
+                        PianoKind::HonkyTonk => 2.7,
+                        _ => 0.0,
+                    } * (1.0 - lift) * (0.5 + rel as f32);
                     // A damper dropped onto a half-raised rail bounces into the string before it settles.
                     v.g_over = sc.t(73, 0.5) as f32 * 4.0 * lift * (1.0 - lift);
                     if lift < 0.9 {
                         let bass = 1.0 + (60.0 - note as f64).max(0.0) / 20.0;
-                        self.dn_env += (sc.t(74, 0.0002) * p.mul(C::DampNoise, 2.5) * bass * nz * (1.0 - lift as f64)) as f32;
+                        self.dn_env += (sc.t(74, 0.0002) * p.mul(C::DampNoise, 2.5) * bass * action * (1.0 - lift as f64)) as f32;
                     }
                 }
             }
@@ -1724,6 +1901,8 @@ impl PianoSynth {
             }
             C::Sustain if !self.params.kind.is_electric() => {
                 // Pedal noise: dampers leaving or landing on every string, and the trapwork.
+                let delta = (v - self.prev_sustain).abs();
+                self.prev_sustain = v;
                 let up = if self.pedal_up { v > 0.2 } else { v > 0.3 };
                 if up != self.pedal_up {
                     self.pedal_up = up;
@@ -1734,6 +1913,7 @@ impl PianoSynth {
                     } else {
                         self.dn_env += (sc.t(77, 0.0003) * m) as f32;
                     }
+                    self.non_note.trigger_damper_whoosh(delta.clamp(0.25, 1.0));
                 }
             }
             _ => {}
@@ -1764,6 +1944,8 @@ impl PianoSynth {
         self.params.c[C::UnaCorda as usize] = 0.0;
         self.sostenuto = false;
         self.pedal_up = false;
+        self.prev_sustain = 0.0;
+        self.non_note.reset();
         self.bus = 0.0;
         self.thud = 0.0;
         self.hn_env = 0.0;
@@ -1798,7 +1980,12 @@ impl PianoSynth {
             PianoKind::Rhodes => (0.75, 0.45, 0.90),
             _ => (0.64, 0.50, 0.72),
         };
-        self.ambience.amount += 0.05 * (rev * sc.t(80, 0.9) - self.ambience.amount);
+        let room_target = rev * sc.t(80, 0.9);
+        if !self.room_started && len > 0 {
+            self.ambience.amount = room_target;
+            self.room_started = true;
+        }
+        let room_slew = 1.0 - (-1.0 / (self.fs * 0.026)).exp();
         self.ambience.room_size = room;
         self.ambience.damping = damp;
         self.ambience.mic_spread = spread;
@@ -1811,9 +1998,10 @@ impl PianoSynth {
         let hfloor = sc.t(86, 0.12);
         let trem_rate = 0.5 + 10.0 * p.v(C::TremRate);
         let trem = p.v(C::TremDepth);
-        let mut prev_wn = 0.0f64;
+        let lift_slew = (1.0 - (-1.0 / (self.fs * 0.0052)).exp()) as f32;
 
         for i in 0..len {
+            self.ambience.amount += room_slew * (room_target - self.ambience.amount);
             self.vol += 0.002 * (vol_t - self.vol);
             let (l, r);
             if electric {
@@ -1855,7 +2043,7 @@ impl PianoSynth {
                 l = el * gl;
                 r = er * gr;
             } else {
-                self.lift += 0.004 * (lift_t - self.lift);
+                self.lift += lift_slew * (lift_t - self.lift);
                 let lift = self.lift;
                 let xb = self.bus;
                 let (mut sl, mut sr, mut bus, mut force, mut duplex_exc) = (0.0f32, 0.0f32, 0.0f32, 0.0f32, 0.0f32);
@@ -1884,24 +2072,31 @@ impl PianoSynth {
                 }
                 self.bus = bus;
                 let wn = self.rng.next_bipolar();
-                let wn_hp = wn - prev_wn;
-                prev_wn = wn;
+                let wn_hp = wn - self.prev_wn;
+                self.prev_wn = wn;
                 let hn = self.hn_bp.process(wn * self.hn_env as f64);
                 let hn_air = if p.kind == PianoKind::ConcertGrand { wn_hp * self.hn_env as f64 * 0.115 } else { 0.0 };
                 let dn = self.dn_lp.process(wn * self.dn_env as f64);
                 self.hn_env *= 0.9965;
                 self.dn_env *= 0.9993;
-                let (bl, br) = self.board.tick(force * kf + self.thud + (dn + 0.3 * hn) as f32 + 1e-20);
+                self.nn_phase += TWO_PI * 110.0 / self.fs;
+                if self.nn_phase >= TWO_PI {
+                    self.nn_phase -= TWO_PI;
+                }
+                let nn_amt = 0.14 * p.mul(C::PedalNoise, 0.5).clamp(0.25, 2.0) * (1.0 + 0.5 * self.wear.level(W::Noise));
+                let nn = self.non_note.tick(self.nn_phase, (bus.abs() as f64 * 4.0).clamp(0.0, 1.0), bus.abs() > 1e-6, nn_amt);
+                let (bl, br) = self.board.tick(force * kf + self.thud + (dn + 0.3 * hn + nn.resonator_in * 0.004) as f32 + 1e-20);
                 self.thud = 0.0;
-                if i & 15 == 0 {
+                self.stage_tick = self.stage_tick.wrapping_add(1);
+                if self.stage_tick & 15 == 1 {
                     self.harp.set_lift(self.fs, lift as f64);
                 }
                 let (hl, hr) = self.harp.tick(harp_in * (hfloor + (1.0 - hfloor) * lift as f64) * bus as f64 + wn * self.whoosh as f64);
                 let (dl, dr) = self.duplex.tick(duplex_exc as f64, lift as f64);
                 let duplex_gain = 0.0022 * p.mul(C::Symp, 2.0) * (0.35 + 0.65 * lift as f64);
                 self.whoosh *= 0.9996;
-                l = (sl + bank_g * bl) as f64 + harp_out * hl + duplex_gain * dl + hn * 0.7 + hn_air;
-                r = (sr + bank_g * br) as f64 + harp_out * hr + duplex_gain * dr + hn * 0.5 + hn_air * 0.85;
+                l = (sl + bank_g * bl) as f64 + harp_out * hl + duplex_gain * dl + hn * 0.7 + hn_air + nn.direct_out * 0.012;
+                r = (sr + bank_g * br) as f64 + harp_out * hr + duplex_gain * dr + hn * 0.5 + hn_air * 0.85 + nn.direct_out * 0.011;
             }
             let (al, ar) = self.ambience.process_stereo(l * self.vol, r * self.vol);
             out_l[i] = soft_limit(self.dc_l.process(al) as f32);
@@ -2074,6 +2269,55 @@ mod tests {
             avg += (x - avg) / 480.0;
         }
         n
+    }
+
+    #[test]
+    fn room_hammer_and_pedal_follow_the_sample_clock() {
+        for kind in KINDS.map(|(_, k)| k).into_iter().chain([PianoKind::DreamEp]) {
+            let take = |block: usize| {
+                let mut s = PianoSynth::new(kind, FS, 8, 33);
+                s.set_control("reverb", 0.0);
+                s.note_on(60, 90);
+                let (mut l, mut r) = (vec![0f32; 24000], vec![0f32; 24000]);
+                for (stage, (left, right)) in l.chunks_mut(6000).zip(r.chunks_mut(6000)).enumerate() {
+                    match stage {
+                        1 => {
+                            assert_eq!(s.ambience.amount, 0.0);
+                            s.set_control("reverb", 0.7);
+                            s.control_change(64, 75);
+                        }
+                        2 => s.note_off(60),
+                        3 => s.control_change(64, 0),
+                        _ => {}
+                    }
+                    for (a, b) in left.chunks_mut(block).zip(right.chunks_mut(block)) {
+                        s.render_stereo(a, b);
+                    }
+                }
+                (l, r)
+            };
+            assert!(take(37) == take(512), "{kind:?} block-dependent piano output");
+        }
+    }
+
+    #[test]
+    fn electric_dampers_follow_release_velocity_and_sustain() {
+        for kind in [PianoKind::Rhodes, PianoKind::Wurlitzer] {
+            let level = |rel, pedal| {
+                let mut s = PianoSynth::new(kind, FS, 8, 19);
+                s.set_control("reverb", 0.0);
+                s.note_on(60, 90);
+                render(&mut s, 0.4);
+                s.control_change(64, pedal);
+                s.note_off_velocity(60, rel);
+                let (left, _) = render(&mut s, 0.08);
+                rms(&left[720..1680])
+            };
+            let soft = level(0, 0);
+            let fast = level(127, 0);
+            assert!(soft > fast * 1.15, "{kind:?} {soft} vs {fast}");
+            assert_eq!(level(0, 127), level(127, 127));
+        }
     }
 
     #[test]

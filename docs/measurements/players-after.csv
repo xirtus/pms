@@ -1,0 +1,5 @@
+take,program,notes,band_mae_db,envelope_mae_db,median_pitch_cents,voiced_recall
+conn,tenor_sax,84,5.559,2.289,4.55,0.99
+swing,tenor_sax,33,5.655,1.96,7.9,0.9972
+baroque,solo_violin,32,6.345,2.341,4.36,1.0
+trumpet,bb_trumpet,24,9.146,3.648,2.37,0.9921

@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PMS · Listening room</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10191b;color:#e6ece7;font:16px system-ui}main{max-width:1100px;margin:auto;padding:5vw 4vw}header,nav,.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #405150;padding-bottom:18px}small,header{font:12px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#8bdebd}h1{font:normal clamp(32px,5vw,66px) Georgia;margin:18px 0}p{color:#b5c2be;line-height:1.55;overflow-wrap:anywhere}nav{margin:25px 0}select,input,button{background:#1d2b2e;border:1px solid #4e6463;font:inherit;border-radius:8px;color:inherit;padding:11px;max-width:100%}button{cursor:pointer}button:hover,button:focus-visible{border-color:#8bdebd}button[aria-pressed=true]{background:#8bdebd;color:#102525}button:disabled{opacity:.35;cursor:default}#program{flex:1;min-width:min(270px,100%)}article{background:linear-gradient(115deg,#203437,#1b2528);padding:clamp(18px,4vw,44px);border-radius:16px}audio{width:100%;margin-top:24px}#tag{color:#ffcb83}label{font-size:14px}#status{margin-top:25px}footer{font-size:14px}#sequence{margin-left:auto}
+</style>
+<main>
+<header><b>PMS &nbsp; / &nbsp; Listening room</b><span id="count"></span></header>
+<nav><select id="family" aria-label="Family"><option value="">All families</option></select>
+<select id="program" aria-label="Program"></select>
+<button id="back" aria-label="Previous program">←</button><button id="next" aria-label="Next program">→</button></nav>
+<div class="bar" id="features"><button data-id="didgeridoo">Warble</button><button data-id="variflute">Borealis Flute</button><button data-id="tenor_sax">Tenor sax</button><button data-id="fretless">Fretless</button><button data-id="harmonica">Harmonica</button><button data-id="steel_guitar">Steel guitar</button><button data-id="honky_tonk">Honky-tonk</button></div>
+<article>
+<small id="tag"></small><h1 id="name"></h1><p id="take"></p>
+<div class="bar"><button id="ref">Reference</button><button id="before">Previous</button><button id="now">Current</button><button id="sequence">Play in order</button></div>
+<audio controls preload="metadata" id="player"></audio>
+<p id="score" style="color:#8bdebd"></p>
+<p id="status" aria-live="polite"></p>
+</article>
+<footer><a style="color:#8bdebd" href="../../call-pass/listen/index.html">Compare six didgeridoo calls in blind A/B mode ↗</a><p>Choose a source to restart the excerpt. “Previous” is the build immediately before the latest call and historical-key revisions. The clips use active-frame RMS matching with a peak cap. Note scores compare spectral energy shares across the whole calibration set for that instrument. They do not measure dynamics or the quality of this specific excerpt.</p>
+<p>Approximate performances use reconstructed gestures or related examples. A proxy is a different instrument. A condition mismatch flags a capture, tuning or preset difference. Keep these comparisons separate from matched-note judgments.</p></footer>
+</main>
+<script>
+const rows=/*DATA*/;
+const el=id=>document.getElementById(id), keys=['ref','before','now'], audio=el('player');
+let choices=[],selected,queue=[];
+for(const family of new Set(rows.map(x=>x.family))) el('family').add(new Option(family.replaceAll('_',' '),family));
+function setTrack(k,play){
+ audio.pause();audio.src=selected.id+'-'+k+'.wav';
+ for(const id of keys)el(id).setAttribute('aria-pressed',String(id===k));
+ if(play) audio.play().catch(e=>{if(e.name!=='AbortError')el('status').textContent='Use the player controls to start the clip.'});
+}
+function show(){
+ queue=[];selected=choices[el('program').selectedIndex];
+ el('count').textContent=(choices.indexOf(selected)+1)+' / '+choices.length+' programs';
+ el('tag').textContent=selected.family.replaceAll('_',' ')+' · '+selected.label;
+ el('name').textContent=selected.name;
+ if(location.hash.slice(1)!==selected.id)location.replace('#'+selected.id);
+ el('score').textContent=selected.score||'No matched isolated-note score for this program.';
+ el('take').textContent=selected.take;
+ el('ref').disabled=selected.label==='Model only';
+ el('status').textContent=(selected.changed?'The render changed for this excerpt.':'These previous and current excerpts match.')+
+ (selected.quiet_cases?' Quiet range check at MIDI note and velocity '+selected.quiet_cases+'.':'');
+ setTrack('now',false);
+}
+function filter(id){
+ choices=rows.filter(x=>!el('family').value||x.family===el('family').value);
+ el('program').replaceChildren(...choices.map(x=>new Option(x.name,x.id)));
+ if(typeof id==='string' && choices.some(x=>x.id===id))el('program').value=id;
+ show();
+}
+el('family').onchange=filter;el('program').onchange=show;
+for(const [id,dir] of [['back',-1],['next',1]])el(id).onclick=()=>{
+ const p=el('program');p.selectedIndex=(p.selectedIndex+dir+choices.length)%choices.length;show();
+};
+for(const key of keys)el(key).onclick=()=>{queue=[];setTrack(key,true)};
+el('sequence').onclick=()=>{queue=keys.filter(k=>!el(k).disabled);setTrack(queue.shift(),true)};
+audio.onended=()=>{if(queue.length)setTrack(queue.shift(),true)};
+for(const button of el('features').children)button.onclick=()=>{
+ el('family').value='';filter(button.dataset.id);
+};
+filter(location.hash.slice(1)||'didgeridoo');
+</script></html>

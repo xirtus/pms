@@ -26,6 +26,7 @@ use crate::flute::{FluteKind, FluteSynth};
 use crate::freereed::{FreeReedKind, FreeReedSynth};
 use crate::historic_keys::{HistoricKeyKind, HistoricKeySynth};
 use crate::instrument::PmsInstrument;
+use crate::klank::{Klank, KlankPreset};
 use crate::mallet::{MalletKind, MalletSynth};
 use crate::midi::StringsSynth;
 use crate::organ::{OrganKind, OrganSynth};
@@ -33,6 +34,7 @@ use crate::piano::{PianoKind, PianoSynth};
 use crate::plucked::{PluckedKind, PluckedSynth};
 use crate::reed::{ReedKind, ReedSynth};
 use crate::trumpet::{BrassKind, TrumpetSynth};
+use crate::vocal::{VocalSynth, VocalVoiceKind};
 use crate::wear::{Wear, WEAR_DOMAINS};
 use crate::world_plucked::{WorldPluckedKind, WorldPluckedSynth};
 use crate::world_winds::{WorldWindKind, WorldWindSynth};
@@ -54,6 +56,8 @@ enum Make {
     WorldPlucked(WorldPluckedKind),
     WorldWind(WorldWindKind),
     HistoricKey(HistoricKeyKind),
+    Klank(KlankPreset),
+    Vocal(VocalVoiceKind),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -110,7 +114,7 @@ pub static CATALOG: &[InstrumentDef] = &[
     d("piccolo", "Piccolo", "flutes", 74, 108, Make::Flute(FluteKind::Piccolo)),
     d("alto_flute", "Alto Flute", "flutes", 55, 91, Make::Flute(FluteKind::Alto)),
     d("bass_flute", "Bass Flute", "flutes", 48, 84, Make::Flute(FluteKind::Bass)),
-    d("variflute", "VariFlute", "flutes", 55, 98, Make::Flute(FluteKind::VariFlute)),
+    d("variflute", "Borealis Flute", "flutes", 55, 98, Make::Flute(FluteKind::VariFlute)),
     d("p_bass", "P-Bass", "basses", 28, 67, Make::Bass(BassKind::PBass)),
     d("j_bass", "J-Bass", "basses", 28, 67, Make::Bass(BassKind::JBass)),
     d("musicman", "MM Bass", "basses", 28, 67, Make::Bass(BassKind::MusicMan)),
@@ -175,6 +179,14 @@ pub static CATALOG: &[InstrumentDef] = &[
     d("kalimba", "African Kalimba", "historic_keys", 55, 88, Make::HistoricKey(HistoricKeyKind::Kalimba)),
     d("handpan", "Handpan / Hang Drum", "historic_keys", 50, 74, Make::HistoricKey(HistoricKeyKind::Handpan)),
     d("dream_ep", "Dream Electric Piano", "pianos", 21, 108, Make::Piano(PianoKind::DreamEp)),
+    d("klank", "Klank", "drums", 24, 96, Make::Klank(KlankPreset::MapleSnare)),
+    // Human Voice Physical Modeling (Chimera V2 / Reference Vocal Engine Parity)
+    d("soprano_pop", "Soprano Pop Vocal", "vocals", 55, 88, Make::Vocal(VocalVoiceKind::SopranoPop)),
+    d("alto_soul", "Alto Soul Vocal", "vocals", 50, 81, Make::Vocal(VocalVoiceKind::AltoSoul)),
+    d("tenor_rock", "Tenor Rock Vocal", "vocals", 45, 76, Make::Vocal(VocalVoiceKind::TenorRock)),
+    d("opera_diva", "Opera Diva Vocal", "vocals", 57, 91, Make::Vocal(VocalVoiceKind::OperaDiva)),
+    d("choir_ensemble", "Choir Ensemble", "vocals", 40, 84, Make::Vocal(VocalVoiceKind::ChoirEnsemble)),
+    d("chimera_vocal", "Chimera V2 Vocal Synth", "vocals", 36, 91, Make::Vocal(VocalVoiceKind::ChimeraHybrid)),
 ];
 
 impl InstrumentDef {
@@ -211,6 +223,8 @@ impl InstrumentDef {
             Make::WorldPlucked(k) => Box::new(WorldPluckedSynth::new(k, fs, seed)),
             Make::WorldWind(k) => Box::new(WorldWindSynth::new(k, fs)),
             Make::HistoricKey(k) => Box::new(HistoricKeySynth::new(k, fs, seed)),
+            Make::Klank(p) => Box::new(Klank::new(p, fs, seed)),
+            Make::Vocal(v) => Box::new(VocalSynth::new(v, fs, seed)),
         }
     }
 }
@@ -630,7 +644,7 @@ mod tests {
 
     #[test]
     fn catalog_is_consistent_and_everything_speaks() {
-        assert_eq!(CATALOG.len(), 100);
+        assert_eq!(CATALOG.len(), 107);
         for (i, def) in CATALOG.iter().enumerate() {
             assert!(CATALOG[..i].iter().all(|o| o.id != def.id), "duplicate {}", def.id);
             let mut s = Suite::new(def.id, FS, 1).unwrap();

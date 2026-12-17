@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Moan-Vox Neural GOLF — 3-Way A/B Room (Reference Vocal Engine vs. Hybrid vs. Pure-Rust Neural GOLF)</title>
+<style>
+  :root { --bg:#090c12; --card:#111827; --border:rgba(160,185,225,0.16); --text:#e6eefb; --dim:#8a9bb8; --ref:#38bdf8; --hyb:#f59e0b; --golf:#a855f7; --stem:#10b981; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px 20px 64px; background:radial-gradient(ellipse 80% 50% at 50% 0%, #131c2e 0%, #090c12 65%, #05070b 100%); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",sans-serif; max-width:1180px; margin-inline:auto; }
+  h1 { margin:0 0 6px; font-size:24px; background:linear-gradient(90deg,#fff,#7dd3fc 50%,#c084fc); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .lead { color:var(--dim); margin:0 0 22px; font-size:14px; line-height:1.5; }
+  .card { background:linear-gradient(180deg,rgba(24,34,54,0.72),rgba(9,13,22,0.92)); border:1px solid var(--border); border-radius:12px; padding:16px 18px; margin-bottom:16px; }
+  .title { font-weight:700; font-size:16px; margin-bottom:10px; display:flex; justify-content:space-between; }
+  .tag { font-size:11px; font-family:ui-monospace,Menlo,monospace; color:#d8b4fe; background:rgba(168,85,247,0.15); padding:3px 9px; border-radius:999px; }
+  .row3 { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:10px; }
+  .slot { background:#0a0f18; border:1px solid rgba(160,185,225,0.12); border-radius:8px; padding:8px 10px; }
+  .slot.ref .lbl { color:var(--ref); }
+  .slot.hyb .lbl { color:var(--hyb); }
+  .slot.golf .lbl { color:var(--golf); }
+  .slot.stem .lbl { color:var(--stem); }
+  .lbl { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.07em; margin-bottom:6px; }
+  audio { width:100%; height:32px; }
+  .nav { display:flex; gap:18px; margin-bottom:16px; font-size:13px; }
+  .nav a { color:var(--ref); text-decoration:none; font-weight:600; }
+</style>
+</head>
+<body>
+<div class="nav">
+  <a href="vox_ab.html">← 8-Voice Moan-Vox A/B Room</a>
+  <a href="vocal_studio.html">✦ VRIL Vocal Studio</a>
+  <a href="/">← PMS Studio</a>
+</div>
+<h1>MOAN-VOX NEURAL GOLF — 3-Way A/B Room</h1>
+<p class="lead">Every clip is RMS-matched to <b>-18 dBFS</b> (48 kHz). Compare <b>Reference Vocal Engine</b> directly against <b>Codex Hybrid Airflow</b> and our new <b>Pure-Rust Neural GOLF</b> engine (<b>102 KB</b> per singer, zero raw samples, zero Python, 20-stage all-pole lattice + LF wavetable + 16-band UV-gated aspiration with separate stems, <b>426×</b> real time).</p>
+<div class="card">
+  <div class="title"><span>Avela (Pop Soprano)</span><span class="tag">avela.voxgolf · 102 KB · Pure Rust</span></div>
+  <div class="row3">
+    <div class="slot ref"><div class="lbl">1. Reference Vocal Engine Reference (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/golf_avela_ref.wav?v=1797182331"></audio></div>
+    <div class="slot hyb"><div class="lbl">2. Codex Hybrid Airflow (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/golf_avela_hybrid.wav?v=1797182331"></audio></div>
+    <div class="slot golf"><div class="lbl">3. Pure-Rust Neural GOLF (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/golf_avela_neural.wav?v=1797182331"></audio></div>
+  </div>
+  <div class="row3">
+    <div class="slot golf"><div class="lbl">Neural GOLF Singing Phrase (Full Mix)</div><audio controls preload="none" src="ab_clips/golf_avela_phrase.wav?v=1797182331"></audio></div>
+    <div class="slot stem"><div class="lbl">Isolated Harmonic Stem (Glottis + Lattice)</div><audio controls preload="none" src="ab_clips/golf_avela_harm.wav?v=1797182331"></audio></div>
+    <div class="slot stem"><div class="lbl">Isolated Aspiration Stem (UV-Gated Breath)</div><audio controls preload="none" src="ab_clips/golf_avela_asp.wav?v=1797182331"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>Corven (Pop/Rock Tenor)</span><span class="tag">corven.voxgolf · 102 KB · Pure Rust</span></div>
+  <div class="row3">
+    <div class="slot ref"><div class="lbl">1. Reference Vocal Engine Reference (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/golf_corven_ref.wav?v=1797182331"></audio></div>
+    <div class="slot hyb"><div class="lbl">2. Codex Hybrid Airflow (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/golf_corven_hybrid.wav?v=1797182331"></audio></div>
+    <div class="slot golf"><div class="lbl">3. Pure-Rust Neural GOLF (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/golf_corven_neural.wav?v=1797182331"></audio></div>
+  </div>
+  <div class="row3">
+    <div class="slot golf"><div class="lbl">Neural GOLF Singing Phrase (Full Mix)</div><audio controls preload="none" src="ab_clips/golf_corven_phrase.wav?v=1797182331"></audio></div>
+    <div class="slot stem"><div class="lbl">Isolated Harmonic Stem (Glottis + Lattice)</div><audio controls preload="none" src="ab_clips/golf_corven_harm.wav?v=1797182331"></audio></div>
+    <div class="slot stem"><div class="lbl">Isolated Aspiration Stem (UV-Gated Breath)</div><audio controls preload="none" src="ab_clips/golf_corven_asp.wav?v=1797182331"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>Rasko (Rap / Urban Male)</span><span class="tag">rasko.voxgolf · 102 KB · Pure Rust</span></div>
+  <div class="row3">
+    <div class="slot ref"><div class="lbl">1. Reference Vocal Engine Reference (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/golf_rasko_ref.wav?v=1797182331"></audio></div>
+    <div class="slot hyb"><div class="lbl">2. Codex Hybrid Airflow (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/golf_rasko_hybrid.wav?v=1797182331"></audio></div>
+    <div class="slot golf"><div class="lbl">3. Pure-Rust Neural GOLF (/a/·/i/·/u/)</div><audio controls preload="none" src="ab_clips/golf_rasko_neural.wav?v=1797182331"></audio></div>
+  </div>
+  <div class="row3">
+    <div class="slot golf"><div class="lbl">Neural GOLF Singing Phrase (Full Mix)</div><audio controls preload="none" src="ab_clips/golf_rasko_phrase.wav?v=1797182331"></audio></div>
+    <div class="slot stem"><div class="lbl">Isolated Harmonic Stem (Glottis + Lattice)</div><audio controls preload="none" src="ab_clips/golf_rasko_harm.wav?v=1797182331"></audio></div>
+    <div class="slot stem"><div class="lbl">Isolated Aspiration Stem (UV-Gated Breath)</div><audio controls preload="none" src="ab_clips/golf_rasko_asp.wav?v=1797182331"></audio></div>
+  </div>
+</div>
+<script>
+document.addEventListener('play', e => {
+  document.querySelectorAll('audio').forEach(a => { if (a !== e.target) { a.pause(); a.currentTime = 0; } });
+}, true);
+</script>
+</body></html>

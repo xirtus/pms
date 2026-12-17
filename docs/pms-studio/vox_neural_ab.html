@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Moan-Vox Neural (VOXFLOW1 + NSF-HiFiGAN) — 8-Singer Pure-Rust Audition Room</title>
+<style>
+  :root { --bg:#090c12; --card:#111827; --border:rgba(160,185,225,0.16); --text:#e6eefb; --dim:#8a9bb8; --ref:#38bdf8; --nsf:#a855f7; --dt:#10b981; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px 20px 64px; background:radial-gradient(ellipse 80% 50% at 50% 0%, #131c2e 0%, #090c12 65%, #05070b 100%); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",sans-serif; max-width:1180px; margin-inline:auto; }
+  h1 { margin:0 0 6px; font-size:24px; background:linear-gradient(90deg,#fff,#7dd3fc 50%,#c084fc); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  h2 { margin:28px 0 12px; font-size:13px; text-transform:uppercase; letter-spacing:0.12em; color:#7dd3fc; border-bottom:1px solid var(--border); padding-bottom:6px; }
+  .lead { color:var(--dim); margin:0 0 22px; font-size:14px; line-height:1.5; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(520px,1fr)); gap:14px; }
+  .card { background:linear-gradient(180deg,rgba(24,34,54,0.72),rgba(9,13,22,0.92)); border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
+  .title { font-weight:700; font-size:15px; margin-bottom:4px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .tag { font-size:11px; font-family:ui-monospace,Menlo,monospace; color:#d8b4fe; background:rgba(168,85,247,0.16); padding:2px 8px; border-radius:999px; }
+  .lyric { font-size:12.5px; color:#93c5fd; margin-bottom:10px; font-style:italic; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .slot { background:#0a0f18; border:1px solid rgba(160,185,225,0.12); border-radius:8px; padding:8px 10px; }
+  .slot.ref .lbl { color:var(--ref); }
+  .slot.nsf .lbl { color:var(--nsf); }
+  .slot.dt .lbl { color:var(--dt); }
+  .lbl { font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.07em; margin-bottom:6px; }
+  audio { width:100%; height:32px; }
+  .nav { display:flex; gap:18px; margin-bottom:16px; font-size:13px; }
+  .nav a { color:var(--ref); text-decoration:none; font-weight:600; }
+</style>
+</head>
+<body>
+<div class="nav">
+  <a href="vocal_studio.html">✦ VRIL Vocal Studio</a>
+  <a href="vox_ab.html">← Moan-Vox A/B</a>
+  <a href="/">← PMS Studio</a>
+</div>
+<h1>MOAN-VOX NEURAL — Flow-Matching (`VOXFLOW1`) + 48 kHz `NSF-HiFiGAN` (`VOXNSF01`)</h1>
+<p class="lead"><b>100% Pure Zero-Dependency Rust · Zero Raw Audio Samples · Zero Python at Inference · 2.33 MB Total for All 8 Singers.</b><br/>
+Part 1 verifies the <b>1.02 MB NSF-HiFiGAN</b> neural vocoder via held-out copy-synthesis against Reference Vocal Engine; Part 2 runs <b>end-to-end score-only singing</b> on tricky <code>SH / S / CH / C</code> phrases (42-phoneme G2P + elastic durations + 4-step Flow-Matching human inflections + 6-step Flow-Matching Mel + NSF-HiFiGAN).</p>
+
+<h2>1. Held-Out Copy-Synthesis Verification (Reference Vocal Engine Original vs. 1.02 MB NSF-HiFiGAN Vocoder)</h2>
+<div class="grid">
+<div class="card">
+  <div class="title"><span>Avela — Held-Out Singing Phrase (8.0s)</span><span class="tag">Mel-L1 0.426 · MR-STFT 1.122</span></div>
+  <div class="pair">
+    <div class="slot ref"><div class="lbl">Reference Vocal Engine Original (Held-Out)</div><audio controls preload="none" src="ab_clips/nsf_copy_avela_ref.wav?v=1797192763"></audio></div>
+    <div class="slot nsf"><div class="lbl">1.02 MB NSF-HiFiGAN Reconstructed</div><audio controls preload="none" src="ab_clips/nsf_copy_avela_syn.wav?v=1797192763"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>Corven — Held-Out Singing Phrase (8.0s)</span><span class="tag">Mel-L1 0.417 · MR-STFT 1.267</span></div>
+  <div class="pair">
+    <div class="slot ref"><div class="lbl">Reference Vocal Engine Original (Held-Out)</div><audio controls preload="none" src="ab_clips/nsf_copy_corven_ref.wav?v=1797192763"></audio></div>
+    <div class="slot nsf"><div class="lbl">1.02 MB NSF-HiFiGAN Reconstructed</div><audio controls preload="none" src="ab_clips/nsf_copy_corven_syn.wav?v=1797192763"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>Liora — Held-Out Singing Phrase (8.0s)</span><span class="tag">Mel-L1 0.428 · MR-STFT 1.218</span></div>
+  <div class="pair">
+    <div class="slot ref"><div class="lbl">Reference Vocal Engine Original (Held-Out)</div><audio controls preload="none" src="ab_clips/nsf_copy_liora_ref.wav?v=1797192763"></audio></div>
+    <div class="slot nsf"><div class="lbl">1.02 MB NSF-HiFiGAN Reconstructed</div><audio controls preload="none" src="ab_clips/nsf_copy_liora_syn.wav?v=1797192763"></audio></div>
+  </div>
+</div>
+</div>
+<h2>2. End-to-End Pure-Rust Score-Only Connected Singing (SH / S / CH / C Stress Phrases)</h2>
+<div class="grid">
+<div class="card">
+  <div class="title"><span>Avela (Pop Soprano)</span><span class="tag">avela · 2.33 MB Pure Rust</span></div>
+  <div class="lyric">"she sees the shining sea so sweet" &nbsp;·&nbsp; MIDI [64,67,69,67,64,62,64]</div>
+  <div class="pair">
+    <div class="slot nsf"><div class="lbl">Pure-Rust Flow + NSF-HiFiGAN (Mono Lead)</div><audio controls preload="none" src="ab_clips/nsf_sing_avela_mono.wav?v=1797192763"></audio></div>
+    <div class="slot dt"><div class="lbl">Stereo Double-Track (2 Retake Seeds)</div><audio controls preload="none" src="ab_clips/nsf_sing_avela_dt.wav?v=1797192763"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>Corven (Pop/Rock Tenor)</span><span class="tag">corven · 2.33 MB Pure Rust</span></div>
+  <div class="lyric">"chase the shadow so close to me" &nbsp;·&nbsp; MIDI [55,57,60,59,57,55,52]</div>
+  <div class="pair">
+    <div class="slot nsf"><div class="lbl">Pure-Rust Flow + NSF-HiFiGAN (Mono Lead)</div><audio controls preload="none" src="ab_clips/nsf_sing_corven_mono.wav?v=1797192763"></audio></div>
+    <div class="slot dt"><div class="lbl">Stereo Double-Track (2 Retake Seeds)</div><audio controls preload="none" src="ab_clips/nsf_sing_corven_dt.wav?v=1797192763"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>Rasko (Rap / Urban Male)</span><span class="tag">rasko · 2.33 MB Pure Rust</span></div>
+  <div class="lyric">"catch the chance and switch the sound" &nbsp;·&nbsp; MIDI [50,53,55,53,50,52,50]</div>
+  <div class="pair">
+    <div class="slot nsf"><div class="lbl">Pure-Rust Flow + NSF-HiFiGAN (Mono Lead)</div><audio controls preload="none" src="ab_clips/nsf_sing_rasko_mono.wav?v=1797192763"></audio></div>
+    <div class="slot dt"><div class="lbl">Stereo Double-Track (2 Retake Seeds)</div><audio controls preload="none" src="ab_clips/nsf_sing_rasko_dt.wav?v=1797192763"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>Mireli (J-Pop / English)</span><span class="tag">mireli · 2.33 MB Pure Rust</span></div>
+  <div class="lyric">"wish she could sing so soft and clear" &nbsp;·&nbsp; MIDI [64,66,68,71,69,68,66,64]</div>
+  <div class="pair">
+    <div class="slot nsf"><div class="lbl">Pure-Rust Flow + NSF-HiFiGAN (Mono Lead)</div><audio controls preload="none" src="ab_clips/nsf_sing_mireli_mono.wav?v=1797192763"></audio></div>
+    <div class="slot dt"><div class="lbl">Stereo Double-Track (2 Retake Seeds)</div><audio controls preload="none" src="ab_clips/nsf_sing_mireli_dt.wav?v=1797192763"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>Veyra (Alto Soul / Bilingual)</span><span class="tag">veyra · 2.33 MB Pure Rust</span></div>
+  <div class="lyric">"such a soft hush on the shore" &nbsp;·&nbsp; MIDI [57,60,62,64,62,60,57]</div>
+  <div class="pair">
+    <div class="slot nsf"><div class="lbl">Pure-Rust Flow + NSF-HiFiGAN (Mono Lead)</div><audio controls preload="none" src="ab_clips/nsf_sing_veyra_mono.wav?v=1797192763"></audio></div>
+    <div class="slot dt"><div class="lbl">Stereo Double-Track (2 Retake Seeds)</div><audio controls preload="none" src="ab_clips/nsf_sing_veyra_dt.wav?v=1797192763"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>Tavren (Baritone / Crooner)</span><span class="tag">Tavren · 2.33 MB Pure Rust</span></div>
+  <div class="lyric">"she chose the ocean breeze tonight" &nbsp;·&nbsp; MIDI [52,55,57,59,57,55,52]</div>
+  <div class="pair">
+    <div class="slot nsf"><div class="lbl">Pure-Rust Flow + NSF-HiFiGAN (Mono Lead)</div><audio controls preload="none" src="ab_clips/nsf_sing_tavren_mono.wav?v=1797192763"></audio></div>
+    <div class="slot dt"><div class="lbl">Stereo Double-Track (2 Retake Seeds)</div><audio controls preload="none" src="ab_clips/nsf_sing_tavren_dt.wav?v=1797192763"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>Ordan (Soulful Chest Male)</span><span class="tag">ordan · 2.33 MB Pure Rust</span></div>
+  <div class="lyric">"shine through the chill and reach the sky" &nbsp;·&nbsp; MIDI [53,55,57,60,58,57,55,53]</div>
+  <div class="pair">
+    <div class="slot nsf"><div class="lbl">Pure-Rust Flow + NSF-HiFiGAN (Mono Lead)</div><audio controls preload="none" src="ab_clips/nsf_sing_ordan_mono.wav?v=1797192763"></audio></div>
+    <div class="slot dt"><div class="lbl">Stereo Double-Track (2 Retake Seeds)</div><audio controls preload="none" src="ab_clips/nsf_sing_ordan_dt.wav?v=1797192763"></audio></div>
+  </div>
+</div>
+<div class="card">
+  <div class="title"><span>Liora (Powerhouse Female)</span><span class="tag">Liora · 2.33 MB Pure Rust</span></div>
+  <div class="lyric">"show me the silver light so high" &nbsp;·&nbsp; MIDI [62,65,69,72,70,69,67]</div>
+  <div class="pair">
+    <div class="slot nsf"><div class="lbl">Pure-Rust Flow + NSF-HiFiGAN (Mono Lead)</div><audio controls preload="none" src="ab_clips/nsf_sing_liora_mono.wav?v=1797192763"></audio></div>
+    <div class="slot dt"><div class="lbl">Stereo Double-Track (2 Retake Seeds)</div><audio controls preload="none" src="ab_clips/nsf_sing_liora_dt.wav?v=1797192763"></audio></div>
+  </div>
+</div>
+</div>
+<script>
+document.addEventListener('play', e => {
+  document.querySelectorAll('audio').forEach(a => { if (a !== e.target) { a.pause(); a.currentTime = 0; } });
+}, true);
+</script>
+</body></html>

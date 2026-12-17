@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Concert flute · PMS listening room</title>
+<style>
+*{box-sizing:border-box}body{margin:5vh auto;padding:0 5%;max-width:1100px;background:#112822;color:#f3f0dc;font:16px/1.5 system-ui}header{color:#e8bc70;letter-spacing:.15em;font-size:12px}h1{font:normal clamp(44px,8vw,84px) Georgia;margin:.2em 0}h2{font:normal 25px Georgia;margin:0}a{color:#efce95}p{color:#bed0c5;max-width:70ch;margin:8px 0 18px}section{padding:24px 0;border-top:1px solid #486055}div{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}audio{width:100%;display:block;margin:8px 0}article{font-size:14px}small{color:#c5dacc}
+</style>
+<header>MOAN &nbsp; / &nbsp; PMS &nbsp; / &nbsp; LISTENING ROOM</header>
+<h1>Concert flute</h1>
+<p>Start with the melody. Listen for the lift into the high notes, the slurs and the way the last note falls away. Playback levels are matched for comparison.</p>
+<main></main>
+<small>Acoustic C5 excerpt by <a href="https://freesound.org/people/cms4f/sounds/159124/">cms4f on Freesound</a> · CC0. Other references come from the PMS flute catalog.</small>
+<script>
+const takes = ['Reference','Earlier','Revised']
+function group(title,info,files){
+ const s=document.createElement('section')
+ s.innerHTML='<h2>'+title+'</h2><p>'+info+'</p><div></div>'
+ for(const [name,file] of files){
+  const a=document.createElement('article')
+  a.innerHTML=name+'<audio controls preload="metadata" aria-label="'+title+' '+name+'" src="'+file+'.wav"></audio>'
+  s.querySelector('div').append(a)
+ }
+ document.querySelector('main').append(s)
+}
+function triple(id){return ['reference','before','current'].map((v,i)=>[takes[i],id+'-'+v])}
+group('Four bars','Same notes throughout. The third take adds expression, mod wheel and pitch bends. <a href="melody.mid">Plain MIDI</a> · <a href="expressive.mid">Expressive MIDI</a>',[...triple('melody').slice(1),['Revised with controls','expressive']])
+group('One breath, then another','C5 – D5 – E5, then G5 – E5. Listen for a fresh attack on G5.',triple('legato-phrase'))
+group('Sustained C5','One acoustic player and three modeled examples. The fourth uses a hand-shaped mod-wheel curve.',[...triple('hold'),['Revised with mod wheel','hold-wheel']])
+for(const [id,title] of [['g5','G5'],['c6','C6'],['vibrato','Vibrato'],['staccato','Staccato']])group(title,'',triple(id))
+document.addEventListener('play',e=>document.querySelectorAll('audio').forEach(a=>{if(a!==e.target)a.pause()}),true)
+</script></html>
