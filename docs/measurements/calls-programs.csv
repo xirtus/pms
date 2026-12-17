@@ -1,0 +1,114 @@
+id,family,source,takes,before,after,under_0.02,max_error,worst_clip
+solo_violin,strings,catalog match,17,0.013041,0.013041,15,0.037801,dyn-pp
+solo_viola,strings,catalog match,17,0.019775,0.019775,14,0.14339,dyn-C3-pp
+solo_cello,strings,catalog match,17,0.014748,0.014748,13,0.0398,note-D3
+solo_bass,strings,catalog match,17,0.011871,0.011871,15,0.050041,dyn-E1-pp
+sec_violin,strings,condition mismatch,7,0.24182,0.24182,0,0.387305,dyn-ff
+sec_viola,strings,catalog match,9,0.049446,0.049446,6,0.219554,dyn-mf
+sec_cello,strings,condition mismatch,7,0.107043,0.107043,2,0.302767,dyn-pp
+sec_bass,strings,catalog match,9,0.031705,0.031705,6,0.120434,dyn-mf
+bb_trumpet,brass,catalog match,8,0.152186,0.152186,0,0.244522,bb3
+c_trumpet,brass,catalog match,5,0.121506,0.121506,0,0.163067,c4
+piccolo_trumpet,brass,catalog match,5,0.079278,0.079278,0,0.170899,g5
+bb_flugelhorn,brass,catalog match,5,0.088489,0.088489,0,0.169525,f3
+eb_flugelhorn,brass,catalog match,13,0.026499,0.026499,7,0.071192,dyn-ff
+alto_trombone,brass,catalog match,7,0.00871,0.00871,7,0.015553,dyn-pp
+tenor_trombone,brass,catalog match,8,0.006626,0.006626,8,0.01144,f3
+tenor_bass_trombone,brass,catalog match,8,0.007246,0.007246,7,0.021071,dyn-pp
+bass_trombone,brass,catalog match,11,0.016435,0.016435,9,0.043193,dyn-mf
+double_bass_trombone,brass,catalog match,8,0.011223,0.011223,7,0.046092,dyn-pp
+french_horn_f,brass,catalog match,9,0.009391,0.009391,9,0.018781,bb4
+french_horn_bb,brass,catalog match,8,0.006602,0.006602,8,0.011087,f4
+euphonium,brass,catalog match,8,0.006706,0.006706,8,0.01189,f4
+bass_tuba,brass,catalog match,8,0.007382,0.007382,8,0.018951,eb1
+contrabass_tuba,brass,catalog match,8,0.007536,0.007536,8,0.01174,c1
+bb_clarinet,reeds,catalog match,14,0.009296,0.009296,14,0.016454,vel-soft
+eb_clarinet,reeds,no reference,0,,,,,
+bass_clarinet,reeds,catalog match,14,0.021729,0.021729,11,0.092845,dyn-mf
+soprano_sax,reeds,catalog match,10,0.014733,0.014733,8,0.04373,dyn-mf
+alto_sax,reeds,catalog match,14,0.02155,0.02155,9,0.067863,vel-soft
+tenor_sax,reeds,catalog match,10,0.008152,0.008152,10,0.011107,db3
+baritone_sax,reeds,catalog match,10,0.019759,0.019759,7,0.038435,f2
+oboe,reeds,catalog match,9,0.010246,0.010246,9,0.018258,dyn-ff
+english_horn,reeds,catalog match,9,0.008455,0.008455,9,0.013033,d4
+bassoon,reeds,catalog match,9,0.019377,0.019377,5,0.042308,dyn-mf
+contrabassoon,reeds,catalog match,8,0.026286,0.026286,6,0.105994,dyn-mf
+flute,flutes,catalog match,9,0.019761,0.019761,7,0.076546,g5
+piccolo,flutes,catalog match,8,0.042355,0.042355,6,0.245655,dyn-ff
+alto_flute,flutes,catalog match,9,0.015929,0.015929,8,0.090007,g5
+bass_flute,flutes,catalog match,9,0.014777,0.014777,8,0.065691,g4
+variflute,flutes,catalog match,8,0.013833,0.013833,8,0.018645,c5
+p_bass,basses,catalog match,21,0.009156,0.009156,18,0.033492,19_60spbass_pop_G2_v125
+j_bass,basses,catalog match,21,0.013226,0.013226,16,0.04971,17_70sjbass_slap_A1_v115
+musicman,basses,no reference,0,,,,,
+fretless,basses,catalog match,26,0.021157,0.021157,17,0.147226,23_pop_G2_v125
+upright,basses,catalog match,17,0.043322,0.043322,11,0.225948,19_upright_harm_D2_ks29
+violin_bass,basses,catalog match,18,0.008916,0.008916,16,0.07901,17_violinbass_pop_G2_v125
+imperial6,basses,catalog match,24,0.019177,0.019177,18,0.093185,20_imperial6_pop_C3_v125
+concert_harp,plucked,catalog match,18,0.025788,0.025788,11,0.141705,01_grid_C1_m24_v90
+celtic_harp,plucked,catalog match,11,0.015378,0.015378,7,0.022551,13_voicing_C4_cc70_0
+classical_guitar,plucked,catalog match,19,0.029621,0.029621,15,0.226035,21_voicing_G3_cc70_0
+guitar_arpeggios,plucked,catalog match,6,0.008601,0.008601,6,0.011021,04_note_E4_m64_v90
+concert_grand,pianos,condition mismatch,21,0.136563,0.136563,0,0.487166,09_grid_C8_m108_v90
+felt_upright,pianos,condition mismatch,27,0.113147,0.113147,2,0.918059,note084_v040
+honky_tonk,pianos,catalog match,15,0.113547,0.113547,0,0.349983,01_grid_A0_m21_v90
+fortepiano,pianos,proxy,27,0.140607,0.140607,0,0.306707,note036_v080
+rhodes,pianos,approximate,1,0.00981,0.00981,1,0.00981,extra
+wurlitzer,pianos,no reference,0,,,,,
+studio_kit,drums,catalog match,25,0.011391,0.011391,22,0.052569,09_snare_radial_cc1_127_edge
+rock_kit,drums,no reference,0,,,,,
+metal_kit,drums,catalog match,27,0.008085,0.008085,24,0.033712,09_snare_radial_cc1_064_mid
+jazz_kit,drums,no reference,0,,,,,
+extreme_kit,drums,catalog match,27,0.011812,0.011812,23,0.061574,10_snare_radial_cc1_127_edge
+accordion,freereeds,approximate,1,0.362082,0.362082,0,0.362082,extra
+bandoneon,freereeds,proxy,27,0.38219,0.38219,0,0.773403,note084_v115
+bandoneon,freereeds,approximate,1,0.624705,0.624705,0,0.624705,extra
+harmonica,freereeds,catalog match,24,0.017611,0.017611,18,0.041956,note060_v040
+reed_organ,freereeds,proxy,27,0.534858,0.534858,0,0.784546,note067_v115
+reed_organ,freereeds,approximate,1,0.049035,0.049035,0,0.049035,extra
+tonewheel_organ,organs,proxy,27,0.336444,0.336444,0,0.858279,note079_v040
+tonewheel_organ,organs,approximate,1,0.784,0.784,0,0.784,extra
+pipe_organ,organs,catalog match,27,0.119259,0.119259,3,0.277819,note084_v040
+marimba,mallets,catalog match,21,0.020865,0.020865,17,0.197779,note048_v115
+vibraphone,mallets,catalog match,21,0.109623,0.109623,18,0.962379,note053_v115
+celesta,mallets,proxy,21,0.016146,0.016146,12,0.038451,note096_v115
+celesta,mallets,approximate,1,0.018187,0.018187,1,0.018187,extra
+tubular_bells,mallets,catalog match,15,0.167473,0.167473,0,0.329989,note076_v115
+steelpan,mallets,proxy,21,0.323011,0.323011,1,0.899002,note060_v080
+steelpan,mallets,approximate,1,0.707098,0.707098,0,0.707098,extra
+bongos,mallets,catalog match,18,0.180717,0.180717,0,0.35118,note060_v040
+congas,mallets,catalog match,15,0.112702,0.112702,0,0.247607,note060_v115
+didgeridoo,didgeridoo,approximate,1,0.627518,0.627518,0,0.627518,extra
+mago_didgeridoo,didgeridoo,approximate,1,0.325983,0.325983,0,0.325983,extra
+acid_didgeridoo,didgeridoo,approximate,1,0.422228,0.422228,0,0.422228,extra
+steel_guitar,world_plucked,approximate,1,0.015325,0.015325,1,0.015325,extra
+twelve_string_guitar,world_plucked,approximate,1,0.166382,0.166382,0,0.166382,extra
+banjo,world_plucked,proxy,21,0.211687,0.211687,0,0.910649,note084_v040
+banjo,world_plucked,approximate,1,0.33776,0.33776,0,0.33776,extra
+mandolin,world_plucked,approximate,1,0.04659,0.04659,0,0.04659,extra
+sitar,world_plucked,proxy,21,0.291293,0.291293,1,0.896585,note060_v115
+sitar,world_plucked,approximate,1,0.322981,0.322981,0,0.322981,extra
+koto,world_plucked,proxy,21,0.352764,0.352764,0,0.79274,note084_v115
+koto,world_plucked,approximate,1,0.440327,0.440327,0,0.440327,extra
+guzheng,world_plucked,proxy,21,0.325109,0.325109,0,0.760462,note084_v115
+guzheng,world_plucked,approximate,1,0.175522,0.175522,0,0.175522,extra
+oud,world_plucked,approximate,1,0.137108,0.137108,0,0.137108,extra
+bagpipes,world_winds,approximate,1,0.347423,0.347423,0,0.347423,extra
+shakuhachi,world_winds,proxy,21,0.02862,0.02862,6,0.075427,note074_v115
+shakuhachi,world_winds,approximate,1,0.717681,0.717681,0,0.717681,extra
+pan_flute,world_winds,proxy,21,0.016212,0.016212,16,0.038543,note069_v115
+pan_flute,world_winds,approximate,1,0.048075,0.048075,0,0.048075,extra
+erhu,world_winds,catalog match,21,0.244237,0.244237,0,0.955849,note072_v040
+tabla,world_winds,approximate,1,0.920787,0.920787,0,0.920787,extra
+djembe,world_winds,approximate,1,0.030834,0.030834,0,0.030834,extra
+pianet_t,historic_keys,approximate,1,0.034901,0.034901,0,0.034901,extra
+harpsichord,historic_keys,catalog match,27,0.096893,0.028251,12,0.068714,note072_v080
+clavinet,historic_keys,proxy,27,0.474877,0.474877,0,0.919338,note084_v080
+clavinet,historic_keys,approximate,1,0.115102,0.115102,0,0.115102,extra
+timpani,historic_keys,catalog match,15,0.33489,0.082788,2,0.211123,note054_v040
+xylophone,historic_keys,catalog match,24,0.991146,0.996155,0,0.999889,note072_v080
+glockenspiel,historic_keys,catalog match,18,0.987457,0.947523,0,0.994295,note096_v040
+kalimba,historic_keys,catalog match,24,0.194853,0.063564,4,0.13856,note084_v040
+handpan,historic_keys,proxy,21,0.018877,0.018877,13,0.078013,note074_v080
+handpan,historic_keys,approximate,1,0.073123,0.073123,0,0.073123,extra
+dream_ep,pianos,proxy,27,0.702755,0.702755,0,0.936005,note072_v040

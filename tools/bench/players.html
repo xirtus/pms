@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moan · Phrase room</title>
+<style>
+*{box-sizing:border-box}body{background:#101313;color:#edf0e9;font:16px/1.5 system-ui,sans-serif;margin:auto;max-width:1170px;padding:0 5vw 50px}
+header,.row,.transport{display:flex;align-items:center;gap:16px}header{border-bottom:1px solid #343936;padding:20px 0 18px;margin-bottom:48px}
+strong{font-size:27px;letter-spacing:-1.5px}a{color:#b5e1c3;text-underline-offset:4px}header a{margin-left:auto;text-decoration:none;font-size:14px}
+small,h2,time{font:12px ui-monospace,monospace;color:#b7c1ba}small,h2{text-transform:uppercase;letter-spacing:1.4px}h2{margin:10px 0 14px}h2:nth-of-type(2){margin-top:32px}
+main{display:grid;grid-template-columns:245px minmax(0,1fr);gap:4vw}
+button,input{cursor:pointer}button{border:1px solid transparent;background:#252b29;color:inherit;font:inherit;font-size:15px;padding:12px 15px;border-radius:9px}
+button:hover{border-color:#719980}button:disabled{opacity:.45;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #b5e1c3;outline-offset:2px}
+nav button{width:100%;text-align:left;display:block;margin-bottom:4px;background:none}nav span{display:block;color:#a0aaa5;font-size:13px}
+nav [aria-current=true]{background:#25342d;color:#b5e1c3}nav [aria-current=true] span{color:#c9d9ce}
+article{min-width:0}h1{font-size:clamp(32px,4vw,52px);letter-spacing:-.045em;line-height:1.12;margin:8px 0 26px}
+#deck{background:linear-gradient(140deg,#23342e,#191f1d 65%);border:1px solid #39473f;padding:clamp(14px,3vw,32px);border-radius:18px}
+#takes{display:flex;gap:7px;flex-wrap:wrap}#takes button{flex:1 0 auto;background:#131a18;border-color:#39443c}
+#takes [aria-pressed=true],#play{color:#13251c;background:#b5e1c3;font-weight:600}#play{min-width:88px}
+.transport{margin:32px 0 18px;gap:10px}input{accent-color:#b5e1c3;flex:1;min-width:40px}time{white-space:nowrap;color:#edf0e9}#loop[aria-pressed=true]{border-color:#b5e1c3;color:#b5e1c3}
+p{color:#bbc4be;font-size:15px;margin:12px 0}#hint{font-size:14px;margin:0}#credit{margin:18px 0 30px;font-size:14px}
+.row{justify-content:space-between;flex-wrap:wrap;border-top:1px solid #343936;padding-top:20px;font-size:14px}h3{font-size:16px;font-weight:550;margin:0}
+@media(max-width:790px){main{display:flex;flex-direction:column;gap:26px}header{margin-bottom:20px;flex-wrap:wrap;gap:10px}header a{font-size:12px;margin-left:0}nav{display:grid;grid-template-columns:1fr 1fr;gap:4px}nav button{padding:7px;margin:0}h2{grid-column:1/-1;margin:6px 0}h2:nth-of-type(2){margin-top:12px}.transport{flex-wrap:wrap;justify-content:space-between;margin-top:16px}input{flex-basis:100%;order:-1}header small{display:none}#takes button{padding:10px 8px}}
+</style>
+<header><strong>moan</strong><small>Phrase room</small><a href="../continuity/index.html">Phrasing ↗</a><a href="../didge-review/index.html">Open Air ↗</a><a href="../showcase/index.html">Instrument showcase ↗</a></header>
+<main>
+<nav aria-label="Phrases"><h2>Player recordings</h2></nav>
+<article>
+<small id="instrument"></small><h1></h1>
+<div id="deck">
+<div id="takes" role="group" aria-label="Sound source"></div>
+<div class="transport">
+<button id="play">Play</button>
+<input id="seek" type="range" min="0" max="1" step=".001" value="0" aria-label="Playback position">
+<time>0:00 / 0:00</time>
+<button id="loop" aria-pressed="false">Loop</button>
+</div>
+<p id="hint" role="status"></p>
+</div>
+<p id="credit"></p>
+<div class="row"><h3 id="method"></h3><a id="midi">Download MIDI ↓</a></div>
+<p id="about"></p>
+</article>
+</main>
+<script>
+const phrases=[
+ ['conn','Tenor sax','Free improvisation','Hockinfinger',388055],
+ ['swing','Tenor sax','Processed take','nowherestudios',447843],
+ ['baroque','Solo violin','Baroque scale','Cunningar0807',401899],
+ ['trumpet','B♭ trumpet','Major scale','emirdemirel',417964],
+ ['sec_violin','Violin section','Original MIDI'],
+ ['tenor_sax','Tenor sax','Original MIDI']
+]
+const $=selector=>document.querySelector(selector)
+const play=$('#play'),loop=$('#loop'),seek=$('#seek'),takes=$('#takes'),nav=$('nav')
+const hint='Switch sources while listening to hear the same moment. Turn on Loop to repeat the phrase.'
+let audio,looping=false,sources=[]
+function clock(n){return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')+'.'+Math.floor(n*10)%10}
+function refresh(){
+ const duration=audio.duration||0
+ seek.disabled=!duration
+ seek.max=duration
+ seek.value=audio.currentTime
+ $('time').textContent=clock(audio.currentTime)+' / '+clock(duration)
+ play.textContent=audio.paused?'Play':'Pause'
+}
+function start(){
+ const selected=audio
+ selected.play().catch(()=>{
+  if(selected===audio && selected.paused)$('#hint').textContent='Playback unavailable. Check that this WAV is present and try again.'
+ })
+}
+function activate(next){
+ if(next===audio)return
+ const position=audio?.ended?0:audio?.currentTime||0
+ const running=audio&&!audio.paused
+ audio?.pause()
+ audio=next
+ audio.loop=looping
+ audio.currentTime=position
+ for(const [button,source] of sources)button.setAttribute('aria-pressed',source===audio)
+ $('#hint').textContent=hint
+ refresh()
+ if(running)start()
+}
+function choose(index){
+ const [id,inst,name,author,num]=phrases[index]
+ audio?.pause()
+ audio=null
+ sources=[]
+ takes.replaceChildren()
+ nav.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current',i===index))
+ $('#instrument').textContent=author?inst:'Original showcase MIDI'
+ $('h1').textContent=author?name:inst
+ const clips=author?[['Player',id+'-player'],['Previous',id+'-before'],['New',id+'-after']]:
+ [['Previous','../continuity/before/'+id],['New','../phrasing/same/'+id]]
+ if(id==='baroque')clips.push(['Section','baroque-section'])
+ for(const [label,file] of clips){
+  const button=document.createElement('button')
+  button.textContent=label
+  const source=new Audio()
+  source.preload='auto'
+  source.onerror=()=>{
+   button.disabled=true
+   button.title='Render unavailable'
+   if(source===audio)$('#hint').textContent='Render unavailable. Choose another source.'
+  }
+  for(const event of ['loadedmetadata','play','pause','ended','timeupdate'])
+   source.addEventListener(event,()=>{if(audio===source)refresh()})
+  button.onclick=()=>activate(source)
+  takes.append(button)
+  sources.push([button,source])
+  source.src=file+'.wav'
+ }
+ activate(sources[0][1])
+ $('#midi').href=(author?'':'../phrasing/previous/')+id+'.mid'
+ $('#midi').download=id+'.mid'
+ $('#credit').innerHTML=author?
+  'Recording by <a href="https://freesound.org/people/'+author+'/sounds/'+num+'/">'+author+' on Freesound ↗</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>':
+  'Both renders use the same original showcase MIDI. There is no player recording for this score.'
+ $('#method').textContent=author?'How the transcription works':'Replay the original score'
+ $('#about').textContent=author?
+  'We estimated notes, timing, pitch bends and expression from the recording. Both models play that editable MIDI. A missed note or bend can affect both versions.'+
+  (id==='baroque'?' Section plays the same solo line with a modeled violin ensemble. The recording features one violin.':'')+
+  (id==='swing'?' The player recording includes processing that can change its tone.':''):
+  'The previous and new versions play identical notes and controller movements. Listen for how one note carries into the next and how the final note fades.'
+}
+phrases.forEach(([id,inst,name,author],i)=>{
+ if(i===4)nav.insertAdjacentHTML('beforeend','<h2>Showcase scores</h2>')
+ const b=document.createElement('button')
+ b.innerHTML=inst+(author?'<span>'+name+'</span>':'')
+ b.onclick=()=>{if(b.getAttribute('aria-current')!=='true')choose(i)}
+ nav.append(b)
+})
+play.onclick=()=>audio.paused?start():audio.pause()
+loop.onclick=()=>{audio.loop=looping=!looping;loop.setAttribute('aria-pressed',looping)}
+seek.oninput=()=>{audio.currentTime=+seek.value;refresh()}
+choose(0)
+</script>
+</html>

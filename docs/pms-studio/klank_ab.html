@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>KLANK — Acoustic Reference vs. Pure-Rust A/B Room</title>
+<style>
+  :root { --bg:#090c12; --card:#111827; --border:rgba(160,185,225,0.16); --text:#e6eefb; --dim:#8a9bb8; --ref:#38bdf8; --pms:#a855f7; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px 20px 64px; background:radial-gradient(ellipse 80% 50% at 50% 0%, #131c2e 0%, #090c12 65%, #05070b 100%); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",sans-serif; max-width:1120px; margin-inline:auto; }
+  h1 { margin:0 0 6px; font-size:24px; letter-spacing:0.02em; background:linear-gradient(90deg,#fff,#7dd3fc 60%,#c084fc); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .lead { color:var(--dim); margin:0 0 24px; font-size:14px; line-height:1.5; }
+  h2 { margin:28px 0 12px; font-size:13px; text-transform:uppercase; letter-spacing:0.12em; color:#7dd3fc; border-bottom:1px solid var(--border); padding-bottom:6px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(480px,1fr)); gap:12px; }
+  .card { background:linear-gradient(180deg,rgba(24,34,54,0.72),rgba(9,13,22,0.92)); border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
+  .title { font-weight:600; font-size:15px; margin-bottom:2px; }
+  .sub { font-size:12px; color:var(--dim); margin-bottom:10px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .slot { background:#0a0f18; border:1px solid rgba(160,185,225,0.12); border-radius:8px; padding:8px 10px; }
+  .slot.ref .lbl { color:var(--ref); }
+  .slot.pms .lbl { color:var(--pms); }
+  .lbl { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:6px; }
+  audio { width:100%; height:32px; }
+  .nav { display:flex; gap:18px; margin-bottom:16px; font-size:13px; }
+  .nav a { color:var(--ref); text-decoration:none; font-weight:600; }
+</style>
+</head>
+<body>
+<div class="nav">
+  <a href="klank.html">✦ Open Klank Studio UI</a>
+  <a href="/">← Back to PMS Studio (101 Instruments)</a>
+</div>
+<h1>KLANK — Acoustic Reference vs. Pure-Rust A/B Room</h1>
+<p class="lead">Every pair is loudness-matched to <b>-3 dBFS peak</b> at 48 kHz stereo. Reference clips are offline acoustic benchmarks; Klank clips were synthesized by our zero-dependency pure-Rust <code>KlankEngine</code> modal &amp; waveguide engine.</p>
+<h2>Drums & Snares</h2><div class='grid'>
+<div class='card'><div class='title'>Maple Snare — Single Hit (C4, v100)</div><div class='sub'>Membrane + Snare Noise + Givens FDN</div><div class='pair'><div class='slot ref'><div class='lbl'>Acoustic Reference</div><audio controls preload='none' src='ab_clips/pd_snare_1_ref.wav?v=1797166603'></audio></div><div class='slot pms'><div class='lbl'>Klank Pure-Rust</div><audio controls preload='none' src='ab_clips/pd_snare_1_pms.wav?v=1797166603'></audio></div></div></div>
+<div class='card'><div class='title'>Wire Brush Snare — Wire Sweep (C4, v100)</div><div class='sub'>Extended HF Brush Wash</div><div class='pair'><div class='slot ref'><div class='lbl'>Acoustic Reference</div><audio controls preload='none' src='ab_clips/pd_snare_brush_ref.wav?v=1797166603'></audio></div><div class='slot pms'><div class='lbl'>Klank Pure-Rust</div><audio controls preload='none' src='ab_clips/pd_snare_brush_pms.wav?v=1797166603'></audio></div></div></div>
+<div class='card'><div class='title'>Sub Kick 808 — C2, v100</div><div class='sub'>Sub-harmonic Pitch Envelope + Resonator</div><div class='pair'><div class='slot ref'><div class='lbl'>Acoustic Reference</div><audio controls preload='none' src='ab_clips/pd_kick_808_ref.wav?v=1797166603'></audio></div><div class='slot pms'><div class='lbl'>Klank Pure-Rust</div><audio controls preload='none' src='ab_clips/pd_kick_808_pms.wav?v=1797166603'></audio></div></div></div>
+<div class='card'><div class='title'>Concert Bass Drum — Deep Concert (C3, v100)</div><div class='sub'>Deep Membrane + Long Low T60</div><div class='pair'><div class='slot ref'><div class='lbl'>Acoustic Reference</div><audio controls preload='none' src='ab_clips/pd_big_drum_ref.wav?v=1797166603'></audio></div><div class='slot pms'><div class='lbl'>Klank Pure-Rust</div><audio controls preload='none' src='ab_clips/pd_big_drum_pms.wav?v=1797166603'></audio></div></div></div>
+<div class='card'><div class='title'>Odaiko Taiko — C3, v100</div><div class='sub'>Felt Mallet + Large Barrel Body</div><div class='pair'><div class='slot ref'><div class='lbl'>Acoustic Reference</div><audio controls preload='none' src='ab_clips/pd_mallet_taiko_ref.wav?v=1797166603'></audio></div><div class='slot pms'><div class='lbl'>Klank Pure-Rust</div><audio controls preload='none' src='ab_clips/pd_mallet_taiko_pms.wav?v=1797166603'></audio></div></div></div>
+</div>
+<h2>Hand Percussion</h2><div class='grid'>
+<div class='card'><div class='title'>High Bongo — C4, v100</div><div class='sub'>Crisp Bessel Modes + 400 ms Decay</div><div class='pair'><div class='slot ref'><div class='lbl'>Acoustic Reference</div><audio controls preload='none' src='ab_clips/pd_hi_bongo_ref.wav?v=1797166603'></audio></div><div class='slot pms'><div class='lbl'>Klank Pure-Rust</div><audio controls preload='none' src='ab_clips/pd_hi_bongo_pms.wav?v=1797166603'></audio></div></div></div>
+<div class='card'><div class='title'>Studio Conga — C4, v100</div><div class='sub'>von Kármán Tension Glide + Shell</div><div class='pair'><div class='slot ref'><div class='lbl'>Acoustic Reference</div><audio controls preload='none' src='ab_clips/pd_conga_1_ref.wav?v=1797166603'></audio></div><div class='slot pms'><div class='lbl'>Klank Pure-Rust</div><audio controls preload='none' src='ab_clips/pd_conga_1_pms.wav?v=1797166603'></audio></div></div></div>
+<div class='card'><div class='title'>Dayan Tabla — C4, v100</div><div class='sub'>Harmonic Syahi Modal Ring</div><div class='pair'><div class='slot ref'><div class='lbl'>Acoustic Reference</div><audio controls preload='none' src='ab_clips/pd_hi_tabla_ref.wav?v=1797166603'></audio></div><div class='slot pms'><div class='lbl'>Klank Pure-Rust</div><audio controls preload='none' src='ab_clips/pd_hi_tabla_pms.wav?v=1797166603'></audio></div></div></div>
+<div class='card'><div class='title'>Mid Tabla — C4, v100</div><div class='sub'>Harmonic Syahi Modal Ring</div><div class='pair'><div class='slot ref'><div class='lbl'>Acoustic Reference</div><audio controls preload='none' src='ab_clips/pd_mid_tabla_ref.wav?v=1797166603'></audio></div><div class='slot pms'><div class='lbl'>Klank Pure-Rust</div><audio controls preload='none' src='ab_clips/pd_mid_tabla_pms.wav?v=1797166603'></audio></div></div></div>
+<div class='card'><div class='title'>Goblet Darbuka — C4, v100</div><div class='sub'>Goblet Resonator + Crisp Doum/Tek</div><div class='pair'><div class='slot ref'><div class='lbl'>Acoustic Reference</div><audio controls preload='none' src='ab_clips/pd_darbuka_1_ref.wav?v=1797166603'></audio></div><div class='slot pms'><div class='lbl'>Klank Pure-Rust</div><audio controls preload='none' src='ab_clips/pd_darbuka_1_pms.wav?v=1797166603'></audio></div></div></div>
+</div>
+<h2>Cymbals, Bells & Metals</h2><div class='grid'>
+<div class='card'><div class='title'>Bronze Crash — C4, v100</div><div class='sub'>Coprime FDN Diffuser + Extended HF Wash</div><div class='pair'><div class='slot ref'><div class='lbl'>Acoustic Reference</div><audio controls preload='none' src='ab_clips/pd_crash_ref.wav?v=1797166603'></audio></div><div class='slot pms'><div class='lbl'>Klank Pure-Rust</div><audio controls preload='none' src='ab_clips/pd_crash_pms.wav?v=1797166603'></audio></div></div></div>
+<div class='card'><div class='title'>Tight Hi-Hat — C4, v100</div><div class='sub'>Metallic Modal + Tight Sizzle</div><div class='pair'><div class='slot ref'><div class='lbl'>Acoustic Reference</div><audio controls preload='none' src='ab_clips/pd_hihat_electro_ref.wav?v=1797166603'></audio></div><div class='slot pms'><div class='lbl'>Klank Pure-Rust</div><audio controls preload='none' src='ab_clips/pd_hihat_electro_pms.wav?v=1797166603'></audio></div></div></div>
+<div class='card'><div class='title'>Cathedral Bell — C4, v100</div><div class='sub'>Inharmonic Givens Matrix + 3.2s Ring</div><div class='pair'><div class='slot ref'><div class='lbl'>Acoustic Reference</div><audio controls preload='none' src='ab_clips/pd_bell_2_ref.wav?v=1797166603'></audio></div><div class='slot pms'><div class='lbl'>Klank Pure-Rust</div><audio controls preload='none' src='ab_clips/pd_bell_2_pms.wav?v=1797166603'></audio></div></div></div>
+<div class='card'><div class='title'>Iron Cowbell — C4, v100</div><div class='sub'>Dual-Mode Metallic Box</div><div class='pair'><div class='slot ref'><div class='lbl'>Acoustic Reference</div><audio controls preload='none' src='ab_clips/pd_cowbell_1_ref.wav?v=1797166603'></audio></div><div class='slot pms'><div class='lbl'>Klank Pure-Rust</div><audio controls preload='none' src='ab_clips/pd_cowbell_1_pms.wav?v=1797166603'></audio></div></div></div>
+</div>
+<h2>Shakers, Claps & Synth</h2><div class='grid'>
+<div class='card'><div class='title'>Studio Clap — C4, v100</div><div class='sub'>Multi-Tap Burst Exciter + Room</div><div class='pair'><div class='slot ref'><div class='lbl'>Acoustic Reference</div><audio controls preload='none' src='ab_clips/pd_claps_1_ref.wav?v=1797166603'></audio></div><div class='slot pms'><div class='lbl'>Klank Pure-Rust</div><audio controls preload='none' src='ab_clips/pd_claps_1_pms.wav?v=1797166603'></audio></div></div></div>
+<div class='card'><div class='title'>Bead Cabasa — C4, v100</div><div class='sub'>Granular High-Density Bead Noise</div><div class='pair'><div class='slot ref'><div class='lbl'>Acoustic Reference</div><audio controls preload='none' src='ab_clips/pd_cabasa_shaker_ref.wav?v=1797166603'></audio></div><div class='slot pms'><div class='lbl'>Klank Pure-Rust</div><audio controls preload='none' src='ab_clips/pd_cabasa_shaker_pms.wav?v=1797166603'></audio></div></div></div>
+<div class='card'><div class='title'>Pluck Synth Bass — C3, v100</div><div class='sub'>Chromatic Keyboard-Tracked Resonator</div><div class='pair'><div class='slot ref'><div class='lbl'>Acoustic Reference</div><audio controls preload='none' src='ab_clips/pd_synth_bass_90s_ref.wav?v=1797166603'></audio></div><div class='slot pms'><div class='lbl'>Klank Pure-Rust</div><audio controls preload='none' src='ab_clips/pd_synth_bass_90s_pms.wav?v=1797166603'></audio></div></div></div>
+</div>
+<h2>Continuous Roll Energy Physics</h2><div class='grid'>
+<div class='card'><div class='title'>Bronze Crash — 8-Hit Fast Roll (100 ms spacing)</div><div class='sub'>Energy-Accumulating Waveguide (+8.6 dB buildup)</div><div class='pair'><div class='slot ref'><div class='lbl'>Acoustic Reference</div><audio controls preload='none' src='ab_clips/pd_crash_roll8_ref.wav?v=1797166603'></audio></div><div class='slot pms'><div class='lbl'>Klank Pure-Rust</div><audio controls preload='none' src='ab_clips/pd_crash_roll8_pms.wav?v=1797166603'></audio></div></div></div>
+<div class='card'><div class='title'>Maple Snare — 8-Hit Fast Roll (100 ms spacing)</div><div class='sub'>Controlled In-Loop Saturation</div><div class='pair'><div class='slot ref'><div class='lbl'>Acoustic Reference</div><audio controls preload='none' src='ab_clips/pd_snare_roll8_ref.wav?v=1797166603'></audio></div><div class='slot pms'><div class='lbl'>Klank Pure-Rust</div><audio controls preload='none' src='ab_clips/pd_snare_roll8_pms.wav?v=1797166603'></audio></div></div></div>
+</div>
+<script>
+document.addEventListener('play', e => {
+  document.querySelectorAll('audio').forEach(a => { if (a !== e.target) { a.pause(); a.currentTime = 0; } });
+}, true);
+</script>
+</body></html>

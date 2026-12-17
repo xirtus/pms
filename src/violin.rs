@@ -480,6 +480,112 @@ impl SympatheticOpenStrings {
     }
 }
 
+/// Zero-heap-allocation passive sympathetic open-string modal resonator bank
+/// (4 open strings x 2 harmonics = 8 high-Q 2-pole resonators: e.g. G3/D4/A4/E5
+/// at 196.0, 392.0, 293.66, 587.33, 440.0, 880.0, 659.25, 1318.51 Hz for violin).
+///
+/// Strictly energy-passive (`0 < r < 1` per mode, bounded unity-normalized peak
+/// transfer): decays smoothly to zero on release and smoothly damps whichever
+/// string is currently being bowed or finger-stopped.
+#[derive(Clone, Debug)]
+pub struct SympatheticOpenStrings {
+    fs: f64,
+    cos_w: [f64; 8],
+    r_free: [f64; 8],
+    r_damp: [f64; 8],
+    b0: [f64; 8],
+    y1: [f64; 8],
+    y2: [f64; 8],
+    /// Per-string damping target (`0.0` = open/free, `1.0` = bowed or stopped).
+    pub damp: [f64; 4],
+    damp_smooth: [f64; 4],
+    damp_alpha: f64,
+}
+
+impl SympatheticOpenStrings {
+    pub fn new(fs: f64, kind: InstrumentKind) -> Self {
+        let fs = fs.max(8_000.0);
+        let mut s = Self {
+            fs,
+            cos_w: [1.0; 8],
+            r_free: [0.99; 8],
+            r_damp: [0.95; 8],
+            b0: [0.0; 8],
+            y1: [0.0; 8],
+            y2: [0.0; 8],
+            damp: [0.0; 4],
+            damp_smooth: [0.0; 4],
+            damp_alpha: 1.0 - (-1.0 / (0.008 * fs)).exp(),
+        };
+        s.tune(fs, kind.open_midi(), [0.0; 4]);
+        s
+    }
+
+    /// Tune the 4 open strings (fundamental + 2nd harmonic) at standard A4=440 Hz
+    /// plus optional per-string peg-slip `cents` offsets.
+    pub fn tune(&mut self, fs: f64, open_midi: [f64; 4], cents: [f64; 4]) {
+        self.tune_with_ref(fs, open_midi, cents, 440.0);
+    }
+
+    /// Tune the 4 open strings with custom concert A reference `tuning_hz`.
+    pub fn tune_with_ref(&mut self, fs: f64, open_midi: [f64; 4], cents: [f64; 4], tuning_hz: f64) {
+        self.fs = fs.max(8_000.0);
+        self.damp_alpha = 1.0 - (-1.0 / (0.008 * self.fs)).exp();
+        let t = 1.0 / self.fs;
+        let ratio = (tuning_hz / 440.0).clamp(0.8, 1.25);
+        for s in 0..4 {
+            let f_open = midi_to_hz(open_midi[s] + cents[s] / 100.0) * ratio;
+            for h in 0..2 {
+                let idx = s * 2 + h;
+                let fh = (f_open * (h + 1) as f64).clamp(20.0, 0.45 * self.fs);
+                let q_free = if h == 0 { 260.0 } else { 210.0 };
+                let q_damp = 10.0;
+                let alpha_free = std::f64::consts::PI * fh / q_free;
+                let alpha_damp = std::f64::consts::PI * fh / q_damp;
+                let wd = ((TWO_PI * fh).powi(2) - alpha_free * alpha_free).max(1.0).sqrt();
+                let rf = (-alpha_free * t).exp().clamp(0.0, 0.99992);
+                let rd = (-alpha_damp * t).exp().clamp(0.0, rf);
+                let (sin_w, cos_w) = (wd * t).sin_cos();
+                let harm_w = if h == 0 { 1.0 } else { 0.55 };
+                self.cos_w[idx] = cos_w;
+                self.r_free[idx] = rf;
+                self.r_damp[idx] = rd;
+                // Peak magnitude at resonance is ~0.5 * harm_w (strictly passive, < 1).
+                self.b0[idx] = (1.0 - rf) * sin_w * harm_w;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn process(&mut self, bridge_in: f64) -> f64 {
+        let mut sum = 0.0;
+        for s in 0..4 {
+            let d_tgt = self.damp[s].clamp(0.0, 1.0);
+            let d = self.damp_smooth[s] + self.damp_alpha * (d_tgt - self.damp_smooth[s]);
+            self.damp_smooth[s] = d;
+            let excite_scale = 1.0 - d;
+            for h in 0..2 {
+                let idx = s * 2 + h;
+                let r = self.r_free[idx] + d * (self.r_damp[idx] - self.r_free[idx]);
+                let a1 = -2.0 * r * self.cos_w[idx];
+                let a2 = r * r;
+                let y = self.b0[idx] * excite_scale * bridge_in - a1 * self.y1[idx] - a2 * self.y2[idx];
+                self.y2[idx] = self.y1[idx];
+                self.y1[idx] = y;
+                sum += y;
+            }
+        }
+        sum
+    }
+
+    pub fn reset(&mut self) {
+        self.y1 = [0.0; 8];
+        self.y2 = [0.0; 8];
+        self.damp = [0.0; 4];
+        self.damp_smooth = [0.0; 4];
+    }
+}
+
 struct ViolinPlayer {
     /// Two strings per player: double stops, and string crossings where the old
     /// string rings on while the new one speaks.

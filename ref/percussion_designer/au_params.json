@@ -1,0 +1,3184 @@
+{
+  "au_factory_presets" : [
+
+  ],
+  "component" : "aumu SwPe AuMo",
+  "name" : "Audio Modeling: SWAM Percussion Designer",
+  "parameter_count" : 117,
+  "parameters" : [
+    {
+      "current" : 0.031645569950342178,
+      "default" : 0.050632912665605545,
+      "display_endpoints" : [
+        {
+          "display" : "Flat",
+          "norm" : 0
+        },
+        {
+          "display" : "4.05",
+          "norm" : 0.5
+        },
+        {
+          "display" : "8.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 14804672,
+      "identifier" : "14804672",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Timbre",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.46153849363327026,
+      "default" : 0.38461539149284363,
+      "display_endpoints" : [
+        {
+          "display" : "0.50",
+          "norm" : 0
+        },
+        {
+          "display" : "1.15",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.80",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 30903365,
+      "identifier" : "30903365",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Dry Adjust",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.30614921450614929,
+      "default" : 0.1810973584651947,
+      "display_endpoints" : [
+        {
+          "display" : "30 Hz",
+          "norm" : 0
+        },
+        {
+          "display" : "364 Hz",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1000 Hz",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 94457951,
+      "identifier" : "94457951",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Pitch Env",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0,
+      "default" : 0,
+      "discovered_enum_values" : [
+        "Bypass Off",
+        "Resonator Bps",
+        "Final Proc Bps",
+        "Exciter + Modal Only"
+      ],
+      "display_endpoints" : [
+        {
+          "display" : "Bypass Off",
+          "norm" : 0
+        },
+        {
+          "display" : "Final Proc Bps",
+          "norm" : 0.5
+        },
+        {
+          "display" : "Exciter + Modal Only",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 110910535,
+      "identifier" : "110910535",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Multi Bypass",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.26758050918579102,
+      "default" : 0.43527525663375854,
+      "display_endpoints" : [
+        {
+          "display" : "0.64",
+          "norm" : 0
+        },
+        {
+          "display" : "0.84",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 111552830,
+      "identifier" : "111552830",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Feedback",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.49393859505653381,
+      "default" : 0.43527525663375854,
+      "display_endpoints" : [
+        {
+          "display" : "0.64",
+          "norm" : 0
+        },
+        {
+          "display" : "0.84",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 111552831,
+      "identifier" : "111552831",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Feedback",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.37790343165397644,
+      "default" : 0.43527525663375854,
+      "display_endpoints" : [
+        {
+          "display" : "0.64",
+          "norm" : 0
+        },
+        {
+          "display" : "0.84",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 111552832,
+      "identifier" : "111552832",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Feedback",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.37790343165397644,
+      "default" : 0.43527525663375854,
+      "display_endpoints" : [
+        {
+          "display" : "0.64",
+          "norm" : 0
+        },
+        {
+          "display" : "0.84",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 111552833,
+      "identifier" : "111552833",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Feedback",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0,
+      "default" : 0,
+      "discovered_enum_values" : [
+        "Poly",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "MonoLegato"
+      ],
+      "display_endpoints" : [
+        {
+          "display" : "Poly",
+          "norm" : 0
+        },
+        {
+          "display" : "7",
+          "norm" : 0.5
+        },
+        {
+          "display" : "MonoLegato",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 120688819,
+      "identifier" : "120688819",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Legato Interval",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.17647057771682739,
+      "default" : 0.23529410362243652,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "0.43",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.85",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 164123181,
+      "identifier" : "164123181",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Pitch",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.90999996662139893,
+      "default" : 0.5,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "0.50",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 215657447,
+      "identifier" : "215657447",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Impulse",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.11999999731779099,
+      "default" : 0.5,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "0.50",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 284876160,
+      "identifier" : "284876160",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Noise",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0,
+      "default" : 0,
+      "discovered_enum_values" : [
+        "Off",
+        "On"
+      ],
+      "display_endpoints" : [
+        {
+          "display" : "Off",
+          "norm" : 0
+        },
+        {
+          "display" : "On",
+          "norm" : 0.5
+        },
+        {
+          "display" : "On",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3399483408,
+      "group_path" : "global",
+      "id" : 295592483,
+      "identifier" : "295592483",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Sustain",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.1666666716337204,
+      "default" : 0.1666666716337204,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "6.00",
+          "norm" : 0.5
+        },
+        {
+          "display" : "12.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 323654692,
+      "identifier" : "323654692",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Pitch Bend Range",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.10126581788063049,
+      "default" : 0.24050630629062653,
+      "display_endpoints" : [
+        {
+          "display" : "0.01",
+          "norm" : 0
+        },
+        {
+          "display" : "0.41",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.80",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 342278385,
+      "identifier" : "342278385",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Gain",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.56521737575531006,
+      "default" : 0.49275362491607666,
+      "display_endpoints" : [
+        {
+          "display" : "0.01",
+          "norm" : 0
+        },
+        {
+          "display" : "0.36",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.70",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 359477537,
+      "identifier" : "359477537",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Level",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0,
+      "default" : 0.5,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "0.50",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 398565478,
+      "identifier" : "398565478",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Pitch Ratio",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.125,
+      "default" : 0.125,
+      "display_endpoints" : [
+        {
+          "display" : "0.0",
+          "norm" : 0
+        },
+        {
+          "display" : "8.0",
+          "norm" : 0.5
+        },
+        {
+          "display" : "16.0",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 399427351,
+      "identifier" : "399427351",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Mid Lows",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0,
+      "default" : 0,
+      "display_endpoints" : [
+        {
+          "display" : "101",
+          "norm" : 0
+        },
+        {
+          "display" : "111",
+          "norm" : 0.5
+        },
+        {
+          "display" : "120",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 491289750,
+      "identifier" : "491289750",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Seed",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.17999999225139618,
+      "default" : 0,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "0.50",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 494104017,
+      "identifier" : "494104017",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Impulse",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.32999998331069946,
+      "default" : 0,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "0.50",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 494104018,
+      "identifier" : "494104018",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Impulse",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.18999999761581421,
+      "default" : 0,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "0.50",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 494104019,
+      "identifier" : "494104019",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Impulse",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.2199999988079071,
+      "default" : 0,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "0.50",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 494104020,
+      "identifier" : "494104020",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Impulse",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.12307692319154739,
+      "default" : 0.1538461446762085,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "0.33",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.65",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 500871846,
+      "identifier" : "500871846",
+      "max" : 1,
+      "min" : 0,
+      "name" : "M1 Rot",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.57070708274841309,
+      "default" : 0.49999997019767761,
+      "display_endpoints" : [
+        {
+          "display" : "-0.99",
+          "norm" : 0
+        },
+        {
+          "display" : "Off",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.99",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 532780660,
+      "identifier" : "532780660",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Pitch",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.5,
+      "default" : 0.5,
+      "display_endpoints" : [
+        {
+          "display" : "-1.0000",
+          "norm" : 0
+        },
+        {
+          "display" : "-0.0000",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.0000",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3399483408,
+      "group_path" : "global",
+      "id" : 543665305,
+      "identifier" : "543665305",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Pitch Bend",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.30891716480255127,
+      "default" : 0.20063693821430206,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "π\/2",
+          "norm" : 0.5
+        },
+        {
+          "display" : "π",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 583544859,
+      "identifier" : "583544859",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Rotation",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.4645305871963501,
+      "default" : 0.49316295981407166,
+      "display_endpoints" : [
+        {
+          "display" : "0.30",
+          "norm" : 0
+        },
+        {
+          "display" : "1.23",
+          "norm" : 0.5
+        },
+        {
+          "display" : "3.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 598869843,
+      "identifier" : "598869843",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Pitch Ratio",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.25477704405784607,
+      "default" : 0.73248404264450073,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "π\/2",
+          "norm" : 0.5
+        },
+        {
+          "display" : "π",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 612174010,
+      "identifier" : "612174010",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Rotation",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0,
+      "default" : 0,
+      "discovered_enum_values" : [
+        "Noise",
+        "Noise + Reson."
+      ],
+      "display_endpoints" : [
+        {
+          "display" : "Noise",
+          "norm" : 0
+        },
+        {
+          "display" : "Noise + Reson.",
+          "norm" : 0.5
+        },
+        {
+          "display" : "Noise + Reson.",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 618161872,
+      "identifier" : "618161872",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Release Mode",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.58389782905578613,
+      "default" : 0.53451234102249146,
+      "display_endpoints" : [
+        {
+          "display" : "0.30",
+          "norm" : 0
+        },
+        {
+          "display" : "1.23",
+          "norm" : 0.5
+        },
+        {
+          "display" : "3.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 627498994,
+      "identifier" : "627498994",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Pitch Ratio",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.98999994993209839,
+      "default" : 0.5,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "0.50",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 628043028,
+      "identifier" : "628043028",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Amount",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.79999995231628418,
+      "default" : 0.55000001192092896,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "0.50",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 660628912,
+      "identifier" : "660628912",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Mid Lows",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.61538457870483398,
+      "default" : 0.48717942833900452,
+      "display_endpoints" : [
+        {
+          "display" : "0.01",
+          "norm" : 0
+        },
+        {
+          "display" : "0.21",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.40",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 668684070,
+      "identifier" : "668684070",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Energy",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.1260426789522171,
+      "default" : 0.061074413359165192,
+      "display_endpoints" : [
+        {
+          "display" : "8 ms",
+          "norm" : 0
+        },
+        {
+          "display" : "1863 ms",
+          "norm" : 0.5
+        },
+        {
+          "display" : "5000 ms",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 671513607,
+      "identifier" : "671513607",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Decay",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.12999999523162842,
+      "default" : 0.19999998807907104,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "0.50",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 677944965,
+      "identifier" : "677944965",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Energy",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.49999997019767761,
+      "default" : 0.49999997019767761,
+      "display_endpoints" : [
+        {
+          "display" : "-0.99",
+          "norm" : 0
+        },
+        {
+          "display" : "Off",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.99",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 701013749,
+      "identifier" : "701013749",
+      "max" : 1,
+      "min" : 0,
+      "name" : "PW",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 1,
+      "default" : 0.79797977209091187,
+      "display_endpoints" : [
+        {
+          "display" : "0.01",
+          "norm" : 0
+        },
+        {
+          "display" : "0.51",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 701503108,
+      "identifier" : "701503108",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Impulse",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.5,
+      "default" : 0,
+      "discovered_enum_values" : [
+        "Off",
+        "0.5",
+        "1"
+      ],
+      "display_endpoints" : [
+        {
+          "display" : "Off",
+          "norm" : 0
+        },
+        {
+          "display" : "0.5",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 722776144,
+      "identifier" : "722776144",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Muffler",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0,
+      "default" : 0,
+      "discovered_enum_values" : [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ],
+      "display_endpoints" : [
+        {
+          "display" : "1",
+          "norm" : 0
+        },
+        {
+          "display" : "7",
+          "norm" : 0.5
+        },
+        {
+          "display" : "12",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 725089247,
+      "identifier" : "725089247",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Timbre",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0,
+      "default" : 0,
+      "display_endpoints" : [
+        {
+          "display" : "ANY",
+          "norm" : 0
+        },
+        {
+          "display" : "8",
+          "norm" : 0.5
+        },
+        {
+          "display" : "16",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 752507554,
+      "identifier" : "752507554",
+      "max" : 1,
+      "min" : 0,
+      "name" : "MIDI Channel",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.049999997019767761,
+      "default" : 0,
+      "display_endpoints" : [
+        {
+          "display" : "Off",
+          "norm" : 0
+        },
+        {
+          "display" : "0.50",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 769337250,
+      "identifier" : "769337250",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Amount",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.99999994039535522,
+      "default" : 0.16666664183139801,
+      "display_endpoints" : [
+        {
+          "display" : "0.04",
+          "norm" : 0
+        },
+        {
+          "display" : "0.22",
+          "norm" : 0.5
+        },
+        {
+          "display" : "Off",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 773326145,
+      "identifier" : "773326145",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Pulse Wd.",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.15952999889850616,
+      "default" : 0.1368081122636795,
+      "display_endpoints" : [
+        {
+          "display" : "Impulse",
+          "norm" : 0
+        },
+        {
+          "display" : "110 ms",
+          "norm" : 0.5
+        },
+        {
+          "display" : "320 ms",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 837820749,
+      "identifier" : "837820749",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Decay",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0,
+      "default" : 0,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "0.50",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 842614198,
+      "identifier" : "842614198",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Noise",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.079999998211860657,
+      "default" : 0,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "0.50",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 842614199,
+      "identifier" : "842614199",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Noise",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.17000000178813934,
+      "default" : 0,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "0.50",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 842614200,
+      "identifier" : "842614200",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Noise",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.079999998211860657,
+      "default" : 0,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "0.50",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 842614201,
+      "identifier" : "842614201",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Noise",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.45479992032051086,
+      "default" : 0.40671655535697937,
+      "display_endpoints" : [
+        {
+          "display" : "60 Hz",
+          "norm" : 0
+        },
+        {
+          "display" : "410 Hz",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1000 Hz",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 894381831,
+      "identifier" : "894381831",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Pitch",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.28228402137756348,
+      "default" : 0.4644833505153656,
+      "display_endpoints" : [
+        {
+          "display" : "0.90 kHz",
+          "norm" : 0
+        },
+        {
+          "display" : "8.85 kHz",
+          "norm" : 0.5
+        },
+        {
+          "display" : "24.0 kHz",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 916688752,
+      "identifier" : "916688752",
+      "max" : 1,
+      "min" : 0,
+      "name" : "LP Cutoff",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0,
+      "default" : 1,
+      "discovered_enum_values" : [
+        "Off",
+        "On"
+      ],
+      "display_endpoints" : [
+        {
+          "display" : "Off",
+          "norm" : 0
+        },
+        {
+          "display" : "On",
+          "norm" : 0.5
+        },
+        {
+          "display" : "On",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 922215241,
+      "identifier" : "922215241",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Note Release",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.29117757081985474,
+      "default" : 0.027572702616453171,
+      "display_endpoints" : [
+        {
+          "display" : "55 Hz",
+          "norm" : 0
+        },
+        {
+          "display" : "369 Hz",
+          "norm" : 0.5
+        },
+        {
+          "display" : "900 Hz",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 933797944,
+      "identifier" : "933797944",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Cutoff",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.34649413824081421,
+      "default" : 0.52655291557312012,
+      "display_endpoints" : [
+        {
+          "display" : "1.00 kHz",
+          "norm" : 0
+        },
+        {
+          "display" : "4.71 kHz",
+          "norm" : 0.5
+        },
+        {
+          "display" : "11.0 kHz",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 939575858,
+      "identifier" : "939575858",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Frequency",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.41818180680274963,
+      "default" : 0.090909093618392944,
+      "display_endpoints" : [
+        {
+          "display" : "1.0 dB",
+          "norm" : 0
+        },
+        {
+          "display" : "6.5 dB",
+          "norm" : 0.5
+        },
+        {
+          "display" : "12.0 dB",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 939589433,
+      "identifier" : "939589433",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Gain",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.33532580733299255,
+      "default" : 0.067621000111103058,
+      "display_endpoints" : [
+        {
+          "display" : "0.5 %",
+          "norm" : 0
+        },
+        {
+          "display" : "6.6 %",
+          "norm" : 0.5
+        },
+        {
+          "display" : "15 %",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 958089751,
+      "identifier" : "958089751",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Attack",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.56521737575531006,
+      "default" : 0.49275362491607666,
+      "display_endpoints" : [
+        {
+          "display" : "0.01",
+          "norm" : 0
+        },
+        {
+          "display" : "0.36",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.70",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 982974506,
+      "identifier" : "982974506",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Pitch",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.5,
+      "default" : 0.5,
+      "display_endpoints" : [
+        {
+          "display" : "-12.50",
+          "norm" : 0
+        },
+        {
+          "display" : "Off",
+          "norm" : 0.5
+        },
+        {
+          "display" : "12.50",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 996713459,
+      "identifier" : "996713459",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Pitch Offset",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.80612242221832275,
+      "default" : 0.5,
+      "display_endpoints" : [
+        {
+          "display" : "0.01",
+          "norm" : 0
+        },
+        {
+          "display" : "0.50",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.99",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1025234733,
+      "identifier" : "1025234733",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Level",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.70866143703460693,
+      "default" : 0,
+      "display_endpoints" : [
+        {
+          "display" : "0.0000000",
+          "norm" : 0
+        },
+        {
+          "display" : "0.5000000",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.0000000",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3399483408,
+      "group_path" : "global",
+      "id" : 1065737702,
+      "identifier" : "1065737702",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Macro 2",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.76377952098846436,
+      "default" : 0,
+      "display_endpoints" : [
+        {
+          "display" : "0.0000000",
+          "norm" : 0
+        },
+        {
+          "display" : "0.5000000",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.0000000",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3399483408,
+      "group_path" : "global",
+      "id" : 1065737703,
+      "identifier" : "1065737703",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Macro 3",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.5039370059967041,
+      "default" : 0,
+      "display_endpoints" : [
+        {
+          "display" : "0.0000000",
+          "norm" : 0
+        },
+        {
+          "display" : "0.5000000",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.0000000",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3399483408,
+      "group_path" : "global",
+      "id" : 1065737704,
+      "identifier" : "1065737704",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Macro 4",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.5,
+      "default" : 0.5,
+      "display_endpoints" : [
+        {
+          "display" : "0.0000000",
+          "norm" : 0
+        },
+        {
+          "display" : "0.5000000",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.0000000",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3399483408,
+      "group_path" : "global",
+      "id" : 1065737705,
+      "identifier" : "1065737705",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Macro 5",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.5,
+      "default" : 0.5,
+      "display_endpoints" : [
+        {
+          "display" : "0.0000000",
+          "norm" : 0
+        },
+        {
+          "display" : "0.5000000",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.0000000",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3399483408,
+      "group_path" : "global",
+      "id" : 1065737706,
+      "identifier" : "1065737706",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Macro 6",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.0099999997764825821,
+      "default" : 0.5,
+      "display_endpoints" : [
+        {
+          "display" : "0.0000000",
+          "norm" : 0
+        },
+        {
+          "display" : "0.5000000",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.0000000",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3399483408,
+      "group_path" : "global",
+      "id" : 1065737707,
+      "identifier" : "1065737707",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Macro 7",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.625,
+      "default" : 0.625,
+      "display_endpoints" : [
+        {
+          "display" : "-18.0 dB",
+          "norm" : 0
+        },
+        {
+          "display" : "-6.0 dB",
+          "norm" : 0.5
+        },
+        {
+          "display" : "6.0 dB",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3399483408,
+      "group_path" : "global",
+      "id" : 1085811740,
+      "identifier" : "1085811740",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Volume",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.48414015769958496,
+      "default" : 0.48414015769958496,
+      "display_endpoints" : [
+        {
+          "display" : "0.50",
+          "norm" : 0
+        },
+        {
+          "display" : "1.02",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.60",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1194664344,
+      "identifier" : "1194664344",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Reso",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.48979589343070984,
+      "default" : 0.48979589343070984,
+      "display_endpoints" : [
+        {
+          "display" : "0.01",
+          "norm" : 0
+        },
+        {
+          "display" : "0.26",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.50",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1232137855,
+      "identifier" : "1232137855",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Shape",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.70202022790908813,
+      "default" : 0.70202022790908813,
+      "display_endpoints" : [
+        {
+          "display" : "R 9.9",
+          "norm" : 0
+        },
+        {
+          "display" : "D 0.0",
+          "norm" : 0.5
+        },
+        {
+          "display" : "D 9.9",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1247128796,
+      "identifier" : "1247128796",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Spread",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.65999996662139893,
+      "default" : 0.5,
+      "display_endpoints" : [
+        {
+          "display" : "S 1.00",
+          "norm" : 0
+        },
+        {
+          "display" : "Off",
+          "norm" : 0.5
+        },
+        {
+          "display" : "R 1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1250086184,
+      "identifier" : "1250086184",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Gain",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.12108700722455978,
+      "default" : 0.21082472801208496,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "0.29",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.70",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1253524971,
+      "identifier" : "1253524971",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Detuning",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.56613737344741821,
+      "default" : 0.5255889892578125,
+      "display_endpoints" : [
+        {
+          "display" : "0.90 kHz",
+          "norm" : 0
+        },
+        {
+          "display" : "7.48 kHz",
+          "norm" : 0.5
+        },
+        {
+          "display" : "20.0 kHz",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1279619560,
+      "identifier" : "1279619560",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Cutoff",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.1309523731470108,
+      "default" : 0.22619044780731201,
+      "display_endpoints" : [
+        {
+          "display" : "0.01",
+          "norm" : 0
+        },
+        {
+          "display" : "0.43",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.85",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1343056897,
+      "identifier" : "1343056897",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Bands 1-2",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.0119047611951828,
+      "default" : 0.22619044780731201,
+      "display_endpoints" : [
+        {
+          "display" : "0.01",
+          "norm" : 0
+        },
+        {
+          "display" : "0.43",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.85",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1343056898,
+      "identifier" : "1343056898",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Bands 3-4",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0,
+      "default" : 0,
+      "display_endpoints" : [
+        {
+          "display" : "1.2 ms",
+          "norm" : 0
+        },
+        {
+          "display" : "186.5 ms",
+          "norm" : 0.5
+        },
+        {
+          "display" : "500 ms",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1418040219,
+      "identifier" : "1418040219",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Attack",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.34999999403953552,
+      "default" : 0.49999997019767761,
+      "display_endpoints" : [
+        {
+          "display" : "-0.80",
+          "norm" : 0
+        },
+        {
+          "display" : "Off",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.80",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1418053145,
+      "identifier" : "1418053145",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Imp. Mix",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0,
+      "default" : 0,
+      "discovered_enum_values" : [
+        "SineImp",
+        "MultiImp"
+      ],
+      "display_endpoints" : [
+        {
+          "display" : "SineImp",
+          "norm" : 0
+        },
+        {
+          "display" : "MultiImp",
+          "norm" : 0.5
+        },
+        {
+          "display" : "MultiImp",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1422816180,
+      "identifier" : "1422816180",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Sine-Impulse \/ Multi-Impact",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0,
+      "default" : 0,
+      "discovered_enum_values" : [
+        "2",
+        "3",
+        "4"
+      ],
+      "display_endpoints" : [
+        {
+          "display" : "2",
+          "norm" : 0
+        },
+        {
+          "display" : "3",
+          "norm" : 0.5
+        },
+        {
+          "display" : "4",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1446672817,
+      "identifier" : "1446672817",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Extra Voices",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.15848930180072784,
+      "default" : 0.3670671284198761,
+      "display_endpoints" : [
+        {
+          "display" : "0.15",
+          "norm" : 0
+        },
+        {
+          "display" : "0.44",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.85",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1450920680,
+      "identifier" : "1450920680",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Env amt",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.31999999284744263,
+      "default" : 0.5,
+      "display_endpoints" : [
+        {
+          "display" : "0.30",
+          "norm" : 0
+        },
+        {
+          "display" : "0.55",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.80",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1461780672,
+      "identifier" : "1461780672",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Shape",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0,
+      "default" : 0.3333333432674408,
+      "discovered_enum_values" : [
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16"
+      ],
+      "display_endpoints" : [
+        {
+          "display" : "4",
+          "norm" : 0
+        },
+        {
+          "display" : "10",
+          "norm" : 0.5
+        },
+        {
+          "display" : "16",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1506268199,
+      "identifier" : "1506268199",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Voices",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.3618018627166748,
+      "default" : 0.1810973584651947,
+      "display_endpoints" : [
+        {
+          "display" : "30 Hz",
+          "norm" : 0
+        },
+        {
+          "display" : "364 Hz",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1000 Hz",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1553490192,
+      "identifier" : "1553490192",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Pitch",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.55208337306976318,
+      "default" : 0.55208337306976318,
+      "display_endpoints" : [
+        {
+          "display" : "0.020",
+          "norm" : 0
+        },
+        {
+          "display" : "0.500",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.980",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1637475035,
+      "identifier" : "1637475035",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Pitch Ratio",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.13483145833015442,
+      "default" : 0.44943821430206299,
+      "display_endpoints" : [
+        {
+          "display" : "0.10",
+          "norm" : 0
+        },
+        {
+          "display" : "0.55",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.99",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1685961672,
+      "identifier" : "1685961672",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Decay",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.97938144207000732,
+      "default" : 0.51546388864517212,
+      "display_endpoints" : [
+        {
+          "display" : "30",
+          "norm" : 0
+        },
+        {
+          "display" : "79",
+          "norm" : 0.5
+        },
+        {
+          "display" : "127",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1692775997,
+      "identifier" : "1692775997",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Legato Velocity Threshold",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.61000001430511475,
+      "default" : 0.5,
+      "display_endpoints" : [
+        {
+          "display" : "N 20.0 ms",
+          "norm" : 0
+        },
+        {
+          "display" : "Sync",
+          "norm" : 0.5
+        },
+        {
+          "display" : "I 20.0 ms",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1702008516,
+      "identifier" : "1702008516",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Delay",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.49256902933120728,
+      "default" : 0.90721213817596436,
+      "display_endpoints" : [
+        {
+          "display" : "0.03",
+          "norm" : 0
+        },
+        {
+          "display" : "0.32",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.80",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1710732398,
+      "identifier" : "1710732398",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Density",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.061224490404129028,
+      "default" : 0.5,
+      "display_endpoints" : [
+        {
+          "display" : "0.01",
+          "norm" : 0
+        },
+        {
+          "display" : "0.50",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.99",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1718842386,
+      "identifier" : "1718842386",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Shape",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.025738460943102837,
+      "default" : 0.49230086803436279,
+      "display_endpoints" : [
+        {
+          "display" : "60 ms",
+          "norm" : 0
+        },
+        {
+          "display" : "875 ms",
+          "norm" : 0.5
+        },
+        {
+          "display" : "2000 ms",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1742610596,
+      "identifier" : "1742610596",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Length",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.34338811039924622,
+      "default" : 0.3875676691532135,
+      "display_endpoints" : [
+        {
+          "display" : "70.0 Hz",
+          "norm" : 0
+        },
+        {
+          "display" : "362.9 Hz",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1000 Hz",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1785955339,
+      "identifier" : "1785955339",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Pitch",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.5,
+      "default" : 0.5,
+      "display_endpoints" : [
+        {
+          "display" : "Res. Only",
+          "norm" : 0
+        },
+        {
+          "display" : "Both",
+          "norm" : 0.5
+        },
+        {
+          "display" : "Mod. Only",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1835902123,
+      "identifier" : "1835902123",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Res \/ Modal",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.27601265907287598,
+      "default" : 0.16605030000209808,
+      "display_endpoints" : [
+        {
+          "display" : "10 Hz",
+          "norm" : 0
+        },
+        {
+          "display" : "155 Hz",
+          "norm" : 0.5
+        },
+        {
+          "display" : "400 Hz",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1848030567,
+      "identifier" : "1848030567",
+      "max" : 1,
+      "min" : 0,
+      "name" : "HP Cutoff",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.49999997019767761,
+      "default" : 0.49999997019767761,
+      "display_endpoints" : [
+        {
+          "display" : "-0.80",
+          "norm" : 0
+        },
+        {
+          "display" : "Off",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.80",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1927472246,
+      "identifier" : "1927472246",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Mix",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.59938621520996094,
+      "default" : 0.50193196535110474,
+      "display_endpoints" : [
+        {
+          "display" : "1.40 kHz",
+          "norm" : 0
+        },
+        {
+          "display" : "6.97 kHz",
+          "norm" : 0.5
+        },
+        {
+          "display" : "14.0 kHz",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1938100390,
+      "identifier" : "1938100390",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Cutoff",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.48750004172325134,
+      "default" : 0.48750004172325134,
+      "display_endpoints" : [
+        {
+          "display" : "0.15",
+          "norm" : 0
+        },
+        {
+          "display" : "0.55",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.95",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1950311989,
+      "identifier" : "1950311989",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Compression",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.41999998688697815,
+      "default" : 0.19999998807907104,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "0.50",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.00",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1950546591,
+      "identifier" : "1950546591",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Modal Sends",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0,
+      "default" : 0,
+      "display_endpoints" : [
+        {
+          "display" : "Off",
+          "norm" : 0
+        },
+        {
+          "display" : "0.45",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.90",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 1980524336,
+      "identifier" : "1980524336",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Sustain",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.4166666567325592,
+      "default" : 0.083333328366279602,
+      "display_endpoints" : [
+        {
+          "display" : "0.0",
+          "norm" : 0
+        },
+        {
+          "display" : "1.2",
+          "norm" : 0.5
+        },
+        {
+          "display" : "2.4",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 2027279006,
+      "identifier" : "2027279006",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Amount",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.66153842210769653,
+      "default" : 0.1538461446762085,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "0.33",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.65",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 2034766886,
+      "identifier" : "2034766886",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Noise",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.49999997019767761,
+      "default" : 0.24999998509883881,
+      "display_endpoints" : [
+        {
+          "display" : "0.00",
+          "norm" : 0
+        },
+        {
+          "display" : "0.10",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.20",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 2082476736,
+      "identifier" : "2082476736",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Random Velocity",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0,
+      "default" : 0,
+      "display_endpoints" : [
+        {
+          "display" : "Off",
+          "norm" : 0
+        },
+        {
+          "display" : "0.505",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.010",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 2090403351,
+      "identifier" : "2090403351",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Amount",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.098539039492607117,
+      "default" : 0.34787032008171082,
+      "display_endpoints" : [
+        {
+          "display" : "55.0 Hz",
+          "norm" : 0
+        },
+        {
+          "display" : "2243 Hz",
+          "norm" : 0.5
+        },
+        {
+          "display" : "7000 Hz",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 2094233940,
+      "identifier" : "2094233940",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Frequency",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.19847248494625092,
+      "default" : 0.49414342641830444,
+      "display_endpoints" : [
+        {
+          "display" : "55.0 Hz",
+          "norm" : 0
+        },
+        {
+          "display" : "2243 Hz",
+          "norm" : 0.5
+        },
+        {
+          "display" : "7000 Hz",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 2094233941,
+      "identifier" : "2094233941",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Frequency",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.15970988571643829,
+      "default" : 0.42855444550514221,
+      "display_endpoints" : [
+        {
+          "display" : "110.0 Hz",
+          "norm" : 0
+        },
+        {
+          "display" : "4170 Hz",
+          "norm" : 0.5
+        },
+        {
+          "display" : "13000 Hz",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 2094233942,
+      "identifier" : "2094233942",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Frequency",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.33751586079597473,
+      "default" : 0.52399474382400513,
+      "display_endpoints" : [
+        {
+          "display" : "110.0 Hz",
+          "norm" : 0
+        },
+        {
+          "display" : "4170 Hz",
+          "norm" : 0.5
+        },
+        {
+          "display" : "13000 Hz",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 2094233943,
+      "identifier" : "2094233943",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Frequency",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.49999997019767761,
+      "default" : 0.49999997019767761,
+      "display_endpoints" : [
+        {
+          "display" : "-0.80",
+          "norm" : 0
+        },
+        {
+          "display" : "Off",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.80",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 2126769524,
+      "identifier" : "2126769524",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Noise Mix",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.84090900421142578,
+      "default" : 0.863636314868927,
+      "display_endpoints" : [
+        {
+          "display" : "-1.10",
+          "norm" : 0
+        },
+        {
+          "display" : "Off",
+          "norm" : 0.5
+        },
+        {
+          "display" : "1.10",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3416260624,
+      "group_path" : "global",
+      "id" : 2146159354,
+      "identifier" : "2146159354",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Feedback",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.5,
+      "default" : 0.5,
+      "display_endpoints" : [
+        {
+          "display" : "5",
+          "norm" : 0
+        },
+        {
+          "display" : "90",
+          "norm" : 0.5
+        },
+        {
+          "display" : "175",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3400531984,
+      "group_path" : "global\/ROOM",
+      "id" : 17275293,
+      "identifier" : "17275293",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Source Angle",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.077380955219268799,
+      "default" : 0.1071428582072258,
+      "display_endpoints" : [
+        {
+          "display" : "1.2",
+          "norm" : 0
+        },
+        {
+          "display" : "9.6",
+          "norm" : 0.5
+        },
+        {
+          "display" : "18.0",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3400531984,
+      "group_path" : "global\/ROOM",
+      "id" : 394018539,
+      "identifier" : "394018539",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Source Distance",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0,
+      "default" : 0,
+      "discovered_enum_values" : [
+        "No Delay",
+        "Real Delay",
+        "Nearest"
+      ],
+      "display_endpoints" : [
+        {
+          "display" : "No Delay",
+          "norm" : 0
+        },
+        {
+          "display" : "Real Delay",
+          "norm" : 1
+        },
+        {
+          "display" : "Nearest",
+          "norm" : 2
+        }
+      ],
+      "flags" : 3383754768,
+      "group_path" : "global\/ROOM",
+      "id" : 655530384,
+      "identifier" : "655530384",
+      "max" : 2,
+      "min" : 0,
+      "name" : "Source Delay Mode",
+      "unit" : "Indexed",
+      "value_strings" : [
+        "No Delay",
+        "Real Delay",
+        "Nearest"
+      ]
+    },
+    {
+      "current" : 0.5,
+      "default" : 0.5,
+      "discovered_enum_values" : [
+        "Set 1: HIGH",
+        "Set 2: MEDIUM",
+        "Set 3: LOW"
+      ],
+      "display_endpoints" : [
+        {
+          "display" : "Set 1: HIGH",
+          "norm" : 0
+        },
+        {
+          "display" : "Set 2: MEDIUM",
+          "norm" : 0.5
+        },
+        {
+          "display" : "Set 3: LOW",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3400531984,
+      "group_path" : "global\/ROOM",
+      "id" : 766704962,
+      "identifier" : "766704962",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Absorption Materials",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.45454546809196472,
+      "default" : 0.63636362552642822,
+      "discovered_enum_values" : [
+        "MEDIUM-SMALL 1",
+        "MEDIUM-SMALL 2",
+        "MEDIUM-SMALL 3",
+        "MEDIUM 1",
+        "MEDIUM 2",
+        "MEDIUM 3",
+        "LARGE 1",
+        "LARGE 2",
+        "LARGE 3",
+        "EXTRA-LARGE 1",
+        "EXTRA-LARGE 2",
+        "EXTRA-LARGE 3"
+      ],
+      "display_endpoints" : [
+        {
+          "display" : "MEDIUM-SMALL 1",
+          "norm" : 0
+        },
+        {
+          "display" : "LARGE 1",
+          "norm" : 0.5
+        },
+        {
+          "display" : "EXTRA-LARGE 3",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3400531984,
+      "group_path" : "global\/ROOM",
+      "id" : 1068695671,
+      "identifier" : "1068695671",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Room Sizes",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 1,
+      "default" : 1,
+      "discovered_enum_values" : [
+        "Off",
+        "On"
+      ],
+      "display_endpoints" : [
+        {
+          "display" : "Off",
+          "norm" : 0
+        },
+        {
+          "display" : "On",
+          "norm" : 0.5
+        },
+        {
+          "display" : "On",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3366977552,
+      "group_path" : "global\/ROOM",
+      "id" : 1099171302,
+      "identifier" : "1099171302",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Room Simulator",
+      "unit" : "Boolean",
+      "value_strings" : [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "current" : 1,
+      "default" : 1,
+      "discovered_enum_values" : [
+        "OFF",
+        "MEDIUM",
+        "HIGH"
+      ],
+      "display_endpoints" : [
+        {
+          "display" : "OFF",
+          "norm" : 0
+        },
+        {
+          "display" : "MEDIUM",
+          "norm" : 1
+        },
+        {
+          "display" : "HIGH",
+          "norm" : 2
+        }
+      ],
+      "flags" : 3383754768,
+      "group_path" : "global\/ROOM",
+      "id" : 1445856409,
+      "identifier" : "1445856409",
+      "max" : 2,
+      "min" : 0,
+      "name" : "Reverb Modulation",
+      "unit" : "Indexed",
+      "value_strings" : [
+        "OFF",
+        "MEDIUM",
+        "HIGH"
+      ]
+    },
+    {
+      "current" : 0.18181818723678589,
+      "default" : 0.36363637447357178,
+      "display_endpoints" : [
+        {
+          "display" : "3.00",
+          "norm" : 0
+        },
+        {
+          "display" : "5.80",
+          "norm" : 0.5
+        },
+        {
+          "display" : "8.50",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3400531984,
+      "group_path" : "global\/ROOM",
+      "id" : 1578007800,
+      "identifier" : "1578007800",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Mic Position",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.067464150488376617,
+      "default" : 0.067464150488376617,
+      "display_endpoints" : [
+        {
+          "display" : "10 cm",
+          "norm" : 0
+        },
+        {
+          "display" : "75 cm",
+          "norm" : 0.5
+        },
+        {
+          "display" : "150 cm",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3685744656,
+      "group_path" : "global\/ROOM",
+      "id" : 1425861412,
+      "identifier" : "1425861412",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Mics Spread",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 0.4444444477558136,
+      "default" : 0.66666668653488159,
+      "display_endpoints" : [
+        {
+          "display" : "-9.0 dB",
+          "norm" : 0
+        },
+        {
+          "display" : "-4.5 dB",
+          "norm" : 0.5
+        },
+        {
+          "display" : "0.0 dB",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3685744656,
+      "group_path" : "global\/ROOM",
+      "id" : 345785969,
+      "identifier" : "345785969",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Ambience Amount",
+      "unit" : "Generic"
+    },
+    {
+      "current" : 1,
+      "default" : 1,
+      "discovered_enum_values" : [
+        "Stereo",
+        "Mono Compatible"
+      ],
+      "display_endpoints" : [
+        {
+          "display" : "Stereo",
+          "norm" : 0
+        },
+        {
+          "display" : "Mono Compatible",
+          "norm" : 0.5
+        },
+        {
+          "display" : "Mono Compatible",
+          "norm" : 1
+        }
+      ],
+      "flags" : 3383754768,
+      "group_path" : "global\/ROOM",
+      "id" : 46073964,
+      "identifier" : "46073964",
+      "max" : 1,
+      "min" : 0,
+      "name" : "Direct Signal",
+      "unit" : "Indexed",
+      "value_strings" : [
+        "Stereo",
+        "Mono Compatible"
+      ]
+    }
+  ]
+}

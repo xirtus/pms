@@ -1,0 +1,10 @@
+measurement,unit,reference,before,current
+C5 central 80% pitch span,cents,39.827319,1.713364,11.705895
+C5 with CC1 central 80% pitch span,cents,39.827319,41.174614,41.174614
+g5,TV,0.0,0.073381,0.010946
+g5 1.5x power share,dB,-10.698979,-32.482106,-10.955679
+c6,TV,0.0,0.039471,0.005933
+c6 1.5x power share,dB,-12.869695,-34.965822,-13.164245
+legato-phrase,TV,0.0,0.326813,0.272669
+vibrato,TV,0.0,0.060863,0.060883
+staccato,TV,0.0,0.110259,0.107774

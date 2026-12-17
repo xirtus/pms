@@ -1,0 +1,526 @@
+{
+  "source": "analytical_lf_glottal_5formant_benchmark",
+  "sample_rate": 48000,
+  "bit_depth": 16,
+  "channels": 1,
+  "note": "Synthesized from Peterson & Barney (1952) / Hillenbrand (1995) / Fant (1995) LF-glottal equations in reference_vocal_spec.json because Reference Vocal Engine AU requires interactive GUI voicebank selection.",
+  "files": [
+    {
+      "filename": "vowel_a_female_C4.wav",
+      "category": "sustained_vowel",
+      "vowel": "a",
+      "ipa": "\u0251",
+      "voice": "female_soprano_mezzo",
+      "f0_hz": 261.63,
+      "duration_s": 2.0,
+      "target_formants_hz": [
+        850,
+        1220,
+        2810,
+        3900,
+        4950
+      ],
+      "measured_centroid_hz": 975.6
+    },
+    {
+      "filename": "vowel_a_male_C3.wav",
+      "category": "sustained_vowel",
+      "vowel": "a",
+      "ipa": "\u0251",
+      "voice": "male_baritone_tenor",
+      "f0_hz": 130.81,
+      "duration_s": 2.0,
+      "target_formants_hz": [
+        730,
+        1090,
+        2440,
+        3400,
+        4400
+      ],
+      "measured_centroid_hz": 810.2
+    },
+    {
+      "filename": "vowel_e_female_C4.wav",
+      "category": "sustained_vowel",
+      "vowel": "e",
+      "ipa": "e",
+      "voice": "female_soprano_mezzo",
+      "f0_hz": 261.63,
+      "duration_s": 2.0,
+      "target_formants_hz": [
+        610,
+        2330,
+        2990,
+        4050,
+        5050
+      ],
+      "measured_centroid_hz": 1426.6
+    },
+    {
+      "filename": "vowel_e_male_C3.wav",
+      "category": "sustained_vowel",
+      "vowel": "e",
+      "ipa": "e",
+      "voice": "male_baritone_tenor",
+      "f0_hz": 130.81,
+      "duration_s": 2.0,
+      "target_formants_hz": [
+        530,
+        1840,
+        2480,
+        3500,
+        4450
+      ],
+      "measured_centroid_hz": 893.4
+    },
+    {
+      "filename": "vowel_i_female_C4.wav",
+      "category": "sustained_vowel",
+      "vowel": "i",
+      "ipa": "i",
+      "voice": "female_soprano_mezzo",
+      "f0_hz": 261.63,
+      "duration_s": 2.0,
+      "target_formants_hz": [
+        310,
+        2790,
+        3310,
+        4250,
+        5200
+      ],
+      "measured_centroid_hz": 1107.6
+    },
+    {
+      "filename": "vowel_i_male_C3.wav",
+      "category": "sustained_vowel",
+      "vowel": "i",
+      "ipa": "i",
+      "voice": "male_baritone_tenor",
+      "f0_hz": 130.81,
+      "duration_s": 2.0,
+      "target_formants_hz": [
+        270,
+        2290,
+        3010,
+        3700,
+        4600
+      ],
+      "measured_centroid_hz": 574.5
+    },
+    {
+      "filename": "vowel_o_female_C4.wav",
+      "category": "sustained_vowel",
+      "vowel": "o",
+      "ipa": "o",
+      "voice": "female_soprano_mezzo",
+      "f0_hz": 261.63,
+      "duration_s": 2.0,
+      "target_formants_hz": [
+        500,
+        920,
+        2710,
+        3850,
+        4850
+      ],
+      "measured_centroid_hz": 591.6
+    },
+    {
+      "filename": "vowel_o_male_C3.wav",
+      "category": "sustained_vowel",
+      "vowel": "o",
+      "ipa": "o",
+      "voice": "male_baritone_tenor",
+      "f0_hz": 130.81,
+      "duration_s": 2.0,
+      "target_formants_hz": [
+        450,
+        840,
+        2410,
+        3300,
+        4250
+      ],
+      "measured_centroid_hz": 505.4
+    },
+    {
+      "filename": "vowel_u_female_C4.wav",
+      "category": "sustained_vowel",
+      "vowel": "u",
+      "ipa": "u",
+      "voice": "female_soprano_mezzo",
+      "f0_hz": 261.63,
+      "duration_s": 2.0,
+      "target_formants_hz": [
+        370,
+        950,
+        2670,
+        3800,
+        4800
+      ],
+      "measured_centroid_hz": 540.5
+    },
+    {
+      "filename": "vowel_u_male_C3.wav",
+      "category": "sustained_vowel",
+      "vowel": "u",
+      "ipa": "u",
+      "voice": "male_baritone_tenor",
+      "f0_hz": 130.81,
+      "duration_s": 2.0,
+      "target_formants_hz": [
+        300,
+        870,
+        2240,
+        3250,
+        4200
+      ],
+      "measured_centroid_hz": 352.6
+    },
+    {
+      "filename": "sweep_tension.wav",
+      "category": "parameter_sweep",
+      "parameter": "tension",
+      "sweep_range": "-1.0 -> +1.0 (Rd 2.5 -> 0.35)",
+      "vowel": "a",
+      "f0_hz": 261.63,
+      "duration_s": 3.0,
+      "centroid_start_hz": 937.8,
+      "centroid_end_hz": 1042.9
+    },
+    {
+      "filename": "sweep_breathiness.wav",
+      "category": "parameter_sweep",
+      "parameter": "breathiness",
+      "sweep_range": "-1.0 -> +1.0",
+      "vowel": "a",
+      "f0_hz": 261.63,
+      "duration_s": 3.0,
+      "centroid_start_hz": 1005.6,
+      "centroid_end_hz": 996.6
+    },
+    {
+      "filename": "sweep_gender.wav",
+      "category": "parameter_sweep",
+      "parameter": "gender",
+      "sweep_range": "-1.0 -> +1.0 (VTL x1.18->0.82)",
+      "vowel": "a",
+      "f0_hz": 261.63,
+      "duration_s": 3.0,
+      "centroid_start_hz": 1112.9,
+      "centroid_end_hz": 895.3
+    },
+    {
+      "filename": "sweep_mouth_opening.wav",
+      "category": "parameter_sweep",
+      "parameter": "mouthOpening",
+      "sweep_range": "-1.0 -> +1.0 (F1 -22%->+22%)",
+      "vowel": "a",
+      "f0_hz": 261.63,
+      "duration_s": 3.0,
+      "centroid_start_hz": 895.7,
+      "centroid_end_hz": 1088.5
+    },
+    {
+      "filename": "sweep_tone_shift.wav",
+      "category": "parameter_sweep",
+      "parameter": "toneShift",
+      "sweep_range": "-400 -> +400 cents",
+      "vowel": "a",
+      "f0_hz": 261.63,
+      "duration_s": 3.0,
+      "centroid_start_hz": 882.4,
+      "centroid_end_hz": 1146.4
+    },
+    {
+      "filename": "sweep_voicing.wav",
+      "category": "parameter_sweep",
+      "parameter": "voicing",
+      "sweep_range": "1.0 -> 0.0 (voiced->whisper)",
+      "vowel": "a",
+      "f0_hz": 261.63,
+      "duration_s": 3.0,
+      "centroid_start_hz": 999.7,
+      "centroid_end_hz": 1197.1
+    },
+    {
+      "filename": "voice_avela_soprano_pop_G4.wav",
+      "category": "voice_archetype",
+      "voice_name": "Avela",
+      "pms_archetype": "SopranoPop",
+      "voice": "female_soprano_pop",
+      "languages": [
+        "english"
+      ],
+      "vowel": "a",
+      "ipa": "\u0251",
+      "f0_hz": 392.0,
+      "note": "G4",
+      "duration_s": 2.0,
+      "rd": 1.821,
+      "target_formants_hz": [
+        869.3,
+        1449.5,
+        3550.0,
+        4550.0,
+        5192.4
+      ],
+      "measured_centroid_hz": 874.5,
+      "rms_dbfs": -12.4
+    },
+    {
+      "filename": "voice_veyra_alto_soul_E4.wav",
+      "category": "voice_archetype",
+      "voice_name": "Veyra",
+      "pms_archetype": "AltoSoul",
+      "voice": "female_alto_soul",
+      "languages": [
+        "mandarin"
+      ],
+      "vowel": "a",
+      "ipa": "\u0251",
+      "f0_hz": 329.63,
+      "note": "E4",
+      "duration_s": 2.0,
+      "rd": 1.85,
+      "target_formants_hz": [
+        765.0,
+        1698.5,
+        3212.5,
+        4443.8,
+        5370.6
+      ],
+      "measured_centroid_hz": 768.2,
+      "rms_dbfs": -13.9
+    },
+    {
+      "filename": "voice_corven_tenor_rock_D4.wav",
+      "category": "voice_archetype",
+      "voice_name": "Corven",
+      "pms_archetype": "TenorRock",
+      "voice": "male_tenor_rock",
+      "languages": [
+        "english"
+      ],
+      "vowel": "a",
+      "ipa": "\u0251",
+      "f0_hz": 293.66,
+      "note": "D4",
+      "duration_s": 2.0,
+      "rd": 1.544,
+      "target_formants_hz": [
+        704.8,
+        1327.1,
+        2628.6,
+        4550.0,
+        5192.4
+      ],
+      "measured_centroid_hz": 687.3,
+      "rms_dbfs": -13.4
+    },
+    {
+      "filename": "voice_tavren_baritone_crooner_G3.wav",
+      "category": "voice_archetype",
+      "voice_name": "Tavren",
+      "pms_archetype": "BaritoneCrooner",
+      "voice": "male_baritone_crooner",
+      "languages": [
+        "english"
+      ],
+      "vowel": "a",
+      "ipa": "\u0251",
+      "f0_hz": 196.0,
+      "note": "G3",
+      "duration_s": 2.0,
+      "rd": 2.181,
+      "target_formants_hz": [
+        689.8,
+        1341.6,
+        3512.9,
+        4293.8,
+        5500.0
+      ],
+      "measured_centroid_hz": 583.4,
+      "rms_dbfs": -13.3
+    },
+    {
+      "filename": "voice_ordan_bass_choir_C3.wav",
+      "category": "voice_archetype",
+      "voice_name": "Ordan",
+      "pms_archetype": "BassChoir",
+      "voice": "male_bass_baritone",
+      "languages": [
+        "english"
+      ],
+      "vowel": "a",
+      "ipa": "\u0251",
+      "f0_hz": 130.81,
+      "note": "C3",
+      "duration_s": 2.0,
+      "rd": 2.009,
+      "target_formants_hz": [
+        718.8,
+        1327.1,
+        2905.4,
+        4550.0,
+        5500.0
+      ],
+      "measured_centroid_hz": 488.2,
+      "rms_dbfs": -13.1
+    },
+    {
+      "filename": "voice_mireli_anime_soprano_E4.wav",
+      "category": "voice_archetype",
+      "voice_name": "Mireli",
+      "pms_archetype": "AnimeSoprano",
+      "voice": "female_anime_soprano",
+      "languages": [
+        "english",
+        "japanese"
+      ],
+      "vowel": "a",
+      "ipa": "\u0251",
+      "f0_hz": 329.63,
+      "note": "E4",
+      "duration_s": 2.0,
+      "rd": 1.48,
+      "target_formants_hz": [
+        757.5,
+        1449.5,
+        3327.2,
+        4550.0,
+        5212.5
+      ],
+      "measured_centroid_hz": 729.2,
+      "rms_dbfs": -12.9
+    },
+    {
+      "filename": "voice_liora_opera_diva_G4.wav",
+      "category": "voice_archetype",
+      "voice_name": "Liora",
+      "pms_archetype": "OperaDiva",
+      "voice": "female_power_opera",
+      "languages": [
+        "english"
+      ],
+      "vowel": "a",
+      "ipa": "\u0251",
+      "f0_hz": 392.0,
+      "note": "G4",
+      "duration_s": 2.0,
+      "rd": 2.0,
+      "target_formants_hz": [
+        853.1,
+        1358.2,
+        3097.8,
+        4493.8,
+        4899.1
+      ],
+      "measured_centroid_hz": 841.8,
+      "rms_dbfs": -12.2
+    },
+    {
+      "filename": "voice_rasko_rap_chant_A2.wav",
+      "category": "voice_archetype",
+      "voice_name": "Rasko",
+      "pms_archetype": "RapChant",
+      "voice": "male_rap_soul_baritone",
+      "languages": [
+        "english"
+      ],
+      "vowel": "a",
+      "ipa": "\u0251",
+      "f0_hz": 110.0,
+      "note": "A2",
+      "duration_s": 2.0,
+      "rd": 2.095,
+      "target_formants_hz": [
+        792.9,
+        1358.2,
+        3303.6,
+        4550.0,
+        5321.8
+      ],
+      "measured_centroid_hz": 462.3,
+      "rms_dbfs": -12.4
+    },
+    {
+      "filename": "mode_power_belt_C4.wav",
+      "category": "vocal_mode",
+      "vocal_mode": "Power / Belt",
+      "vowel": "a",
+      "ipa": "\u0251",
+      "f0_hz": 261.63,
+      "duration_s": 2.0,
+      "rd": 0.45,
+      "singer_formant_db": 10.0,
+      "target_formants_hz": [
+        880.0,
+        1280.0,
+        2850.0,
+        3920.0,
+        4980.0
+      ],
+      "measured_centroid_hz": 1184.4,
+      "rms_dbfs": -14.0
+    },
+    {
+      "filename": "mode_soft_airy_C4.wav",
+      "category": "vocal_mode",
+      "vocal_mode": "Soft / Airy",
+      "vowel": "a",
+      "ipa": "\u0251",
+      "f0_hz": 261.63,
+      "duration_s": 2.0,
+      "rd": 2.2,
+      "singer_formant_db": 0.0,
+      "target_formants_hz": [
+        810.0,
+        1180.0,
+        2760.0,
+        3850.0,
+        4900.0
+      ],
+      "measured_centroid_hz": 793.8,
+      "rms_dbfs": -13.3
+    },
+    {
+      "filename": "mode_opera_singers_formant_C4.wav",
+      "category": "vocal_mode",
+      "vocal_mode": "Opera",
+      "vowel": "a",
+      "ipa": "\u0251",
+      "f0_hz": 261.63,
+      "duration_s": 2.0,
+      "rd": 0.85,
+      "singer_formant_db": 12.0,
+      "target_formants_hz": [
+        820.0,
+        1180.0,
+        2820.0,
+        3120.0,
+        3450.0
+      ],
+      "measured_centroid_hz": 1043.3,
+      "rms_dbfs": -14.3
+    },
+    {
+      "filename": "mode_dark_chest_C3.wav",
+      "category": "vocal_mode",
+      "vocal_mode": "Dark / Chest",
+      "vowel": "a",
+      "ipa": "\u0251",
+      "f0_hz": 130.81,
+      "duration_s": 2.0,
+      "rd": 0.7,
+      "singer_formant_db": 0.0,
+      "target_formants_hz": [
+        657.0,
+        981.0,
+        2196.0,
+        3060.0,
+        3960.0
+      ],
+      "measured_centroid_hz": 703.1,
+      "rms_dbfs": -14.5
+    }
+  ]
+}

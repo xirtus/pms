@@ -1,0 +1,88 @@
+{
+  "sources": {
+    "hayden_2-01_vowels_and_pitch_grid": "d323294181af76769728871bfda634965d8cbd171a726151f55f55216d593389",
+    "hayden_2-02_cv_vcv_coarticulation_matrix": "b4d7ccab8cc44d1d8c940611a5b462c2a3fd402d1b856fdec2e2273fb169d407",
+    "hayden_2-03_all_9_parameter_sweeps": "348a7edf2da378415f2a6a96067288c42afd101bab174c3183985f1c4fbda172",
+    "hayden_2-04_singing_and_rap_phrases": "2d7a1c370cd66160cd9484ceb782a02eb2c8ebf919d8b2e54cfd98e0bdc522db",
+    "hayden_2-hayden_2": "b4cc3ef35683ee581a2255ef65eb2480f5faf1aa8ace5acee309eca6117fc06f",
+    "kevin-01_vowels_and_pitch_grid": "cfd4148e7021cfc874db55cbbdcbd74030537c10a5c2074a14cd4ace4ca8862b",
+    "kevin-02_cv_vcv_coarticulation_matrix": "2db45c14a71a6c3fcc0d682708778e3e8116f122d73b321d2f9d47ac8448c701",
+    "kevin-03_all_9_parameter_sweeps": "41a5679668731d12e3a03676a5d84344a0a27bce1fa7be8b2e998d3345877f2f",
+    "kevin-04_singing_and_rap_phrases": "3988a1f409ca53e46d21ee2513b0b15ac4c3b378a19a7b7c36a7d254c3f7588c",
+    "kevin-kevin": "dc55a499efdbd5fc0f8d79d7274f883bb23edaddee99b278e8abf9378cc75703",
+    "mo_xu-01_vowels_and_pitch_grid": "78a1085773c846df89cc25d168d4e8b3c1eeecaba49cc57ce850e57a7b6659ce",
+    "mo_xu-02_cv_vcv_coarticulation_matrix": "df6827244dd6e58a5d11d1468832f74ca820ce3b097f73fc723ea357d975037d",
+    "mo_xu-03_all_9_parameter_sweeps": "0f810dc3811aa2e312ca6262faaf2d29888bbff30a459cf0ad39096d11e8fbfc",
+    "mo_xu-04_singing_and_rap_phrases": "bc0f45520ccf079afbf96a79d4007ec3ba14433ffc9b1f9e6cc825035f6cd9f8",
+    "mo_xu-mo_xu": "4a83e4d9cd9b251cff6d17e8a8acacd91ef7b84d8a6a96ba9c0dabf5940920a3",
+    "natalie_2-01_vowels_and_pitch_grid": "b131321a04f2f1937f63168867f3142fe29979ef189e52f806c42e3aea32ee7a",
+    "natalie_2-02_cv_vcv_coarticulation_matrix": "39dbb8542a7310c30e4e8d9753de8bfff58f2999215901bbce3cd061dd44df01",
+    "natalie_2-03_all_9_parameter_sweeps": "fbd51a2db504da05a1c292ecb53c6ccef0fcf35c56ab227b55e2e8ab1ea75b7b",
+    "natalie_2-04_singing_and_rap_phrases": "65d8a46e7004be711c3fc99473cb47d2f91db3195bb82aab3795904209498e98",
+    "natalie_2-natalie_2": "101a54327c8af1cdff083e46890a3786f100be2968ac11b39ab569b348f6ab68",
+    "nyl_ii-01_vowels_and_pitch_grid": "2a763a34900bf4467cefea99f5f6322f1d1e369d05a7b96d9636d921ada08905",
+    "nyl_ii-02_cv_vcv_coarticulation_matrix": "294fc1ef8f41fc073faeb59a12149fda5729ff4b44058154a8884dccb0b14db6",
+    "nyl_ii-03_all_9_parameter_sweeps": "58cacee7056c9858192361dc9dda4b64f09fee0f720daad36ac8c5fd7d90d40e",
+    "nyl_ii-04_singing_and_rap_phrases": "22ba688f0ea8027852c3b433c4f609316ec06837fe592c58df87e60b3b6a41e8",
+    "nyl_ii-nyl_ii": "7447494198304c1d78dc3ed78021bb19a3b12d946eb99b44c816d75947a69a91",
+    "ritchy_2-01_vowels_and_pitch_grid": "bddfc8f117a4ed5c364264ac74811dfee2327d05fd7db40d5fd27cdf4206b9c1",
+    "ritchy_2-02_cv_vcv_coarticulation_matrix": "f49d9ba6f2627ce5a2f1b7179a73f0eb05ba96d19c5e3b8741ec0a9885d698c6",
+    "ritchy_2-03_all_9_parameter_sweeps": "add292772340fbb939e6ef236a19b2c202f2261d72c2e7b3bab2e1c88263cf92",
+    "ritchy_2-04_singing_and_rap_phrases": "65152a4b2c66eacadb567f2990b01093f2643b0fc10e4515ae557108e211ce54",
+    "ritchy_2-ritchy_2": "363b71fc9dd359ecce9c75e9cd3b795120d119632149cb3b165d852ca58c0b90",
+    "sheena_2-01_vowels_and_pitch_grid": "ddf311c8eca69af1f11ab44d1d75f53bc560e74667f61c63acfe5b2aae088438",
+    "sheena_2-02_cv_vcv_coarticulation_matrix": "9fe29f71259c933dfb923b3ecf65e15eebeec695f3f7402483d64ce8c84f8d4a",
+    "sheena_2-03_all_9_parameter_sweeps": "08d7b3e8c92cc78a37f83a647ed94d038a56bfe7a483bad48d8dd977b1417fa0",
+    "sheena_2-04_singing_and_rap_phrases": "7ba27ace576ad907f8a67c76b1a6695f61cec4acc6d1a598746f262207ff2500",
+    "sheena_2-sheena_2": "069c6a0db69f9008a34c305bdd03b3eb09f18e9508112619642180d01a71d770",
+    "solaria-01_vowels_and_pitch_grid": "ce9c0b7c89be1104ebf431de042d6783858979185344d552e4ffeba19d825495",
+    "solaria-02_cv_vcv_coarticulation_matrix": "edcdb90de1e62a4ce6d0250e3b49d0564b9217e02b51dc9f3f71c669af4791c9",
+    "solaria-03_all_9_parameter_sweeps": "509f29f3c2c89b2dd5e501d64f45b9b6dfcc8def01f2526d045a1d5475720e9d",
+    "solaria-04_singing_and_rap_phrases": "4a35b427d7e489adc03a712f3f2811db758ed19691ec2694e5e6f79bf0e291ae",
+    "solaria-solaria": "e8aded04cc733f7553f38de826fa2321f8c76435c4d8a7c63c4fdb9b561cf146"
+  },
+  "history": [
+    [
+      0,
+      0.803665816783905
+    ],
+    [
+      500,
+      0.45302385091781616
+    ],
+    [
+      1000,
+      0.39960187673568726
+    ],
+    [
+      1500,
+      0.37048280239105225
+    ],
+    [
+      2000,
+      0.37098005414009094
+    ],
+    [
+      2500,
+      0.3462331295013428
+    ],
+    [
+      3000,
+      0.3392292261123657
+    ],
+    [
+      3500,
+      0.3115372657775879
+    ],
+    [
+      4000,
+      0.3137417137622833
+    ],
+    [
+      4499,
+      0.318307101726532
+    ]
+  ],
+  "steps": 4500,
+  "sha256": "4333771d22f87c4e8e70b2c4a3b6bfe9ebf76ea81c465abf76ce76ca05b6b398"
+}

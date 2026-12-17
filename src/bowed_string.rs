@@ -1274,6 +1274,18 @@ impl BowedString {
         self.exciter_ssm.weights()
     }
 
+    /// Install causal `ExciterSSM-16` weights on this string (zero heap allocations,
+    /// deterministic state reset, strict `alpha_max <= 0.25` energy passivity).
+    pub fn set_exciter_ssm_weights(&mut self, weights: ExciterSsmWeights16) {
+        self.exciter_ssm = ExciterSsm16::new(self.fs_os * 0.5, weights);
+        self.exciter_ssm_fe.reset();
+    }
+
+    /// Borrow the active `ExciterSSM-16` weights on this string.
+    pub fn exciter_ssm_weights(&self) -> &ExciterSsmWeights16 {
+        self.exciter_ssm.weights()
+    }
+
     /// A member of a section is voiced against the section reference.
     pub(crate) fn set_section(&mut self, section: bool) {
         self.section = section;

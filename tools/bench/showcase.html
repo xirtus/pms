@@ -1,0 +1,101 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moan · Session 01</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1350px;background:#101313;color:#edf0e9;font:15px system-ui;padding:0 4vw 30px}
+header,.bar,.actions,footer{display:flex;align-items:center;gap:16px}header{padding:22px 0;border-bottom:1px solid #373a38;margin-bottom:26px}
+strong{font-size:27px;letter-spacing:-1.5px}small,label,.eyebrow{font:11px ui-monospace,monospace;text-transform:uppercase;letter-spacing:1.5px;color:#b5bdb6}
+a{color:#c6edc6;text-decoration:none}header a:first-of-type{margin-left:auto}header a{font-size:13px}main{display:grid;grid-template-columns:270px minmax(0,1fr);gap:3vw}
+button,select,input{font:inherit;color:inherit;border:none;cursor:pointer;background:#222726;border-radius:8px;padding:11px}
+button:hover,a:hover{color:#87e6bd}button:focus-visible,a:focus-visible{outline:2px solid #96d5b6}
+aside input,select{width:100%;margin-bottom:9px}input{cursor:text}nav{overflow:auto;height:min(64vh,660px)}nav button{display:block;text-align:left;width:100%;background:none;font-size:14px}
+nav button[aria-current=true]{color:#151d19;background:#b5e1c3}h1{letter-spacing:-.05em;font-size:clamp(26px,3.4vw,56px);margin:6px 0 14px;line-height:1.1}
+#stage{height:clamp(180px,30vh,390px);display:flex;justify-content:center;align-items:center;background:radial-gradient(ellipse at 50% 68%,#47463d,#242827 68%,#1b1f1f);border-radius:14px;overflow:hidden;margin-bottom:18px}
+#stage img{width:97%;height:94%;object-fit:contain}#stage.band{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:50% 50%;padding:10px}
+.band img{grid-column:span 2}.band img:nth-child(n+4){grid-column:span 3}
+.bar{justify-content:space-between;font-size:13px;color:#c8d1cc;flex-wrap:wrap}
+canvas{width:100%;height:120px;background:#181d1b;border-radius:8px;margin:10px 0;cursor:crosshair}
+.actions{gap:8px;flex-wrap:wrap}.actions a{margin-left:auto}.actions button{min-width:45px}
+#play{background:#b5e1c3;color:#17271e;width:96px;font-weight:650}
+button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #b5e1c3;color:#b5e1c3}
+footer{margin-top:20px;color:#a6b4ad;flex-wrap:wrap;font-size:13px}time{font:12px monospace}#parts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}#parts button{font-size:12px;padding:6px 9px}
+@media(max-width:760px){main{display:flex;flex-direction:column-reverse}header{gap:10px;flex-wrap:wrap;margin-bottom:14px;padding:10px 0}header small{display:none}#stage{height:180px}canvas{height:90px}.actions{gap:6px}.actions a{font-size:12px}nav{height:260px}footer{gap:8px}time{display:none}}
+#takes{margin:12px 0;display:flex;gap:6px;flex-wrap:wrap}#takes[hidden]{display:none}#takes button{padding:8px;font-size:13px;flex:1 1 auto}
+#takes button[aria-pressed=true]{background:#244735}
+#guide{font-size:13px;color:#b5bdb6;line-height:1.4;margin:0 0 12px}
+</style>
+<header><strong>moan</strong><small>Session 01 &nbsp; / &nbsp; Physical instruments</small><a href="../players/index.html">Players ↗</a><a href="stage.html">Stage ↗</a><a href="../../../Moan/out/showcase/index.html">SYMP ↗</a><a href="../../../vril/out/studio-pass/phrases/index.html">VRIL ↗</a><a href="../call-pass/listen/index.html">Calls ↗</a></header>
+<main><aside><input type="search" id="find" placeholder="Search 100 instruments" aria-label="Search instruments"><select id="group" aria-label="Family"><option value="">All families</option></select><nav aria-label="Performances"></nav></aside>
+<section><div class="eyebrow" id="tag"></div><h1></h1><div id="stage"></div><div id="parts"></div>
+<div id="takes" hidden role="group" aria-label="Compare phrase performances">
+<button data-mode="previous">Original</button><button data-mode="same">New engine · same MIDI</button><button data-mode="new">New performance</button>
+</div><p id="guide" hidden></p>
+<div class="bar"><span id="label"></span><span id="timing">104 BPM &nbsp; / &nbsp; 4 bars &nbsp; / &nbsp; D minor</span></div>
+<canvas aria-label="Note velocities and playhead. Click to seek."></canvas>
+<div class="actions"><button id="back" aria-label="Previous">←</button><button id="play">▶ Play</button><button id="next" aria-label="Next">→</button><button aria-pressed="false" id="loop">Loop</button><time></time><a id="midi" download>MIDI ↓</a><a id="wav" download>WAV ↓</a></div>
+<footer id="notes"></footer><audio preload="metadata"></audio></section></main>
+<script src="set.js"></script><script src="comparison.js"></script>
+<script>
+const $=s=>document.querySelector(s),audio=$('audio'),cv=$('canvas'),ctx=cv.getContext('2d'), band=['studio_kit','p_bass','rhodes','classical_guitar','tenor_sax']
+let active,filtered,notes=[],lo,hi,raf
+const family=f=>({freereeds:'Free reeds',historic_keys:'Historical keys',didgeridoo:'Didgeridoo',world_winds:'World winds & percussion'}[f]||f[0].toUpperCase()+f.slice(1).replaceAll('_',' '))
+for(const f of [...new Set(pieces.map(r=>r.family))].sort())$('#group').add(new Option(family(f),f))
+function button(r){let b=document.createElement('button');b.textContent=r.name;b.onclick=()=>choose(r,!audio.paused);b.dataset.id=r.id;return b}
+function list(){
+ filtered=pieces.filter(r=>(!$('#group').value||r.family===$('#group').value)&&(r.name+' '+r.id+' '+family(r.family)).toLowerCase().includes($('#find').value.toLowerCase().trim()))
+ $('nav').replaceChildren(...filtered.map(button));if(!filtered.length)$('nav').textContent='No matching instruments'
+ mark()
+}
+function mark(){for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',b.dataset.id===active?.id)}
+let mode='new'
+for(const b of document.querySelectorAll('#takes button'))b.onclick=()=>{
+ mode=b.dataset.mode
+ choose(active,!audio.paused,true)
+}
+function choose(r,run,keep=false){
+ const position=(run||keep)?audio.currentTime:0
+ const ensemble=r.id==='quintet'
+ const compare=window.previousPieces && (ensemble||['strings','brass','flutes','reeds'].includes(r.family))
+ const selected=compare?mode:'new'
+ const original=selected!=='new'
+ const score=original?window.previousPieces:pieces
+ const root=original?'../phrasing/'+selected+'/':''
+ $('#takes').hidden=$('#guide').hidden=!compare
+ for(const b of document.querySelectorAll('#takes button'))b.setAttribute('aria-pressed',b.dataset.mode===selected)
+ const octave=['solo_violin','tenor_sax','quintet'].includes(r.id)
+ $('#guide').textContent=selected==='previous'?'Earlier engine and original performance. Switch to the same MIDI to isolate the sound changes.':
+ selected==='same'?'Revised sound using the original notes, timing and controllers.':
+ (ensemble?'The tenor is one octave lower. The other four parts are unchanged.':
+ (octave?'One octave lower. ':'')+(r.family==='strings'?'Follow the bow through the short notes, then listen for the final lift.':'Listen for connected notes, breath breaks and the taper at the end.'))
+ active=r;audio.pause();audio.src=root+r.id+'.wav';audio.currentTime=position;$('#wav').href=audio.src
+ $('#midi').href=(original?'../phrasing/previous/':'')+r.id+'.mid';$('h1').textContent=r.name
+ $('#label').textContent=score.find(row=>row.id===r.id).title;$('#tag').textContent='PMS  /  '+family(r.family)
+ const ids=ensemble?band:[r.id]
+ $('#stage').className=ensemble?'band':'';$('#stage').replaceChildren(...ids.map(id=>{let el=new Image();el.src='../../docs/pms-studio/svg_plates/'+id+'.svg';el.alt=pieces.find(x=>x.id===id).name;return el}))
+ $('#parts').replaceChildren(...(ensemble?band.map(id=>button(pieces.find(x=>x.id===id))):[button(pieces[0])]))
+ $('#notes').textContent=ensemble?'Select a player above to hear their part alone. Each part was rendered separately and mixed in stereo.':'Original phrase · Stereo 48 kHz · Playback level matched. MIDI contains performance events only.'
+ $('#timing').textContent='104 BPM  /  4 bars'+(r.family==='didgeridoo'||r.family==='drums'?'':'  /  D minor')
+ notes=ids.flatMap(id=>{const events=score.find(p=>p.id===id).events;return events.filter(e=>e[1]==='on').map(([t,_,pitch,v])=>[t,pitch,v,events.find(e=>e[0]>t&&e[1]==='off'&&e[2]===pitch)?.[0]||t+.2])})
+ lo=Math.min(...notes.map(e=>e[1]));hi=Math.max(...notes.map(e=>e[1]))
+ mark();draw();if(run)start()
+}
+function draw(){
+ cancelAnimationFrame(raf)
+ const w=cv.clientWidth,h=cv.clientHeight,d=devicePixelRatio,duration=audio.duration||10.68,step=w/duration*60/104
+ if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
+ ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h)
+ for(let j=0;j<=16;j++){ctx.fillStyle=j%4?'#29302c':'#47514c';ctx.fillRect(step*j,0,1,h)}
+ let x=audio.currentTime*w/duration
+ for(let [t,p,v,end] of notes){ctx.fillStyle=t*step<=x&&x<end*step?'#ffca79':'rgba(155,225,185,'+v/130+')';ctx.fillRect(t*step,7+(hi-p)*(h-17)/Math.max(1,hi-lo),Math.max(2,(end-t)*step-1),4)}
+ ctx.fillStyle='#fff';ctx.fillRect(x,0,1.6,h);$('time').textContent=audio.currentTime.toFixed(1)+' / '+duration.toFixed(1)+' s'
+ if(!audio.paused)raf=requestAnimationFrame(draw)
+}
+function start(){audio.play().catch(e=>{if(e.name!=='AbortError')$('#notes').textContent=e.message})}
+function skip(delta){if(!filtered.length)return;const k=filtered.indexOf(active);choose(filtered[k<0?0:(k+filtered.length+delta)%filtered.length],!audio.paused);$('nav [aria-current=true]')?.scrollIntoView({block:'nearest'})}
+$('#back').onclick=()=>skip(-1);$('#next').onclick=()=>skip(1);$('#loop').onclick=()=>$('#loop').setAttribute('aria-pressed',audio.loop=!audio.loop)
+$('#play').onclick=()=>audio.paused?start():audio.pause()
+audio.onplay=()=>{$('#play').textContent='Pause';draw()};audio.onpause=()=>{$('#play').textContent='▶ Play';draw()}
+audio.onloadedmetadata=audio.onseeked=window.onresize=draw
+cv.onclick=e=>{if(audio.duration)audio.currentTime=e.offsetX/cv.clientWidth*audio.duration}
+$('#find').oninput=$('#group').onchange=list
+list();choose(pieces.find(r=>r.id===location.hash.slice(1))||pieces[0],false)
+</script></html>
