@@ -26,6 +26,8 @@ use macros::{
 };
 use voice_leading::{InstrumentGroupConfig, PlayerAssignment, TransposeMode, VoiceLeadingSolver};
 
+pub use crate::player_state::{CrossVoiceCoupler, EnsembleContext, EnsembleContextBuilder};
+
 /// Trait implemented by any monophonic physical-modeling synth voice
 /// (`StringsSynth`, `BrassSynth`, `ReedSynth`, `FluteSynth`, `BassSynth`,
 /// `PianoSynth`, `PluckedSynth`) to plug directly into [`EnsembleEngine`].
@@ -344,13 +346,21 @@ pub struct EnsembleEngine<V: EnsembleVoice> {
     pub macros: MacroMatrix,
     pub tuning: MicroTuningConfig,
     pub stage: StageConfig,
+    /// Performer-level cross-source coupler (Moonshot 13; default `cross_coupling = 0.0`).
+    pub coupler: CrossVoiceCoupler,
     pub voices: Vec<V>,
     /// Per-player active MIDI pitch & static humanization detune/gain.
     player_pitch: Vec<Option<u8>>,
+    player_note_age_sec: Vec<f32>,
     player_detune_cents: Vec<f32>,
+    player_wander_cents: Vec<f32>,
     player_gain_scale: Vec<f32>,
+    player_bow_gain: Vec<f32>,
+    player_tilt_lp: Vec<f32>,
     delayed_queue: Vec<DelayedTrigger>,
+    last_context: EnsembleContext,
     clock_sec: f64,
+    chord_hold_sec: f32,
 }
 
 impl<V: EnsembleVoice> EnsembleEngine<V> {
@@ -371,13 +381,35 @@ impl<V: EnsembleVoice> EnsembleEngine<V> {
             macros: MacroMatrix::default(),
             tuning: MicroTuningConfig::default(),
             stage,
+            coupler: CrossVoiceCoupler::new(0.0),
             voices,
             player_pitch: vec![None; n],
+            player_note_age_sec: vec![0.0; n],
             player_detune_cents: vec![0.0; n],
+            player_wander_cents: vec![0.0; n],
             player_gain_scale: vec![1.0; n],
+            player_bow_gain: vec![1.0; n],
+            player_tilt_lp: vec![0.0; n],
             delayed_queue: Vec::with_capacity(32),
+            last_context: EnsembleContext::default(),
             clock_sec: 0.0,
+            chord_hold_sec: 0.0,
         }
+    }
+
+    /// Sets performer-level cross-voice coupling strength in `[0.0, 1.0]` (`0.0` = bit-identical default).
+    pub fn set_cross_coupling(&mut self, amount: f64) {
+        self.coupler.set_cross_coupling(amount);
+    }
+
+    /// Returns the configured performer-level cross-voice coupling strength in `[0.0, 1.0]`.
+    pub fn cross_coupling(&self) -> f64 {
+        self.coupler.cross_coupling
+    }
+
+    /// Returns the most recent control-rate [`EnsembleContext`] broadcast.
+    pub fn ensemble_context(&self) -> EnsembleContext {
+        self.last_context
     }
 
     /// Ingest a MIDI Note-On event at the current engine clock time.
@@ -448,26 +480,134 @@ impl<V: EnsembleVoice> EnsembleEngine<V> {
             // 2. Fire any due delayed triggers (Human Touch stagger + stage delay)
             self.dispatch_due_triggers();
 
-            // 3. Smooth expression & continuous Ornstein-Uhlenbeck pitch wander
+            // 3. Smooth expression, continuous pitch wander, vibrato/bow decorrelation & JI chord pull
             let expr = self.dynamics.smooth_step(chunk_dt);
+            let macro_vib_depth = self.macros.evaluate(0, MacroTarget::VibratoDepth);
+
+            // Detect multi-voice harmony and bass reference without heap allocations
+            let mut min_pitch: u8 = 127;
+            let mut max_pitch: u8 = 0;
+            let mut active_count: usize = 0;
+            for pid in 0..self.voices.len() {
+                if let Some(midi_p) = self.player_pitch[pid] {
+                    active_count += 1;
+                    if midi_p < min_pitch {
+                        min_pitch = midi_p;
+                    }
+                    if midi_p > max_pitch {
+                        max_pitch = midi_p;
+                    }
+                }
+            }
+            if active_count >= 2 && min_pitch < max_pitch {
+                self.chord_hold_sec += chunk_dt;
+            } else {
+                self.chord_hold_sec = 0.0;
+            }
+
+            // Step per-player wander & note age, and build zero-alloc EnsembleContext
+            let mut bass_cents_sum = 0.0_f32;
+            let mut bass_count = 0usize;
+            let mut ctx_builder = EnsembleContextBuilder::new();
+            for pid in 0..self.voices.len() {
+                if let Some(midi_p) = self.player_pitch[pid] {
+                    self.player_note_age_sec[pid] += chunk_dt;
+                    let wander_c = self.humanizer.step_pitch_wander(pid, chunk_dt);
+                    self.player_wander_cents[pid] = wander_c;
+                    let total_detune = self.player_detune_cents[pid] + wander_c;
+                    if midi_p == min_pitch {
+                        bass_cents_sum += total_detune;
+                        bass_count += 1;
+                    }
+                    ctx_builder.push(
+                        Some(midi_p),
+                        total_detune as f64,
+                        self.humanizer.player_vibrato_phase_rad(pid) as f64,
+                        self.humanizer.is_player_reversing(pid),
+                    );
+                } else {
+                    self.player_note_age_sec[pid] = 0.0;
+                }
+            }
+            let bass_cents = if bass_count > 0 {
+                bass_cents_sum / bass_count as f32
+            } else {
+                0.0
+            };
+            let is_multi_voice = active_count >= 2 && min_pitch < max_pitch;
+            let mut live_ctx = ctx_builder.finish();
+            self.last_context = live_ctx;
+            let coupled = self.coupler.cross_coupling > 0.0 && live_ctx.active_count >= 2;
+
             for pid in 0..self.voices.len() {
                 self.voices[pid].set_expression(expr);
+                let (vib_c, bow_gain) = if coupled {
+                    let was_rev = self.humanizer.is_player_reversing(pid);
+                    let res = self.humanizer.step_vibrato_and_bow_coupled(
+                        pid,
+                        chunk_dt,
+                        macro_vib_depth,
+                        &self.coupler,
+                        &live_ctx,
+                    );
+                    let now_rev = self.humanizer.is_player_reversing(pid);
+                    if !was_rev && now_rev {
+                        live_ctx.active_breaths_or_reversals =
+                            live_ctx.active_breaths_or_reversals.saturating_add(1);
+                    } else if was_rev && !now_rev {
+                        live_ctx.active_breaths_or_reversals =
+                            live_ctx.active_breaths_or_reversals.saturating_sub(1);
+                    }
+                    res
+                } else {
+                    self.humanizer
+                        .step_vibrato_and_bow(pid, chunk_dt, macro_vib_depth)
+                };
+                self.player_bow_gain[pid] = bow_gain;
                 if let Some(midi_p) = self.player_pitch[pid] {
-                    let wander_c = self.humanizer.step_pitch_wander(pid, chunk_dt);
-                    let hz = self
-                        .tuning
-                        .note_to_hz(midi_p, self.player_detune_cents[pid] + wander_c);
+                    let base_c = self.player_detune_cents[pid] + self.player_wander_cents[pid];
+                    let ji_c = if coupled {
+                        self.coupler.ji_gravity_cents(
+                            midi_p,
+                            self.player_note_age_sec[pid] as f64,
+                            base_c as f64,
+                            &live_ctx,
+                        ) as f32
+                    } else if is_multi_voice {
+                        self.humanizer.compute_ji_pull_cents(
+                            midi_p,
+                            min_pitch,
+                            bass_cents,
+                            base_c,
+                            self.chord_hold_sec,
+                        )
+                    } else {
+                        0.0
+                    };
+                    let hz = self.tuning.note_to_hz(midi_p, base_c + vib_c + ji_c);
                     self.voices[pid].set_pitch_hz(hz);
                 }
             }
 
-            // 4. Sum per-player mono voices into stereo stage bus
+            // 4. Sum per-player mono voices into stereo stage bus (with per-player body/timbre tilt)
+            let lp_alpha = 1.0 - (-core::f32::consts::TAU * 1200.0 / self.sample_rate).exp();
             for s in 0..chunk {
                 let mut sum_l = 0.0_f32;
                 let mut sum_r = 0.0_f32;
                 for pid in 0..self.voices.len() {
-                    let sample = self.voices[pid].next_sample(self.sample_rate)
-                        * self.player_gain_scale[pid];
+                    let raw = self.voices[pid].next_sample(self.sample_rate)
+                        * self.player_gain_scale[pid]
+                        * self.player_bow_gain[pid];
+                    // 1-pole spectral tilt filter decorrelating unison players' body timbre
+                    let tilt = self.humanizer.player_timbre_tilt(pid) * 0.22;
+                    let sample = if tilt.abs() > 1e-6 {
+                        let lp = &mut self.player_tilt_lp[pid];
+                        *lp += lp_alpha * (raw - *lp);
+                        let hp = raw - *lp;
+                        raw + tilt * (hp - *lp)
+                    } else {
+                        raw
+                    };
                     let (gl, gr, _) = self.stage.player_spatial_params(pid);
                     sum_l += sample * gl;
                     sum_r += sample * gr;
@@ -482,6 +622,9 @@ impl<V: EnsembleVoice> EnsembleEngine<V> {
     }
 
     fn apply_chord_frame(&mut self, frame: coalescer::ChordFrame) {
+        if !frame.added.is_empty() || !frame.removed.is_empty() {
+            self.chord_hold_sec = 0.0;
+        }
         let assignments = self
             .solver
             .solve(&frame.active_pitches, frame.is_legato, frame.flush_time_sec);
@@ -497,7 +640,12 @@ impl<V: EnsembleVoice> EnsembleEngine<V> {
                         continue;
                     }
                     let dyn_t = self.dynamics.on_note_on(velocity);
-                    let hum = self.humanizer.sample_note(player_id);
+                    let hum = self.humanizer.sample_note_dynamic(
+                        player_id,
+                        velocity,
+                        false,
+                        dyn_t.attack_ms,
+                    );
                     let (_, _, prop_ms) = self.stage.player_spatial_params(player_id);
                     let delay_sec = ((hum.onset_delay_ms + prop_ms) * 0.001) as f64;
                     let hz = self.tuning.note_to_hz(pitch, hum.pitch_offset_cents);
@@ -523,10 +671,16 @@ impl<V: EnsembleVoice> EnsembleEngine<V> {
                         continue;
                     }
                     let dyn_t = self.dynamics.on_note_on(velocity);
-                    let hum = self.humanizer.sample_note(player_id);
+                    let hum = self.humanizer.sample_note_dynamic(
+                        player_id,
+                        velocity,
+                        true,
+                        dyn_t.attack_ms,
+                    );
+                    let delay_sec = (hum.onset_delay_ms * 0.001) as f64;
                     let hz = self.tuning.note_to_hz(pitch, hum.pitch_offset_cents);
                     self.delayed_queue.push(DelayedTrigger {
-                        fire_time_sec: self.clock_sec,
+                        fire_time_sec: self.clock_sec + delay_sec,
                         player_id,
                         pitch,
                         freq_hz: hz,
@@ -543,6 +697,8 @@ impl<V: EnsembleVoice> EnsembleEngine<V> {
                     if player_id < self.voices.len() {
                         self.delayed_queue.retain(|t| t.player_id != player_id);
                         self.player_pitch[player_id] = None;
+                        self.player_note_age_sec[player_id] = 0.0;
+                        self.player_wander_cents[player_id] = 0.0;
                         self.voices[player_id].note_off();
                     }
                 }
@@ -557,6 +713,7 @@ impl<V: EnsembleVoice> EnsembleEngine<V> {
             if self.delayed_queue[idx].fire_time_sec <= now + 1e-9 {
                 let t = self.delayed_queue.swap_remove(idx);
                 self.player_pitch[t.player_id] = Some(t.pitch);
+                self.player_note_age_sec[t.player_id] = 0.0;
                 self.player_detune_cents[t.player_id] = t.static_detune_cents;
                 self.player_gain_scale[t.player_id] = t.gain_scale;
                 if t.is_legato {
@@ -588,7 +745,12 @@ impl<V: EnsembleVoice> EnsembleEngine<V> {
         for p in &self.solver.players {
             if p.player_id < self.voices.len() {
                 for &tgt in &targets {
-                    let val = self.macros.evaluate(p.group_id, tgt);
+                    let mut val = self.macros.evaluate(p.group_id, tgt);
+                    if tgt == MacroTarget::VibratoRate && val > 1e-6 {
+                        let rate_offset =
+                            (self.humanizer.player_vibrato_rate_hz(p.player_id) - 5.5) / 3.0;
+                        val = (val + rate_offset * 0.35).clamp(0.0, 1.0);
+                    }
                     self.voices[p.player_id].set_macro_target(tgt, val);
                 }
             }
@@ -834,5 +996,311 @@ mod tests {
         assert!(peak_l > 0.05 && peak_r > 0.05, "Stereo output must be active");
         assert_eq!(eng.voices[0].last_action, Some((0, true)));
         assert!((eng.voices[0].vib_depth - 1.0).abs() < 1e-5);
+    }
+
+    #[test]
+    fn test_per_player_physical_variance_decorrelation() {
+        let h = EnsembleHumanizer::new(8, 16.0, 12345);
+        let mut vib_rates = Vec::new();
+        let mut tilts = Vec::new();
+        let mut bow_phases = Vec::new();
+
+        for pid in 0..8 {
+            let rate = h.player_vibrato_rate_hz(pid);
+            let tilt = h.player_timbre_tilt(pid);
+            let phase = h.player_bow_lung_phase_rad(pid);
+            assert!(
+                (4.8..=6.2).contains(&rate),
+                "Vibrato rate {rate} Hz out of 4.8..6.2 Hz range"
+            );
+            assert!((-1.0..=1.0).contains(&tilt));
+            assert!((0.0..core::f32::consts::TAU).contains(&phase));
+            vib_rates.push(rate);
+            tilts.push(tilt);
+            bow_phases.push(phase);
+        }
+
+        // Verify spread and decorrelation across unison players (not clones)
+        let min_r = vib_rates.iter().copied().fold(f32::INFINITY, f32::min);
+        let max_r = vib_rates.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+        assert!(max_r - min_r > 0.7, "Expected wide vibrato rate spread across players");
+
+        for i in 0..8 {
+            for j in (i + 1)..8 {
+                assert!(
+                    (vib_rates[i] - vib_rates[j]).abs() > 1e-3
+                        || (tilts[i] - tilts[j]).abs() > 1e-3
+                        || (bow_phases[i] - bow_phases[j]).abs() > 1e-3,
+                    "Players {i} and {j} must be decorrelated"
+                );
+            }
+        }
+
+        // Deterministic per seed
+        let h2 = EnsembleHumanizer::new(8, 16.0, 12345);
+        assert_eq!(h.player_vibrato_rate_hz(3), h2.player_vibrato_rate_hz(3));
+        assert_eq!(h.player_timbre_tilt(3), h2.player_timbre_tilt(3));
+        assert_eq!(h.player_bow_lung_phase_rad(3), h2.player_bow_lung_phase_rad(3));
+    }
+
+    #[test]
+    fn test_dynamic_micro_timing_staccato_vs_legato() {
+        let mut h_stacc = EnsembleHumanizer::new(8, 16.0, 999);
+        let mut h_leg = EnsembleHumanizer::new(8, 16.0, 999);
+        h_stacc.human_time = 0.8;
+        h_leg.human_time = 0.8;
+
+        let mut stacc_sum = 0.0_f32;
+        let mut leg_sum = 0.0_f32;
+        let samples = 64;
+        for i in 0..samples {
+            let pid = i % 8;
+            // Sharp staccato / high velocity (vel=124, 58ms attack, non-legato)
+            let s = h_stacc.sample_note_dynamic(pid, 124, false, 58.0);
+            // Lush legato / low velocity (vel=32, 450ms attack, legato)
+            let l = h_leg.sample_note_dynamic(pid, 32, true, 450.0);
+            assert!((0.0..=16.0).contains(&s.onset_delay_ms));
+            assert!((0.0..=16.0).contains(&l.onset_delay_ms));
+            stacc_sum += s.onset_delay_ms;
+            leg_sum += l.onset_delay_ms;
+        }
+        let stacc_mean = stacc_sum / samples as f32;
+        let leg_mean = leg_sum / samples as f32;
+        assert!(
+            stacc_mean < leg_mean * 0.65,
+            "Sharp high-vel staccato ({stacc_mean:.2} ms) must be tighter than lush low-vel legato ({leg_mean:.2} ms)"
+        );
+    }
+
+    #[test]
+    fn test_just_intonation_chord_pull() {
+        let mut h = EnsembleHumanizer::new(8, 16.0, 77);
+        h.human_pitch = 0.8;
+        h.harmonic_gravity = 1.0;
+
+        // Sustained C major triad above C4 (60): E4 (64) major 3rd, G4 (67) fifth, C5 (72) octave
+        let pull_m3 = h.compute_ji_pull_cents(64, 60, 0.0, 0.0, 0.8);
+        let pull_p5 = h.compute_ji_pull_cents(67, 60, 0.0, 0.0, 0.8);
+        assert!(pull_m3 < -7.0, "Major 3rd should pull noticeably flat toward -13.7c (got {pull_m3})");
+        assert!(pull_p5 > 0.8, "Perfect 5th should pull slightly sharp toward +1.96c (got {pull_p5})");
+
+        // Octave player detuned -5c relative to +3c bass should be pulled up toward bass
+        let pull_oct = h.compute_ji_pull_cents(72, 60, 3.0, -5.0, 0.8);
+        assert!(pull_oct > 4.0, "Detuned octave should pull toward bass pitch (got {pull_oct})");
+
+        // Unison / bass voice itself or disabled gravity -> zero pull
+        assert_eq!(h.compute_ji_pull_cents(60, 60, 0.0, 0.0, 0.8), 0.0);
+        h.harmonic_gravity = 0.0;
+        assert_eq!(h.compute_ji_pull_cents(64, 60, 0.0, 0.0, 0.8), 0.0);
+    }
+
+    #[test]
+    fn test_cross_voice_coupler_default_zero_is_bit_identical() {
+        let make_engine = || {
+            let preset = EnsemblePreset::chamber_strings_med();
+            let voices: Vec<MockSineVoice> = (0..8).map(|_| MockSineVoice::new()).collect();
+            EnsembleEngine::from_preset(preset, voices, 48000.0)
+        };
+        let mut eng_default = make_engine();
+        let mut eng_explicit_zero = make_engine();
+        assert_eq!(eng_default.cross_coupling(), 0.0);
+        eng_explicit_zero.set_cross_coupling(0.0);
+
+        for eng in [&mut eng_default, &mut eng_explicit_zero] {
+            eng.control_change(CC_EXPRESSION, 100);
+            eng.note_on(60, 100);
+            eng.note_on(64, 100);
+            eng.note_on(67, 100);
+        }
+
+        let mut l1 = vec![0.0_f32; 9600];
+        let mut r1 = vec![0.0_f32; 9600];
+        let mut l2 = vec![0.0_f32; 9600];
+        let mut r2 = vec![0.0_f32; 9600];
+        eng_default.render_stereo(&mut l1, &mut r1);
+        eng_explicit_zero.render_stereo(&mut l2, &mut r2);
+
+        for i in 0..l1.len() {
+            assert_eq!(l1[i].to_bits(), l2[i].to_bits());
+            assert_eq!(r1[i].to_bits(), r2[i].to_bits());
+        }
+    }
+
+    #[test]
+    fn test_cross_voice_coupler_humanizer_vibrato_antilock() {
+        let mut h_coupled = EnsembleHumanizer::new(2, 10.0, 55);
+        let mut h_uncoupled = EnsembleHumanizer::new(2, 10.0, 55);
+        for pid in 0..2 {
+            // Force exact identical vibrato rate & phase (worst-case synthetic lock)
+            h_coupled.set_player_vibrato_rate_hz(pid, 5.5);
+            h_coupled.set_player_vibrato_phase_rad(pid, 0.0);
+            h_uncoupled.set_player_vibrato_rate_hz(pid, 5.5);
+            h_uncoupled.set_player_vibrato_phase_rad(pid, 0.0);
+        }
+
+        let coupler_on = CrossVoiceCoupler::new(1.0);
+        let coupler_off = CrossVoiceCoupler::new(0.0);
+        let dt = 64.0_f32 / 48000.0;
+
+        let mut coh_on = 0.0_f64;
+        let mut coh_off = 0.0_f64;
+        let steps = 1500; // 2.0 seconds
+
+        for _ in 0..steps {
+            let mut b_on = EnsembleContextBuilder::new();
+            let mut b_off = EnsembleContextBuilder::new();
+            for pid in 0..2 {
+                b_on.push(
+                    Some(69),
+                    0.0,
+                    h_coupled.player_vibrato_phase_rad(pid) as f64,
+                    h_coupled.is_player_reversing(pid),
+                );
+                b_off.push(
+                    Some(69),
+                    0.0,
+                    h_uncoupled.player_vibrato_phase_rad(pid) as f64,
+                    h_uncoupled.is_player_reversing(pid),
+                );
+            }
+            let ctx_on = b_on.finish();
+            let ctx_off = b_off.finish();
+
+            for pid in 0..2 {
+                let _ = h_coupled.step_vibrato_and_bow_coupled(pid, dt, 0.8, &coupler_on, &ctx_on);
+                let _ = h_uncoupled.step_vibrato_and_bow_coupled(pid, dt, 0.8, &coupler_off, &ctx_off);
+            }
+            let d_on = (h_coupled.player_vibrato_phase_rad(0)
+                - h_coupled.player_vibrato_phase_rad(1)) as f64;
+            let d_off = (h_uncoupled.player_vibrato_phase_rad(0)
+                - h_uncoupled.player_vibrato_phase_rad(1)) as f64;
+            coh_on += (0.5 * d_on).cos().abs();
+            coh_off += (0.5 * d_off).cos().abs();
+        }
+
+        let mean_on = coh_on / steps as f64;
+        let mean_off = coh_off / steps as f64;
+        assert!(mean_off > 0.99, "uncoupled identical oscillators stay locked: {mean_off}");
+        assert!(
+            mean_on < 0.35,
+            "CrossVoiceCoupler must reduce mean pairwise vibrato coherence < 0.35, got {mean_on}"
+        );
+    }
+
+    #[test]
+    fn test_cross_voice_coupler_humanizer_4_player_bow_stagger() {
+        let mut h = EnsembleHumanizer::new(4, 16.0, 88);
+        for pid in 0..4 {
+            // Force exact synchronized bow cycle across all 4 section players
+            h.set_player_bow_lung_phase_rad(pid, 0.0);
+            h.set_player_bow_lung_rate_hz(pid, 0.55);
+        }
+
+        let coupler = CrossVoiceCoupler::new(1.0);
+        let dt = 0.005_f32;
+        let mut min_rms = f32::INFINITY;
+        let mut max_simul_rev = 0usize;
+        let mut rev_counts = [0usize; 4];
+        let mut prev_rev = [false; 4];
+
+        for _ in 0..800 {
+            // 4.0 seconds
+            let mut b = EnsembleContextBuilder::new();
+            for pid in 0..4 {
+                b.push(
+                    Some(67),
+                    0.0,
+                    h.player_vibrato_phase_rad(pid) as f64,
+                    h.is_player_reversing(pid),
+                );
+            }
+            let mut ctx = b.finish();
+            let mut sq = 0.0_f32;
+            let mut simul = 0usize;
+
+            for pid in 0..4 {
+                let was_rev = h.is_player_reversing(pid);
+                let (_, gain) = h.step_vibrato_and_bow_coupled(pid, dt, 0.5, &coupler, &ctx);
+                let now_rev = h.is_player_reversing(pid);
+                if !was_rev && now_rev {
+                    ctx.active_breaths_or_reversals =
+                        ctx.active_breaths_or_reversals.saturating_add(1);
+                } else if was_rev && !now_rev {
+                    ctx.active_breaths_or_reversals =
+                        ctx.active_breaths_or_reversals.saturating_sub(1);
+                }
+                if now_rev {
+                    simul += 1;
+                    if !prev_rev[pid] {
+                        rev_counts[pid] += 1;
+                    }
+                }
+                prev_rev[pid] = now_rev;
+                sq += gain * gain;
+            }
+            min_rms = min_rms.min((sq / 4.0).sqrt());
+            max_simul_rev = max_simul_rev.max(simul);
+        }
+
+        for (pid, &cnt) in rev_counts.iter().enumerate() {
+            assert!(cnt >= 1, "player {pid} should execute bow reversals, got {cnt}");
+        }
+        assert!(
+            max_simul_rev <= 1,
+            "staggered 4-player section should never coast together, max_simul={max_simul_rev}"
+        );
+        assert!(
+            min_rms > 0.78,
+            "combined 4-player section RMS should never dip together, min_rms={min_rms}"
+        );
+    }
+
+    #[test]
+    fn test_cross_voice_coupler_engine_ji_major_third_and_fast_passage_guard() {
+        let preset = EnsemblePreset::chamber_strings_med();
+        let voices: Vec<MockSineVoice> = (0..8).map(|_| MockSineVoice::new()).collect();
+        let mut eng = EnsembleEngine::from_preset(preset, voices, 48000.0);
+        // Zero random pitch/time scatter so voice pitch directly reflects 5-limit JI gravity
+        eng.humanizer.human_pitch = 0.0;
+        eng.humanizer.human_time = 0.0;
+        eng.set_cross_coupling(1.0);
+        eng.control_change(CC_EXPRESSION, 100);
+
+        // C4 (60), E4 (64), G4 (67) triad
+        eng.note_on(60, 100);
+        eng.note_on(64, 100);
+        eng.note_on(67, 100);
+
+        // Render 80 ms (< 120 ms note-age threshold after 20 ms coalescer window -> ~60 ms note age)
+        let mut l = vec![0.0_f32; 3840];
+        let mut r = vec![0.0_f32; 3840];
+        eng.render_stereo(&mut l, &mut r);
+
+        let ctx = eng.ensemble_context();
+        assert!(ctx.active_count >= 3, "expected >= 3 active voices, got {}", ctx.active_count);
+        assert_eq!(ctx.bass_midi, Some(60), "lowest voice should be C4 (60)");
+
+        let e4_pid = eng
+            .player_pitch
+            .iter()
+            .position(|&p| p == Some(64))
+            .expect("E4 must be assigned to a voice");
+        let e4_et_hz = eng.tuning.note_to_hz(64, 0.0);
+        let fast_cents = 1200.0 * (eng.voices[e4_pid].freq_hz / e4_et_hz).log2();
+        assert!(
+            fast_cents.abs() < 0.05,
+            "fast passage (< 120 ms) must stay at 12-TET without JI pitch glitch, got {fast_cents}c"
+        );
+
+        // Sustain another 1.0 second -> E4 should smoothly pull to pure 5:4 (-13.69 cents)
+        let mut l_sus = vec![0.0_f32; 48000];
+        let mut r_sus = vec![0.0_f32; 48000];
+        eng.render_stereo(&mut l_sus, &mut r_sus);
+
+        let sustained_cents = 1200.0 * (eng.voices[e4_pid].freq_hz / e4_et_hz).log2();
+        assert!(
+            (sustained_cents - (-13.686_f32)).abs() < 0.8,
+            "sustained E4 major 3rd must pull toward -13.7c pure 5:4 ratio, got {sustained_cents}c"
+        );
     }
 }
