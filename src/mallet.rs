@@ -63,6 +63,8 @@ pub static MALLET_CONTROLS: &[ControlSpec] = &[
     ControlSpec::new("room", "Room", ControlGroup::Space, Some(91)),
     ControlSpec::new("room_size", "Room Size", ControlGroup::Space, Some(90)),
     ControlSpec::new("volume", "Volume", ControlGroup::Performance, Some(7)),
+    // Vibraphone only. Append to preserve all existing NRPN indices.
+    ControlSpec::new("soft_mallet", "Soft Mallet Response", ControlGroup::Excitation, Some(27)),
 ];
 
 /// Normalized 0..1 control parameters for [`MalletSynth`].
@@ -128,8 +130,8 @@ impl MalletParams {
                 volume: 0.80,
             },
             MalletKind::Steelpan => Self {
-                mallet_hardness: 0.52,
-                strike_pos: 0.48,
+                mallet_hardness: 0.80,
+                strike_pos: 0.80,
                 resonator: 0.55,
                 damping: 0.22,
                 motor_speed: 0.0,
@@ -212,8 +214,8 @@ fn modal_spec(kind: MalletKind) -> ModalSpec {
             count: 10,
             ratios: [1.0, 4.01, 8.38, 12.57, 1.09, 0.96, 1.03, 17.1, 0.50, 0.80, 0.0, 0.0, 0.0, 0.0],
             amps: [1.00, 1.48, 1.55, 0.58, 0.042, 0.052, 0.052, 0.20, 0.012, 0.009, 0.0, 0.0, 0.0, 0.0],
-            sigmas_early: [15.0, 18.5, 18.0, 19.5, 16.0, 14.5, 14.8, 22.0, 16.5, 17.5, 1.0, 1.0, 1.0, 1.0],
-            sigmas_late: [11.8, 14.5, 13.5, 14.5, 11.5, 11.2, 11.5, 16.5, 12.0, 13.0, 1.0, 1.0, 1.0, 1.0],
+            sigmas_early: [3.2, 18.5, 18.0, 19.5, 16.0, 14.5, 14.8, 22.0, 16.5, 17.5, 1.0, 1.0, 1.0, 1.0],
+            sigmas_late: [3.2, 14.5, 13.5, 14.5, 11.5, 11.2, 11.5, 16.5, 12.0, 13.0, 1.0, 1.0, 1.0, 1.0],
             stage_tau_s: 0.14,
             stereo: [0.46, -0.66, 0.68, -0.66, -0.52, 0.50, -0.50, 0.60, -0.54, 0.56, 0.0, 0.0, 0.0, 0.0],
         },
@@ -334,6 +336,7 @@ struct MalletVoice {
     pulse_pos: usize,
     pulse_len: usize,
     pulse_amp: f64,
+    radiation_mix: f64,
 
     // Nonlinear Hertzian lumped-mass mallet state (F = K * dx^alpha, alpha = 2.0)
     // Used by TubularBells so velocity naturally compresses contact time and excites upper modes.
@@ -366,9 +369,10 @@ struct MalletVoice {
     glide_st: f64,
     glide_decay: f64,
 
-    // Nonlinear bronze shimmer bloom envelope
+    // Nonlinear bronze shimmer bloom envelope & velocity-dependent mode coupling
     bloom_energy: f64,
     bloom_gain: f64,
+    vel_couple: f64,
 
     // Damper / release damping state
     extra_damp: f64,
@@ -426,6 +430,7 @@ impl MalletVoice {
             pulse_pos: 0,
             pulse_len: 0,
             pulse_amp: 0.0,
+            radiation_mix: 0.0,
             hammer_active: false,
             hammer_pos: 0.0,
             hammer_vel: 0.0,
@@ -452,6 +457,7 @@ impl MalletVoice {
             glide_decay: 0.99,
             bloom_energy: 0.0,
             bloom_gain: 0.0,
+            vel_couple: 0.0,
             extra_damp: 0.0,
             release_damp_target: 0.0,
             note_bend_st: 0.0,
@@ -488,6 +494,7 @@ impl MalletVoice {
         self.last_stage_blend = -1.0;
         self.glide_st = 0.0;
         self.bloom_energy = 0.0;
+        self.vel_couple = 0.0;
         self.extra_damp = 0.0;
         self.slap_bp.reset();
         self.air_hp.reset();
@@ -503,9 +510,11 @@ impl MalletVoice {
         base_f0: f64,
         params: &MalletParams,
         soft_pedal: bool,
+        soft_mallet: f64,
         wear: &Wear,
         fs: f64,
         age: u64,
+        hit_rng: &mut Rng,
     ) {
         let spec = modal_spec(kind);
         self.active = true;
@@ -518,6 +527,7 @@ impl MalletVoice {
         self.silent_blocks = 0;
         self.extra_damp = 0.0;
         self.bloom_energy = 0.0;
+        self.vel_couple = vel.powf(1.5);
         self.note_bend_st = 0.0;
         self.poly_press = 0.0;
         self.note_timbre = 0.5;
@@ -585,9 +595,11 @@ impl MalletVoice {
         self.wear_buzz_thr = (0.04 + 0.12 * (1.0 - vel)).max(0.02);
 
         // Effective hardness and strike position (CC 67 soft / una corda softens excitation)
+        // Stochastic strike-position jitter prevents identical machine-gunned repeats.
         let soft_shift = if soft_pedal { -0.18 } else { 0.0 };
         let hardness = (params.mallet_hardness + w_exc_shift + soft_shift).clamp(0.0, 1.0);
-        let pos = params.strike_pos.clamp(0.02, 0.98);
+        let pos_jitter = hit_rng.next_bipolar() * 0.032;
+        let pos = (params.strike_pos + pos_jitter).clamp(0.02, 0.98);
         let slap = params.slap_amount.clamp(0.0, 1.0);
         let damp_ctl = params.damping.clamp(0.0, 1.0);
         let is_calibrated_idiophone = matches!(
@@ -641,6 +653,12 @@ impl MalletVoice {
             // Integral of sin^1.5(pi*u) over [0, 1] is ~0.556; dividing by pulse_len
             // keeps modal momentum transfer invariant to sample rate and pulse duration.
             self.pulse_amp = vel.powf(1.25) * 1.65 / (self.pulse_len as f64);
+            if kind == MalletKind::Marimba {
+                // Lower bars ring longer. Reduce their impulse and widen the
+                // soft-to-hard dynamic range without boosting peak force.
+                let register = (base_f0 / 523.25).powf(0.45).clamp(0.48, 1.0);
+                self.pulse_amp *= register * vel.sqrt();
+            }
             if kind == MalletKind::Congas {
                 // Studio gain-stage match for Congas (~-13.5 dBFS single note, matching Bongos/Rhodes)
                 self.pulse_amp *= 1.65;
@@ -651,7 +669,14 @@ impl MalletVoice {
         let pitch_scale = match kind {
             MalletKind::Marimba => (base_f0 / 523.25).clamp(0.25, 6.0).powf(0.28),
             MalletKind::Vibraphone => (base_f0 / 261.63).clamp(0.4, 8.0).powf(0.26),
-            MalletKind::Celesta => (base_f0 / 523.25).clamp(0.35, 6.0).powf(0.28),
+            MalletKind::Celesta => {
+                // The low C plate sustains through its box, while the middle
+                // plates shed energy faster. Blend across keys continuously.
+                let oct = (base_f0 / 523.25).log2();
+                let mid = (1.0 - oct.abs()).max(0.0);
+                let low = (-oct).clamp(0.0, 1.0);
+                (base_f0 / 523.25).clamp(0.35, 6.0).powf(0.28) * (1.0 + 0.23 * mid - 0.23 * low)
+            },
             MalletKind::Steelpan => (base_f0 / 523.25).clamp(0.35, 6.0).powf(0.22),
             MalletKind::TubularBells => (base_f0 / 329.63).clamp(0.4, 6.0).powf(0.38),
             _ => (base_f0 / 440.0).clamp(0.15, 6.0).powf(0.42),
@@ -914,15 +939,40 @@ impl MalletVoice {
                     _ => 1.0,
                 };
                 let tilt = (ratio.max(0.5)).powf((hardness - 0.45) * 0.85 + (vel - 0.5) * 0.35);
-                spec.amps[m] * spatial * tilt
+                let stroke = match (kind, note, m) {
+                    (MalletKind::Bongos, 63..=65, 3..) => 0.28,
+                    (MalletKind::Congas, 60 | 62 | 64, 0..=2) => 0.30,
+                    (MalletKind::Congas, 62, 3) => 2.2,
+                    _ => 1.0,
+                };
+                spec.amps[m] * spatial * tilt * stroke
             };
             if kind == MalletKind::TubularBells && (3..9).contains(&m) {
                 // Upper bronze modes bloom gently with bronze bloom control without overpowering 2x/3x
                 amp *= 0.90 + 0.22 * params.bloom;
             }
+            // Per-hit micro-variation in spatial modal coupling
+            amp *= 1.0 + 0.045 * hit_rng.next_bipolar();
             self.mode_gain[m] = amp;
             self.mode_stereo[m] = spec.stereo[m];
 
+            // The marimba fundamental loses roughly constant energy per cycle.
+            // VCSL training tails fall ~7, 14, 28 and 60 dB/s from C3 to C6.
+            // Keep the shorter strike, frame and upper modes on their own curve.
+            let pitch_scale = match (kind, m) {
+                (MalletKind::Marimba, 0) => (base_f0 / 523.25).clamp(0.20, 4.0),
+                // The tuned fourth partial persists on the arch-cut bass bars.
+                (MalletKind::Marimba, 1) => (base_f0 / 523.25).powf(1.5).clamp(0.31, 1.25),
+                // VCSL soft mallets ring around 4 dB/s in the middle
+                // register, rising to 12 dB/s near C6. Leave contact
+                // modes and the pedal-controlled damper independent.
+                (MalletKind::Vibraphone, 0) if soft_mallet > 0.0 => {
+                    let register = (base_f0 / 523.25).clamp(0.4, 2.6);
+                    let target = 0.52 + 0.98 * (register - 1.0).max(0.0);
+                    pitch_scale * (1.0 - soft_mallet) + target * soft_mallet
+                }
+                _ => pitch_scale,
+            };
             let mut sig_e = spec.sigmas_early[m] * pitch_scale * damp_mul * w_loss_mul;
             let mut sig_l = spec.sigmas_late[m] * pitch_scale * damp_mul * w_loss_mul;
             if is_membrane {
@@ -976,9 +1026,14 @@ impl MalletVoice {
                 // Fixed ~78.5 Hz deep-barrel Helmholtz air-cavity boom (scales naturally from Tumba to Quinto;
                 // rises prominently on finger-muted slap where fundamental is damped)
                 let size_scale = (155.0 / base_f0.clamp(100.0, 320.0)).powf(1.40).clamp(0.35, 1.55);
-                self.cav_ratio = (78.5 / base_f0).clamp(0.32, 0.65);
+                self.cav_ratio = (82.0 / base_f0).clamp(0.32, 0.65);
                 self.cav_sigma = (12.0 / w_cav_q_mul).clamp(4.0, 28.0);
-                self.cav_gain = (0.44 * size_scale + 0.58 * slap_intensity) * res_amt;
+                let vent = match note {
+                    61 | 63 => 0.15,
+                    60 | 64 => 1.55,
+                    _ => 1.0,
+                };
+                self.cav_gain = vent * (0.44 * size_scale + 0.58 * slap_intensity) * res_amt;
             }
         }
         // Sample-rate invariant bar->cavity coupling (unity resonant transfer at f0)
@@ -1103,6 +1158,17 @@ impl MalletVoice {
         self.thump_decay = (-1.0 / (fs * thump_tau_ms * 0.001)).exp();
         self.thump_amp = thump_a;
 
+        if kind == MalletKind::Vibraphone && soft_mallet > 0.0 {
+            // VCSL soft-mallet layers span another ~6 dB from 40 to 115.
+            // Scale the complete strike to preserve the contact-to-bar balance.
+            let strike = vel.powf(0.70 * soft_mallet);
+            self.pulse_amp *= strike;
+            self.thump_amp *= strike;
+            self.slap_amp *= strike;
+            self.air_amp *= strike;
+            self.tail_amp *= strike;
+        }
+
         // Membrane tension-stretch pitch drop (calibrated to VCSL CC0: ~1.15st/14ms bongo, ~1.0-4.0st/12ms conga)
         if is_membrane && params.pitch_glide > 1e-4 {
             let max_st = if kind == MalletKind::Congas {
@@ -1158,6 +1224,9 @@ impl MalletVoice {
 
         let nyq = 0.45 * fs;
         let f0 = self.base_f0 * pitch_ratio;
+        // Fade the nonlinear terms before the third partial crosses Nyquist,
+        // including under large MPE bends and at reduced sample rates.
+        self.radiation_mix = ((0.48 - 3.0 * f0 / fs) / 0.08).clamp(0.0, 1.0);
 
         for m in 0..self.n_modes {
             let f = f0 * self.ratios[m];
@@ -1289,8 +1358,13 @@ impl MalletVoice {
         let mut side_sum = 0.0;
         let mut low_energy = 0.0;
 
+        let nl_couple = self.vel_couple * 0.018 * (self.re[0] * self.im[0]);
         for m in 0..self.n_modes {
             let mut drive = exc * self.mode_gain[m];
+            // Velocity-dependent nonlinear mode coupling: fundamental energy feeds upper modes
+            if m >= 1 {
+                drive += nl_couple * self.mode_gain[m] / (m as f64 + 1.0);
+            }
             // Nonlinear shimmer bloom: energy from lower modes feeds upper modes
             if self.bloom_gain > 0.0 && m >= 4 {
                 let bloom_drive = self.bloom_energy * self.bloom_gain * (0.25 + 0.75 * noise);
@@ -1307,6 +1381,14 @@ impl MalletVoice {
             if m < 4 {
                 low_energy += nr * nr + ni * ni;
             }
+        }
+
+        if kind == MalletKind::Marimba {
+            // Weak asymmetric radiation of the bar fundamental. The real
+            // component of z² gives a second partial without a DC offset.
+            let (x, y) = (self.re[0], self.im[0]);
+            mono_sum += self.radiation_mix
+                * (0.014 * (x * x - y * y) + 0.012 * y * (3.0 * x * x - y * y));
         }
 
         // Smooth nonlinear shimmer bloom envelope
@@ -1387,6 +1469,7 @@ pub struct MalletSynth {
     kind: MalletKind,
     fs: f64,
     params: MalletParams,
+    soft_mallet: f64,
     voices: Vec<MalletVoice>,
     age_counter: u64,
     ctrl_countdown: usize,
@@ -1469,6 +1552,7 @@ impl MalletSynth {
             ctrl_countdown: 0,
             sustain_pedal: false,
             soft_pedal: false,
+            soft_mallet: 0.0,
             a4_hz: 440.0,
             micro_cents: [0.0; 12],
             pitch_bend_st: 0.0,
@@ -1513,6 +1597,19 @@ impl MalletSynth {
     #[inline]
     fn note_hz(&self, note: u8) -> f64 {
         let pc = (note % 12) as usize;
+        // The reference percussion maps select strokes on a pair of
+        // heads. MIDI 63 changes drums instead of raising the same skin.
+        let head = match (self.kind, note) {
+            (MalletKind::Bongos, 60..=62) => 299.0,
+            (MalletKind::Bongos, 63..=65) => 263.0,
+            (MalletKind::Congas, 61) => 164.0,
+            (MalletKind::Congas, 60 | 63 | 64) => 215.0,
+            (MalletKind::Congas, 62) => 216.0,
+            _ => 0.0,
+        };
+        if head > 0.0 {
+            return head * (self.a4_hz / 440.0) * (self.micro_cents[pc] / 1200.0).exp2();
+        }
         let semi = (note as f64 - 69.0) + self.micro_cents[pc] / 100.0;
         self.a4_hz * (semi / 12.0).exp2()
     }
@@ -1558,6 +1655,7 @@ impl PmsInstrument for MalletSynth {
         let idx = self.allocate_voice(note);
         self.age_counter = self.age_counter.wrapping_add(1);
         let age = self.age_counter;
+        let mut hit_rng = self.rng.clone();
         self.voices[idx].trigger(
             self.kind,
             note,
@@ -1565,10 +1663,13 @@ impl PmsInstrument for MalletSynth {
             f0,
             &self.params,
             self.soft_pedal,
+            self.soft_mallet,
             &self.wear,
             self.fs,
             age,
+            &mut hit_rng,
         );
+        self.rng = hit_rng;
     }
 
     fn note_off(&mut self, note: u8) {
@@ -1601,7 +1702,7 @@ impl PmsInstrument for MalletSynth {
                 self.panic();
             }
             _ => {
-                for spec in MALLET_CONTROLS {
+                for spec in self.controls() {
                     if spec.cc == Some(cc) {
                         self.set_control(spec.id, norm);
                         return;
@@ -1651,12 +1752,17 @@ impl PmsInstrument for MalletSynth {
     }
 
     fn controls(&self) -> &'static [ControlSpec] {
-        MALLET_CONTROLS
+        if self.kind == MalletKind::Vibraphone {
+            MALLET_CONTROLS
+        } else {
+            &MALLET_CONTROLS[..12]
+        }
     }
 
     fn set_control(&mut self, id: &str, norm: f64) -> bool {
         let v = norm.clamp(0.0, 1.0);
         match id {
+            "soft_mallet" if self.kind == MalletKind::Vibraphone => self.soft_mallet = v,
             "mallet_hardness" => self.params.mallet_hardness = v,
             "strike_pos" => self.params.strike_pos = v,
             "resonator" => self.params.resonator = v,
@@ -1682,6 +1788,7 @@ impl PmsInstrument for MalletSynth {
 
     fn get_control(&self, id: &str) -> Option<f64> {
         Some(match id {
+            "soft_mallet" if self.kind == MalletKind::Vibraphone => self.soft_mallet,
             "mallet_hardness" => self.params.mallet_hardness,
             "strike_pos" => self.params.strike_pos,
             "resonator" => self.params.resonator,
@@ -1827,7 +1934,31 @@ mod tests {
     ];
 
     #[test]
-    fn all_six_models_are_audible_finite_and_bounded() {
+    fn marimba_decay_tracks_bar_register_after_note_off() {
+        for fs in [44_100, 48_000, 96_000] {
+            for (note, expected_db_per_s) in [(48, 7.0), (60, 14.0), (72, 28.0), (84, 60.0)] {
+                let mut s = MalletSynth::new(MalletKind::Marimba, fs as f64, 42);
+                let mut l = vec![0.0_f32; fs];
+                let mut r = l.clone();
+                s.note_on(note, 85);
+                s.render(&mut l[..fs / 5], &mut r[..fs / 5]);
+                s.note_off(note);
+                s.render(&mut l[fs / 5..], &mut r[fs / 5..]);
+                let power = |t| {
+                    let start = fs * t / 10;
+                    (start..start + fs / 10)
+                        .map(|i| l[i] as f64 * l[i] as f64 + r[i] as f64 * r[i] as f64)
+                        .sum::<f64>()
+                };
+                let loss = 20.0 * (power(3) / power(8)).log10();
+                assert!((loss - expected_db_per_s).abs() < expected_db_per_s * 0.25,
+                    "{fs} Hz, MIDI {note}: {loss} dB/s");
+            }
+        }
+    }
+
+    #[test]
+    fn all_seven_models_are_audible_finite_and_bounded() {
         for &(kind, note, name) in &ALL_KINDS {
             for &fs in &[48_000.0, 96_000.0] {
                 let mut synth = MalletSynth::new(kind, fs, 42);
@@ -1855,10 +1986,31 @@ mod tests {
     }
 
     #[test]
+    fn percussion_stroke_map_retains_tuning_controls() {
+        let mut b = MalletSynth::new(MalletKind::Bongos, FS, 1);
+        assert_eq!(b.note_hz(60), b.note_hz(62));
+        assert!(b.note_hz(62) > b.note_hz(63));
+        let hz = b.note_hz(64);
+        b.set_tuning_hz(442.);
+        assert!((b.note_hz(64)/hz - 442./440.).abs() < 1e-9);
+        let c = MalletSynth::new(MalletKind::Congas, FS, 1);
+        assert!(c.note_hz(61) < c.note_hz(63));
+    }
+
+    #[test]
     fn controls_round_trip_and_cc_table_valid() {
         let mut synth = MalletSynth::new(MalletKind::Vibraphone, FS, 7);
         let table = synth.controls();
-        assert_eq!(table.len(), 12);
+        assert_eq!(table.len(), 13);
+        assert_eq!(table[12].id, "soft_mallet");
+        assert_eq!(synth.get_control("soft_mallet"), Some(0.0));
+        for &(kind, _, _) in &ALL_KINDS {
+            if kind != MalletKind::Vibraphone {
+                let mut other = MalletSynth::new(kind, FS, 7);
+                assert_eq!(other.controls().len(), 12);
+                assert!(!other.set_control("soft_mallet", 1.0));
+            }
+        }
 
         for (i, c) in table.iter().enumerate() {
             // No duplicate IDs or CCs, no reserved CCs
@@ -1910,6 +2062,34 @@ mod tests {
                 .sum::<f64>()
                 / mint_l.len() as f64;
             assert!(diff > 1e-4, "{name}: nonzero wear had negligible effect ({diff})");
+        }
+    }
+
+    #[test]
+    fn vibraphone_soft_mallet_dynamic_range_and_held_decay() {
+        for fs in [44_100, 48_000, 96_000] {
+            let measure = |note, velocity| {
+                let mut s = MalletSynth::new(MalletKind::Vibraphone, fs as f64, 11);
+                s.control_change(27, 127);
+                s.note_on(note, velocity);
+                let mut l = vec![0.0; fs * 2];
+                let mut r = l.clone();
+                s.render(&mut l, &mut r);
+                let db = |start: usize| {
+                    let energy = (start..start + fs / 4)
+                        .map(|i| l[i] as f64 * l[i] as f64 + r[i] as f64 * r[i] as f64)
+                        .sum::<f64>();
+                    10.0 * energy.log10()
+                };
+                let body = db(fs / 2);
+                (body, body - db(fs * 3 / 2))
+            };
+            let (soft, mid_decay) = measure(72, 40);
+            let (hard, _) = measure(72, 115);
+            let (_, high_decay) = measure(84, 80);
+            assert!((15.0..21.0).contains(&(hard - soft)), "{fs} Hz span {}", hard - soft);
+            assert!((2.0..6.0).contains(&mid_decay), "{fs} Hz C5 {mid_decay} dB/s");
+            assert!((8.0..16.0).contains(&high_decay), "{fs} Hz C6 {high_decay} dB/s");
         }
     }
 

@@ -10,7 +10,7 @@
 use crate::bowed_string::InstrumentKind;
 use crate::dsp::{midi_to_hz, Biquad, DelayLine, OnePole, TWO_PI};
 
-pub const MAX_MODES: usize = 64;
+pub const MAX_MODES: usize = 96;
 
 /// One body mode in continuous-time form: impulse response
 /// `exp(-pi f t / q) * (a cos(wd t) + c sin(wd t))` for mid (`m`) and side (`s`).
@@ -359,5 +359,55 @@ impl SympatheticStrings {
         for lp in &mut self.lps {
             lp.reset();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn body_96_modes_physical_sanity_and_transfer() {
+        assert_eq!(MAX_MODES, 96);
+        assert_eq!(SOLO_VIOLIN.modes.len(), 96);
+
+        let mut b = ViolinBody::new(48_000.0, InstrumentKind::Violin, 1.0);
+        for md in SOLO_VIOLIN.modes {
+            assert!(md.f >= 265.0 && md.f <= 10_550.0, "mode freq out of range: {}", md.f);
+            assert!(md.q >= 10.0 && md.q <= 55.0, "mode Q out of range: {}", md.q);
+            assert!(md.m[0].is_finite() && md.m[1].is_finite() && md.s[0].is_finite() && md.s[1].is_finite());
+        }
+
+        // Verify A0 (~275 Hz), B1- (~460 Hz), B1+ (~530 Hz), no 1600 Hz hole, and bridge hill (2.1-2.8 kHz)
+        let db = |f: f64| 20.0 * b.transfer_mag_at(f).max(1e-12).log10();
+        let db_160 = db(160.0);
+        let db_285 = db(285.0);
+        let db_460 = db(460.0);
+        let db_530 = db(530.0);
+        let db_1600 = db(1600.0);
+        let db_2500 = db(2500.0);
+        assert!(db_285 > db_160 + 8.0, "A0 (~275-285 Hz) must rise cleanly above sub-A0 rolloff: {db_285:.2} vs {db_160:.2}");
+        assert!(db_460 - db_530 < 6.0 && db_530 - db_460 < 6.0, "B1-/B1+ balanced: {db_460:.2} vs {db_530:.2}");
+        assert!(db_1600 > db_530 - 6.0, "No deep 1600 Hz hole: {db_1600:.2} vs {db_530:.2}");
+        assert!(db_2500 > db_1600, "Bridge hill (~2.5 kHz) rises above midrange: {db_2500:.2} vs {db_1600:.2}");
+
+        // Real-time impulse stability & decay check on both process_ms and process_radiator4
+        let mut early_sq = 0.0;
+        let mut late_sq = 0.0;
+        for i in 0..4800 {
+            let x = if i == 0 { 1.0 } else { 0.0 };
+            let (m, s) = b.process_ms(x);
+            assert!(m.is_finite() && s.is_finite());
+            if (16..1024).contains(&i) {
+                early_sq += m * m;
+            } else if i >= 2400 {
+                late_sq += m * m;
+            }
+        }
+        assert!(early_sq > 1e-6 && late_sq < early_sq * 0.1, "body ring failed to decay: early={early_sq}, late={late_sq}");
+
+        b.reset();
+        let rad = b.process_radiator4(1.0);
+        assert!(rad.iter().all(|v| v.is_finite()));
     }
 }

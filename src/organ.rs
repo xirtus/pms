@@ -750,18 +750,20 @@ impl OrganSynth {
                     // Asymmetric soft-clip + subtle even-order 2nd harmonic warmth glues the 9 drawbars
                     // into a creamy, cohesive B3 organ tone instead of 9 sterile sine waves.
                     let pre_drive = drive + if mint { 0.0 } else { 0.28 * w_exc + 0.15 * w_struct };
-                    let driven = if pre_drive > 1e-4 {
+                    // Bring in saturation continuously. The first nonzero
+                    // controller step used to switch the entire transfer curve.
+                    let clean = swelled + 0.025 * swelled * swelled;
+                    let driven = if pre_drive > 0.0 {
                         let g = 1.0 + pre_drive * 3.8;
                         let x = swelled * g;
                         let bias = 0.09 * pre_drive;
                         let odd_sat = (x + bias).tanh() - bias.tanh();
                         let even_warm = 0.085 * pre_drive * (x * x) / (1.0 + 0.6 * x * x);
                         let y = (odd_sat + even_warm) / (1.0 + 0.42 * pre_drive);
-                        self.preamp_dc.process(y)
+                        let mix = (pre_drive / 0.15).min(1.0);
+                        self.preamp_dc.process(clean + mix * (y - clean))
                     } else {
-                        // Even at Drive=0, gentle AO-28 transformer/tube warmth
-                        let y = swelled + 0.025 * swelled * swelled;
-                        self.preamp_dc.process(y)
+                        self.preamp_dc.process(clean)
                     };
 
                     // Leslie 122 wooden 15" baffle resonance, crossover dip & Jensen V21 horn response

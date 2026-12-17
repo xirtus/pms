@@ -29,6 +29,7 @@
 
 use crate::dsp::{midi_to_hz, Decimator2x, Rng};
 use crate::instrument::{ControlGroup, ControlSpec, PmsInstrument};
+use crate::player_state::{LungTankState, PlayerFrame, PlayerState};
 use crate::reverb::StageAmbience;
 use crate::wear::{Wear, WearDomain};
 use std::f64::consts::PI;
@@ -76,7 +77,11 @@ pub enum DidgeridooKind {
 }
 
 include!("didgeridoo_calls.rs");
-include!("didgeridoo_hires.rs");
+pub(crate) const HIRES_HOP: f64 = 192.0;
+pub(crate) const HIRES_NB: [f64; 12] = [300.0, 419.5, 586.7, 820.4, 1147.3, 1604.5, 2243.7, 3137.7, 4387.9, 6136.2, 8581.0, 12000.0];
+pub(crate) const HIRES_NORM: [f64; 12] = [16.8832, 14.6940, 12.6307, 10.1093, 8.9581, 7.4016, 6.1761, 5.3504, 4.5915, 3.9874, 3.5612, 3.3965];
+include!("call_modes.rs");
+include!("call_release.rs");
 
 /// Rhythm patterns for the built-in sequencer: sixteen sixteenth-note steps each.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -184,6 +189,10 @@ controls! {
     ANG "angle" "Angle" Space None, true 0.5;
     SPRD "mic_spread" "Mic width" Space None, false 0.6;
     VOL "volume" "Volume" Performance Some(7), false 0.8;
+    ROOT "drone_root" "Drone fundamental" Resonator Some(40), true 0.5;
+    OCT "drone_octave" "Drone second harmonic" Resonator Some(41), true 0.5;
+    THIRD "drone_third" "Drone third harmonic" Resonator Some(42), true 0.5;
+    FIFTH "drone_fifth" "Drone fifth harmonic" Resonator Some(43), true 0.5;
 }
 const NC: usize = K::N as usize;
 const GEO: [K; 7] = [K::TAPER, K::FLARE, K::BELL, K::ROUGH, K::WALL, K::MOUTH, K::WAIST];
@@ -441,6 +450,101 @@ impl Band {
 #[derive(Clone, Copy)]
 struct Event { kind: Ev, t: f64, s: f64, x: f64 }
 
+// Pitch-tracking bell response on the live drone only. State-variable
+// integrators keep their history as the drone slides or the player bends.
+#[derive(Clone, Copy, Default)]
+struct BoreResponse {
+    state: [[f64; 2]; 4],
+    coeff: [[f64; 3]; 4],
+    db: [f64; 4],
+    countdown: u8,
+}
+
+impl BoreResponse {
+    fn run(&mut self, mut x: f64, fs: f64, hz: f64, bend: f64, controls: &[f64]) -> f64 {
+        if self.countdown == 0 {
+            let root = hz * 2f64.powf(bend / 12.0);
+            let slew = (32.0 / (0.009 * fs)).min(1.0);
+            for (i, harmonic) in [1.0, 2.0, 3.0, 5.0].into_iter().enumerate() {
+                let knob = controls[i] - 0.5;
+                let goal = if knob.abs() <= 0.004 { 0.0 } else { knob * 30.0 };
+                self.db[i] += (goal - self.db[i]) * slew;
+                if self.db[i].abs() < 1e-5 && goal == 0.0 {
+                    self.db[i] = 0.0;
+                    self.state[i] = [0.0; 2];
+                    continue;
+                }
+                let g = (PI * (root * harmonic / fs).clamp(0.0001, 0.45)).tan();
+                let a = 10f64.powf(self.db[i] / 40.0);
+                let damping = 1.0 / (5.0 * a);
+                self.coeff[i] = [g, 1.0 / (1.0 + g * (g + damping)), damping * (a * a - 1.0)];
+            }
+            self.countdown = 32;
+        }
+        self.countdown -= 1;
+        for i in 0..4 {
+            if self.db[i] == 0.0 { continue; }
+            let [g, norm, amount] = self.coeff[i];
+            let [s1, s2] = &mut self.state[i];
+            let band = norm * (*s1 + g * (x - *s2));
+            *s1 = 2.0 * band - *s1;
+            *s2 += 2.0 * g * band;
+            x += amount * band;
+        }
+        x
+    }
+}
+
+// A peak can occupy a different oscillator lane after each articulation.
+// Carry the two lowest bore modes by frequency across those changes.
+#[derive(Clone, Copy, Default)]
+struct BorePeak {
+    hz: f64,
+    phase: f64,
+    gain: f64,
+}
+
+#[derive(Clone, Copy, Default)]
+struct DroneCarry {
+    modes: [BorePeak; 2],
+    strength: f64,
+    last: f64,
+}
+
+impl DroneCarry {
+    fn render(&mut self, fs: f64, peaks: [BorePeak; 2], mix: f64, dry: f64, rms: f64, gate: bool) -> f64 {
+        self.last = 0.0;
+        if self.strength == 0.0 && mix == 0.0 { return 0.0; }
+        let mut pressure = 0.0;
+        for (mode, peak) in self.modes.iter_mut().zip(peaks) {
+            if peak.gain > 0.0 {
+                if mode.gain == 0.0 || self.strength == 0.0 {
+                    *mode = peak;
+                } else {
+                    // Let the new vowel settle without a level step on retrigger.
+                    let limit = 500.0 / fs;
+                    mode.gain += (peak.gain - mode.gain).clamp(-limit, limit);
+                    mode.hz = peak.hz;
+                    mode.phase = (mode.phase + mode.hz / fs).fract();
+                }
+            } else {
+                mode.phase = (mode.phase + mode.hz / fs).fract();
+                if mix > 0.0 { mode.gain *= 1.0 - (250.0 / fs).min(1.0); }
+            }
+            if mode.hz < 0.48 * fs {
+                pressure += mode.gain * (2.0 * PI * mode.phase).sin();
+            }
+        }
+        // Fade back to the live bore between short taps. A released drone
+        // must stop resonating promptly even when the air envelope is full.
+        let step = 1.0 / (fs * if gate { 0.30 } else { 0.012 });
+        self.strength = (self.strength - step).max(mix.sqrt());
+        let amount = self.strength * self.strength;
+        self.last = amount * (pressure * rms - 0.94 * dry);
+        self.last
+    }
+}
+
 // ───────────────────────── the synth
 pub struct DidgeridooSynth {
     fs: f64,
@@ -462,8 +566,14 @@ pub struct DidgeridooSynth {
     cal_sweep: Option<f64>,
     call_drive: Option<(f64, [f64; 20], [f64; 10])>,
     // the warble's measured call layer, played over the drone (hr_*)
-    hr_idx: usize, hr_t: f64, hr_s: f64, hr_evt: f64, hr_over: bool, hr_ph: f64, hr_g: f64, hr_env: f64, hr_lip: f64,
-    hr_hg: f64, hr_ng: f64, hr_j: usize, hr_a: [[f64; 16]; 2], hr_n: [[f64; 12]; 2], hr_f: [f64; 2], hr_bq: [[f64; 5]; 12], hr_z: [[f64; 4]; 12], hr_rng: Rng,
+    response: BoreResponse,
+    bass: DroneCarry,
+    hr_last: f64, hr_tail: f64,
+    follow_key: Option<u8>, following: bool,
+    release_phase: [f64; 34],
+    release_rng: Rng, release_z: [[f64; 4]; 12],
+    hr_idx: usize, hr_t: f64, hr_s: f64, hr_evt: f64, hr_over: bool, hr_ph: [f64; 34], hr_g: f64, hr_env: f64, hr_lip: f64,
+    hr_hg: f64, hr_ng: f64, hr_j: usize, hr_a: [[f64; 34]; 2], hr_n: [[f64; 12]; 2], hr_f: [[f64; 34]; 2], hr_bq: [[f64; 5]; 12], hr_z: [[f64; 4]; 12], hr_rng: Rng,
     // call voice style: how deeply the lips chop it (1 = fully) and how human it is (jitter, shimmer, free phases)
     cs_depth: f64, cs_human: f64, cs_rng: Rng, cs_jit: f64, cs_shim: f64, cs_rot: [(f64, f64); 24], cs_hf: f64, cs_rv: f64, cs_wenv: f64, cs_hfo: f64, cs_hfc: f64, cs_rt: f64, cs_gs: f64, cs_kind: usize, cs_kind_over: usize, bore_cdb: [f64; 20], bore_cdb_sc: f64, cs_hfbp: [Biquad; 2], rv_d: [Vec<f64>; 4], rv_i: [usize; 4], rv_lp: [f64; 4], rv_ap: [Vec<f64>; 2], rv_api: [usize; 2], cs_pull: f64, cs_last: f64,
     call_amp: f64,
@@ -556,6 +666,8 @@ pub struct DidgeridooSynth {
     y_hi: bool,
     period: f64,
     since: u32,
+    player: PlayerState,
+    player_frame: PlayerFrame,
 }
 
 /// The same synth under its older name.
@@ -568,10 +680,18 @@ impl DidgeridooSynth {
         let fs2 = fs * 2.0;
         let p = DidgeridooParams::for_kind(kind);
         let wear = Wear::new(0.0, seed);
+        let mut player = PlayerState::new(seed ^ 0xD1D6_E41D);
+        let player_frame = player.step(0.0, false, 0.0, 0.5);
         let mut s = Self {
             fs, fs2, kind, p, wear, a4: 440.0, micro: [0.0; 12], bend: 0.0, ev_bend: 0.0, call_hz: 0.0, call_t: 0.0, call_ev: 0.0, call_ha: [0.0; 24], call_ng: [0.0; 10], call_bp: { let mut b = [Biquad::new(); 10]; for (i, q) in b.iter_mut().enumerate() { q.band(150.0 * (5000.0f64 / 150.0).powf((i as f64 + 0.5) / 10.0), 2.5, fs * 2.0); } b }, call_hn: 0, cal_sweep: None, call_drive: None,
-            hr_idx: usize::MAX, hr_t: 0.0, hr_s: 0.6, hr_evt: 0.0, hr_over: false, hr_ph: 0.0, hr_g: 0.0, hr_env: 0.0, hr_lip: 0.0,
-            hr_hg: 1.0, hr_ng: 1.0, hr_j: usize::MAX, hr_a: [[0.0; 16]; 2], hr_n: [[0.0; 12]; 2], hr_f: [0.0; 2],
+            response: BoreResponse::default(),
+            bass: DroneCarry::default(),
+            hr_last: 0.0, hr_tail: 0.0,
+            follow_key: None, following: false,
+            release_phase: [0.0; 34],
+            release_rng: Rng::new(seed ^ 0xf1a2), release_z: [[0.0; 4]; 12],
+            hr_idx: usize::MAX, hr_t: 0.0, hr_s: 0.6, hr_evt: 0.0, hr_over: false, hr_ph: [0.0; 34], hr_g: 0.0, hr_env: 0.0, hr_lip: 0.0,
+            hr_hg: 1.0, hr_ng: 1.0, hr_j: usize::MAX, hr_a: [[0.0; 34]; 2], hr_n: [[0.0; 12]; 2], hr_f: [[0.0; 34]; 2],
             hr_bq: { let mut q = [[0.0; 5]; 12]; for (b, c) in q.iter_mut().enumerate() { let w = 2.0 * PI * HIRES_NB[b] / fs; let al = w.sin() / (2.0 * 2.87); let a0 = 1.0 + al; *c = [al / a0, 0.0, -al / a0, -2.0 * w.cos() / a0, (1.0 - al) / a0]; } q },
             hr_z: [[0.0; 4]; 12], hr_rng: Rng::new(seed ^ 0x41e5),
             cs_depth: CALL_CHOP, cs_human: CALL_HUMAN, cs_rng: Rng::new(seed ^ 0xca11), cs_jit: 0.0, cs_shim: 0.0, cs_pull: CALL_PULL, cs_last: 0.0, cs_hf: CALL_HF, cs_rv: CALL_REVERB, cs_wenv: 0.0, cs_hfo: 0.0, cs_hfc: 1.0, cs_rt: CALL_RT, cs_gs: 0.0, cs_kind: 6, cs_kind_over: 6, bore_cdb: [0.0; 20], bore_cdb_sc: 0.0, cs_hfbp: { let mut a = Biquad::new(); a.band(6500.0, 1.2, fs * 2.0); let mut b = Biquad::new(); b.band(6500.0, 1.2, fs * 2.0); [a, b] },
@@ -592,6 +712,7 @@ impl DidgeridooSynth {
             dc_x: 0.0, dc_y: 0.0, dec: [Decimator2x::new(fs2)], mic: MicEq::new(), lp: [0.0; 4], acid_k: 0.0,
             amb: StageAmbience::new(fs), amb_key: [-1.0; 5], out_gain: if kind == DidgeridooKind::Mago { OUT_GAIN * 0.25 } else { OUT_GAIN },
             fph: 0.0, f_amp: 0.0, f_glide: 0.0, trim: 0.86, y_mean: 0.0, y_hi: false, period: 0.0, since: 0,
+            player, player_frame,
         };
         // the instrument is fitted at full detail once, up front
         let g = Geometry::from(&s.p, &s.wear, s.ref_length());
@@ -695,14 +816,22 @@ impl DidgeridooSynth {
 
     /// Template index for a call of kind `kd`: `how` 0 = the next one in turn, 1 = a random one, 2 = the longest (the fullest take).
     fn call_template(&mut self, kd: u8, how: u8) -> f64 {
-        let idx: Vec<usize> = CALLS.iter().enumerate().filter(|(_, c)| c.kind == kd).map(|(i, _)| i).collect();
-        if idx.is_empty() { return 0.0; }
+        // Calls are grouped by family. Avoid allocating on a MIDI event.
+        let start = CALLS.partition_point(|c| c.kind < kd);
+        let end = CALLS.partition_point(|c| c.kind <= kd);
+        if start == end { return 0.0; }
+        let count = end - start;
         let pick = match how {
-            0 => { let k = &mut self.ks_next[kd as usize]; let p = *k % idx.len(); *k += 1; p }
-            1 => ((self.rng.next_unipolar() * idx.len() as f64) as usize).min(idx.len() - 1),
-            _ => (0..idx.len()).max_by_key(|&j| CALLS[idx[j]].hz.len()).unwrap_or(0),
+            0 => {
+                let k = &mut self.ks_next[kd as usize];
+                let next = *k % count;
+                *k = (next + 1) % count;
+                next
+            }
+            1 => ((self.rng.next_unipolar() * count as f64) as usize).min(count - 1),
+            _ => (0..count).max_by_key(|&j| CALLS[start+j].hz.len()).unwrap_or(0),
         };
-        idx[pick] as f64
+        (start+pick) as f64
     }
 
     /// Performance keys, MIDI 60 and up (see `KEYS_LO`): one-shot mouth gestures and the falsetto animal calls of the
@@ -721,9 +850,18 @@ impl DidgeridooSynth {
         let (oct, m) = ((k - 12) / 12, (k - 12) % 12);
         let (slot, how) = match white(m) { Some(i) => (i, if oct == 0 { 0 } else { 2 }), None => match white(m.saturating_sub(1)) { Some(i) => (i, 1), None => return } };
         if oct > 1 { return; }
-        let (ev, kd) = CALL[slot];
-        if oct == 1 && slot == 0 && USE_HIRES_WARBLE { self.events.retain(|v| v.kind.call_kind().is_none()); self.hires_play(0); self.hr_s = s; return; }
-        let x = self.call_template(kd, how); self.events.retain(|v| v.kind.call_kind().is_none()); self.hr_over = false; self.trigger(ev, s, x);
+        let (_, kd) = CALL[slot];
+        self.events.retain(|v| v.kind.call_kind().is_none());
+        // The full first performance occupies slot zero. Slots 1 and 2
+        // share its two short takes. All other keys use the indexed bank.
+        let index = if oct == 1 && slot == 0 { 0 } else { self.call_template(kd, how) as usize + 1 };
+        self.hires_play(index);
+        // Hold a cycling call to keep the mouth moving between gestures.
+        // A short key stroke still plays the original one-shot.
+        if oct == 0 && index >= 3 && RELEASE_OFFSETS[index + 1] > RELEASE_OFFSETS[index] {
+            self.follow_key = Some(note);
+        }
+        self.hr_s = s;
     }
 
     fn trigger(&mut self, kind: Ev, s: f64, x: f64) { if self.events.len() < 16 { self.events.push(Event { kind, t: 0.0, s, x }); } }
@@ -824,7 +962,7 @@ impl DidgeridooSynth {
             }
         }
         self.events.retain(|e| match e.kind.call_kind() {
-            Some(0) if USE_HIRES_WARBLE => e.t < HIRES[1 + (e.x as usize) % 2].f0.len() as f64 * HIRES_HOP / 48000.0,
+            Some(0) if USE_HIRES_WARBLE => e.t < 625.0 * HIRES_HOP / 48000.0,
             Some(_) => e.t * 100.0 < CALLS[e.x as usize].hz.len() as f64, None => e.t < 1.0 });
         match hires {
             Some((i, s, t)) => { if i != self.hr_idx || t < self.hr_evt { self.hr_idx = i; self.hr_t = 0.0; self.hr_j = usize::MAX; } self.hr_evt = t; self.hr_s = s; }
@@ -897,14 +1035,22 @@ impl DidgeridooSynth {
         pm += p.v(K::VIBD) * 0.4 * (2.0 * PI * self.vib_ph).sin() + tr * 0.22 + h * 0.06 * self.drift[0];
         self.accent_env = (self.accent_env * (-dt / 0.12).exp()).max(pm - 1.0);
 
-        // breath: attack and release
-        self.env += (self.env_to - self.env) * (1.0 - (-dt / self.env_k).exp());
+        // breath: attack and release + PlayerState (lung tank, delayed vibrato bloom, micro-intonation, radiation)
         let expr = (p.v(K::EXPR) + 0.35 * self.pressure).min(1.0);
-        let lung = (400.0 + 3600.0 * expr.powf(1.3)) * self.env * pm.max(0.0) * self.gate_stop;
+        let pf = self.player.step(dt, self.gate && self.env > 0.05, 0.0, expr);
+        self.player_frame = pf;
+        let toot_damp = (1.0 - p.v(K::TOOT) * 2.0).max(0.0);
+        pm += (pf.vibrato_cents / 24.0) * (0.03 + 0.07 * p.v(K::VIBD)) * toot_damp;
+        self.env += (self.env_to - self.env) * (1.0 - (-dt / self.env_k).exp());
+        let lung = (400.0 + 3600.0 * expr.powf(1.3))
+            * self.env
+            * pm.max(0.0)
+            * self.gate_stop
+            * (1.0 - 0.18 * pf.pressure_sag);
         self.p_lung += (lung - self.p_lung) * (1.0 - (-dt / 0.003).exp());
 
         // lips: tension sets their natural frequency relative to the bore's first and second resonances
-        let f1 = self.f_now * self.trim * 2f64.powf((self.bend + self.ev_bend) / 12.0);
+        let f1 = self.f_now * self.trim * 2f64.powf((self.bend + self.ev_bend + pf.total_pitch_cents * toot_damp / 100.0) / 12.0);
         let f2r = if self.set.n > 1 { self.set.f[1] / self.set.f[0] } else { 2.6 };
         self.toot += ((p.v(K::TOOT) + toot).min(1.0) - self.toot) * (1.0 - (-dt / 0.03).exp());
         let ten = 2f64.powf((p.v(K::LIPT) - 0.5) * 0.45 + h * 0.012 * self.drift[1]);
@@ -1138,53 +1284,151 @@ impl DidgeridooSynth {
     }
 
     fn hires_frame(&mut self, slot: usize, j: usize) {
-        let tp = &HIRES[self.hr_idx];
-        self.hr_f[slot] = tp.f0[j] as f64 / 4.0;
-        for k in 0..16 { let v = tp.amp[j * 16 + k] as f64; self.hr_a[slot][k] = if v > 0.0 { 10f64.powf((v - 100.0) / 20.0) } else { 0.0 }; }
-        for b in 0..12 { let v = tp.nz[j * 12 + b] as f64; self.hr_n[slot][b] = if v > 0.0 { 10f64.powf((v - 100.0) / 20.0) * HIRES_NORM[b] } else { 0.0 }; }
+        // Slots 0, 1 and 2 share the complete warble and its two halves.
+        let start = match self.hr_idx {
+            0 | 1 => 0,
+            2 => 600,
+            i => CALL_OFFSETS[i-2],
+        };
+        let (modes, frame) = if self.following {
+            (RELEASE_MODES, RELEASE_OFFSETS[self.hr_idx] + j)
+        } else {
+            (CALL_MODES, start + j)
+        };
+        let bytes = &modes[frame*160..][..160];
+        let read = |p: usize| u16::from_le_bytes([bytes[p], bytes[p+1]]) as f64;
+        for k in 0..34 {
+            self.hr_f[slot][k] = read(4*k) / 4.0;
+            self.hr_a[slot][k] = read(4*k+2) / 4096.0;
+            // The second warble shares oscillator tracks with the long
+            // call. Played alone, its lower vowel resonance is slightly
+            // weaker than the upper sidebands. Restore a broad, shallow
+            // formant before interpolation so pitch control moves it too.
+            if self.hr_idx == 2 && k < 24 {
+                let offset = (self.hr_f[slot][k] - 767.0) / 81.0;
+                self.hr_a[slot][k] *= 1.0 - 0.138 * offset * (-offset * offset).exp();
+            }
+        }
+        for b in 0..12 {
+            self.hr_n[slot][b] = read(136+2*b) / 65535.0 * HIRES_NORM[b];
+        }
+    }
+
+    fn bass_tail(&mut self, dry: f64) -> f64 {
+        self.bass.render(self.fs, [BorePeak::default(); 2], 0.0, dry, self.hr_env.sqrt(), self.gate)
     }
 
     /// One output sample of the warble's measured call layer, relative to the drone's rms; pulsed by the lips.
-    fn hires_tick(&mut self) -> f64 {
-        let active = self.hr_idx < HIRES.len();
+    fn hires_tick(&mut self, dry: f64) -> f64 {
+        let active = self.hr_idx < CALL_OFFSETS.len() + 1;
         self.hr_g += ((if active { 1.0 } else { 0.0 }) - self.hr_g) * (1.0 / (0.005 * self.fs));
-        self.hr_lip += ((self.y / 1.0e-3).tanh().max(0.0) - self.hr_lip) * 0.04;
-        if !active { return 0.0; }
-        let nf = HIRES[self.hr_idx].f0.len();
+        self.hr_lip += ((self.y / 1.0e-3).tanh().max(0.0) - self.hr_lip) * (1920.0 / self.fs).min(1.0);
+        if !active { return self.bass_tail(dry); }
+        let warble = self.hr_idx < 3;
+        if warble && self.bass.strength > 0.0 { self.bass = DroneCarry::default(); }
+        let mut nf = match self.hr_idx {
+            0 => CALL_OFFSETS[1],
+            1 | 2 => 625,
+            i => CALL_OFFSETS[i-1] - CALL_OFFSETS[i-2],
+        };
+        if self.following {
+            nf = RELEASE_OFFSETS[self.hr_idx + 1] - RELEASE_OFFSETS[self.hr_idx];
+        } else if self.follow_key.is_some() && self.hr_t >= (nf - 1) as f64 * HIRES_HOP {
+            // Each analyzed onset is rounded to the nearest 4 ms frame.
+            // Wait out the half-frame uncertainty before opening the release.
+            if self.hr_t < (nf as f64 - 0.5) * HIRES_HOP {
+                self.hr_t += 48000.0 / self.fs;
+                return self.bass_tail(dry);
+            }
+            self.following = true;
+            self.hr_j = usize::MAX;
+            self.hr_t -= (nf - 1) as f64 * HIRES_HOP;
+            nf = RELEASE_OFFSETS[self.hr_idx + 1] - RELEASE_OFFSETS[self.hr_idx];
+        }
         let pos = self.hr_t / HIRES_HOP; let j = pos as usize;
-        if j + 1 >= nf { self.hr_idx = usize::MAX; self.hr_over = false; return 0.0; }
+        if j + 1 >= nf { self.hr_idx = usize::MAX; self.hr_over = false; self.follow_key = None; self.following = false; return self.bass_tail(dry); }
         if j != self.hr_j {
             if self.hr_j != usize::MAX && j == self.hr_j + 1 { self.hr_f[0] = self.hr_f[1]; self.hr_a[0] = self.hr_a[1]; self.hr_n[0] = self.hr_n[1]; } else { self.hires_frame(0, j); }
             self.hires_frame(1, j + 1); self.hr_j = j;
         }
-        self.hr_t += 1.0;
+        self.hr_t += 48000.0 / self.fs;
         let fr = pos.fract();
         let tr = 2f64.powf((self.p.v(K::FPIT) - 0.5) * 1.2);
-        let (fa, fb) = (self.hr_f[0], self.hr_f[1]);
-        let f0 = if fa > 0.0 && fb > 0.0 { fa * (1.0 - fr) + fb * fr } else { fa.max(fb) } * tr;
-        if f0 > 0.0 { self.hr_ph = (self.hr_ph + f0 / self.fs) % 1.0; }
-        let (s1, c1) = (2.0 * PI * self.hr_ph).sin_cos();
-        let (mut sk, mut ck, mut h) = (s1, c1, 0.0);
-        for k in 0..16 {
-            if f0 * (k + 1) as f64 > self.fs * 0.45 { break; }
-            h += (self.hr_a[0][k] * (1.0 - fr) + self.hr_a[1][k] * fr) * sk;
-            let ns = sk * c1 + ck * s1; ck = ck * c1 - sk * s1; sk = ns;
+        // The whistled sidebands glide independently. Keep phase continuous
+        // through pitch bends and fade each new track in at its own pitch.
+        // The low bore modes move with the player, independently of
+        // the sung line. CC13 must not detune the drone.
+        let body_ratio = self.f_now * 2f64.powf((self.bend + self.ev_bend) / 12.0) / if warble { 70.26 } else { 93.79 };
+        let mut body = 0.0;
+        let mut h = 0.0;
+        let mut peaks = [BorePeak::default(); 2];
+        let mut bass_samples = [0.0; 2];
+        // Mouth resonances in the release have their own oscillator lanes.
+        // Lengthening a breath must not shift the following call's phases.
+        let phases = if self.following { &mut self.release_phase } else { &mut self.hr_ph };
+        for k in 0..34 {
+            let (fa, fb) = (self.hr_f[0][k], self.hr_f[1][k]);
+            let hz = if fa > 0.0 && fb > 0.0 { fa + fr * (fb - fa) } else { fa.max(fb) } * if k < 24 { tr } else { body_ratio };
+            if hz == 0.0 || hz >= self.fs * 0.48 { continue; }
+            phases[k] = (phases[k] + hz / self.fs).fract();
+            let gain = self.hr_a[0][k] * (1.0 - fr) + self.hr_a[1][k] * fr;
+            let sample = gain * (2.0 * PI * phases[k]).sin();
+            if !warble && k >= 24 {
+                let center = hz / body_ratio;
+                let band = if (65.0..122.0).contains(&center) { Some(0) }
+                    else if (149.0..220.0).contains(&center) { Some(1) } else { None };
+                if let Some(i) = band {
+                    if gain > peaks[i].gain {
+                        peaks[i] = BorePeak { hz, gain, phase: phases[k] };
+                        bass_samples[i] = sample;
+                    }
+                }
+            }
+            if k < 24 { h += sample; } else { body += sample; }
         }
-        let w = self.hr_rng.next_bipolar() * 1.732;
+        let (rng, memory) = if self.following {
+            (&mut self.release_rng, &mut self.release_z)
+        } else {
+            (&mut self.hr_rng, &mut self.hr_z)
+        };
+        let w = rng.next_bipolar() * 1.732;
         let mut nz = 0.0;
         for b in 0..12 {
             let l = self.hr_n[0][b] * (1.0 - fr) + self.hr_n[1][b] * fr;
-            let [b0, b1, b2, a1, a2] = self.hr_bq[b]; let z = &mut self.hr_z[b];
+            let [b0, b1, b2, a1, a2] = self.hr_bq[b]; let z = &mut memory[b];
             let y1 = b0 * w + z[0]; z[0] = b1 * w - a1 * y1 + z[1]; z[1] = b2 * w - a2 * y1;
             let y2 = b0 * y1 + z[2]; z[2] = b1 * y1 - a1 * y2 + z[3]; z[3] = b2 * y1 - a2 * y2;
-            nz += l * y2 * 10f64.powf(HIRES_NZ_DB[b] / 20.0);
+            nz += l * y2;
         }
-        // the lips let the voice through most while open: a 60 % pulse at the drone's rate
-        let pulse = (1.0 - HIRES_PULSE + HIRES_PULSE * self.hr_lip) / (1.0 - 0.5 * HIRES_PULSE);
-        (h * self.hr_hg * 10f64.powf(HIRES_HARM_DB / 20.0) + nz * self.hr_ng) * pulse * self.hr_g * (self.hr_s / 0.6) * HIRES_LEVEL
+        // the lips let the voice through most while open: a 24 % pulse at the drone's rate
+        let fade = ((nf as f64 - 1.0 - pos).min(pos) * 0.5).clamp(0.0, 1.0);
+        let pulse = fade * (1.0 - HIRES_PULSE + HIRES_PULSE * self.hr_lip) / (1.0 - 0.5 * HIRES_PULSE);
+        // Crossfade the bore only while the player changes embouchure.
+        let mix = (fade * self.hr_g * self.hr_s / 0.85).min(1.0);
+        let rms = self.hr_env.sqrt();
+        let bass = if warble { 0.0 } else {
+            body -= bass_samples[0] + bass_samples[1];
+            self.bass.render(self.fs, peaks, mix, dry, rms, self.gate)
+        };
+        let air = nz * self.hr_ng * (self.fs / 48000.0).sqrt();
+        let voice = h * self.hr_hg + air;
+        bass + mix * (body * rms - if warble { 0.94 * dry } else { 0.0 })
+            + rms * voice * self.hr_g * (self.hr_s / 0.935) * (0.85 * fade + 0.15 * pulse)
     }
     #[doc(hidden)] pub fn hires_gain(&mut self, h: f64, n: f64) { self.hr_hg = h; self.hr_ng = n; }
-    #[doc(hidden)] pub fn hires_play(&mut self, idx: usize) { self.hr_idx = idx.min(HIRES.len() - 1); self.hr_t = 0.0; self.hr_j = usize::MAX; self.hr_s = 0.6; self.hr_over = true; }
+    #[doc(hidden)]
+    pub fn hires_play(&mut self, idx: usize) {
+        // Continue from the outgoing sample on a fast retrigger. The
+        // incoming envelope starts at zero, then takes over in a few ms.
+        self.follow_key = None;
+        self.following = false;
+        self.hr_tail = if idx < 3 { self.hr_last } else { self.hr_last - self.bass.last };
+        self.hr_idx = idx.min(CALL_OFFSETS.len());
+        self.hr_t = 0.0;
+        self.hr_j = usize::MAX;
+        self.hr_s = 0.6;
+        self.hr_over = true;
+    }
 
     fn render_mono(&mut self, n: usize, out: &mut [f64]) {
         // finish any refit a slice at a time, then cross over to it
@@ -1195,6 +1439,7 @@ impl DidgeridooSynth {
         let drive = self.p.v(K::ADRV);
         let reso = self.p.v(K::ARES) * 3.9;
         let acid = drive > 0.0 || reso > 0.0 || self.kind == DidgeridooKind::AcidDidge;
+        self.mic.set(self.p.v(K::RECD), self.fs);
         for o in out.iter_mut().take(n) {
             let s0 = self.tick2();
             let s1 = self.tick2();
@@ -1208,7 +1453,18 @@ impl DidgeridooSynth {
                 for i in 0..4 { let s = if i == 0 { inp.tanh() } else { self.lp[i - 1] }; self.lp[i] += self.acid_k * (s - self.lp[i]); }
                 x = self.lp[3] * (1.0 + reso * 0.5) * if drive > 0.0 { 1.0 } else { 1.0 };
             }
-            *o = x;
+            // Sample the opening now, while it belongs to this sample.
+            let dry = self.mic.run(x);
+            self.hr_env += (dry * dry - self.hr_env) / (0.3 * self.fs);
+            let dry = self.response.run(dry, self.fs, self.f_now, self.bend + self.ev_bend,
+                &self.p.values[K::ROOT as usize..]);
+            self.hr_last = self.hires_tick(dry) + self.hr_tail;
+            if self.hr_tail.abs() > 1e-12 {
+                self.hr_tail *= 1.0 - (1000.0 / self.fs).min(1.0);
+            } else {
+                self.hr_tail = 0.0;
+            }
+            *o = dry + self.hr_last;
         }
     }
 
@@ -1220,12 +1476,12 @@ impl DidgeridooSynth {
         while i < n {
             let m = (n - i).min(256);
             self.render_mono(m, &mut buf);
-            self.mic.set(self.p.v(K::RECD), self.fs);
             for k in 0..m {
-                let mut x = self.mic.run(buf[k]);
-                self.hr_env += (x * x - self.hr_env) * (1.0 / (0.3 * self.fs));
-                x += self.hires_tick() * self.hr_env.sqrt();
+                let x = buf[k];
                 let (l, r) = self.amb.process_stereo(x, x);
+                let sway = self.player_frame.stereo_offset * 0.08;
+                let diff = l - r;
+                let (l, r) = (l + sway * diff, r - sway * diff);
                 // a soft knee above 0.8 so loud calls round off instead of clipping
                 let sk = |v: f64| { let a = v.abs(); if a <= 0.8 { v } else { v.signum() * (0.8 + 0.2 * ((a - 0.8) / 0.2).tanh()) } };
                 out_l[i + k] = sk(l * vol).clamp(-1.0, 1.0) as f32;
@@ -1253,6 +1509,7 @@ impl DidgeridooSynth {
             self.trigger(Ev::Accent, vel * acc, 0.0);
         }
         self.vel = vel;
+        self.player.note_on(note, vel, !was);
     }
 }
 
@@ -1268,13 +1525,23 @@ impl PmsInstrument for DidgeridooSynth {
     }
     fn note_off(&mut self, note: u8) {
         if note >= KEYS_LO {
+            if self.follow_key == Some(note) {
+                self.follow_key = None;
+                if self.following {
+                    self.following = false;
+                    self.hr_idx = usize::MAX;
+                    self.hr_over = false;
+                    self.hr_g = 0.0;
+                    self.hr_tail = self.hr_last - self.bass.last;
+                }
+            }
             self.ks_held.retain(|&n| n != note);
-            if self.ks_held.is_empty() && self.ks_auto && self.held.is_empty() { self.ks_auto = false; self.gate = false; self.env_to = 0.0; self.env_k = 0.07; }
+            if self.ks_held.is_empty() && self.ks_auto && self.held.is_empty() { self.ks_auto = false; self.gate = false; self.env_to = 0.0; self.env_k = 0.07; self.player.note_off(); }
             return;
         }
         self.held.retain(|&n| n != note);
         if let Some(&n) = self.held.last() { if n != self.note { self.start(n, self.vel); } return; }
-        if note == self.note || self.held.is_empty() { self.gate = false; self.env_to = 0.0; self.env_k = 0.07; }
+        if note == self.note || self.held.is_empty() { self.gate = false; self.env_to = 0.0; self.env_k = 0.07; self.player.note_off(); }
     }
     fn control_change(&mut self, cc: u8, value: u8) {
         let v = value as f64 / 127.0;
@@ -1298,7 +1565,26 @@ impl PmsInstrument for DidgeridooSynth {
     fn set_tuning_hz(&mut self, a4: f64) { self.a4 = a4.clamp(300.0, 600.0); self.f_target = self.note_hz(self.note); }
     fn set_micro_tuning(&mut self, cents: [f64; 12]) { self.micro = cents; }
     fn panic(&mut self) {
+        self.hr_idx = usize::MAX;
+        self.hr_over = false;
+        self.follow_key = None;
+        self.following = false;
+        self.response = BoreResponse::default();
+        self.bass = DroneCarry::default();
+        self.hr_last = 0.0;
+        self.hr_tail = 0.0;
+        self.hr_env = 0.0;
+        self.hr_g = 0.0;
+        self.hr_lip = 0.0;
+        self.hr_ph = [0.0; 34];
+        self.release_phase = [0.0; 34];
+        self.release_z = [[0.0; 4]; 12];
+        self.hr_z = [[0.0; 4]; 12];
+        self.ks_held.clear();
+        self.ks_auto = false;
         self.held.clear(); self.gate = false; self.env = 0.0; self.env_to = 0.0; self.p_lung = 0.0;
+        self.player.lung = LungTankState::new();
+        self.player.note_off();
         self.y = self.lip_y0.max(0.0); self.v = 0.0; self.u = 0.0; self.u_turb_prev = 0.0; self.bore.clear(); self.bore_nz.clear(); self.wg_f = [0.0; NS]; self.wg_b = [0.0; NS]; for q in self.vowel.iter_mut() { q.z = [0.0; 4]; } self.wood_warm.z = [0.0; 4]; self.wood_lp.z = 0.0; self.events.clear(); self.lp = [0.0; 4];
     }
     fn render(&mut self, out_l: &mut [f32], out_r: &mut [f32]) { self.render_stereo(out_l, out_r); }
@@ -1347,6 +1633,116 @@ mod tests {
             let f = pitch(&x);
             let cents = 1200.0 * (f / midi_to_hz(note as f64)).log2();
             assert!(cents.abs() < 35.0, "{k:?} note {note} plays {f:.1} Hz ({cents:.0} cents)");
+        }
+    }
+
+    #[test]
+    fn warble_tracks_wall_time_and_stops_on_panic() {
+        for rate in [44100., 48000., 96000.] {
+            let mut s = DidgeridooSynth::new(rate, 42);
+            s.hires_play(0);
+            for _ in 0..(rate as usize / 5) {
+                assert!(s.hires_tick(0.0).is_finite());
+            }
+            assert!((s.hr_t / HIRES_HOP - 50.0).abs() < 1e-6);
+            s.panic();
+            assert_eq!(s.hires_tick(0.0), 0.0);
+            assert_eq!(s.hr_idx, usize::MAX);
+        }
+    }
+
+    #[test]
+    fn every_call_slot_has_valid_endpoints_and_cycles() {
+        assert_eq!(CALL_OFFSETS.len(), CALLS.len());
+        assert!(CALLS.windows(2).all(|p| p[0].kind <= p[1].kind));
+        assert_eq!(CALL_MODES.len(), 160 * CALL_OFFSETS[CALL_OFFSETS.len()-1]);
+        let mut s = DidgeridooSynth::new(FS, 42);
+        for (kind, key) in [72,74,76,77,79,81].into_iter().enumerate() {
+            let first = CALLS.partition_point(|c| c.kind < kind as u8);
+            for (i, _) in CALLS.iter().enumerate().filter(|(_, c)| c.kind == kind as u8) {
+                s.perform_key(key, 0.75);
+                assert_eq!(s.hr_idx, i+1);
+                let last = if i < 2 { 624 } else { CALL_OFFSETS[i]-CALL_OFFSETS[i-1]-1 };
+                s.hires_frame(0, 0);
+                s.hires_frame(1, last);
+                assert!(s.hr_f.iter().flatten().all(|x| (0.0..=11000.0).contains(x)));
+            }
+            s.perform_key(key, 0.75);
+            assert_eq!(s.hr_idx, first+1);
+        }
+    }
+
+    #[test]
+    fn drone_modes_survive_held_releases_and_retire_on_note_off() {
+        for fs in [44100., 48000., 96000.] {
+            let mut s = DidgeridooSynth::new(fs, 73);
+            s.note_on(42,100);
+            s.note_on(74,95);
+            let mut buffer = vec![0.; (fs * 0.31) as usize];
+            s.render_mono(buffer.len(), &mut buffer);
+            assert!(s.following && s.bass.strength > 0.95);
+            let old = s.bass.modes[1];
+            s.note_off(74);
+            s.render_mono(1, &mut buffer[..1]);
+            assert_eq!(s.bass.modes[1].phase, (old.phase + old.hz / fs).fract());
+            s.note_off(42);
+            s.render_mono(buffer.len(), &mut buffer);
+            assert_eq!(s.bass.strength, 0.0);
+            assert!(buffer.iter().all(|x| x.is_finite()));
+        }
+    }
+
+    #[test]
+    fn drone_controls_reach_the_bore_through_suite_midi() {
+        let mut s = crate::Suite::new("didgeridoo", FS, 1).unwrap();
+        for (cc, name) in [(40, "drone_root"), (41, "drone_octave"),
+                            (42, "drone_third"), (43, "drone_fifth")] {
+            s.midi(&[0xb0, cc, 127]);
+            assert_eq!(s.engine_mut().get_control(name), Some(1.0));
+        }
+    }
+
+    #[test]
+    fn held_calls_continue_until_release_without_advancing_the_next_voice() {
+        for fs in [44100., 48000., 96000.] {
+            let mut s = DidgeridooSynth::new(fs, 17);
+            s.note_on(42,100);
+            s.note_on(74,95);
+            let mut buffer = vec![0.; (fs * 0.31) as usize];
+            s.render_mono(buffer.len(), &mut buffer);
+            assert!(s.following);
+            let phases = s.hr_ph;
+            s.render_mono(256, &mut buffer[..256]);
+            assert_eq!(s.hr_ph, phases);
+            assert!(buffer.iter().all(|x| x.is_finite()));
+            s.note_off(74);
+            assert!(!s.following && s.gate);
+            s.note_on(74,95);
+            s.note_off(74);
+            assert!(s.follow_key.is_none() && s.hr_over);
+            s.panic();
+            assert!(s.release_phase.iter().all(|x| *x == 0.));
+        }
+    }
+
+    #[test]
+    fn repeated_calls_are_finite_and_panic_clears_the_tail() {
+        for fs in [44100., 48000., 96000.] {
+            let mut s = DidgeridooSynth::new(fs, 17);
+            s.note_on(42,100);
+            let mut out = [0.; 2048];
+            for key in [84,86,88,89,91,93,72,72] {
+                s.note_on(key,95);
+                // A retrigger carries the outgoing pressure exactly once.
+                let kept = if key == 84 || key == 72 { 0.0 } else { s.bass.last };
+                assert!((s.hr_tail + kept - s.hr_last).abs() < 1e-12);
+                s.render_mono(out.len(), &mut out);
+                assert!(out.iter().all(|x| x.is_finite()));
+                s.note_off(key);
+            }
+            s.panic();
+            assert_eq!(s.hr_tail, 0.);
+            assert_eq!(s.hr_last, 0.);
         }
     }
 
@@ -1523,19 +1919,15 @@ const CALL_GATE_SMOOTH: f64 = 0.02;
 /// Per call type level (dB): in the recordings the call band rises 6-22 dB over the drone while a call sounds
 /// (warble 16, whistle 19, yips 6, squeal 11, chirps 19, whoops 22); these set ours to the same rise.
 const CALL_LEVEL_KIND_DB: [f64; 6] = [1.0, 9.0, -3.0, 3.5, 10.0, 8.0];
-/// The warble plays its measured call layer (didgeridoo_hires.rs) instead of the template voice.
+/// Use the measured warble for automatic breath patterns too.
 const USE_HIRES_WARBLE: bool = true;
 /// Lowest MIDI note that is a performance key rather than a drone (all three bores drone below it).
 pub const KEYS_LO: u8 = 60;
-const HIRES_PULSE: f64 = 0.6;
-const HIRES_LEVEL: f64 = 0.75;
-// calibrated on the warble replay against the separated recording call (harmonic share 0.82 vs 0.83, bands within 0.5 dB)
-const HIRES_HARM_DB: f64 = -2.0;
-const HIRES_NZ_DB: [f64; 12] = [-28.9, -29.9, -28.5, -25.5, -30.5, -41.3, -25.5, -29.3, -27.9, -38.6, -37.2, -37.2];
+const HIRES_PULSE: f64 = 0.24;
+
 const CALL_DIFFUSE_DB: f64 = 0.0;
 /// The reverbed, lip-pushing call voice is louder than v7's dry one; this brings it back to the same level.
 const CALL_STYLE_TRIM: f64 = 0.3;
 const CALL_TONGUE: f64 = 0.0;
-const NOISE_RESP: [f64; 10] = [200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0];
 /// Position of a frequency on the 20-band scale.
 fn band_pos(f: f64) -> f64 { ((f / 150.0).ln() / (5000.0f64 / 150.0).ln() * 19.0).clamp(0.0, 19.0) }

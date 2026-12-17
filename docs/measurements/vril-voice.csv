@@ -1,0 +1,458 @@
+id,name,source,before_rms_dbfs,after_rms_dbfs,delta_db,before_peak_dbfs,after_peak_dbfs,clip_pct,nonfinite
+thr-ws-crunch,WS Crunch,2,-10.93,-21.39,-10.46,-0.88,-2.68,0,0
+thr-lemmy-s-perfect-day,Lemmy's Perfect Day,2,-11.95,-21.91,-9.96,-0.88,-0.88,0,0
+thr-bark-at-the-moon,Bark at the Moon,2,-12.04,-21.6,-9.56,-1.74,-5.01,0,0
+thr-all-purpose-vh-patch,All Purpose VH Patch,2,-12.5,-21.8,-9.3,-2.11,-8.01,0,0
+thr-this-tone-is-disgusting,This Tone is Disgusting,2,-12.5,-21.8,-9.3,-2.11,-8.01,0,0
+thr-metallica-and-justice-for-all,Metallica And Justice for All,2,-12.44,-21.69,-9.25,-2.7,-5.09,0,0
+thr-metallica,Metallica,2,-12.42,-21.59,-9.17,-2.44,-4.71,0,0
+thr-ws-hi-gain,WS Hi Gain,2,-12.78,-21.8,-9.02,-0.88,-0.88,0,0
+thr-lost-in-a-dream,Lost in a Dream,3,-13.52,-22.48,-8.96,-0.88,-0.88,0,0
+thr-ac-dc-highway-to-hell,AC/DC Highway to Hell,2,-13.33,-21.94,-8.61,-1.8,-4.37,0,0
+thr-zerkerf-1,Zerkerf 1,2,-13.2,-21.79,-8.59,-2.63,-4.09,0,0
+thr-u2-where-the-streets-have-no-name,U2 Where The Streets Have No Name,3,-13.19,-21.49,-8.3,-2.95,-9.27,0,0
+thr-crunch,Crunch,2,-13.72,-21.99,-8.27,-2.74,-7.74,0,0
+thr-joe-s-drivin,Joe's Drivin',2,-13.62,-21.65,-8.03,-0.88,-1.82,0,0
+thr-jonz-mf-style-hard-rock-metal,Jonz MF Style Hard Rock Metal,2,-14.07,-21.79,-7.72,-4.27,-8.27,0,0
+thr-eric-clapton-layla,Eric Clapton Layla,4,-13.43,-21.09,-7.66,-0.88,-0.88,0,0
+thr-90-s-metal,90's Metal,2,-14.54,-22.13,-7.59,-3.88,-7.49,0,0
+thr-metal-tone-with-clarity,Metal Tone with Clarity,2,-14.39,-21.92,-7.53,-3.66,-10.18,0,0
+thr-plexity-zep,Plexity Zep,2,-13.97,-21.49,-7.52,-3.93,-6.87,0,0
+thr-jonz-mf-hard-rock-metal-v2,Jonz MF Hard Rock Metal V2,2,-14.56,-22.01,-7.45,-4.42,-7.25,0,0
+thr-gilmour-shine-on-tou-crazy-diamond-thrii,Gilmour Shine On Tou Crazy Diamond THRii,2,-14.57,-21.86,-7.29,-3.93,-8.46,0,0
+thr-paisley,Paisley,2,-14.18,-21.47,-7.29,-4.76,-7.28,0,0
+thr-claude-crunch,Claude Crunch,2,-15.5,-22.77,-7.27,-4.96,-7.94,0,0
+thr-dokken-gl-high-delay,Dokken GL High Delay,2,-14.73,-22,-7.27,-3.69,-10.42,0,0
+thr-aotr-hb,AOTR (Hb),2,-14.81,-22.05,-7.24,-4.19,-8.48,0,0
+thr-vox-ac30-breakup,Vox Ac30 Breakup,4,-14.3,-21.5,-7.2,-0.88,-0.88,0,0
+thr-hardcore,Hardcore,2,-14.74,-21.91,-7.17,-5.39,-9.2,0,0
+thr-passenger,Passenger,2,-14.5,-21.51,-7.01,-4.08,-7.23,0,0
+thr-gilmour-sorrow-thrii,Gilmour Sorrow THRii,2,-15.07,-22.01,-6.94,-3.92,-9.26,0,0
+thr-appreciation-preset-4,Appreciation Preset 4,2,-15.81,-22.62,-6.81,-5.16,-10.37,0,0
+thr-knopfler-brothers-in-arms,Knopfler Brothers In Arms,2,-15.22,-22.01,-6.79,-3.07,-8.08,0,0
+thr-gilmour-comfortably-numb-thrii,Gilmour Comfortably Numb THRii,2,-15.46,-22.19,-6.73,-3.43,-8.11,0,0
+thr-orange-glow-bluesy-glow,Orange Glow/Bluesy Glow,4,-14.26,-20.96,-6.7,-0.88,-0.88,0,0
+thr-twang-rhythm,Twang Rhythm,4,-14.22,-20.87,-6.65,-0.88,-0.88,0,0
+thr-dorothy-breakup,Dorothy Breakup,2,-15.29,-21.91,-6.62,-6.48,-12.1,0,0
+thr-advanced-djent,Advanced Djent,2,-15.56,-22.14,-6.58,-6.16,-10.19,0,0
+thr-djent,Djent,2,-15.52,-22.08,-6.56,-6.16,-9.35,0,0
+thr-alice-metal,Alice Metal,2,-15.36,-21.88,-6.52,-5.59,-10.91,0,0
+thr-acdc,ACDC,2,-15.34,-21.83,-6.49,-5.68,-7.71,0,0
+thr-djent-brutality,Djent Brutality,2,-15.41,-21.88,-6.47,-5.76,-9.36,0,0
+thr-metal-rythm-djent,Metal Rythm Djent,2,-15.65,-22.12,-6.47,-6.14,-9.2,0,0
+thr-mastodon-drop-c-w-chorus,Mastodon (Drop C) w Chorus,3,-15.37,-21.79,-6.42,-5.36,-9.53,0,0
+thr-shred-riffs-special,Shred Riffs Special,2,-15.27,-21.68,-6.41,-6.13,-11.9,0,0
+thr-bitey-special,Bitey Special,2,-15.52,-21.92,-6.4,-6.35,-11.8,0,0
+thr-fusion-metal-solo,Fusion Metal Solo,2,-15.45,-21.76,-6.31,-5.53,-11.08,0,0
+thr-strat-numb-whp-suhr-numb,Strat Numb WHP/Suhr Numb,2,-15.58,-21.88,-6.3,-6.32,-11.83,0,0
+thr-gg-test-run,GG Test Run,2,-15.88,-22.16,-6.28,-5.95,-11.85,0,0
+artist-carlos-santana-black-magic-woman,Carlos Santana – Black Magic Woman,2,-15.13,-21.37,-6.24,-3.69,-10.62,0,0
+thr-mastodon-drop-c-w-flanger,Mastodon (Drop C) w Flanger,3,-15.84,-22.05,-6.21,-5.37,-9.8,0,0
+thr-shred-riffs-special-2,Shred Riffs Special 2,2,-15.37,-21.58,-6.21,-5.49,-10.42,0,0
+thr-midgain-lead,Midgain Lead,2,-15.64,-21.79,-6.15,-6.56,-12.09,0,0
+thr-boutique-lead-channel,Boutique Lead Channel,2,-15.73,-21.76,-6.03,-3.28,-7.09,0,0
+thr-boutique-crunch-channel,Boutique Crunch Channel,2,-15.96,-21.95,-5.99,-4.27,-9.24,0,0
+thr-strat-plexi-whp,Strat Plexi WHP,2,-15.62,-21.59,-5.97,-6.34,-10.59,0,0
+talking-heads-liquid-comb-guitar,Talking Heads Liquid Comb Guitar,3,-15.4,-21.36,-5.96,-3.69,-7.79,0,0
+thr-linkin-park-drop-c-muse,Linkin Park Drop C#/Muse,2,-16.28,-22.24,-5.96,-7.42,-12.71,0,0
+thr-thrill,Thrill,2,-15.27,-21.22,-5.95,-6.14,-9.66,0,0
+artist-jerry-garcia-touch-of-grey,Grateful Dead – Touch of Grey,2,-15.82,-21.67,-5.85,-5.18,-11.23,0,0
+thr-aic-them-bones,AIC Them Bones,2,-16.17,-22.02,-5.85,-4.96,-10.22,0,0
+thr-jcm800,JCM800,2,-15.98,-21.74,-5.76,-6.65,-8.1,0,0
+thr-zerkerf-2,Zerkerf 2,2,-16.41,-22.17,-5.76,-7.14,-11.63,0,0
+thr-tube-clean,Tube Clean,4,-15.49,-21.2,-5.71,-0.88,-0.88,0,0
+thr-gardenia,Gardenia,2,-15.97,-21.63,-5.66,-7.83,-11.21,0,0
+thr-aic-chorus,AIC Chorus,3,-15.81,-21.43,-5.62,-6.16,-10.52,0,0
+thr-fusion-solo,Fusion Solo,4,-15.31,-20.88,-5.57,-0.89,-1.4,0,0
+thr-hi-gain-800,Hi Gain 800,2,-16.9,-22.45,-5.55,-8.14,-12.93,0,0
+thr-dr-z-eob-4x12-greenbacks,Dr. Z EOB (4x12 Greenbacks),4,-15.56,-20.93,-5.37,-0.88,-0.88,0,0
+thr-guns-n-roses-sweet-child-o-mine,Guns 'N Roses Sweet Child O' Mine,2,-16.92,-22.29,-5.37,-4.05,-9.32,0,0
+thr-andy-timmons-at-drive-1,Andy Timmons AT_Drive_1,2,-16.2,-21.56,-5.36,-6.57,-10.26,0,0
+thr-ws-clean,WS Clean,4,-15.64,-20.97,-5.33,-0.88,-0.88,0,0
+thr-andy-timmons-at-drive-2,Andy Timmons AT_Drive_2,2,-16.31,-21.57,-5.26,-6.68,-10.4,0,0
+thr-andy-timmons-at-drive-3,Andy Timmons AT_Drive_3,2,-16.33,-21.59,-5.26,-6.6,-11.17,0,0
+thr-sweetspot,SweetSpot,2,-16.88,-22.14,-5.26,-8.28,-12.27,0,0
+vintage-tweed-blues,Vintage Tweed Blues,4,-15.92,-21.1,-5.18,-1.5,-2.18,0,0
+thr-gilmour-wish-you-were-here,Gilmour Wish You Were Here,4,-14.95,-20.08,-5.13,-1.49,-2.69,0,0
+thr-baby-blue,Baby Blue,2,-17,-22.03,-5.03,-6.17,-10.31,0,0
+thr-the-strokes-is-this-it,The Strokes Is This It,2,-17.04,-22.05,-5.01,-7.63,-11.51,0,0
+thr-andy-timmons-electric-gypsy,Andy Timmons Electric Gypsy,2,-17.09,-22.01,-4.92,-6.82,-10.37,0,0
+thr-chill,Chill,4,-14.95,-19.73,-4.78,-1.74,-2.53,0,0
+thr-chill-echo,Chill Echo,4,-15.04,-19.8,-4.76,-1.83,-2.66,0,0
+thr-indie-clean-killer-clean,Indie Clean/Killer Clean,4,-15.27,-20.01,-4.74,-1.31,-1.97,0,0
+thr-dorothy-silver,Dorothy Silver,4,-16.12,-20.83,-4.71,-1.86,-2.18,0,0
+thr-my-go-to,My Go To,4,-15.37,-20.05,-4.68,-0.88,-0.88,0,0
+thr-elmo-1-clean,Elmo 1 Clean,4,-16.36,-21,-4.64,-0.88,-0.88,0,0
+thr-t-s-juicy-clean,T_s Juicy Clean,4,-13.89,-18.53,-4.64,-0.88,-0.88,0,0
+artist-joe-bonamassa-slo-gin,Joe Bonamassa – Sloe Gin,4,-16.12,-20.74,-4.62,-1.52,-2.09,0,0
+thr-appreciation-preset-5,Appreciation Preset 5,2,-17.53,-22,-4.47,-4.34,-8.23,0,0
+thr-my-acoustic-patch,My Acoustic Patch,4,-16.32,-20.76,-4.44,-2.44,-4.17,0,0
+talking-heads-remain-in-light-bl20,Talking Heads Remain in Light BL-20,3,-17.33,-21.66,-4.33,-5.93,-9.24,0,0
+thr-banjo,Banjo,4,-15.62,-19.92,-4.3,-0.88,-0.88,0,0
+thr-lenny-kravitz-always-on-the-run,Lenny Kravitz Always On The Run,2,-17.72,-21.91,-4.19,-7.65,-10.21,0,0
+thr-sterno-canned-heat,Sterno Canned Heat,7,-10.78,-14.97,-4.19,-0.88,-1.58,0,0
+thr-sweet-plexi,Sweet Plexi,2,-18.05,-22.23,-4.18,-9.04,-12.21,0,0
+thr-led-zeppelin-2-tone,Led Zeppelin 2 Tone,2,-17.67,-21.8,-4.13,-9.23,-12.63,0,0
+thr-jar-of-fries-alice-in-chains-ish,Jar Of Fries Alice in Chains-ish,4,-16.11,-20.23,-4.12,-1.96,-3.24,0,0
+the-smiths-jangle-2x12,The Smiths Jangle 2x12,3,-17.26,-21.23,-3.97,-0.88,-2.88,0,0
+artist-kevin-shields-only-shallow,My Bloody Valentine – Only Shallow,2,-17.8,-21.74,-3.94,-5.74,-9.67,0,0
+artist-rhcp-under-the-bridge,Red Hot Chili Peppers – Under the Bridge,2,-19.26,-23.16,-3.9,-8.05,-11.86,0,0
+artist-zakk-wylde-no-more-tears,Ozzy Osbourne – No More Tears,2,-18.75,-22.62,-3.87,-7.95,-11.5,0,0
+artist-tim-henson-playing-god,Polyphia – Playing God,2,-19.31,-23.15,-3.84,-7.28,-11,0,0
+roots-reggae-sub-bass-rig,Roots Reggae Sub Bass Rig,6,-13.39,-17.23,-3.84,-1.81,-2.32,0,0
+artist-pearl-jam-alive,Pearl Jam – Alive,2,-18.66,-22.44,-3.78,-6.09,-9.64,0,0
+thr-overdrive-oasis,Overdrive (Oasis?),2,-18.15,-21.89,-3.74,-9.56,-11.79,0,0
+genre-chain-indie-britpop,Indie Chain,2,-18.34,-22.07,-3.73,-7.72,-11.45,0,0
+artist-john-mayer-gravity,John Mayer – Gravity,4,-16.38,-19.91,-3.53,-6.26,-7.98,0,0
+artist-jeff-beck-cause-weve-ended-as-lovers,Jeff Beck – Cause We've Ended as Lovers,4,-18.95,-22.33,-3.38,-5.04,-5.86,0,0
+motown-jamerson-p-bass,Motown Jamerson P-Bass,6,-14.08,-17.45,-3.37,-2.2,-2.89,0,0
+artist-alex-turner-i-bet-you-look-good,Arctic Monkeys – I Bet You Look Good on the Dancefloor,2,-19.67,-23.03,-3.36,-8.6,-12,0,0
+artist-robin-trower-bridge-of-sighs,Robin Trower – Bridge of Sighs,4,-18.02,-21.38,-3.36,-4.12,-4.82,0,0
+thr-super-clean,Super Clean,4,-17.52,-20.88,-3.36,-0.88,-0.88,0,0
+thr-jazz-cleans,Jazz Cleans,4,-16.99,-20.28,-3.29,-0.88,-0.88,0,0
+artist-josh-homme-no-one-knows,Queens of the Stone Age – No One Knows,2,-18.73,-22,-3.27,-7.53,-10.86,0,0
+artist-prince-purple-rain,Prince – Purple Rain,2,-19.48,-22.67,-3.19,-7.35,-10.48,0,0
+artist-john-scofield-a-go-go,John Scofield – A Go Go,4,-19.79,-22.94,-3.15,-6.53,-7.09,0,0
+thr-jazz-tone,Jazz Tone,4,-13.94,-16.98,-3.04,-0.88,-0.88,0,0
+artist-gary-moore-still-got-the-blues,Gary Moore – Still Got the Blues,4,-17.96,-20.93,-2.97,-2.93,-4.16,0,0
+artist-billy-gibbons-la-grange,ZZ Top – La Grange,4,-17.91,-20.87,-2.96,-3.03,-3.83,0,0
+artist-jim-root-psychosocial,Slipknot – Psychosocial,2,-19.37,-22.31,-2.94,-9.54,-12.39,0,0
+thr-holdsworth-clean,Holdsworth Clean,4,-17.44,-20.38,-2.94,-0.88,-0.88,0,0
+artist-steve-vai-for-the-love-of-god,Steve Vai – For the Love of God,2,-19.44,-22.33,-2.89,-8.29,-11.16,0,0
+thr-superlative,Superlative,4,-17.8,-20.65,-2.85,-0.88,-0.88,0,0
+artist-mark-tremonti-metalingus,Alter Bridge – Metalingus,2,-18.89,-21.72,-2.83,-7.32,-10.04,0,0
+thr-claude-clean,Claude Clean,4,-17.48,-20.31,-2.83,-0.88,-0.88,0,0
+artist-allman-brothers-blue-sky,The Allman Brothers Band – Blue Sky,2,-18.98,-21.79,-2.81,-4.05,-5.28,0,0
+the-police-synchronicity-clean,The Police Synchronicity Clean,3,-19.87,-22.68,-2.81,-0.88,-1.79,0,0
+thr-srv-s-60-s-fender-super-reverb,SRV's 60's Fender Super Reverb,4,-17.66,-20.47,-2.81,-3.16,-3.25,0,0
+opto-la-2a-velvet-vocal,Opto LA-2A Velvet Vocal,4,-15.3,-18.1,-2.8,-0.88,-0.88,0,0
+opto-la-2a-smooth-bass,Opto LA-2A Smooth Bass,7,-16.04,-18.79,-2.75,-0.88,-0.88,0,0
+artist-lynyrd-skynyrd-free-bird,Lynyrd Skynyrd – Free Bird,2,-19.12,-21.85,-2.73,-4.09,-5.35,0,0
+thr-old-school-bass,Old School Bass,6,-16.98,-19.37,-2.39,-0.88,-0.88,0,0
+thr-rock-picking-bass,Rock Picking Bass,6,-17.15,-19.54,-2.39,-0.88,-0.88,0,0
+thr-strat-clean-1-whp,Strat Clean 1 WHP,4,-15.66,-18.02,-2.36,-0.88,-0.88,0,0
+thr-tone-4-bass,Tone 4 Bass,6,-16.15,-18.46,-2.31,-1.66,-2.16,0,0
+thr-appreciation-preset-1,Appreciation Preset 1,4,-18.58,-20.87,-2.29,-0.88,-0.88,0,0
+thr-funky-rhythm,Funky Rhythm,1,-20.63,-22.92,-2.29,-0.88,-0.88,0,0
+thr-finger-bass,Finger Bass,6,-17.33,-19.59,-2.26,-0.88,-0.88,0,0
+thr-piano,Piano,4,-19.05,-21.2,-2.15,-0.88,-0.88,0,0
+opto-la-2a-rhodes-glow,Opto LA-2A Rhodes Glow,7,-17.27,-19.24,-1.97,-0.88,-0.88,0,0
+boutique-clean-jazz,Boutique Clean Jazz,4,-17.05,-18.77,-1.72,-0.88,-0.88,0,0
+artist-wes-montgomery-round-midnight,Wes Montgomery – Round Midnight,4,-17.22,-18.8,-1.58,-0.88,-0.88,0,0
+thr-have-a-scoop,Have a Scoop,4,-18.95,-20.53,-1.58,-0.88,-0.88,0,0
+acoustic-fingerpicking-concert,Acoustic Fingerpicking Concert,4,-16.93,-18.49,-1.56,-0.88,-0.88,0,0
+artist-george-benson-breezin,George Benson – Breezin',4,-17.56,-19.1,-1.54,-0.88,-0.88,0,0
+artist-robert-smith-just-like-heaven,The Cure – Just Like Heaven,3,-20.67,-22.17,-1.5,-2.11,-2.76,0,0
+artist-bb-king-the-thrill-is-gone,B.B. King – The Thrill Is Gone,4,-17.97,-19.45,-1.48,-0.88,-0.88,0,0
+neo-soul-fender-rhodes-guitar,Neo-Soul Fender Rhodes & Guitar,4,-14.48,-15.78,-1.3,-0.88,-0.88,0,0
+thr-limpio-por-ahora,Limpio por ahora,4,-15.53,-16.79,-1.26,-0.88,-0.88,0,0
+artist-johnny-marr-this-charming-man,The Smiths – This Charming Man,3,-21.56,-22.74,-1.18,-7.16,-8.02,0,0
+artist-gary-clark-jr-bright-lights,Gary Clark Jr. – Bright Lights,4,-15.78,-16.87,-1.09,-0.88,-0.88,0,0
+artist-srv-texas-flood,Stevie Ray Vaughan – Texas Flood,4,-19.59,-20.63,-1.04,-0.98,-1.19,0,0
+artist-eagles-hotel-california,Eagles – Hotel California,2,-22.61,-22.91,-0.3,-3.95,-3.96,0,0
+van-halen-unchained-tzf-jet,Van Halen Unchained TZF Jet,2,-21.46,-21.65,-0.19,-9.49,-10.15,0,0
+classical-gentle-leveler,Classical Gentle Leveler,4,-18.59,-18.73,-0.14,-0.88,-0.88,0,0
+shoegaze-slow-flange-wash,Shoegaze Slow Flange Wash,2,-21.38,-21.5,-0.12,-8.74,-9.42,0,0
+genre-chain-clean-studio-worship,Clean Studio Chain,1,-23.87,-23.98,-0.11,-0.88,-0.88,0,0
+nile-rodgers-chic-clean,Nile Rodgers Chic Clean,1,-21.94,-21.98,-0.04,-0.88,-0.88,0,0
+artist-grant-green-idle-moments,Grant Green – Idle Moments,4,-19.35,-19.38,-0.03,-0.88,-0.88,0,0
+bass-svt-funk-slap-rig,Bass SVT Funk Slap Rig,6,-16.35,-16.38,-0.03,-0.88,-0.88,0,0
+artist-derek-trucks-midnight-in-harlem,Tedeschi Trucks Band – Midnight in Harlem,4,-19.05,-19.07,-0.02,-0.88,-0.88,0,0
+berlin-warehouse-techno-bus,Berlin Warehouse Techno Bus,6,-19.66,-19.68,-0.02,-0.88,-0.88,0,0
+80s-synthwave-lead-bus,80s Synthwave Lead Bus,3,-16.31,-16.32,-0.01,-2.25,-2.24,0,0
+acoustic-guitar-studio-sheen,Acoustic Guitar Studio Sheen,4,-19.3,-19.31,-0.01,-0.88,-0.88,0,0
+artist-nirvana-smells-like-teen-spirit,Nirvana – Smells Like Teen Spirit,2,-22.58,-22.59,-0.01,-10.3,-10.29,0,0
+artist-soundgarden-black-hole-sun,Soundgarden – Black Hole Sun,2,-22.86,-22.87,-0.01,-11.14,-11.14,0,0
+pro-q-dynamic-mud-cleanup,Pro-Q Dynamic Mud Cleanup,7,-15.09,-15.1,-0.01,-0.88,-0.88,0,0
+pro-q-vocal-air-presence,Pro-Q Vocal Air & Presence,4,-19.16,-19.17,-0.01,-0.88,-0.88,0,0
+1969-plexi-arena-stack,1969 Plexi Arena Stack,2,-21.8,-21.8,0.0,-10.64,-10.64,0,0
+80s-gated-snare-phil-verb,80s Gated Snare Phil Verb,3,-21.58,-21.58,0.0,-5.27,-5.27,0,0
+90s-grunge-flanger-grind,90s Grunge Flanger Grind,2,-21.91,-21.91,0.0,-9.7,-9.7,0,0
+90s-grunge-fuzz-chorus,90s Grunge Fuzz & Chorus,2,-22.14,-22.14,0.0,-10.31,-10.31,0,0
+ac-dc-back-in-black-crunch,AC/DC Back in Black Crunch,2,-22.05,-22.05,0.0,-11.97,-11.97,0,0
+ada-metallic-grind-flanger,A/DA Metallic Grind Flanger,2,-22.15,-22.15,0.0,-10.34,-10.34,0,0
+analog-vinyl-mastering-chain,Analog Vinyl Mastering Chain,7,-13.75,-13.75,0.0,-0.88,-0.88,0,0
+artist-acdc-back-in-black,AC/DC – Back in Black,2,-22,-22,0,-4.65,-4.65,0,0
+artist-albert-hammond-jr-last-nite,The Strokes – Last Nite,2,-20.91,-20.91,0.0,-4.73,-4.73,0,0
+artist-alex-lifeson-tom-sawyer,Rush – Tom Sawyer,2,-23.39,-23.39,0.0,-11.03,-11.02,0,0
+artist-black-sabbath-paranoid,Black Sabbath – Paranoid,2,-20.33,-20.33,0.0,-10.74,-10.74,0,0
+artist-bradley-nowell-san-teria,Sublime – Santeria,2,-22.14,-22.14,0.0,-9.9,-9.9,0,0
+artist-chuck-berry-johnny-b-goode,Chuck Berry – Johnny B. Goode,2,-18.39,-18.39,0.0,-7.54,-7.54,0,0
+artist-dave-mustaine-holy-wars,Megadeth – Holy Wars... The Punishment Due,2,-19.6,-19.6,0.0,-10,-10,0,0
+artist-dean-deleo-plush,Stone Temple Pilots – Plush,2,-22.96,-22.96,0.0,-11.12,-11.12,0,0
+artist-deep-purple-highway-star,Deep Purple – Highway Star,2,-19.36,-19.36,0.0,-8.88,-8.88,0,0
+artist-deryck-whibley-fat-lip,Sum 41 – Fat Lip,2,-22.33,-22.33,0.0,-12.33,-12.33,0,0
+artist-dimebag-darrell-cowboys-from-hell,Pantera – Cowboys from Hell,2,-22.36,-22.36,0.0,-11.84,-11.84,0,0
+artist-dire-straits-sultans-of-swing,Dire Straits – Sultans of Swing,2,-21.52,-21.52,0.0,-2.07,-2.07,0,0
+artist-foo-fighters-everlong,Foo Fighters – Everlong,2,-22.5,-22.5,0.0,-10.84,-10.84,0,0
+artist-gnr-sweet-child-o-mine,Guns N' Roses – Sweet Child O' Mine,2,-22.14,-22.14,0.0,-11.83,-11.83,0,0
+artist-green-day-basket-case,Green Day – Basket Case,2,-22.26,-22.26,0.0,-11.42,-11.42,0,0
+artist-j-mascis-feel-the-pain,Dinosaur Jr. – Feel the Pain,2,-22.23,-22.23,0.0,-11.02,-11.02,0,0
+artist-jack-white-seven-nation-army,The White Stripes – Seven Nation Army,2,-19.82,-19.82,0.0,-8.49,-8.49,0,0
+artist-jimi-hendrix-purple-haze,Jimi Hendrix – Purple Haze,2,-19.39,-19.39,0.0,-7.49,-7.49,0,0
+artist-joe-satriani-surfing-with-the-alien,Joe Satriani – Surfing with the Alien,2,-22.52,-22.52,0.0,-11.58,-11.58,0,0
+artist-john-petrucci-pull-me-under,Dream Theater – Pull Me Under,2,-23.57,-23.57,0.0,-11.87,-11.87,0,0
+artist-jonny-greenwood-paranoid-android,Radiohead – Paranoid Android,3,-23.41,-23.41,0.0,-11.93,-11.93,0,0
+artist-justin-hawkins-i-believe-in-a-thing-called-love,The Darkness – I Believe in a Thing Called Love,2,-22.47,-22.47,0.0,-12.03,-12.02,0,0
+artist-keith-richards-brown-sugar,The Rolling Stones – Brown Sugar,2,-22.74,-22.74,0.0,-4.21,-4.21,0,0
+artist-kevin-parker-elephant,Tame Impala – Elephant,2,-22.23,-22.23,0.0,-9.12,-9.13,0,0
+artist-led-zeppelin-whole-lotta-love,Led Zeppelin – Whole Lotta Love,2,-21.82,-21.82,0.0,-10.71,-10.71,0,0
+artist-mac-demarco-chamber-of-reflection,Mac DeMarco – Chamber of Reflection,2,-20.08,-20.08,0.0,-4.59,-4.59,0,0
+artist-matthew-bellamy-plug-in-baby,Muse – Plug In Baby,2,-21.54,-21.54,0.0,-10.78,-10.79,0,0
+artist-metallica-master-of-puppets,Metallica – Master of Puppets,2,-23.2,-23.2,0.0,-11.42,-11.43,0,0
+artist-noel-gallagher-supersonic,Oasis – Supersonic,2,-22.24,-22.24,0.0,-11.47,-11.47,0,0
+artist-pink-floyd-comfortably-numb,Pink Floyd – Comfortably Numb,2,-22.54,-22.54,0.0,-9.73,-9.73,0,0
+artist-queen-bohemian-rhapsody,Queen – Bohemian Rhapsody,2,-22.26,-22.26,0.0,-10.84,-10.84,0,0
+artist-randy-rhoads-crazy-train,Ozzy Osbourne – Crazy Train,2,-22.88,-22.88,0.0,-11.68,-11.68,0,0
+artist-rivers-cuomo-say-it-aint-so,Weezer – Say It Ain't So,2,-22.94,-22.94,0.0,-10.63,-10.63,0,0
+artist-smashing-pumpkins-cherub-rock,The Smashing Pumpkins – Cherub Rock,2,-22.16,-22.16,0.0,-9.24,-9.24,0,0
+artist-st-vincent-los-ageless,St. Vincent – Los Ageless,3,-22.85,-22.85,0.0,-9.91,-9.91,0,0
+artist-steely-dan-kid-charlemagne,Steely Dan – Kid Charlemagne,4,-19.02,-19.02,0.0,-0.88,-0.88,0,0
+artist-stephen-carpenter-my-own-summer,Deftones – My Own Summer (Shove It),2,-21.5,-21.5,0.0,-11.14,-11.14,0,0
+artist-tom-delonge-all-the-small-things,Blink-182 – All the Small Things,2,-22.29,-22.29,0.0,-10.82,-10.82,0,0
+artist-tom-morello-killing-in-the-name,Rage Against the Machine – Killing in the Name,2,-21.71,-21.71,0.0,-8.35,-8.35,0,0
+artist-tool-schism,Tool – Schism,2,-22.28,-22.28,0.0,-7.49,-7.49,0,0
+artist-tosin-abasi-cafo,Animals as Leaders – CAFO,2,-22.51,-22.51,0.0,-11.93,-11.93,0,0
+artist-trey-anastasio-you-enjoy-myself,Phish – You Enjoy Myself,2,-23.1,-23.1,0.0,-12.07,-12.07,0,0
+artist-u2-where-the-streets-have-no-name,U2 – Where the Streets Have No Name,2,-23.17,-23.17,0.0,-11.51,-11.51,0,0
+artist-van-halen-eruption,Van Halen – Eruption,2,-21.74,-21.74,0.0,-8.26,-8.26,0,0
+artist-yngwie-malmsteen-far-beyond-the-sun,Yngwie Malmsteen – Far Beyond the Sun,2,-19.94,-19.94,0.0,-8.21,-8.21,0,0
+bass-sansamp-grit,Bass SansAmp Grit,6,-17.65,-17.65,0.0,-4.53,-4.53,0,0
+bass-sub-anchor-clarity,Bass Sub Anchor & Clarity,7,-19.39,-19.39,0.0,-0.98,-0.96,0,0
+bi-tron-24-stage-liquid-phaser,BI-TRON 24-Stage Liquid Phaser,1,-21.67,-21.67,0.0,-2.25,-2.25,0,0
+big-muff-shoegaze-wall,Big Muff Shoegaze Wall,2,-22.03,-22.03,0.0,-9.63,-9.63,0,0
+bl-20-dual-bbd-stereo-sweep,BL-20 Dual BBD Stereo Sweep,3,-19.93,-19.93,0.0,-4.6,-4.6,0,0
+blues-edge-of-breakup,Blues Edge of Breakup,4,-20.28,-20.28,0.0,-9.98,-9.98,0,0
+bootsy-envelope-filter,Bootsy Envelope Filter,6,-19.01,-19.01,0.0,-0.88,-0.88,0,0
+british-bluesbreaker-beano,British Bluesbreaker Beano,4,-21,-21,0,-8.92,-8.92,0,0
+britpop-ac30-chime,Britpop AC30 Chime,2,-21.61,-21.61,0.0,-10.5,-10.5,0,0
+chicago-electric-blues,Chicago Electric Blues,4,-19.55,-19.55,0.0,-6.46,-6.46,0,0
+classical-transparent-balance,Classical Transparent Balance,4,-19.42,-19.42,0.0,-0.88,-0.88,0,0
+club-acid-303-overdrive,Club Acid 303 Overdrive,6,-20.3,-20.3,0.0,-4.69,-4.65,0,0
+club-kick-sub-sculpt,Club Kick & Sub Sculpt,7,-19.22,-19.22,0.0,-0.9,-0.88,0,0
+club-techno-pump-bus,Club Techno Pump Bus,7,-19.87,-19.87,0.0,-1.31,-1.31,0,0
+concert-hall-classical,Concert Hall Classical,4,-19.18,-19.18,0.0,-0.88,-0.88,0,0
+cory-wong-studio-clean,Cory Wong Studio Clean,1,-20.39,-20.39,0.0,-0.88,-0.88,0,0
+daft-punk-homework-acid-flange,Daft Punk Homework Acid Flange,6,-18.68,-18.68,0.0,-5.74,-5.74,0,0
+dark-ambient-cathedral,Dark Ambient Cathedral,6,-18.39,-18.39,0.0,-1.82,-1.82,0,0
+deep-house-warmth-air,Deep House Warmth & Air,6,-17.66,-17.66,0.0,-0.88,-0.88,0,0
+ds-1-hard-clip-punk,DS-1 Hard-Clip Punk,2,-21.75,-21.75,0.0,-10.83,-10.83,0,0
+dub-preamp-saturation,Dub Preamp Saturation,1,-21.04,-21.04,0.0,-11.74,-11.74,0,0
+dub-techno-chord-machine,Dub Techno Chord Machine,6,-19.81,-19.81,0.0,-0.88,-0.88,0,0
+electric-mistress-shimmer,Electric Mistress Shimmer,2,-21.21,-21.21,0.0,-4.48,-4.48,0,0
+electro-breaks-phaser-comp,Electro Breaks Phaser & Comp,6,-16.22,-16.22,0.0,-0.88,-0.88,0,0
+envelope-funk-flanger,Envelope Funk Flanger,1,-22.04,-22.04,0.0,-2.01,-2.01,0,0
+fet-1176-aggressive-rock-vocal,FET 1176 Aggressive Rock Vocal,2,-19.92,-19.92,0.0,-1.38,-1.38,0,0
+fet-1176-all-buttons-drum-smash,FET 1176 All-Buttons Drum Smash,2,-19.95,-19.95,0.0,-3.52,-3.52,0,0
+fet-1176-bass-grit,FET 1176 Bass Grit,7,-18.74,-18.74,0.0,-3.45,-3.45,0,0
+fet-1176-snare-crack,FET 1176 Snare Crack,7,-19.34,-19.34,0.0,-2.64,-2.64,0,0
+folk-strummer-studio-strip,Folk Strummer Studio Strip,4,-18.48,-18.48,0.0,-0.88,-0.88,0,0
+french-house-filter-bus,French House Filter Bus,1,-19.97,-19.97,0.0,-0.88,-0.88,0,0
+full-studio-channel-strip,Full Studio Channel Strip,2,-22.09,-22.09,0.0,-9.82,-9.81,0,0
+funky-clean-boost,Funky Clean Boost,1,-21.23,-21.23,0.0,-0.88,-0.88,0,0
+fusion-smooth-lead-holdsworth,Fusion Smooth Lead (Holdsworth),4,-17.76,-17.76,0.0,-2.36,-2.36,0,0
+genre-chain-blues,Blues Chain,4,-19.97,-19.97,0.0,-3.94,-3.94,0,0
+genre-chain-classic-rock-70s-brit,Classic Rock (70s Brit) Chain,2,-21.98,-21.98,0.0,-10.43,-10.43,0,0
+genre-chain-grunge,Grunge Chain,2,-23.61,-23.61,0.0,-12.12,-12.12,0,0
+genre-chain-grunge-muff,Grunge Muff Chain,2,-22.17,-22.17,0.0,-9.12,-9.12,0,0
+genre-chain-modern-metal-5150,Modern Metal 5150 Chain,2,-22.67,-22.67,0.0,-11.57,-11.57,0,0
+genre-chain-post-grunge,Post-Grunge Chain,2,-22.05,-22.05,0.0,-10.28,-10.27,0,0
+genre-chain-punk-pop-punk,Punk Chain,2,-22.27,-22.27,0.0,-11.41,-11.41,0,0
+genre-chain-thrash-modern-metal,Thrash Chain,2,-23.25,-23.25,0.0,-12.76,-12.76,0,0
+germanium-fuzz-face-hendrix,Germanium Fuzz Face Hendrix,2,-21.11,-21.11,0.0,-9.51,-9.51,0,0
+gilmour-comfortably-numb-lead,Gilmour Comfortably Numb Lead,2,-22,-22,0,-10.21,-10.21,0,0
+hendrix-uni-vibe-swirl,Hendrix Uni-Vibe Swirl,2,-21.31,-21.31,0.0,-8.65,-8.65,0,0
+industrial-techno-shred,Industrial Techno Shred,6,-19.42,-19.42,0.0,-11.07,-11.07,0,0
+iron-inductor-neve-warmth,Iron Inductor Neve Warmth,2,-20.13,-20.13,0.0,-5.12,-5.12,0,0
+jazz-ride-upright-glue,Jazz Ride & Upright Glue,4,-17.67,-17.67,0.0,-0.88,-0.88,0,0
+jc-120-stereo-clean-chorus,JC-120 Stereo Clean Chorus,2,-21.15,-21.15,0.0,-5.03,-5.03,0,0
+jun-6-lush-synth-chorus,JUN-6 Lush Synth Chorus,3,-21.22,-21.22,0.0,-5.43,-5.42,0,0
+king-tubby-dub-skank-rig,King Tubby Dub Skank Rig,1,-22.47,-22.47,0.0,-0.88,-0.88,0,0
+klon-style-mid-honk,Klon-Style Mid Honk,2,-21.39,-21.39,0.0,-10.89,-10.89,0,0
+led-zep-jimmy-page-studio,Led Zep Jimmy Page Studio,2,-21.63,-21.63,0.0,-11.13,-11.12,0,0
+lee-perry-black-ark-dub-chain,Lee Perry Black Ark Dub Chain,1,-21.4,-21.4,0.0,-9.92,-9.92,0,0
+lo-fi-tape-saturation,Lo-Fi Tape Saturation,1,-20.92,-20.92,0.0,-9.8,-9.8,0,0
+mastering-brickwall-0-3db,Mastering Brickwall -0.3dB,7,-14.89,-14.89,0.0,-4.62,-4.62,0,0
+metal-fizz-sub-tightener,Metal Fizz & Sub Tightener,2,-20.01,-20.01,0.0,-3.4,-3.38,0,0
+metal-tight-gate-od,Metal Tight Gate + OD,2,-20.62,-20.62,0.0,-10.06,-10.06,0,0
+modern-metal-darkglass-bass,Modern Metal Darkglass Bass,2,-21.87,-21.87,0.0,-9.15,-9.15,0,0
+new-order-substance-chorus-rig,New Order Substance Chorus Rig,3,-21.72,-21.72,0.0,-9.7,-9.7,0,0
+new-wave-post-punk-bite,New Wave Post-Punk Bite,3,-21.71,-21.71,0.0,-11.36,-11.36,0,0
+nylon-classical-hall-rig,Nylon Classical Hall Rig,4,-17.89,-17.89,0.0,-0.88,-0.88,0,0
+octave-doom-fuzz,Octave Doom Fuzz,2,-20.83,-20.83,0.0,-8.42,-8.42,0,0
+parliament-auto-wah,Parliament Auto-Wah,1,-19.95,-19.95,0.0,-4,-4,0,0
+plate-140-classic-vocal,Plate-140 Classic Vocal,2,-20.03,-20.03,0.0,-4.17,-4.17,0,0
+plate-140-lush-synth,Plate-140 Lush Synth,3,-21.13,-21.13,0.0,-5.49,-5.49,0,0
+plate-140-shoegaze-wall,Plate-140 Shoegaze Wall,2,-20.75,-20.75,0.0,-3.62,-3.62,0,0
+prince-purple-funk-rig,Prince Purple Funk Rig,1,-23.41,-23.41,0.0,-0.88,-0.88,0,0
+pro-q-harshness-tamer-3-5khz,Pro-Q Harshness Tamer (3.5kHz),2,-19.63,-19.63,0.0,-3.39,-3.37,0,0
+pro-q-mid-side-stereo-width,Pro-Q Mid-Side Stereo Width,7,-15.02,-15.02,0.0,-0.88,-0.88,0,0
+prog-metal-liquid-lead,Prog Metal Liquid Lead,2,-22.28,-22.28,0.0,-12.2,-12.2,0,0
+pulsar-vm-comp-master-bus-glue,Pulsar VM-COMP Master Bus Glue,7,-13.71,-13.71,0.0,-0.88,-0.88,0,0
+pultec-low-end-kick-trick,Pultec Low-End Kick Trick,7,-19.43,-19.43,0.0,-2.01,-2.01,0,0
+pultec-silky-12k-air,Pultec Silky 12k Air,7,-15.24,-15.24,0.0,-0.88,-0.88,0,0
+radiohead-art-rock-delay,Radiohead Art-Rock Delay,2,-20.87,-20.87,0.0,-7.03,-7.03,0,0
+rat-90s-grunge-distortion,RAT 90s Grunge Distortion,2,-21.78,-21.78,0.0,-11.09,-11.09,0,0
+re-201-ambient-self-osc,RE-201 Ambient Self-Osc,1,-21.5,-21.5,0.0,-1.32,-1.32,0,0
+re-201-dub-space-echo,RE-201 Dub Space Echo,1,-21.55,-21.55,0.0,-2.88,-2.88,0,0
+re-201-dub-techno-chords,RE-201 Dub Techno Chords,6,-19.36,-19.36,0.0,-2.5,-2.5,0,0
+re-201-pink-floyd-dotted-8th,RE-201 Pink Floyd Dotted-8th,2,-20.02,-20.02,0.0,-5.1,-5.1,0,0
+re-201-rockabilly-slapback,RE-201 Rockabilly Slapback,4,-19.3,-19.3,0.0,-0.88,-0.88,0,0
+rock-svt-8x10-fridge-growl,Rock SVT 8x10 Fridge Growl,6,-17.43,-17.43,0.0,-5.84,-5.84,0,0
+silicon-od-transparent-push,Silicon OD Transparent Push,4,-19.5,-19.5,0.0,-5.65,-5.65,0,0
+small-studio-room,Small Studio Room,4,-19.18,-19.18,0.0,-0.88,-0.88,0,0
+spring-636-blues-combo,Spring-636 Blues Combo,4,-19.1,-19.1,0.0,-0.88,-0.88,0,0
+spring-636-dub-tank,Spring-636 Dub Tank,1,-21.58,-21.58,0.0,-2.03,-2.03,0,0
+spring-636-surf-drip,Spring-636 Surf Drip,2,-19.99,-19.99,0.0,-3.92,-3.92,0,0
+stoner-sludge-orange-wall,Stoner Sludge Orange Wall,2,-20.96,-20.96,0.0,-9.21,-9.21,0,0
+streaming-loudness-master-14-lufs,Streaming Loudness Master (-14 LUFS),7,-15.11,-15.11,0.0,-4.2,-4.12,0,0
+telephone-radio-lo-fi-eq,Telephone / Radio Lo-Fi EQ,2,-20.88,-20.88,0.0,-12.8,-12.8,0,0
+texas-flood-srv-strat,Texas Flood SRV Strat,4,-20.24,-20.24,0.0,-6.97,-6.97,0,0
+the-cure-disintegration-flange,The Cure Disintegration Flange,3,-22.29,-22.29,0.0,-3.67,-3.66,0,0
+thr-101-west-bound,101 West Bound,4,-17.57,-17.57,0.0,-0.88,-0.88,0,0
+thr-7str-riff,7str Riff,2,-22.04,-22.04,0.0,-10.26,-10.26,0,0
+thr-90s-brown,90s Brown,2,-22.05,-22.05,0.0,-9.55,-9.55,0,0
+thr-ac-dc-general-patch,AC/DC General Patch,2,-21.7,-21.7,0.0,-11.38,-11.38,0,0
+thr-ac-dc-live,AC/DC Live,2,-20.58,-20.58,0.0,-10.56,-10.56,0,0
+thr-acdc-youtube,ACDC Youtube,2,-21.7,-21.7,0.0,-11.38,-11.38,0,0
+thr-acoustic-1,Acoustic 1,4,-17.67,-17.67,0.0,-1.16,-1.16,0,0
+thr-acoustic-2,Acoustic 2,4,-17.76,-17.76,0.0,-0.88,-0.88,0,0
+thr-acoustic-3,Acoustic 3,4,-17.62,-17.62,0.0,-1.99,-1.99,0,0
+thr-all-purpose-ac-dc-patch,All Purpose AC/DC Patch,2,-21.38,-21.38,0.0,-10.76,-10.76,0,0
+thr-all-your-love,All Your Love,2,-21.53,-21.53,0.0,-9.51,-9.51,0,0
+thr-american-clean-combo,American Clean Combo,4,-17.7,-17.7,0.0,-0.88,-0.88,0,0
+thr-appreciation-preset,Appreciation Preset,4,-19.83,-19.83,0.0,-0.88,-0.88,0,0
+thr-appreciation-preset-2,Appreciation Preset 2,4,-19.77,-19.77,0.0,-0.98,-0.98,0,0
+thr-appreciation-preset-3,Appreciation Preset 3,2,-21.74,-21.74,0.0,-9.87,-9.87,0,0
+thr-bass,Bass,6,-17.96,-17.96,0.0,-1.43,-1.43,0,0
+thr-behind-blue-eyes,Behind Blue Eyes,4,-18.23,-18.23,0.0,-0.88,-0.88,0,0
+thr-best-distortion-everlong-others,Best Distortion (Everlong & others),2,-22.16,-22.16,0.0,-11.15,-11.15,0,0
+thr-big-box,Big Box,2,-22.2,-22.2,0.0,-10.45,-10.45,0,0
+thr-blues-clean,Blues Clean,4,-19.41,-19.41,0.0,-7.89,-7.89,0,0
+thr-brutal-2,Brutal 2,2,-21.88,-21.88,0.0,-10.04,-10.04,0,0
+thr-cinnamon-girl,Cinnamon Girl,6,-18.85,-18.85,0.0,-2.93,-2.93,0,0
+thr-claptons-cranked-fender-champ,Claptons Cranked Fender Champ,4,-20.28,-20.28,0.0,-10.39,-10.39,0,0
+thr-class-a-chord,Class A Chord,4,-20.05,-20.05,0.0,-5.01,-5.01,0,0
+thr-classic-metal,Classic Metal,2,-21.62,-21.62,0.0,-10.03,-10.03,0,0
+thr-clean-boutique,Clean Boutique,4,-19.52,-19.52,0.0,-4.3,-4.3,0,0
+thr-clean-patch,Clean Patch,4,-20.32,-20.32,0.0,-0.88,-0.88,0,0
+thr-cranked-mini-box,Cranked Mini Box,2,-21.77,-21.77,0.0,-11.05,-11.05,0,0
+thr-crispy-crunch,Crispy Crunch,2,-21.77,-21.77,0.0,-10.02,-10.02,0,0
+thr-crossroads,Crossroads,2,-21.02,-21.02,0.0,-10.66,-10.66,0,0
+thr-crunch-something-from-nothing,Crunch Something from Nothing,2,-21.92,-21.92,0.0,-11.64,-11.64,0,0
+thr-earlyvh,EarlyVH,2,-21.76,-21.76,0.0,-9.88,-9.88,0,0
+thr-elmo-2-crunch,Elmo 2 Crunch,2,-21.73,-21.73,0.0,-9.93,-9.93,0,0
+thr-elmo-3-lead,Elmo 3 Lead,2,-21.82,-21.82,0.0,-10.33,-10.33,0,0
+thr-elmo-4-hi-gain,Elmo 4 Hi Gain,2,-21.81,-21.81,0.0,-10.58,-10.58,0,0
+thr-elmo-5-special,Elmo 5 Special,2,-21.9,-21.9,0.0,-9.86,-9.85,0,0
+thr-emerald-clean,Emerald Clean,2,-21.65,-21.65,0.0,-8.75,-8.75,0,0
+thr-eruption,Eruption,2,-21.85,-21.85,0.0,-10.42,-10.42,0,0
+thr-experienced-rhythm,Experienced Rhythm,2,-21.7,-21.7,0.0,-10.26,-10.26,0,0
+thr-experienced-rhythm-2,Experienced Rhythm 2,2,-21.7,-21.7,0.0,-10.26,-10.26,0,0
+thr-factory-reset-preset-1,Factory Reset Preset 1,4,-17.25,-17.25,0.0,-0.88,-0.88,0,0
+thr-factory-reset-preset-2,Factory Reset Preset 2,2,-21.27,-21.27,0.0,-9.96,-9.96,0,0
+thr-factory-reset-preset-3,Factory Reset Preset 3,2,-21.44,-21.44,0.0,-10,-10,0,0
+thr-factory-reset-preset-4,Factory Reset Preset 4,2,-21.6,-21.6,0.0,-9.71,-9.71,0,0
+thr-factory-reset-preset-5,Factory Reset Preset 5,2,-21.6,-21.6,0.0,-9.71,-9.71,0,0
+thr-fat-solo,Fat Solo,2,-21.29,-21.29,0.0,-10.14,-10.14,0,0
+thr-fav-blues,Fav Blues,4,-18.4,-18.4,0.0,-6.13,-6.13,0,0
+thr-fender-blues-jr-eob-2x12,Fender Blues Jr. EOB (2x12),4,-19.79,-19.79,0.0,-6.33,-6.33,0,0
+thr-fiftyonefiftytime,FiftyOneFiftyTime,2,-21.81,-21.81,0.0,-9.01,-9.01,0,0
+thr-following-echo,Following Echo,2,-21.33,-21.33,0.0,-10.05,-10.05,0,0
+thr-fusion-solo-2,Fusion Solo 2,4,-20.5,-20.5,0.0,-7.39,-7.4,0,0
+thr-fuzzy-blues,Fuzzy Blues,4,-20.71,-20.71,0.0,-8.39,-8.39,0,0
+thr-greg-koch,Greg Koch?,2,-21.3,-21.3,0.0,-9.45,-9.45,0,0
+thr-hamamatsu-blues,Hamamatsu Blues,4,-20.11,-20.11,0.0,-6.3,-6.3,0,0
+thr-he-came-to-rock,He Came to Rock,2,-22.23,-22.23,0.0,-10.6,-10.6,0,0
+thr-headmasters-ritual,Headmasters Ritual,2,-21.8,-21.8,0.0,-10.34,-10.34,0,0
+thr-hg-alive-pearl-jam,HG Alive -Pearl Jam,2,-21.72,-21.72,0.0,-9.8,-9.8,0,0
+thr-hg-enter-sandman,HG Enter Sandman,2,-21.67,-21.67,0.0,-10.26,-10.26,0,0
+thr-high-gain-800,High Gain 800,2,-21.82,-21.82,0.0,-10.98,-10.98,0,0
+thr-i-ve-got-a-feeling-lead,I've Got a Feeling (Lead),2,-22.06,-22.06,0.0,-8.37,-8.37,0,0
+thr-intro-enter-sandman,Intro Enter Sandman,4,-18.56,-18.56,0.0,-1.44,-1.44,0,0
+thr-intro-enter-sandman-2,Intro Enter Sandman 2,4,-18.56,-18.56,0.0,-1.44,-1.44,0,0
+thr-it-does-djent,It Does Djent,2,-21.62,-21.62,0.0,-10.44,-10.44,0,0
+thr-jerry-garcia,Jerry Garcia,4,-18.89,-18.89,0.0,-3.14,-3.14,0,0
+thr-know-your-friend,Know Your Friend,2,-21.57,-21.57,0.0,-10.11,-10.11,0,0
+thr-lime-lighter,Lime Lighter,2,-21.63,-21.63,0.0,-8.53,-8.53,0,0
+thr-liquid-solo,Liquid Solo,2,-21.52,-21.52,0.0,-9.96,-9.96,0,0
+thr-little-wing-intro,Little Wing Intro,2,-21.84,-21.84,0.0,-10.24,-10.24,0,0
+thr-marshall-1987x-plexi-eob-2x12,Marshall 1987X Plexi EOB (2x12),2,-21.63,-21.63,0.0,-11.27,-11.27,0,0
+thr-matchless-dc30-edge-of-breakup,Matchless DC30 Edge of Breakup,3,-21.74,-21.74,0.0,-11.42,-11.42,0,0
+thr-metallica-enter-sandman,Metallica Enter Sandman,2,-21.73,-21.73,0.0,-7.52,-7.52,0,0
+thr-mk-ultra,MK Ultra,2,-21.87,-21.87,0.0,-9.82,-9.82,0,0
+thr-modern-clean,Modern Clean,4,-19.23,-19.23,0.0,-0.88,-0.88,0,0
+thr-money-for-nothing,Money for Nothing,2,-21.72,-21.72,0.0,-9.11,-9.11,0,0
+thr-murloc-s-gizzard,Murloc's Gizzard,2,-21.56,-21.56,0.0,-10.25,-10.25,0,0
+thr-my-other-rock-patch,My Other Rock Patch,2,-21.91,-21.91,0.0,-10.35,-10.35,0,0
+thr-my-sound,My Sound,2,-21.33,-21.33,0.0,-9.91,-9.91,0,0
+thr-nothing-else-matters,Nothing Else Matters,4,-17.7,-17.7,0.0,-0.92,-0.92,0,0
+thr-nunograffitti,Nunograffitti,2,-21.85,-21.85,0.0,-9.95,-9.95,0,0
+thr-permabadtune,Permabadtune,4,-16.92,-16.92,0.0,-0.98,-0.98,0,0
+thr-pink-floyd-money,Pink Floyd Money,2,-21.79,-21.79,0.0,-10.17,-10.17,0,0
+thr-plexi-ac-dc,Plexi AC DC,2,-21.62,-21.62,0.0,-11.64,-11.64,0,0
+thr-plexi-sh-t,Plexi Sh_t,2,-21.62,-21.62,0.0,-11.64,-11.64,0,0
+thr-plexity,Plexity,2,-21.56,-21.56,0.0,-10.25,-10.25,0,0
+thr-qotsa,Qotsa,2,-21.76,-21.76,0.0,-10.99,-10.99,0,0
+thr-rainy-day,Rainy Day,2,-21.67,-21.67,0.0,-10.84,-10.84,0,0
+thr-ride-the-lightning,Ride The Lightning,2,-22.04,-22.04,0.0,-10.39,-10.39,0,0
+thr-serendipitous,Serendipitous,2,-21.36,-21.36,0.0,-9.39,-9.39,0,0
+thr-silver-mountain,Silver Mountain,2,-21.48,-21.48,0.0,-10.5,-10.5,0,0
+thr-single-crunch,Single Crunch,2,-21.74,-21.74,0.0,-10.46,-10.46,0,0
+thr-slash-appetite-tone,Slash Appetite Tone,2,-21.76,-21.76,0.0,-10.7,-10.7,0,0
+thr-slash-appetite-tone-update,Slash Appetite Tone Update,2,-21.93,-21.93,0.0,-10.26,-10.26,0,0
+thr-slipknot-drop-b-tuning,SlipKnot Drop B Tuning,2,-21.88,-21.88,0.0,-10.11,-10.11,0,0
+thr-solid-chorus,Solid Chorus,3,-21.03,-21.03,0.0,-7.56,-7.56,0,0
+thr-somewhere-in-time-distortion,Somewhere in Time Distortion,2,-22.1,-22.1,0.0,-7.78,-7.78,0,0
+thr-sparkly-emo-maths,Sparkly Emo Maths,4,-18.44,-18.44,0.0,-0.88,-0.88,0,0
+thr-spirit-in-the-sky,Spirit In The Sky,4,-19.68,-19.68,0.0,-0.88,-0.88,0,0
+thr-springsteen-78-tour-tone,Springsteen '78 Tour Tone,4,-19.26,-19.26,0.0,-4.04,-4.04,0,0
+thr-srv,SRV,4,-20.33,-20.33,0.0,-7.68,-7.68,0,0
+thr-srv-s-pair-of-twin-reverbs,SRV's Pair of Twin Reverbs,4,-19.75,-19.75,0.0,-3.46,-3.46,0,0
+thr-srv-texas-flood,SRV Texas Flood,4,-20.34,-20.34,0.0,-5.66,-5.66,0,0
+thr-still-got-the-blues,Still Got The Blues,4,-20.03,-20.03,0.0,-5.82,-5.82,0,0
+thr-sunrise-lead,Sunrise Lead,2,-21.59,-21.59,0.0,-9.76,-9.76,0,0
+thr-surfin-guitar,Surfin' Guitar,2,-22.24,-22.24,0.0,-11.28,-11.28,0,0
+thr-sweet-melody,Sweet Melody,2,-21.43,-21.43,0.0,-9.13,-9.13,0,0
+thr-sweet-place,Sweet Place,4,-18.59,-18.59,0.0,-6.33,-6.33,0,0
+thr-that-humbucker-dude,That Humbucker Dude,2,-21.81,-21.81,0.0,-10.09,-10.09,0,0
+thr-time-solo-2,Time Solo 2,2,-21.93,-21.93,0.0,-8.67,-8.67,0,0
+thr-tone-1-clean,Tone 1 Clean,4,-18.01,-18.01,0.0,-0.88,-0.88,0,0
+thr-tone-2-crunch,Tone 2 Crunch,2,-21.67,-21.67,0.0,-10.33,-10.33,0,0
+thr-tone-3-lead,Tone 3 Lead,2,-21.92,-21.92,0.0,-10.67,-10.67,0,0
+thr-tone-5-acoustic,Tone 5 Acoustic,4,-17.17,-17.17,0.0,-0.88,-0.88,0,0
+thr-tool-adam-jones-delay,Tool Adam Jones Delay,2,-21.72,-21.72,0.0,-9.75,-9.75,0,0
+thr-tool-adam-jones-flanger,Tool Adam Jones Flanger,3,-21.73,-21.73,0.0,-10,-10,0,0
+thr-top-gun-anthem-rock-tone,Top Gun Anthem Rock Tone,2,-21.88,-21.88,0.0,-9.77,-9.77,0,0
+thr-van-halen-70-s-80-s,Van Halen 70's 80's,3,-21.89,-21.89,0.0,-9.97,-9.97,0,0
+thr-van-halen-90-s,Van Halen 90's,2,-21.91,-21.91,0.0,-10.35,-10.35,0,0
+thr-warm-breakup,Warm Breakup,2,-21.46,-21.46,0.0,-9.74,-9.74,0,0
+thr-welcome-to-the-jungle-intro,Welcome to the Jungle Intro,2,-22.04,-22.04,0.0,-8.79,-8.79,0,0
+thr-wet-solo,Wet Solo,2,-21.41,-21.41,0.0,-9.69,-9.69,0,0
+thr-would-ending-hi-gain-aic,Would Ending Hi Gain AIC,2,-21.83,-21.83,0.0,-10.49,-10.49,0,0
+thr-ws-lead,WS Lead,2,-20.98,-20.98,0.0,-8.46,-8.46,0,0
+thr-youtube-clean,YouTube Clean,4,-17.62,-17.62,0.0,-1.24,-1.24,0,0
+ts808-blues-grit,TS808 Blues Grit,4,-20.65,-20.65,0.0,-10.65,-10.65,0,0
+ts808-tube-screamer-tight-boost,TS808 Tube Screamer Tight Boost,2,-20.55,-20.55,0.0,-9.81,-9.81,0,0
+vca-mix-cohesion,VCA Mix Cohesion,3,-21.38,-21.38,0.0,-5.4,-5.4,0,0
+vca-parallel-ny-drums,VCA Parallel NY Drums,7,-19.81,-19.81,0.0,-1.13,-1.13,0,0
+vca-ssl-bus-glue,VCA SSL Bus Glue,7,-14.52,-14.52,0.0,-0.88,-0.88,0,0
+vm-comp-acoustic-warmth,VM-COMP Acoustic Warmth,4,-16.35,-16.35,0.0,-0.88,-0.88,0,0
+vm-comp-drum-bus-punch,VM-COMP Drum Bus Punch,2,-15.1,-15.1,0.0,-0.88,-0.88,0,0
+vm-comp-vocal-silk,VM-COMP Vocal Silk,4,-15.07,-15.07,0.0,-0.88,-0.88,0,0
+wes-montgomery-warm-archtop,Wes Montgomery Warm Archtop,4,-17.33,-17.33,0.0,-0.88,-0.88,0,0
+artist-dan-auerbach-lonely-boy,The Black Keys – Lonely Boy,2,-19.93,-19.92,0.01,-4.7,-4.7,0,0
+daft-punk-discovery-flanger,Daft Punk Discovery Jet Flanger,1,-23.95,-23.94,0.01,-0.88,-0.88,0,0
+pro-q-4-mastering-polish,Pro-Q 4 Mastering Polish,7,-14.96,-14.95,0.01,-2.37,-2.28,0,0
+roland-sbf-325-studio-flange,Roland SBF-325 Studio Flange,1,-22.11,-22.1,0.01,-1.55,-1.54,0,0
+techno-riser-jet-sweep,Techno Riser Jet Sweep,6,-16.71,-16.7,0.01,-0.88,-0.88,0,0
+thr-slash-give-in-to-me-thrii,Slash Give In To Me THRii,2,-21.99,-21.98,0.01,-9.05,-9.05,0,0
+djent-8-string-precision,Djent 8-String Precision,2,-22.89,-22.86,0.03,-12.65,-12.56,0,0
+smashing-pumpkins-muff-stack,Smashing Pumpkins Muff Stack,2,-21.41,-21.37,0.04,-9.87,-9.73,0,0
+80s-thrash-bay-area-crunch,80s Thrash Bay Area Crunch,2,-22.51,-22.45,0.06,-10.68,-10.44,0,0
+modern-metal-nam-rig,Modern Metal NAM Rig,2,-22.64,-22.53,0.11,-11.81,-11.46,0,0
+twin-optical-harmonic-tremolo,Twin Optical Harmonic Tremolo,4,-17.95,-17.64,0.31,-0.88,-0.88,0,0
+60s-surf-chop-tremolo,60s Surf Chop Tremolo,2,-20.62,-19.91,0.71,-3.2,-1.8,0,0
+thr-tremolo-chord,Tremolo Chord,4,-18.76,-17.26,1.5,-0.88,-0.88,0,0
+thr-born-to-run,Born to Run,2,-21.64,-19.06,2.58,-10.32,-7.57,0,0
+thr-intro-something-from-nothing,Intro Something from Nothing,4,-20.67,-17.83,2.84,-6.19,-4.74,0,0

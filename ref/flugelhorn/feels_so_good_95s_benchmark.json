@@ -1,0 +1,486 @@
+{
+  "instrument_id": "bb_flugelhorn",
+  "family": "brass",
+  "midi_range": [
+    52,
+    84
+  ],
+  "real_wav": "/Users/xmacbookm5/Projects/pms-education/ref/flugelhorn/feels_so_good_95s.wav",
+  "start_s": 0.0,
+  "dur_s": 95.0,
+  "target_rms_dbfs": -18.0,
+  "real_rms_dbfs": -18.0,
+  "pms_rms_dbfs": -18.0,
+  "loss_weights": {
+    "log_mel_db": 0.55,
+    "resonator_l1_db": 0.3,
+    "attack_60ms_db": 0.15
+  },
+  "composite_loss_db": 5.21,
+  "log_mel_db": 5.609,
+  "active_log_mel_db": 5.618,
+  "active_frame_ratio": 0.9836,
+  "resonator_l1_db": 3.918,
+  "attack_60ms_db": 6.331,
+  "dynamic_controls": true,
+  "dyn_depth": 0.0169,
+  "baseline_scores": {
+    "composite_loss_db": 7.191,
+    "log_mel_db": 7.577,
+    "active_log_mel_db": 7.596,
+    "resonator_l1_db": 6.178,
+    "attack_60ms_db": 7.801
+  },
+  "stats": {
+    "note_count": 198,
+    "legato_transitions": 151,
+    "detached_transitions": 46,
+    "bow_change_rearticulations": 0,
+    "voiced_ratio": 0.7639,
+    "latency_ms": 0.0,
+    "lead_in_s": 0.0,
+    "dynamic_controls": true,
+    "dyn_depth": 0.0169,
+    "dynamic_events": 0,
+    "dynamic_targets": [
+      "brassiness",
+      "breath_noise",
+      "formant",
+      "tongue"
+    ],
+    "traj_events": 0,
+    "traj_targets": []
+  },
+  "tracking": {
+    "gate_db": -32.7,
+    "floor_db": -43.7,
+    "peak_rms_db": -19.22
+  },
+  "overrides": {
+    "brassiness": 0.0456,
+    "formant": 0.3329,
+    "mouthpiece_depth": 0.1029,
+    "lip_tension": 0.0169,
+    "air_support": 0.4809,
+    "breath_noise": 0.3169,
+    "tongue": 0.9331,
+    "room": 0.9831,
+    "room_size": 0.9991,
+    "distance": 0.0
+  },
+  "optimization": {
+    "fitted_keys": [
+      "brassiness",
+      "formant",
+      "mouthpiece_depth",
+      "lip_tension",
+      "air_support",
+      "breath_noise",
+      "tongue",
+      "room",
+      "room_size",
+      "distance",
+      "dyn_depth"
+    ],
+    "iters": 2,
+    "renders": 137,
+    "batches": 29,
+    "elapsed_s": 439.1,
+    "history": [
+      {
+        "stage": "baseline",
+        "loss": 7.1907,
+        "log_mel_db": 7.577,
+        "active_log_mel_db": 7.5956,
+        "resonator_l1_db": 6.1775,
+        "attack_60ms_db": 7.8006,
+        "rendered": 1
+      },
+      {
+        "stage": "coord_screen",
+        "loss": 5.2671,
+        "log_mel_db": 5.6293,
+        "active_log_mel_db": 5.6383,
+        "resonator_l1_db": 4.0706,
+        "attack_60ms_db": 6.3319,
+        "rendered": 51
+      },
+      {
+        "stage": "powell_1",
+        "loss": 5.2099,
+        "log_mel_db": 5.6148,
+        "active_log_mel_db": 5.6239,
+        "resonator_l1_db": 3.9025,
+        "attack_60ms_db": 6.3401,
+        "rendered": 110
+      },
+      {
+        "stage": "nelder_mead",
+        "loss": 5.2087,
+        "log_mel_db": 5.6091,
+        "active_log_mel_db": 5.6181,
+        "resonator_l1_db": 3.9137,
+        "attack_60ms_db": 6.3306,
+        "rendered": 137
+      }
+    ]
+  },
+  "controls": {
+    "expression": 0.75,
+    "vibrato_depth": 0.0,
+    "vibrato_rate": 0.383,
+    "breath_vibrato": 0.0,
+    "flutter": 0.0,
+    "growl": 0.0,
+    "half_valve": 0.0,
+    "legato": 0.5,
+    "mute": 0.0,
+    "breath_noise": 0.3169,
+    "mute_wah": 1.0,
+    "brassiness": 0.0456,
+    "staccato": 0.0,
+    "portamento": 0.0,
+    "lip_tension": 0.0169,
+    "mouthpiece_depth": 0.1029,
+    "tongue": 0.9331,
+    "air_support": 0.4809,
+    "formant": 0.3329,
+    "valve_noise": 0.35,
+    "hand_stop": 0.0,
+    "intonation": 1.0,
+    "dynamic_pitch": 0.0,
+    "shake": 0.0,
+    "scoop": 0.0,
+    "fall": 0.5,
+    "gesture": 0.0,
+    "room": 0.9831,
+    "room_size": 0.9991,
+    "distance": 0.0,
+    "angle": 0.0,
+    "mic_spread": 0.5,
+    "volume": 0.8,
+    "virtual_player": 0.75,
+    "exciter_ssm": 1.0
+  },
+  "control_details": [
+    {
+      "nrpn": 0,
+      "cc": 11,
+      "id": "expression",
+      "group": "Performance",
+      "default": 0.75,
+      "value": 0.75,
+      "name": "Expression (breath pressure)"
+    },
+    {
+      "nrpn": 1,
+      "cc": 1,
+      "id": "vibrato_depth",
+      "group": "Performance",
+      "default": 0.0,
+      "value": 0.0,
+      "name": "Lip vibrato depth"
+    },
+    {
+      "nrpn": 2,
+      "cc": 76,
+      "id": "vibrato_rate",
+      "group": "Performance",
+      "default": 0.383,
+      "value": 0.383,
+      "name": "Vibrato rate"
+    },
+    {
+      "nrpn": 3,
+      "cc": 77,
+      "id": "breath_vibrato",
+      "group": "Performance",
+      "default": 0.0,
+      "value": 0.0,
+      "name": "Diaphragm vibrato depth"
+    },
+    {
+      "nrpn": 4,
+      "cc": 20,
+      "id": "flutter",
+      "group": "Excitation",
+      "default": 0.0,
+      "value": 0.0,
+      "name": "Flutter tongue"
+    },
+    {
+      "nrpn": 5,
+      "cc": 22,
+      "id": "growl",
+      "group": "Excitation",
+      "default": 0.0,
+      "value": 0.0,
+      "name": "Growl (sung tone)"
+    },
+    {
+      "nrpn": 6,
+      "cc": 23,
+      "id": "half_valve",
+      "group": "Mechanics",
+      "default": 0.0,
+      "value": 0.0,
+      "name": "Half valve / bell attenuation"
+    },
+    {
+      "nrpn": 7,
+      "cc": 24,
+      "id": "legato",
+      "group": "Mechanics",
+      "default": 0.5,
+      "value": 0.5,
+      "name": "Slide / valve transition time (bipolar)"
+    },
+    {
+      "nrpn": 8,
+      "cc": 26,
+      "id": "mute",
+      "group": "Resonator",
+      "default": 0.0,
+      "value": 0.0,
+      "name": "Mute select"
+    },
+    {
+      "nrpn": 9,
+      "cc": 27,
+      "id": "breath_noise",
+      "group": "Excitation",
+      "default": 0.5,
+      "value": 0.3169,
+      "name": "Breath noise (bipolar)"
+    },
+    {
+      "nrpn": 10,
+      "cc": 28,
+      "id": "mute_wah",
+      "group": "Resonator",
+      "default": 1.0,
+      "value": 1.0,
+      "name": "Mute wah / hand over bell"
+    },
+    {
+      "nrpn": 11,
+      "cc": 29,
+      "id": "brassiness",
+      "group": "Resonator",
+      "default": 0.55,
+      "value": 0.0456,
+      "name": "Bore brassiness"
+    },
+    {
+      "nrpn": 12,
+      "cc": 30,
+      "id": "staccato",
+      "group": "Performance",
+      "default": 0.0,
+      "value": 0.0,
+      "name": "Staccato (tongue-stopped release)"
+    },
+    {
+      "nrpn": 13,
+      "cc": 5,
+      "id": "portamento",
+      "group": "Performance",
+      "default": 0.0,
+      "value": 0.0,
+      "name": "Portamento time"
+    },
+    {
+      "nrpn": 14,
+      "cc": 14,
+      "id": "lip_tension",
+      "group": "Excitation",
+      "default": 0.5,
+      "value": 0.0169,
+      "name": "Lip tension offset (bipolar)"
+    },
+    {
+      "nrpn": 15,
+      "cc": 15,
+      "id": "mouthpiece_depth",
+      "group": "Resonator",
+      "default": 0.5,
+      "value": 0.1029,
+      "name": "Mouthpiece cup depth (bipolar)"
+    },
+    {
+      "nrpn": 16,
+      "cc": 16,
+      "id": "tongue",
+      "group": "Excitation",
+      "default": 0.55,
+      "value": 0.9331,
+      "name": "Tongue hardness"
+    },
+    {
+      "nrpn": 17,
+      "cc": 17,
+      "id": "air_support",
+      "group": "Excitation",
+      "default": 1.0,
+      "value": 0.4809,
+      "name": "Air support"
+    },
+    {
+      "nrpn": 18,
+      "cc": 19,
+      "id": "formant",
+      "group": "Resonator",
+      "default": 0.5,
+      "value": 0.3329,
+      "name": "Bell flare / formant (bipolar)"
+    },
+    {
+      "nrpn": 19,
+      "cc": 31,
+      "id": "valve_noise",
+      "group": "Mechanics",
+      "default": 0.35,
+      "value": 0.35,
+      "name": "Valve / slide noise"
+    },
+    {
+      "nrpn": 20,
+      "cc": 21,
+      "id": "hand_stop",
+      "group": "Resonator",
+      "default": 0.0,
+      "value": 0.0,
+      "name": "Hand stopping"
+    },
+    {
+      "nrpn": 21,
+      "cc": 85,
+      "id": "intonation",
+      "group": "Tuning",
+      "default": 1.0,
+      "value": 1.0,
+      "name": "Player's intonation correction"
+    },
+    {
+      "nrpn": 22,
+      "cc": 89,
+      "id": "dynamic_pitch",
+      "group": "Tuning",
+      "default": 0.0,
+      "value": 0.0,
+      "name": "Dynamic pitch pull"
+    },
+    {
+      "nrpn": 23,
+      "cc": 86,
+      "id": "shake",
+      "group": "Performance",
+      "default": 0.0,
+      "value": 0.0,
+      "name": "Lip shake"
+    },
+    {
+      "nrpn": 24,
+      "cc": 87,
+      "id": "scoop",
+      "group": "Performance",
+      "default": 0.0,
+      "value": 0.0,
+      "name": "Scoop into the note"
+    },
+    {
+      "nrpn": 25,
+      "cc": 88,
+      "id": "fall",
+      "group": "Performance",
+      "default": 0.5,
+      "value": 0.5,
+      "name": "Fall / doit on release (bipolar)"
+    },
+    {
+      "nrpn": 26,
+      "cc": 25,
+      "id": "gesture",
+      "group": "Mechanics",
+      "default": 0.0,
+      "value": 0.0,
+      "name": "Slur gesture (fingered, lip slur, rip, half-valve smear)"
+    },
+    {
+      "nrpn": 27,
+      "cc": 91,
+      "id": "room",
+      "group": "Space",
+      "default": 0.5,
+      "value": 0.9831,
+      "name": "Room amount"
+    },
+    {
+      "nrpn": 28,
+      "cc": 90,
+      "id": "room_size",
+      "group": "Space",
+      "default": 0.843,
+      "value": 0.9991,
+      "name": "Room size"
+    },
+    {
+      "nrpn": 29,
+      "cc": 12,
+      "id": "distance",
+      "group": "Space",
+      "default": 0.35,
+      "value": 0.0,
+      "name": "Microphone distance"
+    },
+    {
+      "nrpn": 30,
+      "cc": 13,
+      "id": "angle",
+      "group": "Space",
+      "default": 0.0,
+      "value": 0.0,
+      "name": "Bell angle off axis"
+    },
+    {
+      "nrpn": 31,
+      "cc": 9,
+      "id": "mic_spread",
+      "group": "Space",
+      "default": 0.5,
+      "value": 0.5,
+      "name": "Microphone spread"
+    },
+    {
+      "nrpn": 32,
+      "cc": 7,
+      "id": "volume",
+      "group": "Space",
+      "default": 0.8,
+      "value": 0.8,
+      "name": "Volume"
+    },
+    {
+      "nrpn": 33,
+      "cc": null,
+      "id": "virtual_player",
+      "group": "Performance",
+      "default": 0.75,
+      "value": 0.75,
+      "name": "Virtual player expression"
+    },
+    {
+      "nrpn": 34,
+      "cc": null,
+      "id": "exciter_ssm",
+      "group": "Excitation",
+      "default": 1.0,
+      "value": 1.0,
+      "name": "Causal ExciterSSM-16 micro-residual"
+    }
+  ],
+  "outputs": {
+    "pms_duplicate": "/Users/xmacbookm5/Projects/pms-education/out/pms_demos/flugelhorn_feels_so_good/02_pms_duplicate.wav",
+    "performance_events": "/Users/xmacbookm5/Projects/pms-education/out/pms_demos/flugelhorn_feels_so_good/performance.events"
+  }
+}

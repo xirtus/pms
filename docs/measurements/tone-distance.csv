@@ -1,0 +1,1382 @@
+id,family,clip,split,source,before,after,under_0.02
+solo_violin,strings,dyn-G3-ff,train,catalog match,0.041563,0.043368,0
+solo_violin,strings,dyn-G3-pp,train,catalog match,0.111531,0.114422,0
+solo_violin,strings,dyn-ff,held,catalog match,0.039885,0.03812,0
+solo_violin,strings,dyn-mf,train,catalog match,0.008326,0.008685,1
+solo_violin,strings,dyn-mp,train,catalog match,0.028111,0.026422,0
+solo_violin,strings,dyn-pp,train,catalog match,0.079114,0.078667,0
+solo_violin,strings,note-A4,held,catalog match,0.00693,0.007193,1
+solo_violin,strings,note-A5,train,catalog match,0.107169,0.110453,0
+solo_violin,strings,note-C4,held,catalog match,0.016042,0.015111,1
+solo_violin,strings,note-D4,train,catalog match,0.009973,0.007029,1
+solo_violin,strings,note-D5,train,catalog match,0.020963,0.019625,1
+solo_violin,strings,note-E5,train,catalog match,0.057336,0.061768,0
+solo_violin,strings,note-E6,train,catalog match,0.100047,0.11844,0
+solo_violin,strings,note-G3,held,catalog match,0.029372,0.02806,0
+solo_violin,strings,note-G4,train,catalog match,0.005109,0.005768,1
+solo_violin,strings,vel-hard,train,catalog match,0.012349,0.010781,1
+solo_violin,strings,vel-soft,train,catalog match,0.01288,0.01338,1
+solo_viola,strings,dyn-C3-ff,held,catalog match,0.072201,0.069399,0
+solo_viola,strings,dyn-C3-pp,train,catalog match,0.381929,0.379378,0
+solo_viola,strings,dyn-ff,train,catalog match,0.116564,0.113247,0
+solo_viola,strings,dyn-mf,held,catalog match,0.010075,0.010125,1
+solo_viola,strings,dyn-mp,train,catalog match,0.012025,0.011922,1
+solo_viola,strings,dyn-pp,train,catalog match,0.022293,0.020444,0
+solo_viola,strings,note-A4,train,catalog match,0.023405,0.023272,0
+solo_viola,strings,note-A5,train,catalog match,0.031319,0.03245,0
+solo_viola,strings,note-C3,held,catalog match,0.020526,0.025581,0
+solo_viola,strings,note-C4,train,catalog match,0.009451,0.00466,1
+solo_viola,strings,note-D4,train,catalog match,0.018057,0.017983,1
+solo_viola,strings,note-D5,train,catalog match,0.052077,0.048681,0
+solo_viola,strings,note-F3,held,catalog match,0.003938,0.004137,1
+solo_viola,strings,note-G3,train,catalog match,0.068572,0.07027,0
+solo_viola,strings,note-G4,train,catalog match,0.010349,0.012588,1
+solo_viola,strings,vel-hard,train,catalog match,0.008942,0.008783,1
+solo_viola,strings,vel-soft,train,catalog match,0.010005,0.010191,1
+solo_cello,strings,dyn-C2-ff,train,catalog match,0.058543,0.054983,0
+solo_cello,strings,dyn-C2-pp,train,catalog match,0.069905,0.063644,0
+solo_cello,strings,dyn-ff,held,catalog match,0.131629,0.124892,0
+solo_cello,strings,dyn-mf,held,catalog match,0.026343,0.015712,1
+solo_cello,strings,dyn-mp,train,catalog match,0.045004,0.058094,0
+solo_cello,strings,dyn-pp,held,catalog match,0.10426,0.108662,0
+solo_cello,strings,note-A3,train,catalog match,0.019792,0.020643,0
+solo_cello,strings,note-A4,train,catalog match,0.021701,0.012049,1
+solo_cello,strings,note-C2,train,catalog match,0.017791,0.014297,1
+solo_cello,strings,note-C3,train,catalog match,0.009209,0.008106,1
+solo_cello,strings,note-D3,train,catalog match,0.069221,0.056705,0
+solo_cello,strings,note-D4,train,catalog match,0.020354,0.022567,0
+solo_cello,strings,note-F2,train,catalog match,0.021341,0.014006,1
+solo_cello,strings,note-G2,train,catalog match,0.047212,0.032272,0
+solo_cello,strings,note-G3,held,catalog match,0.076488,0.084577,0
+solo_cello,strings,vel-hard,train,catalog match,0.04343,0.036429,0
+solo_cello,strings,vel-soft,train,catalog match,0.026111,0.026766,0
+solo_bass,strings,dyn-E1-ff,train,catalog match,0.035989,0.036928,0
+solo_bass,strings,dyn-E1-pp,train,catalog match,0.095712,0.097357,0
+solo_bass,strings,dyn-ff,train,catalog match,0.133907,0.131655,0
+solo_bass,strings,dyn-mf,train,catalog match,0.039768,0.033441,0
+solo_bass,strings,dyn-mp,held,catalog match,0.04103,0.033191,0
+solo_bass,strings,dyn-pp,held,catalog match,0.126574,0.120304,0
+solo_bass,strings,note-A1,train,catalog match,0.021927,0.025741,0
+solo_bass,strings,note-A2,train,catalog match,0.005729,0.009504,1
+solo_bass,strings,note-C2,train,catalog match,0.003774,0.006455,1
+solo_bass,strings,note-C4,train,catalog match,0.006773,0.007005,1
+solo_bass,strings,note-D2,train,catalog match,0.034698,0.034159,0
+solo_bass,strings,note-D3,held,catalog match,0.02197,0.0153,1
+solo_bass,strings,note-E1,held,catalog match,0.011643,0.009564,1
+solo_bass,strings,note-G2,train,catalog match,0.02823,0.023335,0
+solo_bass,strings,note-G3,train,catalog match,0.029722,0.026568,0
+solo_bass,strings,vel-hard,train,catalog match,0.038464,0.032147,0
+solo_bass,strings,vel-soft,train,catalog match,0.039566,0.033259,0
+sec_violin,strings,dyn-ff,train,condition mismatch,0.407905,0.403873,0
+sec_violin,strings,dyn-mf,train,condition mismatch,0.245563,0.241003,0
+sec_violin,strings,dyn-pp,held,condition mismatch,0.256177,0.257908,0
+sec_violin,strings,note-A4,train,condition mismatch,0.09993,0.099881,0
+sec_violin,strings,note-A5,train,condition mismatch,0.167308,0.168075,0
+sec_violin,strings,note-D5,train,condition mismatch,0.395436,0.389158,0
+sec_violin,strings,note-E6,held,condition mismatch,0.205345,0.203439,0
+sec_viola,strings,dyn-ff,held,catalog match,0.218485,0.066416,0
+sec_viola,strings,dyn-mf,train,catalog match,0.524819,0.259897,0
+sec_viola,strings,dyn-pp,train,catalog match,0.220289,0.034833,0
+sec_viola,strings,note-A4,train,catalog match,0.005749,0.009355,1
+sec_viola,strings,note-A5,train,catalog match,0.035412,0.092164,0
+sec_viola,strings,note-C3,train,catalog match,0.166627,0.094792,0
+sec_viola,strings,note-D4,held,catalog match,0.198827,0.156694,0
+sec_viola,strings,note-D5,train,catalog match,0.116324,0.046193,0
+sec_viola,strings,note-G3,train,catalog match,0.24711,0.305742,0
+sec_cello,strings,dyn-ff,held,condition mismatch,0.043974,0.047979,0
+sec_cello,strings,dyn-mf,held,condition mismatch,0.127082,0.127911,0
+sec_cello,strings,dyn-pp,train,condition mismatch,0.361025,0.359684,0
+sec_cello,strings,note-A3,train,condition mismatch,0.061279,0.055047,0
+sec_cello,strings,note-A4,train,condition mismatch,0.041216,0.036305,0
+sec_cello,strings,note-D3,train,condition mismatch,0.227872,0.230544,0
+sec_cello,strings,note-D4,train,condition mismatch,0.051278,0.05547,0
+sec_bass,strings,dyn-ff,train,catalog match,0.083717,0.066093,0
+sec_bass,strings,dyn-mf,train,catalog match,0.221217,0.250354,0
+sec_bass,strings,dyn-pp,train,catalog match,0.024882,0.038508,0
+sec_bass,strings,note-A1,train,catalog match,0.022639,0.024787,0
+sec_bass,strings,note-D2,train,catalog match,0.057906,0.087069,0
+sec_bass,strings,note-D3,train,catalog match,0.137957,0.171045,0
+sec_bass,strings,note-E1,held,catalog match,0.02642,0.03133,0
+sec_bass,strings,note-G2,train,catalog match,0.15061,0.158154,0
+sec_bass,strings,note-G3,held,catalog match,0.083926,0.057191,0
+bb_trumpet,brass,bb3,train,catalog match,0.40294,0.40077,0
+bb_trumpet,brass,bb4,held,catalog match,0.376532,0.368134,0
+bb_trumpet,brass,d5,train,catalog match,0.166205,0.152504,0
+bb_trumpet,brass,f3,train,catalog match,0.520402,0.514127,0
+bb_trumpet,brass,f4-ff,held,catalog match,0.096951,0.096249,0
+bb_trumpet,brass,f4-pp,train,catalog match,0.464596,0.464471,0
+bb_trumpet,brass,f4,train,catalog match,0.660443,0.662741,0
+bb_trumpet,brass,g5,train,catalog match,0.34624,0.332563,0
+c_trumpet,brass,c4,held,catalog match,0.656752,0.65612,0
+c_trumpet,brass,c5,train,catalog match,0.452978,0.452559,0
+c_trumpet,brass,g3,train,catalog match,0.198464,0.198751,0
+c_trumpet,brass,g4-ff,train,catalog match,0.502465,0.498748,0
+c_trumpet,brass,g4,train,catalog match,0.685839,0.67799,0
+piccolo_trumpet,brass,c5,train,catalog match,0.252187,0.259656,0
+piccolo_trumpet,brass,c6,train,catalog match,0.065093,0.066583,0
+piccolo_trumpet,brass,g4,train,catalog match,0.513458,0.51046,0
+piccolo_trumpet,brass,g5-ff,held,catalog match,0.08003,0.074381,0
+piccolo_trumpet,brass,g5,train,catalog match,0.514047,0.498072,0
+bb_flugelhorn,brass,bb3,train,catalog match,0.356634,0.357426,0
+bb_flugelhorn,brass,bb4,train,catalog match,0.144612,0.136738,0
+bb_flugelhorn,brass,f3,train,catalog match,0.331358,0.33274,0
+bb_flugelhorn,brass,f4-ff,held,catalog match,0.188271,0.200967,0
+bb_flugelhorn,brass,f4,train,catalog match,0.422028,0.425064,0
+eb_flugelhorn,brass,dyn-ff,train,catalog match,0.321116,0.272339,0
+eb_flugelhorn,brass,dyn-mf,train,catalog match,0.132424,0.164441,0
+eb_flugelhorn,brass,dyn-mp,train,catalog match,0.208793,0.268966,0
+eb_flugelhorn,brass,dyn-pp,held,catalog match,0.329049,0.376798,0
+eb_flugelhorn,brass,pitch-bb3,train,catalog match,0.110808,0.124696,0
+eb_flugelhorn,brass,pitch-bb4,train,catalog match,0.185953,0.220267,0
+eb_flugelhorn,brass,pitch-bb5,train,catalog match,0.103958,0.059533,0
+eb_flugelhorn,brass,pitch-d5,train,catalog match,0.102685,0.154992,0
+eb_flugelhorn,brass,pitch-eb4,held,catalog match,0.118195,0.131241,0
+eb_flugelhorn,brass,pitch-f5,train,catalog match,0.073897,0.027713,0
+eb_flugelhorn,brass,pitch-g4,train,catalog match,0.226463,0.148392,0
+eb_flugelhorn,brass,vel-hard,held,catalog match,0.201859,0.236398,0
+eb_flugelhorn,brass,vel-soft,train,catalog match,0.178712,0.207973,0
+alto_trombone,brass,a2,held,catalog match,0.062655,0.066662,0
+alto_trombone,brass,bb3,train,catalog match,0.048067,0.083477,0
+alto_trombone,brass,bb4,train,catalog match,0.016121,0.016639,1
+alto_trombone,brass,dyn-ff,train,catalog match,0.086976,0.083573,0
+alto_trombone,brass,dyn-pp,held,catalog match,0.153046,0.152291,0
+alto_trombone,brass,eb3,train,catalog match,0.117352,0.111905,0
+alto_trombone,brass,eb4,train,catalog match,0.10024,0.099846,0
+tenor_trombone,brass,bb2,held,catalog match,0.069263,0.073013,0
+tenor_trombone,brass,bb3,train,catalog match,0.033899,0.055843,0
+tenor_trombone,brass,dyn-ff,held,catalog match,0.072222,0.070153,0
+tenor_trombone,brass,dyn-pp,train,catalog match,0.157563,0.153938,0
+tenor_trombone,brass,e2,train,catalog match,0.022447,0.029746,0
+tenor_trombone,brass,f2,train,catalog match,0.034821,0.036504,0
+tenor_trombone,brass,f3,train,catalog match,0.01533,0.024845,0
+tenor_trombone,brass,f4,train,catalog match,0.011754,0.011725,1
+tenor_bass_trombone,brass,bb2,held,catalog match,0.083821,0.080918,0
+tenor_bass_trombone,brass,bb3,train,catalog match,0.054383,0.066877,0
+tenor_bass_trombone,brass,c2,train,catalog match,0.049047,0.049107,0
+tenor_bass_trombone,brass,dyn-ff,train,catalog match,0.087297,0.085253,0
+tenor_bass_trombone,brass,dyn-pp,train,catalog match,0.101042,0.097199,0
+tenor_bass_trombone,brass,f2,held,catalog match,0.04147,0.041696,0
+tenor_bass_trombone,brass,f3,train,catalog match,0.020626,0.022472,0
+tenor_bass_trombone,brass,f4,train,catalog match,0.010763,0.016248,1
+bass_trombone,brass,b1,train,catalog match,0.075447,0.057531,0
+bass_trombone,brass,bb2,train,catalog match,0.080787,0.082337,0
+bass_trombone,brass,bb3,train,catalog match,0.076228,0.068442,0
+bass_trombone,brass,c2,train,catalog match,0.076757,0.075992,0
+bass_trombone,brass,dyn-ff,held,catalog match,0.083686,0.085723,0
+bass_trombone,brass,dyn-mf,train,catalog match,0.030177,0.033587,0
+bass_trombone,brass,dyn-mp,held,catalog match,0.08375,0.086751,0
+bass_trombone,brass,dyn-pp,train,catalog match,0.094169,0.09397,0
+bass_trombone,brass,f2,train,catalog match,0.045167,0.051847,0
+bass_trombone,brass,f3,train,catalog match,0.036465,0.035123,0
+bass_trombone,brass,f4,held,catalog match,0.019524,0.018709,1
+double_bass_trombone,brass,bb1,train,catalog match,0.033834,0.028444,0
+double_bass_trombone,brass,bb2,train,catalog match,0.080772,0.075616,0
+double_bass_trombone,brass,bb3,train,catalog match,0.023641,0.040905,0
+double_bass_trombone,brass,dyn-ff,train,catalog match,0.16999,0.17135,0
+double_bass_trombone,brass,dyn-pp,held,catalog match,0.188645,0.183515,0
+double_bass_trombone,brass,f1,train,catalog match,0.068391,0.077034,0
+double_bass_trombone,brass,f2,train,catalog match,0.040842,0.039328,0
+double_bass_trombone,brass,f3,held,catalog match,0.020554,0.023337,0
+french_horn_f,brass,b1,held,catalog match,0.039262,0.038159,0
+french_horn_f,brass,bb4,held,catalog match,0.018913,0.020401,0
+french_horn_f,brass,c3,train,catalog match,0.027161,0.027964,0
+french_horn_f,brass,dyn-ff,train,catalog match,0.01572,0.018425,1
+french_horn_f,brass,dyn-mf,train,catalog match,0.010915,0.009333,1
+french_horn_f,brass,dyn-pp,train,catalog match,0.035862,0.038878,0
+french_horn_f,brass,f2,train,catalog match,0.02608,0.026615,0
+french_horn_f,brass,f3,train,catalog match,0.023775,0.023087,0
+french_horn_f,brass,f4,train,catalog match,0.01205,0.013461,1
+french_horn_bb,brass,bb2,train,catalog match,0.02234,0.023644,0
+french_horn_bb,brass,bb3,held,catalog match,0.011713,0.017279,1
+french_horn_bb,brass,bb4,train,catalog match,0.039622,0.036155,0
+french_horn_bb,brass,dyn-ff,train,catalog match,0.01794,0.021655,0
+french_horn_bb,brass,dyn-pp,held,catalog match,0.036736,0.04468,0
+french_horn_bb,brass,f2,train,catalog match,0.028937,0.028372,0
+french_horn_bb,brass,f3,train,catalog match,0.016161,0.015629,1
+french_horn_bb,brass,f4,train,catalog match,0.011335,0.011114,1
+euphonium,brass,bb1,train,catalog match,0.070713,0.070112,0
+euphonium,brass,bb2,held,catalog match,0.075193,0.073529,0
+euphonium,brass,bb3,train,catalog match,0.044934,0.048387,0
+euphonium,brass,dyn-ff,train,catalog match,0.086284,0.084615,0
+euphonium,brass,dyn-pp,held,catalog match,0.081963,0.077211,0
+euphonium,brass,f2,train,catalog match,0.027486,0.025225,0
+euphonium,brass,f3,train,catalog match,0.021125,0.024619,0
+euphonium,brass,f4,train,catalog match,0.024622,0.01945,1
+bass_tuba,brass,bb1,train,catalog match,0.059103,0.059496,0
+bass_tuba,brass,bb2,held,catalog match,0.118957,0.115172,0
+bass_tuba,brass,dyn-ff,train,catalog match,0.048989,0.051541,0
+bass_tuba,brass,dyn-pp,held,catalog match,0.067536,0.06882,0
+bass_tuba,brass,eb1,train,catalog match,0.102817,0.102163,0
+bass_tuba,brass,eb2,train,catalog match,0.066197,0.067703,0
+bass_tuba,brass,eb3,train,catalog match,0.093557,0.097359,0
+bass_tuba,brass,g3,train,catalog match,0.134348,0.131851,0
+contrabass_tuba,brass,c1,train,catalog match,0.052488,0.055332,0
+contrabass_tuba,brass,c2,held,catalog match,0.05076,0.051284,0
+contrabass_tuba,brass,c3,train,catalog match,0.03936,0.041116,0
+contrabass_tuba,brass,dyn-ff,train,catalog match,0.084678,0.084488,0
+contrabass_tuba,brass,dyn-pp,train,catalog match,0.071715,0.072375,0
+contrabass_tuba,brass,f1,train,catalog match,0.039556,0.03906,0
+contrabass_tuba,brass,f2,train,catalog match,0.024017,0.025196,0
+contrabass_tuba,brass,f3,held,catalog match,0.026922,0.024268,0
+bb_clarinet,reeds,a4,held,catalog match,0.027602,0.028799,0
+bb_clarinet,reeds,c4,held,catalog match,0.021557,0.020725,0
+bb_clarinet,reeds,c5,held,catalog match,0.097049,0.093768,0
+bb_clarinet,reeds,c6,train,catalog match,0.005254,0.005191,1
+bb_clarinet,reeds,d3,train,catalog match,0.0278,0.026795,0
+bb_clarinet,reeds,dyn-ff,train,catalog match,0.034644,0.034725,0
+bb_clarinet,reeds,dyn-mf,train,catalog match,0.014539,0.013845,1
+bb_clarinet,reeds,dyn-mp,train,catalog match,0.00754,0.007181,1
+bb_clarinet,reeds,dyn-pp,train,catalog match,0.010729,0.011122,1
+bb_clarinet,reeds,f4,train,catalog match,0.01484,0.015108,1
+bb_clarinet,reeds,g3,train,catalog match,0.058483,0.058957,0
+bb_clarinet,reeds,g5,train,catalog match,0.037836,0.033244,0
+bb_clarinet,reeds,vel-hard,train,catalog match,0.017541,0.016889,1
+bb_clarinet,reeds,vel-soft,held,catalog match,0.021635,0.021469,0
+bass_clarinet,reeds,a3,held,catalog match,0.092428,0.102635,0
+bass_clarinet,reeds,bb1,train,catalog match,0.05895,0.057518,0
+bass_clarinet,reeds,bb2,train,catalog match,0.043638,0.045279,0
+bass_clarinet,reeds,c3,train,catalog match,0.117612,0.117357,0
+bass_clarinet,reeds,c4,train,catalog match,0.032063,0.030217,0
+bass_clarinet,reeds,dyn-ff,train,catalog match,0.111056,0.113888,0
+bass_clarinet,reeds,dyn-mf,held,catalog match,0.109722,0.111263,0
+bass_clarinet,reeds,dyn-mp,train,catalog match,0.168112,0.164851,0
+bass_clarinet,reeds,dyn-pp,train,catalog match,0.089315,0.093603,0
+bass_clarinet,reeds,f2,train,catalog match,0.029158,0.027149,0
+bass_clarinet,reeds,f3,held,catalog match,0.066211,0.059346,0
+bass_clarinet,reeds,g4,held,catalog match,0.063256,0.065605,0
+bass_clarinet,reeds,vel-hard,train,catalog match,0.149943,0.149583,0
+bass_clarinet,reeds,vel-soft,train,catalog match,0.135945,0.136007,0
+soprano_sax,reeds,ab3,held,catalog match,0.095539,0.087525,0
+soprano_sax,reeds,ab5,train,catalog match,0.030943,0.038666,0
+soprano_sax,reeds,bb4,train,catalog match,0.041602,0.03508,0
+soprano_sax,reeds,db4,train,catalog match,0.039113,0.03963,0
+soprano_sax,reeds,db6,held,catalog match,0.008169,0.01025,1
+soprano_sax,reeds,dyn-ff,train,catalog match,0.029935,0.029515,0
+soprano_sax,reeds,dyn-mf,train,catalog match,0.06136,0.063247,0
+soprano_sax,reeds,dyn-pp,train,catalog match,0.008621,0.013477,1
+soprano_sax,reeds,eb5,train,catalog match,0.069043,0.066357,0
+soprano_sax,reeds,gb4,train,catalog match,0.021361,0.02041,0
+alto_sax,reeds,a3,train,catalog match,0.1453,0.158566,0
+alto_sax,reeds,a5,train,catalog match,0.087644,0.095766,0
+alto_sax,reeds,c5,train,catalog match,0.090335,0.090835,0
+alto_sax,reeds,d4,train,catalog match,0.210627,0.209341,0
+alto_sax,reeds,db3,held,catalog match,0.052149,0.053261,0
+alto_sax,reeds,dyn-ff,train,catalog match,0.229342,0.228962,0
+alto_sax,reeds,dyn-mf,train,catalog match,0.208787,0.209617,0
+alto_sax,reeds,dyn-mp,train,catalog match,0.221889,0.22116,0
+alto_sax,reeds,dyn-pp,train,catalog match,0.096222,0.095867,0
+alto_sax,reeds,f3,held,catalog match,0.119696,0.115834,0
+alto_sax,reeds,f5,train,catalog match,0.035404,0.037637,0
+alto_sax,reeds,g4,held,catalog match,0.061753,0.058247,0
+alto_sax,reeds,vel-hard,held,catalog match,0.221938,0.219645,0
+alto_sax,reeds,vel-soft,train,catalog match,0.134723,0.133582,0
+tenor_sax,reeds,ab2,train,catalog match,0.064395,0.068404,0
+tenor_sax,reeds,bb4,train,catalog match,0.030588,0.042591,0
+tenor_sax,reeds,c4,train,catalog match,0.06589,0.022107,0
+tenor_sax,reeds,db3,train,catalog match,0.084791,0.087051,0
+tenor_sax,reeds,dyn-ff,train,catalog match,0.08845,0.04059,0
+tenor_sax,reeds,dyn-mf,train,catalog match,0.065468,0.049015,0
+tenor_sax,reeds,dyn-pp,held,catalog match,0.020405,0.013371,1
+tenor_sax,reeds,eb5,held,catalog match,0.043656,0.016664,1
+tenor_sax,reeds,f4,train,catalog match,0.0244,0.029322,0
+tenor_sax,reeds,gb3,train,catalog match,0.032046,0.048088,0
+baritone_sax,reeds,a3,held,catalog match,0.023187,0.024577,0
+baritone_sax,reeds,ab4,train,catalog match,0.038173,0.041546,0
+baritone_sax,reeds,b2,train,catalog match,0.118819,0.122956,0
+baritone_sax,reeds,c2,train,catalog match,0.055687,0.057626,0
+baritone_sax,reeds,dyn-ff,train,catalog match,0.209455,0.209345,0
+baritone_sax,reeds,dyn-mf,train,catalog match,0.070933,0.073315,0
+baritone_sax,reeds,dyn-pp,train,catalog match,0.210771,0.214734,0
+baritone_sax,reeds,e3,train,catalog match,0.114246,0.118132,0
+baritone_sax,reeds,eb4,train,catalog match,0.047467,0.058088,0
+baritone_sax,reeds,f2,held,catalog match,0.107116,0.10767,0
+oboe,reeds,a4,train,catalog match,0.06405,0.080095,0
+oboe,reeds,a5,held,catalog match,0.016556,0.028524,0
+oboe,reeds,bb3,train,catalog match,0.067899,0.063715,0
+oboe,reeds,d4,train,catalog match,0.066145,0.075348,0
+oboe,reeds,d5,train,catalog match,0.042896,0.049641,0
+oboe,reeds,d6,train,catalog match,0.039065,0.039886,0
+oboe,reeds,dyn-ff,train,catalog match,0.099315,0.117676,0
+oboe,reeds,dyn-mf,held,catalog match,0.131004,0.154559,0
+oboe,reeds,dyn-pp,train,catalog match,0.097174,0.102131,0
+english_horn,reeds,a3,train,catalog match,0.129832,0.116792,0
+english_horn,reeds,a4,train,catalog match,0.012478,0.018438,1
+english_horn,reeds,d4,train,catalog match,0.058254,0.064735,0
+english_horn,reeds,d5,train,catalog match,0.103247,0.119121,0
+english_horn,reeds,dyn-ff,train,catalog match,0.056581,0.070765,0
+english_horn,reeds,dyn-mf,train,catalog match,0.044082,0.055366,0
+english_horn,reeds,dyn-pp,train,catalog match,0.08627,0.097478,0
+english_horn,reeds,e3,held,catalog match,0.158595,0.165757,0
+english_horn,reeds,g5,held,catalog match,0.021464,0.018291,1
+bassoon,reeds,a4,train,catalog match,0.061271,0.065104,0
+bassoon,reeds,bb1,train,catalog match,0.135122,0.136296,0
+bassoon,reeds,c3,train,catalog match,0.084765,0.084504,0
+bassoon,reeds,d4,held,catalog match,0.036543,0.036717,0
+bassoon,reeds,dyn-ff,train,catalog match,0.079444,0.077994,0
+bassoon,reeds,dyn-mf,train,catalog match,0.12563,0.123649,0
+bassoon,reeds,dyn-pp,held,catalog match,0.100624,0.097901,0
+bassoon,reeds,f2,train,catalog match,0.12635,0.127958,0
+bassoon,reeds,g3,train,catalog match,0.039616,0.038304,0
+contrabassoon,reeds,bb0,train,catalog match,0.042625,0.042436,0
+contrabassoon,reeds,c2,train,catalog match,0.08779,0.087277,0
+contrabassoon,reeds,d3,train,catalog match,0.123204,0.118133,0
+contrabassoon,reeds,dyn-ff,train,catalog match,0.125758,0.127511,0
+contrabassoon,reeds,dyn-mf,train,catalog match,0.257596,0.256906,0
+contrabassoon,reeds,dyn-pp,held,catalog match,0.075776,0.076772,0
+contrabassoon,reeds,f1,held,catalog match,0.108997,0.109325,0
+contrabassoon,reeds,g2,train,catalog match,0.162304,0.160571,0
+flute,flutes,c4,train,catalog match,0.13393,0.133916,0
+flute,flutes,c5,train,catalog match,0.064819,0.064835,0
+flute,flutes,c6,held,catalog match,0.040238,0.04023,0
+flute,flutes,dyn-ff,train,catalog match,0.037865,0.03788,0
+flute,flutes,dyn-mf,held,catalog match,0.117673,0.117699,0
+flute,flutes,dyn-pp,train,catalog match,0.047773,0.047775,0
+flute,flutes,g4,train,catalog match,0.044613,0.044596,0
+flute,flutes,g5,train,catalog match,0.076604,0.076587,0
+flute,flutes,g6,train,catalog match,0.014342,0.014358,1
+piccolo,flutes,a5,train,catalog match,0.109435,0.109433,0
+piccolo,flutes,a6,train,catalog match,0.010304,0.010299,1
+piccolo,flutes,d5,train,catalog match,0.1032,0.103203,0
+piccolo,flutes,d6,train,catalog match,0.024725,0.024724,0
+piccolo,flutes,d7,held,catalog match,0.024384,0.024383,0
+piccolo,flutes,dyn-ff,train,catalog match,0.245956,0.245954,0
+piccolo,flutes,dyn-mf,train,catalog match,0.019908,0.019909,1
+piccolo,flutes,dyn-pp,held,catalog match,0.010715,0.010715,1
+alto_flute,flutes,c6,train,catalog match,0.001576,0.001575,1
+alto_flute,flutes,d4,train,catalog match,0.028057,0.028055,0
+alto_flute,flutes,d5,train,catalog match,0.015747,0.015747,1
+alto_flute,flutes,dyn-ff,train,catalog match,0.237619,0.237619,0
+alto_flute,flutes,dyn-mf,held,catalog match,0.088023,0.088025,0
+alto_flute,flutes,dyn-pp,train,catalog match,0.207286,0.207287,0
+alto_flute,flutes,g3,held,catalog match,0.019465,0.019462,1
+alto_flute,flutes,g4,train,catalog match,0.03152,0.031522,0
+alto_flute,flutes,g5,train,catalog match,0.091207,0.091207,0
+bass_flute,flutes,c3,train,catalog match,0.060372,0.060394,0
+bass_flute,flutes,c4,train,catalog match,0.094493,0.09425,0
+bass_flute,flutes,c5,train,catalog match,0.009233,0.009676,1
+bass_flute,flutes,dyn-ff,train,catalog match,0.130008,0.13019,0
+bass_flute,flutes,dyn-mf,train,catalog match,0.040986,0.040877,0
+bass_flute,flutes,dyn-pp,held,catalog match,0.056492,0.056424,0
+bass_flute,flutes,g3,held,catalog match,0.049467,0.049415,0
+bass_flute,flutes,g4,train,catalog match,0.069165,0.068964,0
+bass_flute,flutes,g5,train,catalog match,0.038752,0.042134,0
+variflute,flutes,c4,train,catalog match,0.094458,0.032387,0
+variflute,flutes,c5,train,catalog match,0.018615,0.01864,1
+variflute,flutes,c6,train,catalog match,0.016388,0.016379,1
+variflute,flutes,dyn-ff,held,catalog match,0.803278,0.017322,1
+variflute,flutes,dyn-mf,train,catalog match,0.013413,0.013442,1
+variflute,flutes,dyn-pp,held,catalog match,0.008677,0.008686,1
+variflute,flutes,g4,train,catalog match,0.006844,0.006833,1
+variflute,flutes,g5,train,catalog match,0.015137,0.015126,1
+p_bass,basses,01_60spbass_E1_v95,train,catalog match,0.032407,0.032216,0
+p_bass,basses,02_60spbass_A1_v95,train,catalog match,0.064726,0.064758,0
+p_bass,basses,03_60spbass_D2_v95,train,catalog match,0.123171,0.122688,0
+p_bass,basses,04_60spbass_G2_v95,train,catalog match,0.060112,0.060596,0
+p_bass,basses,05_60spbass_C3_v95,held,catalog match,0.028484,0.027649,0
+p_bass,basses,06_60spbass_G3_v95,held,catalog match,0.001329,0.001464,1
+p_bass,basses,07_60spbass_E1_v35_soft,train,catalog match,0.072634,0.072419,0
+p_bass,basses,08_60spbass_E1_v80_med,train,catalog match,0.017666,0.017442,1
+p_bass,basses,09_60spbass_E1_v125_hard,train,catalog match,0.052548,0.047037,0
+p_bass,basses,10_60spbass_pluck_E1_cc3_010_bridge,train,catalog match,0.004064,0.004205,1
+p_bass,basses,11_60spbass_pluck_E1_cc3_064_mid,train,catalog match,0.041474,0.041284,0
+p_bass,basses,12_60spbass_pluck_E1_cc3_122_neck,train,catalog match,0.073896,0.073505,0
+p_bass,basses,13_60spbass_pick_E1_v65_soft,held,catalog match,0.105562,0.104518,0
+p_bass,basses,14_60spbass_pick_E1_v122_hard,train,catalog match,0.152075,0.147076,0
+p_bass,basses,15_60spbass_slap_E1_v95_thumb,train,catalog match,0.087751,0.087723,0
+p_bass,basses,16_60spbass_slap_E1_v125_hard,train,catalog match,0.060798,0.058685,0
+p_bass,basses,17_60spbass_slap_A1_v115,train,catalog match,0.035984,0.034578,0
+p_bass,basses,18_60spbass_pop_D2_v125,train,catalog match,0.082844,0.082319,0
+p_bass,basses,19_60spbass_pop_G2_v125,held,catalog match,0.073323,0.071135,0
+p_bass,basses,21_60spbass_mute_E1_cc9_090,train,catalog match,0.028802,0.028672,0
+p_bass,basses,22_60spbass_harm_A1_ks29,held,catalog match,0.001972,0.001997,1
+j_bass,basses,01_70sjbass_E1_v95,train,catalog match,0.008291,0.005655,1
+j_bass,basses,02_70sjbass_A1_v95,train,catalog match,0.044484,0.045386,0
+j_bass,basses,03_70sjbass_D2_v95,train,catalog match,0.046284,0.038623,0
+j_bass,basses,04_70sjbass_G2_v95,train,catalog match,0.086127,0.07659,0
+j_bass,basses,05_70sjbass_C3_v95,train,catalog match,0.389223,0.390041,0
+j_bass,basses,06_70sjbass_G3_v95,held,catalog match,0.003516,0.003415,1
+j_bass,basses,07_70sjbass_E1_v35_soft,held,catalog match,0.010989,0.008352,1
+j_bass,basses,08_70sjbass_E1_v80_med,held,catalog match,0.056697,0.054726,0
+j_bass,basses,09_70sjbass_E1_v125_hard,train,catalog match,0.035027,0.027944,0
+j_bass,basses,10_70sjbass_pluck_E1_cc3_010_bridge,train,catalog match,0.013069,0.007579,1
+j_bass,basses,11_70sjbass_pluck_E1_cc3_064_mid,train,catalog match,0.002391,0.003861,1
+j_bass,basses,12_70sjbass_pluck_E1_cc3_122_neck,train,catalog match,0.059075,0.05035,0
+j_bass,basses,13_70sjbass_pick_E1_v65_soft,held,catalog match,0.124381,0.119474,0
+j_bass,basses,14_70sjbass_pick_E1_v122_hard,train,catalog match,0.134537,0.127066,0
+j_bass,basses,15_70sjbass_slap_E1_v95_thumb,train,catalog match,0.061709,0.064185,0
+j_bass,basses,16_70sjbass_slap_E1_v125_hard,train,catalog match,0.059275,0.055665,0
+j_bass,basses,17_70sjbass_slap_A1_v115,train,catalog match,0.090502,0.07586,0
+j_bass,basses,18_70sjbass_pop_D2_v125,train,catalog match,0.214478,0.212762,0
+j_bass,basses,19_70sjbass_pop_G2_v125,held,catalog match,0.087451,0.069766,0
+j_bass,basses,21_70sjbass_mute_E1_cc9_090,train,catalog match,0.01164,0.009848,1
+j_bass,basses,22_70sjbass_harm_A1_ks29,train,catalog match,0.035794,0.036567,0
+fretless,basses,01_finger_E1_v95,held,catalog match,0.093639,0.057595,0
+fretless,basses,02_finger_A1_v95,train,catalog match,0.145651,0.157464,0
+fretless,basses,03_finger_D2_v95,train,catalog match,0.099451,0.03132,0
+fretless,basses,04_finger_G2_v95,train,catalog match,0.048526,0.110915,0
+fretless,basses,05_finger_C3_v95,train,catalog match,0.08196,0.096923,0
+fretless,basses,06_finger_G3_v95,train,catalog match,0.021906,0.021567,0
+fretless,basses,07_finger_E1_v35_soft,held,catalog match,0.088191,0.051946,0
+fretless,basses,08_finger_E1_v80_med,train,catalog match,0.130756,0.106819,0
+fretless,basses,09_finger_E1_v125_hard,held,catalog match,0.083243,0.046872,0
+fretless,basses,10_pluck_E1_cc3_010_bridge,train,catalog match,0.101161,0.053865,0
+fretless,basses,11_pluck_E1_cc3_064_mid,train,catalog match,0.085881,0.049625,0
+fretless,basses,12_pluck_E1_cc3_122_neck,held,catalog match,0.135801,0.05998,0
+fretless,basses,13_pluck_A1_cc3_010_bridge,train,catalog match,0.065525,0.097968,0
+fretless,basses,14_pluck_A1_cc3_064_mid,train,catalog match,0.051364,0.053976,0
+fretless,basses,15_pluck_A1_cc3_122_neck,train,catalog match,0.236901,0.212356,0
+fretless,basses,18_pick_E1_v60_soft,train,catalog match,0.11963,0.079561,0
+fretless,basses,19_pick_E1_v122_hard,train,catalog match,0.132085,0.087621,0
+fretless,basses,21_slap_E1_v95_thumb,held,catalog match,0.154465,0.135636,0
+fretless,basses,22_slap_E1_v125_hard,train,catalog match,0.14755,0.16918,0
+fretless,basses,23_pop_G2_v125,train,catalog match,0.338707,0.316788,0
+fretless,basses,25_mute_E1_cc9_055_half,train,catalog match,0.063048,0.029101,0
+fretless,basses,26_mute_E1_cc9_120_heavy,train,catalog match,0.071648,0.043683,0
+fretless,basses,27_harm_E1,train,catalog match,0.023817,0.011808,1
+fretless,basses,28_harm_A1,train,catalog match,0.004607,0.004644,1
+fretless,basses,29_harm_D2,held,catalog match,0.016006,0.015309,1
+fretless,basses,30_harm_G2,train,catalog match,0.033692,0.030019,0
+upright,basses,01_upright_E1_v95,train,catalog match,0.066494,0.072638,0
+upright,basses,02_upright_A1_v95,held,catalog match,0.136728,0.115476,0
+upright,basses,03_upright_D2_v95,train,catalog match,0.033691,0.036015,0
+upright,basses,04_upright_G2_v95,train,catalog match,0.238678,0.121919,0
+upright,basses,05_upright_C3_v95,train,catalog match,0.139512,0.062547,0
+upright,basses,06_upright_G3_v95,train,catalog match,0.010876,0.011669,1
+upright,basses,07_upright_E1_v35_soft,train,catalog match,0.038474,0.045804,0
+upright,basses,08_upright_E1_v80_med,train,catalog match,0.018351,0.024515,0
+upright,basses,09_upright_E1_v125_hard,held,catalog match,0.027424,0.027809,0
+upright,basses,10_upright_pluck_E1_cc3_010_bridge,held,catalog match,0.023306,0.032759,0
+upright,basses,11_upright_pluck_E1_cc3_064_mid,train,catalog match,0.044271,0.05049,0
+upright,basses,12_upright_pluck_E1_cc3_122_neck,held,catalog match,0.018873,0.022245,0
+upright,basses,13_upright_slap_E1_v115,train,catalog match,0.365547,0.274281,0
+upright,basses,14_upright_slap_A1_v115,train,catalog match,0.74668,0.704036,0
+upright,basses,17_upright_mute_E1_cc9_090,train,catalog match,0.035929,0.041799,0
+upright,basses,18_upright_harm_A1_ks29,train,catalog match,0.124886,0.05963,0
+upright,basses,19_upright_harm_D2_ks29,train,catalog match,0.470522,0.542706,0
+violin_bass,basses,01_violinbass_E1_v95,train,catalog match,0.077247,0.062679,0
+violin_bass,basses,02_violinbass_A1_v95,train,catalog match,0.029926,0.041803,0
+violin_bass,basses,03_violinbass_D2_v95,train,catalog match,0.06459,0.004063,1
+violin_bass,basses,04_violinbass_G2_v95,train,catalog match,0.023613,0.010847,1
+violin_bass,basses,05_violinbass_C3_v95,held,catalog match,0.006792,0.006709,1
+violin_bass,basses,06_violinbass_G3_v95,train,catalog match,0.004631,0.00484,1
+violin_bass,basses,07_violinbass_E1_v35_soft,train,catalog match,0.078871,0.063632,0
+violin_bass,basses,08_violinbass_E1_v80_med,train,catalog match,0.053021,0.037788,0
+violin_bass,basses,09_violinbass_E1_v125_hard,train,catalog match,0.07065,0.055967,0
+violin_bass,basses,10_violinbass_pluck_E1_cc3_010_bridge,train,catalog match,0.045282,0.025344,0
+violin_bass,basses,11_violinbass_pluck_E1_cc3_064_mid,held,catalog match,0.082653,0.067898,0
+violin_bass,basses,12_violinbass_pluck_E1_cc3_122_neck,train,catalog match,0.004298,0.002265,1
+violin_bass,basses,13_violinbass_pick_E1_v65_soft,held,catalog match,0.012735,0.004719,1
+violin_bass,basses,14_violinbass_pick_E1_v122_hard,train,catalog match,0.040132,0.024038,0
+violin_bass,basses,16_violinbass_slap_E1_v110_thumb,train,catalog match,0.062476,0.070936,0
+violin_bass,basses,17_violinbass_pop_G2_v125,train,catalog match,0.273665,0.279809,0
+violin_bass,basses,18_violinbass_mute_E1_cc9_090,held,catalog match,0.09303,0.076302,0
+violin_bass,basses,19_violinbass_harm_A1_ks29,train,catalog match,0.002736,0.002023,1
+imperial6,basses,01_imperial6_B0_v95,train,catalog match,0.033361,0.033583,0
+imperial6,basses,02_imperial6_E1_v95,held,catalog match,0.015062,0.015456,1
+imperial6,basses,03_imperial6_A1_v95,train,catalog match,0.033404,0.033692,0
+imperial6,basses,04_imperial6_D2_v95,train,catalog match,0.289116,0.287705,0
+imperial6,basses,05_imperial6_G2_v95,held,catalog match,0.044644,0.050344,0
+imperial6,basses,06_imperial6_C3_v95,train,catalog match,0.1468,0.149727,0
+imperial6,basses,07_imperial6_G3_v95,train,catalog match,0.012841,0.020532,0
+imperial6,basses,08_imperial6_C4_v95,train,catalog match,0.011031,0.01133,1
+imperial6,basses,09_imperial6_B0_v35_soft,train,catalog match,0.026389,0.026581,0
+imperial6,basses,10_imperial6_B0_v80_med,train,catalog match,0.024276,0.023768,0
+imperial6,basses,11_imperial6_B0_v125_hard,train,catalog match,0.081763,0.079571,0
+imperial6,basses,12_imperial6_pluck_E1_cc3_010_bridge,held,catalog match,0.099876,0.098531,0
+imperial6,basses,13_imperial6_pluck_E1_cc3_064_mid,train,catalog match,0.030526,0.030914,0
+imperial6,basses,14_imperial6_pluck_E1_cc3_122_neck,train,catalog match,0.273472,0.272534,0
+imperial6,basses,15_imperial6_pick_B0_v122_hard,train,catalog match,0.14509,0.118767,0
+imperial6,basses,16_imperial6_pick_E1_v122_hard,train,catalog match,0.124972,0.1215,0
+imperial6,basses,17_imperial6_slap_B0_v120_thumb,train,catalog match,0.196003,0.186139,0
+imperial6,basses,18_imperial6_slap_E1_v115_thumb,train,catalog match,0.199575,0.195787,0
+imperial6,basses,19_imperial6_pop_G2_v125,train,catalog match,0.134799,0.128789,0
+imperial6,basses,20_imperial6_pop_C3_v125,held,catalog match,0.499256,0.477956,0
+imperial6,basses,22_imperial6_mute_B0_cc9_090,train,catalog match,0.031399,0.031993,0
+imperial6,basses,23_imperial6_mute_E1_cc9_090,train,catalog match,0.00986,0.010239,1
+imperial6,basses,24_imperial6_harm_A1_ks29,held,catalog match,0.000726,0.000529,1
+imperial6,basses,25_imperial6_harm_C3_ks29,held,catalog match,0.107115,0.120005,0
+concert_harp,plucked,01_grid_C1_m24_v90,train,catalog match,0.250555,0.250546,0
+concert_harp,plucked,02_grid_C2_m36_v90,train,catalog match,0.080167,0.080181,0
+concert_harp,plucked,03_grid_C3_m48_v90,train,catalog match,0.103795,0.103793,0
+concert_harp,plucked,04_grid_C4_m60_v90,held,catalog match,0.012627,0.012624,1
+concert_harp,plucked,05_grid_C5_m72_v90,train,catalog match,0.011513,0.011515,1
+concert_harp,plucked,06_grid_C6_m84_v90,held,catalog match,0.012184,0.01224,1
+concert_harp,plucked,07_grid_G6_m91_v90,train,catalog match,0.057669,0.058093,0
+concert_harp,plucked,08_vel_C4_v38_pp,train,catalog match,0.009469,0.009467,1
+concert_harp,plucked,09_vel_C4_v60_mp,train,catalog match,0.009368,0.009367,1
+concert_harp,plucked,10_vel_C4_v90_mf,held,catalog match,0.043989,0.043985,0
+concert_harp,plucked,11_vel_C4_v125_ff,train,catalog match,0.040111,0.040088,0
+concert_harp,plucked,12_vel_C2_v38_pp,train,catalog match,0.055895,0.0559,0
+concert_harp,plucked,13_vel_C2_v125_ff,train,catalog match,0.144175,0.144188,0
+concert_harp,plucked,14_pedal_C4_cc64_127,held,catalog match,0.033783,0.03378,0
+concert_harp,plucked,15_pedal_C4_cc64_0,train,catalog match,0.009912,0.009908,1
+concert_harp,plucked,16_pedal_C4_cc67_127,train,catalog match,0.028718,0.028717,0
+concert_harp,plucked,20_voicing_C4_cc70_0,train,catalog match,0.047036,0.047035,0
+concert_harp,plucked,21_voicing_C4_cc70_127,train,catalog match,0.009709,0.009711,1
+celtic_harp,plucked,01_grid_C2_m36_v90,train,catalog match,0.049024,0.045046,0
+celtic_harp,plucked,02_grid_C3_m48_v90,train,catalog match,0.025199,0.059811,0
+celtic_harp,plucked,03_grid_C4_m60_v90,held,catalog match,0.011061,0.008785,1
+celtic_harp,plucked,04_grid_C5_m72_v90,held,catalog match,0.034023,0.040712,0
+celtic_harp,plucked,05_grid_C6_m84_v90,train,catalog match,0.0261,0.02173,0
+celtic_harp,plucked,06_vel_C4_v38_pp,held,catalog match,0.052703,0.042825,0
+celtic_harp,plucked,07_vel_C4_v90_mf,train,catalog match,0.033065,0.023416,0
+celtic_harp,plucked,08_vel_C4_v125_ff,train,catalog match,0.049552,0.030806,0
+celtic_harp,plucked,09_ctrl_C4_cc67_127,train,catalog match,0.032868,0.025776,0
+celtic_harp,plucked,13_voicing_C4_cc70_0,train,catalog match,0.021899,0.021953,0
+celtic_harp,plucked,14_voicing_C4_cc70_127,train,catalog match,0.065508,0.044579,0
+classical_guitar,plucked,01_grid_E2_m40_v90,train,catalog match,0.034663,0.034658,0
+classical_guitar,plucked,02_grid_A2_m45_v90,train,catalog match,0.033792,0.033796,0
+classical_guitar,plucked,03_grid_D3_m50_v90,held,catalog match,0.043048,0.043053,0
+classical_guitar,plucked,04_grid_G3_m55_v90,train,catalog match,0.053183,0.053189,0
+classical_guitar,plucked,05_grid_B3_m59_v90,train,catalog match,0.038073,0.038083,0
+classical_guitar,plucked,06_grid_E4_m64_v90,held,catalog match,0.030984,0.030971,0
+classical_guitar,plucked,07_grid_B4_m71_v90,held,catalog match,0.037365,0.037362,0
+classical_guitar,plucked,08_grid_E5_m76_v90,train,catalog match,0.018798,0.018798,1
+classical_guitar,plucked,09_vel_G3_v35_pp,held,catalog match,0.244083,0.244079,0
+classical_guitar,plucked,10_vel_G3_v65_mp,train,catalog match,0.095158,0.095155,0
+classical_guitar,plucked,11_vel_G3_v95_mf,train,catalog match,0.098247,0.098255,0
+classical_guitar,plucked,12_vel_G3_v125_ff,train,catalog match,0.281335,0.281342,0
+classical_guitar,plucked,13_vel_E2_v38_pp,train,catalog match,0.052541,0.052541,0
+classical_guitar,plucked,14_vel_E2_v125_ff,held,catalog match,0.141772,0.141766,0
+classical_guitar,plucked,15_ctrl_G3_cc64_127,train,catalog match,0.044153,0.044161,0
+classical_guitar,plucked,16_ctrl_G3_cc64_0,train,catalog match,0.022769,0.022772,0
+classical_guitar,plucked,17_ctrl_G3_cc67_127,train,catalog match,0.027782,0.027787,0
+classical_guitar,plucked,21_voicing_G3_cc70_0,train,catalog match,0.215258,0.215253,0
+classical_guitar,plucked,22_voicing_G3_cc70_127,train,catalog match,0.116668,0.116676,0
+guitar_arpeggios,plucked,01_note_E2_m40_v90,train,catalog match,0.035015,0.035023,0
+guitar_arpeggios,plucked,02_note_D3_m50_v90,held,catalog match,0.017663,0.017659,1
+guitar_arpeggios,plucked,03_note_G3_m55_v90,train,catalog match,0.025291,0.025302,0
+guitar_arpeggios,plucked,04_note_E4_m64_v90,train,catalog match,0.009161,0.009185,1
+guitar_arpeggios,plucked,05_vel_G3_v38_pp,held,catalog match,0.045445,0.04544,0
+guitar_arpeggios,plucked,06_vel_G3_v125_ff,train,catalog match,0.120419,0.120438,0
+concert_grand,pianos,01_grid_A0_m21_v90,train,condition mismatch,0.618726,0.618847,0
+concert_grand,pianos,02_grid_C1_m24_v90,train,condition mismatch,0.357479,0.357516,0
+concert_grand,pianos,03_grid_C2_m36_v90,held,condition mismatch,0.430659,0.4308,0
+concert_grand,pianos,04_grid_C3_m48_v90,train,condition mismatch,0.348354,0.348329,0
+concert_grand,pianos,05_grid_C4_m60_v90,train,condition mismatch,0.378756,0.378823,0
+concert_grand,pianos,06_grid_C5_m72_v90,train,condition mismatch,0.096952,0.096934,0
+concert_grand,pianos,07_grid_C6_m84_v90,train,condition mismatch,0.423346,0.423262,0
+concert_grand,pianos,08_grid_C7_m96_v90,held,condition mismatch,0.409563,0.40946,0
+concert_grand,pianos,09_grid_C8_m108_v90,train,condition mismatch,0.48688,0.487166,0
+concert_grand,pianos,10_vel_C4_v25_pp,held,condition mismatch,0.296888,0.296978,0
+concert_grand,pianos,11_vel_C4_v55_mp,train,condition mismatch,0.405257,0.405294,0
+concert_grand,pianos,12_vel_C4_v90_mf,train,condition mismatch,0.388709,0.388706,0
+concert_grand,pianos,13_vel_C4_v125_ff,held,condition mismatch,0.302284,0.302435,0
+concert_grand,pianos,14_vel_C2_v30_pp,train,condition mismatch,0.298428,0.298538,0
+concert_grand,pianos,15_vel_C2_v125_ff,train,condition mismatch,0.450828,0.450943,0
+concert_grand,pianos,16_pedal_C4_sustain_cc64_127,train,condition mismatch,0.422245,0.422248,0
+concert_grand,pianos,17_pedal_C4_half_cc64_64,train,condition mismatch,0.408071,0.406995,0
+concert_grand,pianos,18_pedal_C4_unacorda_v75,train,condition mismatch,0.511396,0.511183,0
+concert_grand,pianos,19_pedal_C4_unacorda_v115,train,condition mismatch,0.479514,0.479183,0
+concert_grand,pianos,25_voicing_C4_cc70_0_soft,held,condition mismatch,0.233929,0.234105,0
+concert_grand,pianos,26_voicing_C4_cc70_127_hard,train,condition mismatch,0.374966,0.375059,0
+felt_upright,pianos,note036_v040,train,condition mismatch,0.191484,0.190893,0
+felt_upright,pianos,note036_v080,train,condition mismatch,0.273181,0.27315,0
+felt_upright,pianos,note036_v115,held,condition mismatch,0.486792,0.486792,0
+felt_upright,pianos,note043_v040,train,condition mismatch,0.102221,0.101835,0
+felt_upright,pianos,note043_v080,train,condition mismatch,0.136529,0.13679,0
+felt_upright,pianos,note043_v115,held,condition mismatch,0.214475,0.214335,0
+felt_upright,pianos,note048_v040,held,condition mismatch,0.025946,0.026473,0
+felt_upright,pianos,note048_v080,train,condition mismatch,0.037702,0.037661,0
+felt_upright,pianos,note048_v115,held,condition mismatch,0.11149,0.111428,0
+felt_upright,pianos,note055_v040,train,condition mismatch,0.028228,0.027724,0
+felt_upright,pianos,note055_v080,train,condition mismatch,0.081861,0.082538,0
+felt_upright,pianos,note055_v115,held,condition mismatch,0.086317,0.087014,0
+felt_upright,pianos,note060_v040,train,condition mismatch,0.192587,0.193338,0
+felt_upright,pianos,note060_v080,held,condition mismatch,0.433143,0.433708,0
+felt_upright,pianos,note060_v115,held,condition mismatch,0.281871,0.282391,0
+felt_upright,pianos,note067_v040,train,condition mismatch,0.037104,0.036958,0
+felt_upright,pianos,note067_v080,train,condition mismatch,0.063874,0.063876,0
+felt_upright,pianos,note067_v115,train,condition mismatch,0.045318,0.045289,0
+felt_upright,pianos,note072_v040,train,condition mismatch,0.046048,0.046355,0
+felt_upright,pianos,note072_v080,train,condition mismatch,0.036367,0.036333,0
+felt_upright,pianos,note072_v115,train,condition mismatch,0.103552,0.103505,0
+felt_upright,pianos,note079_v040,train,condition mismatch,0.4701,0.462345,0
+felt_upright,pianos,note079_v080,train,condition mismatch,0.186029,0.188113,0
+felt_upright,pianos,note079_v115,train,condition mismatch,0.127761,0.127434,0
+felt_upright,pianos,note084_v040,train,condition mismatch,0.899991,0.91607,0
+felt_upright,pianos,note084_v080,train,condition mismatch,0.093692,0.094727,0
+felt_upright,pianos,note084_v115,train,condition mismatch,0.068661,0.069019,0
+honky_tonk,pianos,01_grid_A0_m21_v90,held,catalog match,0.418644,0.418635,0
+honky_tonk,pianos,02_grid_C1_m24_v90,held,catalog match,0.372309,0.372459,0
+honky_tonk,pianos,03_grid_C2_m36_v90,train,catalog match,0.412279,0.412286,0
+honky_tonk,pianos,04_grid_C3_m48_v90,train,catalog match,0.278087,0.278132,0
+honky_tonk,pianos,05_grid_C4_m60_v90,train,catalog match,0.359974,0.360296,0
+honky_tonk,pianos,06_grid_C5_m72_v90,train,catalog match,0.034945,0.034919,0
+honky_tonk,pianos,07_grid_C6_m84_v90,train,catalog match,0.461127,0.461028,0
+honky_tonk,pianos,08_grid_C7_m96_v90,held,catalog match,0.109079,0.109078,0
+honky_tonk,pianos,09_vel_C4_v30_pp,train,catalog match,0.464016,0.464285,0
+honky_tonk,pianos,10_vel_C4_v65_mp,train,catalog match,0.444219,0.444526,0
+honky_tonk,pianos,11_vel_C4_v95_mf,train,catalog match,0.361707,0.361761,0
+honky_tonk,pianos,12_vel_C4_v125_ff,train,catalog match,0.360683,0.36102,0
+honky_tonk,pianos,13_pedal_C4_sustain_cc64_127,train,catalog match,0.419223,0.419223,0
+honky_tonk,pianos,14_pedal_C4_half_cc64_64,train,catalog match,0.417572,0.415827,0
+honky_tonk,pianos,15_pedal_C4_unacorda_cc67_127,held,catalog match,0.425479,0.425788,0
+fortepiano,pianos,note036_v040,train,proxy,0.279463,0.280213,0
+fortepiano,pianos,note036_v080,train,proxy,0.428448,0.429762,0
+fortepiano,pianos,note036_v115,train,proxy,0.481374,0.482246,0
+fortepiano,pianos,note043_v040,train,proxy,0.107323,0.09617,0
+fortepiano,pianos,note043_v080,train,proxy,0.085329,0.084475,0
+fortepiano,pianos,note043_v115,held,proxy,0.230914,0.231224,0
+fortepiano,pianos,note048_v040,held,proxy,0.098655,0.099175,0
+fortepiano,pianos,note048_v080,train,proxy,0.090998,0.091165,0
+fortepiano,pianos,note048_v115,train,proxy,0.138413,0.138516,0
+fortepiano,pianos,note055_v040,train,proxy,0.105472,0.106229,0
+fortepiano,pianos,note055_v080,train,proxy,0.105713,0.106403,0
+fortepiano,pianos,note055_v115,train,proxy,0.087846,0.088516,0
+fortepiano,pianos,note060_v040,train,proxy,0.092746,0.092585,0
+fortepiano,pianos,note060_v080,held,proxy,0.123454,0.123541,0
+fortepiano,pianos,note060_v115,train,proxy,0.305714,0.305716,0
+fortepiano,pianos,note067_v040,train,proxy,0.105673,0.105959,0
+fortepiano,pianos,note067_v080,held,proxy,0.104294,0.10427,0
+fortepiano,pianos,note067_v115,train,proxy,0.125383,0.12567,0
+fortepiano,pianos,note072_v040,held,proxy,0.106923,0.104784,0
+fortepiano,pianos,note072_v080,train,proxy,0.112403,0.112041,0
+fortepiano,pianos,note072_v115,train,proxy,0.140674,0.140598,0
+fortepiano,pianos,note079_v040,train,proxy,0.190368,0.191221,0
+fortepiano,pianos,note079_v080,train,proxy,0.191655,0.191772,0
+fortepiano,pianos,note079_v115,train,proxy,0.204245,0.204144,0
+fortepiano,pianos,note084_v040,train,proxy,0.269621,0.261868,0
+fortepiano,pianos,note084_v080,held,proxy,0.265618,0.265495,0
+fortepiano,pianos,note084_v115,held,proxy,0.204455,0.203923,0
+rhodes,pianos,extra,extra,approximate,0.165546,0.161865,0
+studio_kit,drums,01_kick_v040_soft,train,catalog match,0.018938,0.018938,1
+studio_kit,drums,02_kick_v085_med,train,catalog match,0.00721,0.00721,1
+studio_kit,drums,03_kick_v125_hard,train,catalog match,0.01189,0.01189,1
+studio_kit,drums,04_snare_v035_soft,held,catalog match,0.025939,0.025939,0
+studio_kit,drums,05_snare_v085_med,held,catalog match,0.04452,0.04452,0
+studio_kit,drums,06_snare_v125_hard,train,catalog match,0.033138,0.033138,0
+studio_kit,drums,07_snare_radial_cc1_000_center,train,catalog match,0.104792,0.104792,0
+studio_kit,drums,08_snare_radial_cc1_064_mid,train,catalog match,0.106283,0.106283,0
+studio_kit,drums,09_snare_radial_cc1_127_edge,train,catalog match,0.089567,0.089567,0
+studio_kit,drums,10_snare_rimshot_m40_v115,train,catalog match,0.031008,0.031008,0
+studio_kit,drums,11_snare_sidestick_m37_v105,train,catalog match,0.041436,0.041436,0
+studio_kit,drums,13_tom_high_m50_v110,train,catalog match,0.008246,0.008246,1
+studio_kit,drums,14_tom_mid_m47_v110,train,catalog match,0.004629,0.004629,1
+studio_kit,drums,15_tom_floor1_m43_v110,train,catalog match,0.016361,0.016361,1
+studio_kit,drums,16_tom_floor2_m41_v110,train,catalog match,0.023943,0.023943,0
+studio_kit,drums,17_hihat_closed_m42_v105,train,catalog match,0.035761,0.035761,0
+studio_kit,drums,18_hihat_pedal_chick_m44_v105,train,catalog match,0.067964,0.067964,0
+studio_kit,drums,19_hihat_half_open_cc4_064_m46_v105,held,catalog match,0.059547,0.059547,0
+studio_kit,drums,20_hihat_wide_open_cc4_127_m46_v105,held,catalog match,0.084668,0.084668,0
+studio_kit,drums,22_cymbal_crash1_m49_v110,train,catalog match,0.118887,0.118887,0
+studio_kit,drums,23_cymbal_crash2_m57_v110,held,catalog match,0.063456,0.063456,0
+studio_kit,drums,24_cymbal_ride_bow_m51_v110,train,catalog match,0.051149,0.051149,0
+studio_kit,drums,25_cymbal_ride_bell_m53_v110,train,catalog match,0.038572,0.038572,0
+studio_kit,drums,26_cymbal_splash_m55_v110,held,catalog match,0.064896,0.064896,0
+studio_kit,drums,27_cymbal_china_m52_v110,train,catalog match,0.095088,0.095088,0
+metal_kit,drums,01_kick1_m36_v040_soft,train,catalog match,0.009622,0.009622,1
+metal_kit,drums,02_kick1_m36_v085_med,held,catalog match,0.007332,0.007332,1
+metal_kit,drums,03_kick1_m36_v125_hard,train,catalog match,0.006685,0.006685,1
+metal_kit,drums,04_kick2_m35_v125_hard,held,catalog match,0.005209,0.005209,1
+metal_kit,drums,05_snare_v035_soft,train,catalog match,0.008244,0.008244,1
+metal_kit,drums,06_snare_v085_med,train,catalog match,0.008976,0.008976,1
+metal_kit,drums,07_snare_v125_hard,train,catalog match,0.013173,0.013173,1
+metal_kit,drums,08_snare_radial_cc1_000_center,train,catalog match,0.15493,0.15493,0
+metal_kit,drums,09_snare_radial_cc1_064_mid,train,catalog match,0.143181,0.143181,0
+metal_kit,drums,10_snare_radial_cc1_127_edge,held,catalog match,0.157327,0.157327,0
+metal_kit,drums,11_snare_rimshot_m40_v115,train,catalog match,0.028204,0.028204,0
+metal_kit,drums,12_snare_sidestick_m37_v105,held,catalog match,0.03657,0.03657,0
+metal_kit,drums,14_tom1_high_m50_v110,train,catalog match,0.01458,0.01458,1
+metal_kit,drums,15_tom2_himid_m47_v110,train,catalog match,0.015299,0.015299,1
+metal_kit,drums,16_tom3_lomid_m45_v110,train,catalog match,0.029681,0.029681,0
+metal_kit,drums,17_tom4_floor1_m43_v110,train,catalog match,0.00923,0.00923,1
+metal_kit,drums,18_tom5_floor2_m41_v110,train,catalog match,0.008657,0.008657,1
+metal_kit,drums,19_hihat_closed_m42_v105,train,catalog match,0.063158,0.063158,0
+metal_kit,drums,20_hihat_pedal_chick_m44_v105,held,catalog match,0.073746,0.073746,0
+metal_kit,drums,21_hihat_half_open_cc4_064_m46_v105,train,catalog match,0.061291,0.061291,0
+metal_kit,drums,22_hihat_wide_open_cc4_127_m46_v105,train,catalog match,0.050552,0.050552,0
+metal_kit,drums,24_cymbal_crash1_m49_v110,train,catalog match,0.070185,0.070185,0
+metal_kit,drums,25_cymbal_crash2_m57_v110,train,catalog match,0.067556,0.067556,0
+metal_kit,drums,26_cymbal_ride_bow_m51_v110,train,catalog match,0.050541,0.050541,0
+metal_kit,drums,27_cymbal_ride_bell_m53_v110,train,catalog match,0.044521,0.044521,0
+metal_kit,drums,28_cymbal_splash_m55_v110,held,catalog match,0.06928,0.06928,0
+metal_kit,drums,29_cymbal_china_m52_v110,held,catalog match,0.048302,0.048302,0
+extreme_kit,drums,01_kick1_m36_v040_soft,train,catalog match,0.011232,0.011232,1
+extreme_kit,drums,02_kick1_m36_v085_med,train,catalog match,0.012453,0.012453,1
+extreme_kit,drums,03_kick1_m36_v125_hard,train,catalog match,0.019347,0.019347,1
+extreme_kit,drums,04_kick2_m35_v125_hard,train,catalog match,0.04407,0.04407,0
+extreme_kit,drums,05_snare_v035_soft,train,catalog match,0.012777,0.012777,1
+extreme_kit,drums,06_snare_v085_med,train,catalog match,0.025986,0.025986,0
+extreme_kit,drums,07_snare_v125_hard,train,catalog match,0.025322,0.025322,0
+extreme_kit,drums,08_snare_radial_cc1_000_center,held,catalog match,0.123102,0.123102,0
+extreme_kit,drums,09_snare_radial_cc1_064_mid,train,catalog match,0.144046,0.144046,0
+extreme_kit,drums,10_snare_radial_cc1_127_edge,held,catalog match,0.101075,0.101075,0
+extreme_kit,drums,11_snare_rimshot_m40_v115,held,catalog match,0.085992,0.085992,0
+extreme_kit,drums,12_snare_sidestick_m37_v105,train,catalog match,0.050766,0.050766,0
+extreme_kit,drums,14_tom1_high_m50_v110,train,catalog match,0.010207,0.010207,1
+extreme_kit,drums,15_tom2_himid_m47_v110,train,catalog match,0.01577,0.01577,1
+extreme_kit,drums,16_tom3_lomid_m45_v110,train,catalog match,0.030354,0.030354,0
+extreme_kit,drums,17_tom4_floor1_m43_v110,held,catalog match,0.026926,0.026926,0
+extreme_kit,drums,18_tom5_floor2_m41_v110,train,catalog match,0.030209,0.030209,0
+extreme_kit,drums,19_hihat_closed_m42_v105,train,catalog match,0.046724,0.046724,0
+extreme_kit,drums,20_hihat_pedal_chick_m44_v105,train,catalog match,0.060565,0.060565,0
+extreme_kit,drums,21_hihat_half_open_cc4_064_m46_v105,train,catalog match,0.067371,0.067371,0
+extreme_kit,drums,22_hihat_wide_open_cc4_127_m46_v105,held,catalog match,0.067757,0.067757,0
+extreme_kit,drums,24_cymbal_crash1_m49_v110,train,catalog match,0.075937,0.075937,0
+extreme_kit,drums,25_cymbal_crash2_m57_v110,train,catalog match,0.062074,0.062074,0
+extreme_kit,drums,26_cymbal_ride_bow_m51_v110,held,catalog match,0.039696,0.039696,0
+extreme_kit,drums,27_cymbal_ride_bell_m53_v110,train,catalog match,0.058855,0.058855,0
+extreme_kit,drums,28_cymbal_splash_m55_v110,held,catalog match,0.068739,0.068739,0
+extreme_kit,drums,29_cymbal_china_m52_v110,train,catalog match,0.055869,0.055869,0
+accordion,freereeds,extra,extra,approximate,0.667577,0.575502,0
+bandoneon,freereeds,note036_v040,train,proxy,0.210998,0.210998,0
+bandoneon,freereeds,note036_v080,held,proxy,0.018765,0.018765,1
+bandoneon,freereeds,note036_v115,held,proxy,0.095975,0.095975,0
+bandoneon,freereeds,note043_v040,held,proxy,0.166794,0.166794,0
+bandoneon,freereeds,note043_v080,train,proxy,0.149591,0.149591,0
+bandoneon,freereeds,note043_v115,train,proxy,0.015947,0.015947,1
+bandoneon,freereeds,note048_v040,train,proxy,0.091869,0.091869,0
+bandoneon,freereeds,note048_v080,train,proxy,0.113552,0.113552,0
+bandoneon,freereeds,note048_v115,held,proxy,0.053702,0.053702,0
+bandoneon,freereeds,note055_v040,train,proxy,0.158517,0.158517,0
+bandoneon,freereeds,note055_v080,train,proxy,0.163618,0.163618,0
+bandoneon,freereeds,note055_v115,train,proxy,0.025627,0.025627,0
+bandoneon,freereeds,note060_v040,train,proxy,0.084941,0.084941,0
+bandoneon,freereeds,note060_v080,held,proxy,0.101572,0.101572,0
+bandoneon,freereeds,note060_v115,train,proxy,0.033864,0.033864,0
+bandoneon,freereeds,note067_v040,train,proxy,0.351138,0.351138,0
+bandoneon,freereeds,note067_v080,train,proxy,0.309266,0.309266,0
+bandoneon,freereeds,note067_v115,train,proxy,0.014381,0.014381,1
+bandoneon,freereeds,note072_v040,held,proxy,0.075486,0.075486,0
+bandoneon,freereeds,note072_v080,train,proxy,0.1955,0.1955,0
+bandoneon,freereeds,note072_v115,train,proxy,0.017887,0.017887,1
+bandoneon,freereeds,note079_v040,held,proxy,0.435803,0.435803,0
+bandoneon,freereeds,note079_v080,train,proxy,0.323315,0.323315,0
+bandoneon,freereeds,note079_v115,train,proxy,0.01713,0.01713,1
+bandoneon,freereeds,note084_v040,train,proxy,0.099748,0.099748,0
+bandoneon,freereeds,note084_v080,train,proxy,0.079445,0.079445,0
+bandoneon,freereeds,note084_v115,train,proxy,0.03236,0.03236,0
+bandoneon,freereeds,extra,extra,approximate,0.619007,0.619007,0
+harmonica,freereeds,note060_v040,train,catalog match,0.36691,0.368217,0
+harmonica,freereeds,note060_v080,train,catalog match,0.059885,0.063817,0
+harmonica,freereeds,note060_v115,train,catalog match,0.110857,0.092765,0
+harmonica,freereeds,note064_v040,held,catalog match,0.305099,0.292569,0
+harmonica,freereeds,note064_v080,train,catalog match,0.025949,0.039892,0
+harmonica,freereeds,note064_v115,train,catalog match,0.254209,0.21733,0
+harmonica,freereeds,note067_v040,train,catalog match,0.329216,0.306276,0
+harmonica,freereeds,note067_v080,train,catalog match,0.034463,0.056884,0
+harmonica,freereeds,note067_v115,held,catalog match,0.230108,0.192569,0
+harmonica,freereeds,note072_v040,train,catalog match,0.245996,0.245261,0
+harmonica,freereeds,note072_v080,train,catalog match,0.038223,0.087771,0
+harmonica,freereeds,note072_v115,held,catalog match,0.200426,0.172206,0
+harmonica,freereeds,note076_v040,train,catalog match,0.264146,0.27809,0
+harmonica,freereeds,note076_v080,train,catalog match,0.044826,0.081269,0
+harmonica,freereeds,note076_v115,train,catalog match,0.222646,0.202734,0
+harmonica,freereeds,note079_v040,train,catalog match,0.412102,0.423778,0
+harmonica,freereeds,note079_v080,held,catalog match,0.307919,0.318046,0
+harmonica,freereeds,note079_v115,train,catalog match,0.396761,0.371369,0
+harmonica,freereeds,note084_v040,train,catalog match,0.307962,0.281351,0
+harmonica,freereeds,note084_v080,held,catalog match,0.352067,0.314322,0
+harmonica,freereeds,note084_v115,held,catalog match,0.573032,0.527266,0
+harmonica,freereeds,note091_v040,train,catalog match,0.23337,0.261931,0
+harmonica,freereeds,note091_v080,train,catalog match,0.06677,0.104205,0
+harmonica,freereeds,note091_v115,train,catalog match,0.2116,0.170934,0
+reed_organ,freereeds,note036_v040,train,proxy,0.026448,0.020336,0
+reed_organ,freereeds,note036_v080,train,proxy,0.020201,0.04427,0
+reed_organ,freereeds,note036_v115,train,proxy,0.132794,0.161633,0
+reed_organ,freereeds,note043_v040,train,proxy,0.059907,0.097481,0
+reed_organ,freereeds,note043_v080,held,proxy,0.06808,0.108687,0
+reed_organ,freereeds,note043_v115,held,proxy,0.119683,0.155214,0
+reed_organ,freereeds,note048_v040,train,proxy,0.015047,0.022143,0
+reed_organ,freereeds,note048_v080,train,proxy,0.088617,0.093113,0
+reed_organ,freereeds,note048_v115,train,proxy,0.028168,0.066274,0
+reed_organ,freereeds,note055_v040,train,proxy,0.041618,0.085138,0
+reed_organ,freereeds,note055_v080,train,proxy,0.068944,0.062126,0
+reed_organ,freereeds,note055_v115,held,proxy,0.116911,0.090798,0
+reed_organ,freereeds,note060_v040,train,proxy,0.032874,0.039769,0
+reed_organ,freereeds,note060_v080,held,proxy,0.039045,0.038202,0
+reed_organ,freereeds,note060_v115,train,proxy,0.046981,0.043479,0
+reed_organ,freereeds,note067_v040,train,proxy,0.018874,0.028103,0
+reed_organ,freereeds,note067_v080,held,proxy,0.160342,0.177057,0
+reed_organ,freereeds,note067_v115,train,proxy,0.140626,0.16015,0
+reed_organ,freereeds,note072_v040,train,proxy,0.015281,0.010324,1
+reed_organ,freereeds,note072_v080,train,proxy,0.131014,0.1393,0
+reed_organ,freereeds,note072_v115,held,proxy,0.203057,0.209879,0
+reed_organ,freereeds,note079_v040,train,proxy,0.024007,0.04311,0
+reed_organ,freereeds,note079_v080,train,proxy,0.292625,0.291546,0
+reed_organ,freereeds,note079_v115,held,proxy,0.134944,0.119795,0
+reed_organ,freereeds,note084_v040,train,proxy,0.054915,0.044477,0
+reed_organ,freereeds,note084_v080,train,proxy,0.109054,0.10627,0
+reed_organ,freereeds,note084_v115,train,proxy,0.048464,0.037071,0
+reed_organ,freereeds,extra,extra,approximate,0.602754,0.602162,0
+tonewheel_organ,organs,note036_v040,train,proxy,0.041342,0.041342,0
+tonewheel_organ,organs,note036_v080,held,proxy,0.127459,0.127459,0
+tonewheel_organ,organs,note036_v115,train,proxy,0.170439,0.170439,0
+tonewheel_organ,organs,note043_v040,train,proxy,0.175952,0.175952,0
+tonewheel_organ,organs,note043_v080,train,proxy,0.305798,0.305798,0
+tonewheel_organ,organs,note043_v115,train,proxy,0.372775,0.372775,0
+tonewheel_organ,organs,note048_v040,held,proxy,0.380543,0.380543,0
+tonewheel_organ,organs,note048_v080,train,proxy,0.393292,0.393292,0
+tonewheel_organ,organs,note048_v115,held,proxy,0.400716,0.400716,0
+tonewheel_organ,organs,note055_v040,train,proxy,0.373849,0.373849,0
+tonewheel_organ,organs,note055_v080,held,proxy,0.369878,0.369878,0
+tonewheel_organ,organs,note055_v115,held,proxy,0.384425,0.384425,0
+tonewheel_organ,organs,note060_v040,train,proxy,0.080051,0.080051,0
+tonewheel_organ,organs,note060_v080,train,proxy,0.22782,0.22782,0
+tonewheel_organ,organs,note060_v115,train,proxy,0.362403,0.362403,0
+tonewheel_organ,organs,note067_v040,train,proxy,0.463217,0.463217,0
+tonewheel_organ,organs,note067_v080,train,proxy,0.504653,0.504653,0
+tonewheel_organ,organs,note067_v115,train,proxy,0.547609,0.547609,0
+tonewheel_organ,organs,note072_v040,train,proxy,0.256165,0.256165,0
+tonewheel_organ,organs,note072_v080,held,proxy,0.383751,0.383751,0
+tonewheel_organ,organs,note072_v115,train,proxy,0.452791,0.452791,0
+tonewheel_organ,organs,note079_v040,held,proxy,0.858212,0.858212,0
+tonewheel_organ,organs,note079_v080,train,proxy,0.845335,0.845335,0
+tonewheel_organ,organs,note079_v115,train,proxy,0.812201,0.812201,0
+tonewheel_organ,organs,note084_v040,train,proxy,0.131364,0.131364,0
+tonewheel_organ,organs,note084_v080,train,proxy,0.199076,0.199076,0
+tonewheel_organ,organs,note084_v115,train,proxy,0.251161,0.251161,0
+tonewheel_organ,organs,extra,extra,approximate,0.829282,0.829282,0
+pipe_organ,organs,note036_v040,held,catalog match,0.498225,0.489234,0
+pipe_organ,organs,note036_v080,train,catalog match,0.234185,0.236244,0
+pipe_organ,organs,note036_v115,train,catalog match,0.262831,0.249219,0
+pipe_organ,organs,note043_v040,train,catalog match,0.106475,0.100154,0
+pipe_organ,organs,note043_v080,train,catalog match,0.116374,0.111814,0
+pipe_organ,organs,note043_v115,held,catalog match,0.256984,0.253143,0
+pipe_organ,organs,note048_v040,train,catalog match,0.175894,0.183416,0
+pipe_organ,organs,note048_v080,train,catalog match,0.144361,0.148038,0
+pipe_organ,organs,note048_v115,train,catalog match,0.219259,0.233013,0
+pipe_organ,organs,note055_v040,held,catalog match,0.117935,0.128449,0
+pipe_organ,organs,note055_v080,train,catalog match,0.098753,0.101004,0
+pipe_organ,organs,note055_v115,train,catalog match,0.399654,0.39126,0
+pipe_organ,organs,note060_v040,train,catalog match,0.083523,0.087202,0
+pipe_organ,organs,note060_v080,train,catalog match,0.025154,0.028596,0
+pipe_organ,organs,note060_v115,held,catalog match,0.157733,0.16203,0
+pipe_organ,organs,note067_v040,train,catalog match,0.133093,0.139489,0
+pipe_organ,organs,note067_v080,train,catalog match,0.06792,0.072153,0
+pipe_organ,organs,note067_v115,train,catalog match,0.096861,0.109601,0
+pipe_organ,organs,note072_v040,held,catalog match,0.257091,0.261683,0
+pipe_organ,organs,note072_v080,train,catalog match,0.230418,0.230717,0
+pipe_organ,organs,note072_v115,train,catalog match,0.278347,0.271283,0
+pipe_organ,organs,note079_v040,train,catalog match,0.123472,0.133235,0
+pipe_organ,organs,note079_v080,held,catalog match,0.386544,0.400425,0
+pipe_organ,organs,note079_v115,held,catalog match,0.321641,0.336963,0
+pipe_organ,organs,note084_v040,train,catalog match,0.385801,0.397819,0
+pipe_organ,organs,note084_v080,train,catalog match,0.277688,0.277673,0
+pipe_organ,organs,note084_v115,train,catalog match,0.277792,0.278035,0
+marimba,mallets,note048_v040,train,catalog match,0.011766,0.01184,1
+marimba,mallets,note048_v080,held,catalog match,0.032531,0.032582,0
+marimba,mallets,note048_v115,train,catalog match,0.199237,0.199266,0
+marimba,mallets,note055_v040,train,catalog match,0.004796,0.004744,1
+marimba,mallets,note055_v080,train,catalog match,0.009463,0.009354,1
+marimba,mallets,note055_v115,train,catalog match,0.042544,0.042303,0
+marimba,mallets,note060_v040,train,catalog match,0.004545,0.004336,1
+marimba,mallets,note060_v080,train,catalog match,0.00821,0.007973,1
+marimba,mallets,note060_v115,held,catalog match,0.003898,0.003807,1
+marimba,mallets,note067_v040,train,catalog match,0.005341,0.005549,1
+marimba,mallets,note067_v080,train,catalog match,0.005623,0.005827,1
+marimba,mallets,note067_v115,held,catalog match,0.026162,0.026068,0
+marimba,mallets,note072_v040,train,catalog match,0.007459,0.007284,1
+marimba,mallets,note072_v080,train,catalog match,0.007541,0.007309,1
+marimba,mallets,note072_v115,train,catalog match,0.018163,0.017897,1
+marimba,mallets,note079_v040,held,catalog match,0.006912,0.007197,1
+marimba,mallets,note079_v080,train,catalog match,0.007013,0.007247,1
+marimba,mallets,note079_v115,train,catalog match,0.007913,0.008051,1
+marimba,mallets,note084_v040,train,catalog match,0.011061,0.010606,1
+marimba,mallets,note084_v080,held,catalog match,0.011352,0.010892,1
+marimba,mallets,note084_v115,train,catalog match,0.012718,0.012263,1
+vibraphone,mallets,note053_v040,held,catalog match,0.649783,0.65006,0
+vibraphone,mallets,note053_v080,train,catalog match,0.651801,0.651984,0
+vibraphone,mallets,note053_v115,train,catalog match,0.962325,0.962402,0
+vibraphone,mallets,note060_v040,held,catalog match,0.001375,0.001298,1
+vibraphone,mallets,note060_v080,train,catalog match,0.002471,0.002076,1
+vibraphone,mallets,note060_v115,train,catalog match,0.012907,0.013164,1
+vibraphone,mallets,note065_v040,train,catalog match,0.001225,0.001297,1
+vibraphone,mallets,note065_v080,train,catalog match,0.003754,0.003956,1
+vibraphone,mallets,note065_v115,train,catalog match,0.003017,0.002636,1
+vibraphone,mallets,note072_v040,train,catalog match,0.00039,0.00039,1
+vibraphone,mallets,note072_v080,train,catalog match,0.000546,0.000555,1
+vibraphone,mallets,note072_v115,train,catalog match,0.006959,0.006919,1
+vibraphone,mallets,note077_v040,train,catalog match,0.000902,0.000908,1
+vibraphone,mallets,note077_v080,held,catalog match,0.000913,0.000919,1
+vibraphone,mallets,note077_v115,train,catalog match,0.000956,0.000967,1
+vibraphone,mallets,note084_v040,train,catalog match,0.000507,0.000524,1
+vibraphone,mallets,note084_v080,train,catalog match,0.000572,0.000562,1
+vibraphone,mallets,note084_v115,train,catalog match,0.000977,0.000852,1
+vibraphone,mallets,note089_v040,held,catalog match,0.001213,0.001222,1
+vibraphone,mallets,note089_v080,train,catalog match,0.001213,0.001223,1
+vibraphone,mallets,note089_v115,held,catalog match,0.001521,0.001536,1
+celesta,mallets,note060_v040,train,proxy,0.005956,0.005714,1
+celesta,mallets,note060_v080,train,proxy,0.005929,0.005731,1
+celesta,mallets,note060_v115,train,proxy,0.005624,0.005455,1
+celesta,mallets,note067_v040,held,proxy,0.031516,0.031564,0
+celesta,mallets,note067_v080,held,proxy,0.031626,0.031674,0
+celesta,mallets,note067_v115,train,proxy,0.031788,0.031836,0
+celesta,mallets,note072_v040,train,proxy,0.002731,0.002905,1
+celesta,mallets,note072_v080,train,proxy,0.002702,0.002895,1
+celesta,mallets,note072_v115,held,proxy,0.003043,0.003254,1
+celesta,mallets,note079_v040,train,proxy,0.003693,0.003761,1
+celesta,mallets,note079_v080,train,proxy,0.003754,0.00383,1
+celesta,mallets,note079_v115,train,proxy,0.003742,0.003823,1
+celesta,mallets,note084_v040,train,proxy,0.002712,0.002712,1
+celesta,mallets,note084_v080,train,proxy,0.002606,0.002606,1
+celesta,mallets,note084_v115,train,proxy,0.002488,0.002488,1
+celesta,mallets,note091_v040,train,proxy,0.027936,0.027936,0
+celesta,mallets,note091_v080,held,proxy,0.027981,0.027981,0
+celesta,mallets,note091_v115,train,proxy,0.028017,0.028017,0
+celesta,mallets,note096_v040,train,proxy,0.038236,0.038236,0
+celesta,mallets,note096_v080,train,proxy,0.038251,0.038251,0
+celesta,mallets,note096_v115,held,proxy,0.038454,0.038454,0
+celesta,mallets,extra,extra,approximate,0.016487,0.018187,1
+tubular_bells,mallets,note060_v040,held,catalog match,0.311854,0.279744,0
+tubular_bells,mallets,note060_v080,train,catalog match,0.277754,0.248431,0
+tubular_bells,mallets,note060_v115,train,catalog match,0.305784,0.289615,0
+tubular_bells,mallets,note064_v040,train,catalog match,0.102683,0.169165,0
+tubular_bells,mallets,note064_v080,held,catalog match,0.126163,0.188071,0
+tubular_bells,mallets,note064_v115,train,catalog match,0.164272,0.169884,0
+tubular_bells,mallets,note068_v040,train,catalog match,0.216503,0.217938,0
+tubular_bells,mallets,note068_v080,train,catalog match,0.198005,0.199329,0
+tubular_bells,mallets,note068_v115,train,catalog match,0.347645,0.354865,0
+tubular_bells,mallets,note072_v040,held,catalog match,0.140437,0.136699,0
+tubular_bells,mallets,note072_v080,train,catalog match,0.161601,0.158269,0
+tubular_bells,mallets,note072_v115,train,catalog match,0.371665,0.401966,0
+tubular_bells,mallets,note076_v040,train,catalog match,0.386383,0.411339,0
+tubular_bells,mallets,note076_v080,held,catalog match,0.419321,0.443721,0
+tubular_bells,mallets,note076_v115,train,catalog match,0.368446,0.382189,0
+steelpan,mallets,note060_v040,held,proxy,0.754953,0.750326,0
+steelpan,mallets,note060_v080,train,proxy,0.911558,0.899002,0
+steelpan,mallets,note060_v115,train,proxy,0.916718,0.805279,0
+steelpan,mallets,note064_v040,held,proxy,0.468594,0.438663,0
+steelpan,mallets,note064_v080,train,proxy,0.736407,0.676894,0
+steelpan,mallets,note064_v115,train,proxy,0.788171,0.684431,0
+steelpan,mallets,note067_v040,train,proxy,0.442632,0.422061,0
+steelpan,mallets,note067_v080,train,proxy,0.74599,0.69872,0
+steelpan,mallets,note067_v115,train,proxy,0.847673,0.759648,0
+steelpan,mallets,note072_v040,train,proxy,0.049026,0.094807,0
+steelpan,mallets,note072_v080,train,proxy,0.066903,0.17158,0
+steelpan,mallets,note072_v115,train,proxy,0.115483,0.314003,0
+steelpan,mallets,note076_v040,train,proxy,0.021575,0.029458,0
+steelpan,mallets,note076_v080,held,proxy,0.054081,0.048903,0
+steelpan,mallets,note076_v115,train,proxy,0.068475,0.059844,0
+steelpan,mallets,note079_v040,train,proxy,0.012988,0.011817,1
+steelpan,mallets,note079_v080,held,proxy,0.053268,0.049905,0
+steelpan,mallets,note079_v115,train,proxy,0.065192,0.060417,0
+steelpan,mallets,note084_v040,held,proxy,0.022363,0.022244,0
+steelpan,mallets,note084_v080,train,proxy,0.028655,0.028411,0
+steelpan,mallets,note084_v115,train,proxy,0.026445,0.027737,0
+steelpan,mallets,extra,extra,approximate,0.774919,0.707098,0
+bongos,mallets,note060_v040,train,catalog match,0.501044,0.500836,0
+bongos,mallets,note060_v080,held,catalog match,0.412192,0.411717,0
+bongos,mallets,note060_v115,train,catalog match,0.428978,0.42827,0
+bongos,mallets,note061_v040,train,catalog match,0.256191,0.258041,0
+bongos,mallets,note061_v080,train,catalog match,0.233068,0.232843,0
+bongos,mallets,note061_v115,train,catalog match,0.224156,0.223016,0
+bongos,mallets,note062_v040,train,catalog match,0.091923,0.092526,0
+bongos,mallets,note062_v080,train,catalog match,0.070952,0.069645,0
+bongos,mallets,note062_v115,train,catalog match,0.167233,0.165559,0
+bongos,mallets,note063_v040,train,catalog match,0.528284,0.528627,0
+bongos,mallets,note063_v080,train,catalog match,0.593825,0.594147,0
+bongos,mallets,note063_v115,train,catalog match,0.557233,0.557888,0
+bongos,mallets,note064_v040,held,catalog match,0.414069,0.41347,0
+bongos,mallets,note064_v080,train,catalog match,0.459787,0.458038,0
+bongos,mallets,note064_v115,held,catalog match,0.522577,0.522934,0
+bongos,mallets,note065_v040,train,catalog match,0.663617,0.663467,0
+bongos,mallets,note065_v080,held,catalog match,0.664346,0.66422,0
+bongos,mallets,note065_v115,train,catalog match,0.658612,0.656858,0
+congas,mallets,note060_v040,train,catalog match,0.407001,0.440547,0
+congas,mallets,note060_v080,held,catalog match,0.346773,0.381077,0
+congas,mallets,note060_v115,train,catalog match,0.331534,0.344864,0
+congas,mallets,note061_v040,held,catalog match,0.868361,0.875439,0
+congas,mallets,note061_v080,train,catalog match,0.857861,0.864266,0
+congas,mallets,note061_v115,held,catalog match,0.848108,0.855948,0
+congas,mallets,note062_v040,train,catalog match,0.328845,0.355427,0
+congas,mallets,note062_v080,train,catalog match,0.304294,0.310249,0
+congas,mallets,note062_v115,train,catalog match,0.431459,0.466515,0
+congas,mallets,note063_v040,held,catalog match,0.87343,0.870069,0
+congas,mallets,note063_v080,train,catalog match,0.83788,0.834537,0
+congas,mallets,note063_v115,train,catalog match,0.736888,0.729196,0
+congas,mallets,note064_v040,train,catalog match,0.568741,0.586716,0
+congas,mallets,note064_v080,train,catalog match,0.557372,0.59584,0
+congas,mallets,note064_v115,train,catalog match,0.465219,0.506044,0
+didgeridoo,didgeridoo,extra,extra,approximate,0.627518,0.627518,0
+mago_didgeridoo,didgeridoo,extra,extra,approximate,0.325983,0.325983,0
+acid_didgeridoo,didgeridoo,extra,extra,approximate,0.422228,0.422228,0
+steel_guitar,world_plucked,extra,extra,approximate,0.93613,0.37092,0
+twelve_string_guitar,world_plucked,extra,extra,approximate,0.7688,0.231437,0
+banjo,world_plucked,note050_v040,train,proxy,0.046683,0.060503,0
+banjo,world_plucked,note050_v080,held,proxy,0.219381,0.153455,0
+banjo,world_plucked,note050_v115,train,proxy,0.228567,0.180518,0
+banjo,world_plucked,note055_v040,train,proxy,0.196954,0.199901,0
+banjo,world_plucked,note055_v080,train,proxy,0.326723,0.366264,0
+banjo,world_plucked,note055_v115,train,proxy,0.360326,0.424567,0
+banjo,world_plucked,note060_v040,held,proxy,0.239465,0.209118,0
+banjo,world_plucked,note060_v080,held,proxy,0.264254,0.19141,0
+banjo,world_plucked,note060_v115,train,proxy,0.301252,0.217749,0
+banjo,world_plucked,note067_v040,held,proxy,0.06002,0.039101,0
+banjo,world_plucked,note067_v080,train,proxy,0.065063,0.052855,0
+banjo,world_plucked,note067_v115,train,proxy,0.139996,0.127623,0
+banjo,world_plucked,note072_v040,train,proxy,0.337401,0.205893,0
+banjo,world_plucked,note072_v080,train,proxy,0.211847,0.106809,0
+banjo,world_plucked,note072_v115,train,proxy,0.095808,0.074412,0
+banjo,world_plucked,note079_v040,train,proxy,0.205677,0.118648,0
+banjo,world_plucked,note079_v080,train,proxy,0.140213,0.076093,0
+banjo,world_plucked,note079_v115,train,proxy,0.092389,0.05134,0
+banjo,world_plucked,note084_v040,train,proxy,0.911244,0.910665,0
+banjo,world_plucked,note084_v080,held,proxy,0.879902,0.878392,0
+banjo,world_plucked,note084_v115,train,proxy,0.724608,0.72326,0
+banjo,world_plucked,extra,extra,approximate,0.329543,0.326906,0
+mandolin,world_plucked,extra,extra,approximate,0.849253,0.446612,0
+sitar,world_plucked,note048_v040,train,proxy,0.365014,0.327631,0
+sitar,world_plucked,note048_v080,train,proxy,0.309129,0.292315,0
+sitar,world_plucked,note048_v115,train,proxy,0.643168,0.603172,0
+sitar,world_plucked,note055_v040,held,proxy,0.030446,0.031933,0
+sitar,world_plucked,note055_v080,train,proxy,0.175973,0.17612,0
+sitar,world_plucked,note055_v115,held,proxy,0.406869,0.405678,0
+sitar,world_plucked,note060_v040,train,proxy,0.652248,0.638129,0
+sitar,world_plucked,note060_v080,train,proxy,0.771405,0.703815,0
+sitar,world_plucked,note060_v115,train,proxy,0.864714,0.896585,0
+sitar,world_plucked,note067_v040,train,proxy,0.012805,0.010657,1
+sitar,world_plucked,note067_v080,train,proxy,0.110693,0.110003,0
+sitar,world_plucked,note067_v115,train,proxy,0.376379,0.37592,0
+sitar,world_plucked,note072_v040,held,proxy,0.071433,0.07199,0
+sitar,world_plucked,note072_v080,train,proxy,0.066332,0.06336,0
+sitar,world_plucked,note072_v115,train,proxy,0.366706,0.361177,0
+sitar,world_plucked,note079_v040,train,proxy,0.074511,0.0775,0
+sitar,world_plucked,note079_v080,train,proxy,0.057633,0.063301,0
+sitar,world_plucked,note079_v115,held,proxy,0.210293,0.220976,0
+sitar,world_plucked,note084_v040,train,proxy,0.137261,0.14004,0
+sitar,world_plucked,note084_v080,train,proxy,0.259019,0.285328,0
+sitar,world_plucked,note084_v115,held,proxy,0.35182,0.451354,0
+sitar,world_plucked,extra,extra,approximate,0.44646,0.324352,0
+koto,world_plucked,note048_v040,train,proxy,0.29639,0.449303,0
+koto,world_plucked,note048_v080,held,proxy,0.567691,0.585201,0
+koto,world_plucked,note048_v115,train,proxy,0.623214,0.644713,0
+koto,world_plucked,note055_v040,held,proxy,0.45486,0.599509,0
+koto,world_plucked,note055_v080,train,proxy,0.375795,0.432998,0
+koto,world_plucked,note055_v115,train,proxy,0.475939,0.505837,0
+koto,world_plucked,note060_v040,train,proxy,0.062515,0.071607,0
+koto,world_plucked,note060_v080,train,proxy,0.170138,0.176817,0
+koto,world_plucked,note060_v115,train,proxy,0.3634,0.368748,0
+koto,world_plucked,note067_v040,train,proxy,0.053578,0.056614,0
+koto,world_plucked,note067_v080,held,proxy,0.174877,0.177555,0
+koto,world_plucked,note067_v115,train,proxy,0.154583,0.158403,0
+koto,world_plucked,note072_v040,train,proxy,0.248169,0.079441,0
+koto,world_plucked,note072_v080,train,proxy,0.560462,0.192972,0
+koto,world_plucked,note072_v115,held,proxy,0.761067,0.358926,0
+koto,world_plucked,note079_v040,train,proxy,0.702834,0.450715,0
+koto,world_plucked,note079_v080,train,proxy,0.407471,0.307746,0
+koto,world_plucked,note079_v115,held,proxy,0.587778,0.507801,0
+koto,world_plucked,note084_v040,train,proxy,0.797511,0.749607,0
+koto,world_plucked,note084_v080,train,proxy,0.80871,0.709942,0
+koto,world_plucked,note084_v115,train,proxy,0.808119,0.79287,0
+koto,world_plucked,extra,extra,approximate,0.540081,0.405236,0
+guzheng,world_plucked,note048_v040,train,proxy,0.331166,0.339921,0
+guzheng,world_plucked,note048_v080,train,proxy,0.564129,0.532125,0
+guzheng,world_plucked,note048_v115,train,proxy,0.595488,0.567795,0
+guzheng,world_plucked,note055_v040,train,proxy,0.351401,0.418236,0
+guzheng,world_plucked,note055_v080,train,proxy,0.349752,0.264586,0
+guzheng,world_plucked,note055_v115,held,proxy,0.34769,0.356793,0
+guzheng,world_plucked,note060_v040,train,proxy,0.065928,0.04761,0
+guzheng,world_plucked,note060_v080,train,proxy,0.161116,0.146299,0
+guzheng,world_plucked,note060_v115,train,proxy,0.339647,0.320436,0
+guzheng,world_plucked,note067_v040,train,proxy,0.06119,0.062638,0
+guzheng,world_plucked,note067_v080,train,proxy,0.173708,0.174546,0
+guzheng,world_plucked,note067_v115,train,proxy,0.154959,0.153938,0
+guzheng,world_plucked,note072_v040,held,proxy,0.224536,0.225443,0
+guzheng,world_plucked,note072_v080,train,proxy,0.259893,0.260524,0
+guzheng,world_plucked,note072_v115,train,proxy,0.24323,0.242788,0
+guzheng,world_plucked,note079_v040,train,proxy,0.263682,0.589801,0
+guzheng,world_plucked,note079_v080,held,proxy,0.371397,0.598206,0
+guzheng,world_plucked,note079_v115,train,proxy,0.272144,0.636669,0
+guzheng,world_plucked,note084_v040,train,proxy,0.499351,0.543309,0
+guzheng,world_plucked,note084_v080,held,proxy,0.51854,0.67196,0
+guzheng,world_plucked,note084_v115,held,proxy,0.656868,0.766498,0
+guzheng,world_plucked,extra,extra,approximate,0.781309,0.699117,0
+oud,world_plucked,extra,extra,approximate,0.381022,0.167552,0
+bagpipes,world_winds,extra,extra,approximate,0.403208,0.347423,0
+shakuhachi,world_winds,note072_v040,held,proxy,0.017362,0.01906,1
+shakuhachi,world_winds,note072_v080,train,proxy,0.010896,0.014882,1
+shakuhachi,world_winds,note072_v115,held,proxy,0.00907,0.016934,1
+shakuhachi,world_winds,note074_v040,held,proxy,0.041036,0.058649,0
+shakuhachi,world_winds,note074_v080,train,proxy,0.030653,0.074042,0
+shakuhachi,world_winds,note074_v115,train,proxy,0.048333,0.119621,0
+shakuhachi,world_winds,note076_v040,train,proxy,0.053909,0.076804,0
+shakuhachi,world_winds,note076_v080,train,proxy,0.033852,0.046048,0
+shakuhachi,world_winds,note076_v115,train,proxy,0.027293,0.042601,0
+shakuhachi,world_winds,note079_v040,train,proxy,0.031322,0.030558,0
+shakuhachi,world_winds,note079_v080,train,proxy,0.023121,0.028142,0
+shakuhachi,world_winds,note079_v115,held,proxy,0.01914,0.024931,0
+shakuhachi,world_winds,note081_v040,train,proxy,0.029324,0.038301,0
+shakuhachi,world_winds,note081_v080,train,proxy,0.01525,0.031012,0
+shakuhachi,world_winds,note081_v115,train,proxy,0.012079,0.029555,0
+shakuhachi,world_winds,note084_v040,train,proxy,0.023561,0.024024,0
+shakuhachi,world_winds,note084_v080,held,proxy,0.007782,0.008554,1
+shakuhachi,world_winds,note084_v115,train,proxy,0.008463,0.009166,1
+shakuhachi,world_winds,note086_v040,train,proxy,0.035422,0.036011,0
+shakuhachi,world_winds,note086_v080,train,proxy,0.020593,0.021377,0
+shakuhachi,world_winds,note086_v115,train,proxy,0.005418,0.006582,1
+shakuhachi,world_winds,extra,extra,approximate,0.753085,0.718176,0
+pan_flute,world_winds,note065_v040,train,proxy,0.016469,0.020755,0
+pan_flute,world_winds,note065_v080,train,proxy,0.011288,0.020335,0
+pan_flute,world_winds,note065_v115,train,proxy,0.006793,0.023366,0
+pan_flute,world_winds,note069_v040,train,proxy,0.030764,0.058494,0
+pan_flute,world_winds,note069_v080,train,proxy,0.006006,0.098122,0
+pan_flute,world_winds,note069_v115,train,proxy,0.008355,0.113697,0
+pan_flute,world_winds,note072_v040,train,proxy,0.009872,0.014228,1
+pan_flute,world_winds,note072_v080,train,proxy,0.005823,0.011328,1
+pan_flute,world_winds,note072_v115,train,proxy,0.002179,0.007288,1
+pan_flute,world_winds,note076_v040,train,proxy,0.010034,0.014406,1
+pan_flute,world_winds,note076_v080,train,proxy,0.001797,0.00411,1
+pan_flute,world_winds,note076_v115,train,proxy,0.01063,0.008667,1
+pan_flute,world_winds,note079_v040,held,proxy,0.019282,0.019474,1
+pan_flute,world_winds,note079_v080,held,proxy,0.010721,0.011969,1
+pan_flute,world_winds,note079_v115,held,proxy,0.00377,0.009062,1
+pan_flute,world_winds,note084_v040,train,proxy,0.016338,0.019503,1
+pan_flute,world_winds,note084_v080,train,proxy,0.005795,0.001972,1
+pan_flute,world_winds,note084_v115,train,proxy,0.021446,0.017423,1
+pan_flute,world_winds,note088_v040,held,proxy,0.030505,0.030168,0
+pan_flute,world_winds,note088_v080,held,proxy,0.022155,0.016104,1
+pan_flute,world_winds,note088_v115,train,proxy,0.034457,0.029545,0
+pan_flute,world_winds,extra,extra,approximate,0.052626,0.048113,0
+erhu,world_winds,note062_v040,train,catalog match,0.574977,0.390935,0
+erhu,world_winds,note062_v080,train,catalog match,0.575038,0.391084,0
+erhu,world_winds,note062_v115,train,catalog match,0.575318,0.391231,0
+erhu,world_winds,note065_v040,train,catalog match,0.364974,0.334811,0
+erhu,world_winds,note065_v080,train,catalog match,0.365039,0.334857,0
+erhu,world_winds,note065_v115,train,catalog match,0.364994,0.334613,0
+erhu,world_winds,note069_v040,train,catalog match,0.392584,0.1467,0
+erhu,world_winds,note069_v080,train,catalog match,0.392653,0.146715,0
+erhu,world_winds,note069_v115,train,catalog match,0.392418,0.146733,0
+erhu,world_winds,note072_v040,train,catalog match,0.973035,0.955856,0
+erhu,world_winds,note072_v080,held,catalog match,0.973075,0.955808,0
+erhu,world_winds,note072_v115,held,catalog match,0.972953,0.95573,0
+erhu,world_winds,note076_v040,held,catalog match,0.444137,0.521043,0
+erhu,world_winds,note076_v080,held,catalog match,0.443417,0.520438,0
+erhu,world_winds,note076_v115,train,catalog match,0.442142,0.520843,0
+erhu,world_winds,note079_v040,train,catalog match,0.291619,0.295655,0
+erhu,world_winds,note079_v080,train,catalog match,0.291511,0.295408,0
+erhu,world_winds,note079_v115,train,catalog match,0.291419,0.295357,0
+erhu,world_winds,note081_v040,held,catalog match,0.135787,0.079284,0
+erhu,world_winds,note081_v080,train,catalog match,0.135928,0.079338,0
+erhu,world_winds,note081_v115,train,catalog match,0.135918,0.079332,0
+tabla,world_winds,extra,extra,approximate,0.937688,0.920787,0
+djembe,world_winds,extra,extra,approximate,0.006551,0.030834,0
+pianet_t,historic_keys,extra,extra,approximate,0.401601,0.406439,0
+harpsichord,historic_keys,note036_v040,train,catalog match,0.338555,0.346993,0
+harpsichord,historic_keys,note036_v080,train,catalog match,0.337899,0.346214,0
+harpsichord,historic_keys,note036_v115,held,catalog match,0.337206,0.345375,0
+harpsichord,historic_keys,note043_v040,held,catalog match,0.235994,0.236583,0
+harpsichord,historic_keys,note043_v080,train,catalog match,0.235809,0.236381,0
+harpsichord,historic_keys,note043_v115,held,catalog match,0.235619,0.236176,0
+harpsichord,historic_keys,note048_v040,train,catalog match,0.144662,0.138284,0
+harpsichord,historic_keys,note048_v080,train,catalog match,0.144219,0.137814,0
+harpsichord,historic_keys,note048_v115,train,catalog match,0.14378,0.137322,0
+harpsichord,historic_keys,note055_v040,train,catalog match,0.182856,0.154722,0
+harpsichord,historic_keys,note055_v080,train,catalog match,0.182404,0.154296,0
+harpsichord,historic_keys,note055_v115,held,catalog match,0.181958,0.153873,0
+harpsichord,historic_keys,note060_v040,train,catalog match,0.269005,0.206235,0
+harpsichord,historic_keys,note060_v080,held,catalog match,0.267686,0.205666,0
+harpsichord,historic_keys,note060_v115,held,catalog match,0.265697,0.204537,0
+harpsichord,historic_keys,note067_v040,train,catalog match,0.156428,0.127863,0
+harpsichord,historic_keys,note067_v080,train,catalog match,0.156264,0.127735,0
+harpsichord,historic_keys,note067_v115,train,catalog match,0.156102,0.127609,0
+harpsichord,historic_keys,note072_v040,train,catalog match,0.504771,0.443506,0
+harpsichord,historic_keys,note072_v080,train,catalog match,0.504189,0.443005,0
+harpsichord,historic_keys,note072_v115,train,catalog match,0.503591,0.442449,0
+harpsichord,historic_keys,note079_v040,train,catalog match,0.370878,0.495522,0
+harpsichord,historic_keys,note079_v080,train,catalog match,0.370866,0.495497,0
+harpsichord,historic_keys,note079_v115,train,catalog match,0.370855,0.495468,0
+harpsichord,historic_keys,note084_v040,held,catalog match,0.191057,0.23836,0
+harpsichord,historic_keys,note084_v080,train,catalog match,0.190997,0.238284,0
+harpsichord,historic_keys,note084_v115,train,catalog match,0.190938,0.238162,0
+clavinet,historic_keys,note036_v040,train,proxy,0.322795,0.322392,0
+clavinet,historic_keys,note036_v080,train,proxy,0.079004,0.078599,0
+clavinet,historic_keys,note036_v115,train,proxy,0.267612,0.267181,0
+clavinet,historic_keys,note043_v040,held,proxy,0.254976,0.25372,0
+clavinet,historic_keys,note043_v080,train,proxy,0.12086,0.11971,0
+clavinet,historic_keys,note043_v115,train,proxy,0.387116,0.383943,0
+clavinet,historic_keys,note048_v040,train,proxy,0.614362,0.613362,0
+clavinet,historic_keys,note048_v080,train,proxy,0.282012,0.27799,0
+clavinet,historic_keys,note048_v115,held,proxy,0.663574,0.662167,0
+clavinet,historic_keys,note055_v040,train,proxy,0.662761,0.661547,0
+clavinet,historic_keys,note055_v080,train,proxy,0.481851,0.47481,0
+clavinet,historic_keys,note055_v115,train,proxy,0.784609,0.782021,0
+clavinet,historic_keys,note060_v040,held,proxy,0.583737,0.580188,0
+clavinet,historic_keys,note060_v080,held,proxy,0.605816,0.605078,0
+clavinet,historic_keys,note060_v115,train,proxy,0.739091,0.738849,0
+clavinet,historic_keys,note067_v040,held,proxy,0.508722,0.513363,0
+clavinet,historic_keys,note067_v080,train,proxy,0.607467,0.604202,0
+clavinet,historic_keys,note067_v115,train,proxy,0.586678,0.579969,0
+clavinet,historic_keys,note072_v040,train,proxy,0.193401,0.196922,0
+clavinet,historic_keys,note072_v080,train,proxy,0.471545,0.489162,0
+clavinet,historic_keys,note072_v115,train,proxy,0.510387,0.509731,0
+clavinet,historic_keys,note079_v040,train,proxy,0.888147,0.889465,0
+clavinet,historic_keys,note079_v080,train,proxy,0.873738,0.875024,0
+clavinet,historic_keys,note079_v115,train,proxy,0.421343,0.422759,0
+clavinet,historic_keys,note084_v040,held,proxy,0.809913,0.814753,0
+clavinet,historic_keys,note084_v080,held,proxy,0.9111,0.917209,0
+clavinet,historic_keys,note084_v115,train,proxy,0.630482,0.638301,0
+clavinet,historic_keys,extra,extra,approximate,0.104314,0.100671,0
+timpani,historic_keys,note042_v040,train,catalog match,0.242662,0.241136,0
+timpani,historic_keys,note042_v080,train,catalog match,0.418583,0.416885,0
+timpani,historic_keys,note042_v115,train,catalog match,0.439313,0.435623,0
+timpani,historic_keys,note046_v040,train,catalog match,0.212314,0.211546,0
+timpani,historic_keys,note046_v080,train,catalog match,0.309026,0.304086,0
+timpani,historic_keys,note046_v115,train,catalog match,0.412755,0.408781,0
+timpani,historic_keys,note049_v040,train,catalog match,0.191588,0.191154,0
+timpani,historic_keys,note049_v080,train,catalog match,0.386905,0.383526,0
+timpani,historic_keys,note049_v115,held,catalog match,0.392508,0.389942,0
+timpani,historic_keys,note052_v040,held,catalog match,0.103516,0.101186,0
+timpani,historic_keys,note052_v080,train,catalog match,0.147181,0.143115,0
+timpani,historic_keys,note052_v115,held,catalog match,0.423047,0.418755,0
+timpani,historic_keys,note054_v040,train,catalog match,0.512652,0.51099,0
+timpani,historic_keys,note054_v080,held,catalog match,0.399486,0.396599,0
+timpani,historic_keys,note054_v115,train,catalog match,0.50433,0.500512,0
+xylophone,historic_keys,note055_v040,train,catalog match,0.97794,0.978537,0
+xylophone,historic_keys,note055_v080,train,catalog match,0.976931,0.977885,0
+xylophone,historic_keys,note055_v115,held,catalog match,0.952415,0.953269,0
+xylophone,historic_keys,note060_v040,held,catalog match,0.991029,0.988559,0
+xylophone,historic_keys,note060_v080,train,catalog match,0.992388,0.992227,0
+xylophone,historic_keys,note060_v115,train,catalog match,0.997507,0.997617,0
+xylophone,historic_keys,note067_v040,train,catalog match,0.997855,0.997817,0
+xylophone,historic_keys,note067_v080,train,catalog match,0.997882,0.997845,0
+xylophone,historic_keys,note067_v115,train,catalog match,0.995323,0.995269,0
+xylophone,historic_keys,note072_v040,held,catalog match,0.999859,0.999861,0
+xylophone,historic_keys,note072_v080,held,catalog match,0.999872,0.99987,0
+xylophone,historic_keys,note072_v115,train,catalog match,0.967011,0.967007,0
+xylophone,historic_keys,note079_v040,train,catalog match,0.998423,0.998443,0
+xylophone,historic_keys,note079_v080,train,catalog match,0.998474,0.998479,0
+xylophone,historic_keys,note079_v115,held,catalog match,0.942567,0.951505,0
+xylophone,historic_keys,note084_v040,train,catalog match,0.999117,0.999088,0
+xylophone,historic_keys,note084_v080,train,catalog match,0.999287,0.999237,0
+xylophone,historic_keys,note084_v115,train,catalog match,0.998849,0.998815,0
+xylophone,historic_keys,note091_v040,train,catalog match,0.999443,0.999463,0
+xylophone,historic_keys,note091_v080,held,catalog match,0.999602,0.999583,0
+xylophone,historic_keys,note091_v115,train,catalog match,0.999534,0.999512,0
+xylophone,historic_keys,note096_v040,train,catalog match,0.999203,0.99917,0
+xylophone,historic_keys,note096_v080,train,catalog match,0.999279,0.999257,0
+xylophone,historic_keys,note096_v115,train,catalog match,0.999199,0.99919,0
+glockenspiel,historic_keys,note067_v040,held,catalog match,0.995166,0.995359,0
+glockenspiel,historic_keys,note067_v080,train,catalog match,0.995774,0.995934,0
+glockenspiel,historic_keys,note067_v115,held,catalog match,0.995368,0.995562,0
+glockenspiel,historic_keys,note072_v040,held,catalog match,0.994911,0.994926,0
+glockenspiel,historic_keys,note072_v080,train,catalog match,0.985773,0.985817,0
+glockenspiel,historic_keys,note072_v115,train,catalog match,0.982445,0.982478,0
+glockenspiel,historic_keys,note079_v040,train,catalog match,0.987765,0.99067,0
+glockenspiel,historic_keys,note079_v080,train,catalog match,0.976029,0.979924,0
+glockenspiel,historic_keys,note079_v115,train,catalog match,0.988189,0.988204,0
+glockenspiel,historic_keys,note084_v040,train,catalog match,0.995421,0.995264,0
+glockenspiel,historic_keys,note084_v080,train,catalog match,0.97825,0.986493,0
+glockenspiel,historic_keys,note084_v115,train,catalog match,0.92558,0.948246,0
+glockenspiel,historic_keys,note091_v040,train,catalog match,0.994612,0.994486,0
+glockenspiel,historic_keys,note091_v080,train,catalog match,0.995065,0.993388,0
+glockenspiel,historic_keys,note091_v115,train,catalog match,0.994419,0.995767,0
+glockenspiel,historic_keys,note096_v040,train,catalog match,0.989894,0.989882,0
+glockenspiel,historic_keys,note096_v080,held,catalog match,0.976871,0.977395,0
+glockenspiel,historic_keys,note096_v115,train,catalog match,0.988169,0.984431,0
+kalimba,historic_keys,note055_v040,held,catalog match,0.056094,0.056464,0
+kalimba,historic_keys,note055_v080,train,catalog match,0.054247,0.053026,0
+kalimba,historic_keys,note055_v115,held,catalog match,0.052609,0.051209,0
+kalimba,historic_keys,note060_v040,held,catalog match,0.005139,0.00536,1
+kalimba,historic_keys,note060_v080,train,catalog match,0.005137,0.005646,1
+kalimba,historic_keys,note060_v115,train,catalog match,0.004649,0.004986,1
+kalimba,historic_keys,note064_v040,train,catalog match,0.026298,0.025881,0
+kalimba,historic_keys,note064_v080,train,catalog match,0.026437,0.02662,0
+kalimba,historic_keys,note064_v115,train,catalog match,0.022272,0.022875,0
+kalimba,historic_keys,note067_v040,train,catalog match,0.154884,0.157578,0
+kalimba,historic_keys,note067_v080,train,catalog match,0.146593,0.144064,0
+kalimba,historic_keys,note067_v115,train,catalog match,0.145243,0.142781,0
+kalimba,historic_keys,note072_v040,train,catalog match,0.273297,0.175519,0
+kalimba,historic_keys,note072_v080,train,catalog match,0.189164,0.204999,0
+kalimba,historic_keys,note072_v115,train,catalog match,0.225887,0.268314,0
+kalimba,historic_keys,note076_v040,train,catalog match,0.584876,0.600568,0
+kalimba,historic_keys,note076_v080,train,catalog match,0.499709,0.489605,0
+kalimba,historic_keys,note076_v115,train,catalog match,0.446711,0.423457,0
+kalimba,historic_keys,note079_v040,held,catalog match,0.433219,0.406339,0
+kalimba,historic_keys,note079_v080,held,catalog match,0.508326,0.539056,0
+kalimba,historic_keys,note079_v115,train,catalog match,0.414345,0.403041,0
+kalimba,historic_keys,note084_v040,train,catalog match,0.704887,0.691268,0
+kalimba,historic_keys,note084_v080,train,catalog match,0.535578,0.469783,0
+kalimba,historic_keys,note084_v115,held,catalog match,0.427739,0.362582,0
+handpan,historic_keys,note060_v040,train,proxy,0.003546,0.003546,1
+handpan,historic_keys,note060_v080,train,proxy,0.003285,0.003285,1
+handpan,historic_keys,note060_v115,held,proxy,0.002914,0.002916,1
+handpan,historic_keys,note062_v040,train,proxy,0.001441,0.001443,1
+handpan,historic_keys,note062_v080,train,proxy,0.00232,0.00232,1
+handpan,historic_keys,note062_v115,held,proxy,0.002933,0.002931,1
+handpan,historic_keys,note064_v040,train,proxy,0.046076,0.046076,0
+handpan,historic_keys,note064_v080,train,proxy,0.046233,0.046233,0
+handpan,historic_keys,note064_v115,train,proxy,0.045929,0.045929,0
+handpan,historic_keys,note067_v040,train,proxy,0.027933,0.027932,0
+handpan,historic_keys,note067_v080,train,proxy,0.028177,0.028177,0
+handpan,historic_keys,note067_v115,train,proxy,0.028105,0.028106,0
+handpan,historic_keys,note069_v040,train,proxy,0.011395,0.011404,1
+handpan,historic_keys,note069_v080,held,proxy,0.0056,0.005607,1
+handpan,historic_keys,note069_v115,train,proxy,0.003787,0.003791,1
+handpan,historic_keys,note072_v040,train,proxy,0.005209,0.005215,1
+handpan,historic_keys,note072_v080,train,proxy,0.006498,0.006487,1
+handpan,historic_keys,note072_v115,held,proxy,0.003713,0.003735,1
+handpan,historic_keys,note074_v040,train,proxy,0.045957,0.045192,0
+handpan,historic_keys,note074_v080,train,proxy,0.105324,0.105512,0
+handpan,historic_keys,note074_v115,held,proxy,0.01479,0.014875,1
+handpan,historic_keys,extra,extra,approximate,0.073235,0.073123,0
+dream_ep,pianos,note036_v040,train,proxy,0.072723,0.072887,0
+dream_ep,pianos,note036_v080,train,proxy,0.250925,0.250747,0
+dream_ep,pianos,note036_v115,train,proxy,0.325535,0.325367,0
+dream_ep,pianos,note043_v040,held,proxy,0.193861,0.193875,0
+dream_ep,pianos,note043_v080,held,proxy,0.250443,0.2504,0
+dream_ep,pianos,note043_v115,train,proxy,0.37763,0.377556,0
+dream_ep,pianos,note048_v040,train,proxy,0.671003,0.670989,0
+dream_ep,pianos,note048_v080,held,proxy,0.613828,0.613817,0
+dream_ep,pianos,note048_v115,train,proxy,0.57749,0.577477,0
+dream_ep,pianos,note055_v040,train,proxy,0.878337,0.878336,0
+dream_ep,pianos,note055_v080,train,proxy,0.823286,0.823284,0
+dream_ep,pianos,note055_v115,train,proxy,0.756383,0.756381,0
+dream_ep,pianos,note060_v040,held,proxy,0.913961,0.91396,0
+dream_ep,pianos,note060_v080,train,proxy,0.883031,0.88303,0
+dream_ep,pianos,note060_v115,held,proxy,0.838601,0.8386,0
+dream_ep,pianos,note067_v040,train,proxy,0.929827,0.929833,0
+dream_ep,pianos,note067_v080,held,proxy,0.887878,0.887879,0
+dream_ep,pianos,note067_v115,train,proxy,0.820443,0.820445,0
+dream_ep,pianos,note072_v040,train,proxy,0.936,0.936005,0
+dream_ep,pianos,note072_v080,train,proxy,0.904581,0.90458,0
+dream_ep,pianos,note072_v115,train,proxy,0.855293,0.855292,0
+dream_ep,pianos,note079_v040,held,proxy,0.933789,0.933791,0
+dream_ep,pianos,note079_v080,train,proxy,0.900249,0.900249,0
+dream_ep,pianos,note079_v115,train,proxy,0.845095,0.845095,0
+dream_ep,pianos,note084_v040,train,proxy,0.935268,0.935284,0
+dream_ep,pianos,note084_v080,train,proxy,0.904283,0.904284,0
+dream_ep,pianos,note084_v115,train,proxy,0.8511,0.851101,0
+xylophone,historic_keys,note055_v040+12,train,octave diagnostic,0.512448,0.512419,0
+xylophone,historic_keys,note055_v080+12,train,octave diagnostic,0.51247,0.512441,0
+xylophone,historic_keys,note055_v115+12,held,octave diagnostic,0.312769,0.31262,0
+xylophone,historic_keys,note060_v040+12,held,octave diagnostic,0.08928,0.076794,0
+xylophone,historic_keys,note060_v080+12,train,octave diagnostic,0.073795,0.06956,0
+xylophone,historic_keys,note060_v115+12,train,octave diagnostic,0.079351,0.079185,0
+xylophone,historic_keys,note067_v040+12,train,octave diagnostic,0.152375,0.09861,0
+xylophone,historic_keys,note067_v080+12,train,octave diagnostic,0.156705,0.104293,0
+xylophone,historic_keys,note067_v115+12,train,octave diagnostic,0.169352,0.114751,0
+xylophone,historic_keys,note072_v040+12,held,octave diagnostic,0.386606,0.323809,0
+xylophone,historic_keys,note072_v080+12,held,octave diagnostic,0.399891,0.336569,0
+xylophone,historic_keys,note072_v115+12,train,octave diagnostic,0.379897,0.326731,0
+xylophone,historic_keys,note079_v040+12,train,octave diagnostic,0.680599,0.574844,0
+xylophone,historic_keys,note079_v080+12,train,octave diagnostic,0.654799,0.560011,0
+xylophone,historic_keys,note079_v115+12,held,octave diagnostic,0.468427,0.410224,0
+xylophone,historic_keys,note084_v040+12,train,octave diagnostic,0.095078,0.0915,0
+xylophone,historic_keys,note084_v080+12,train,octave diagnostic,0.083942,0.080115,0
+xylophone,historic_keys,note084_v115+12,train,octave diagnostic,0.077498,0.075766,0
+xylophone,historic_keys,note091_v040+12,train,octave diagnostic,0.081339,0.081543,0
+xylophone,historic_keys,note091_v080+12,held,octave diagnostic,0.081367,0.081601,0
+xylophone,historic_keys,note091_v115+12,train,octave diagnostic,0.08014,0.080253,0
+xylophone,historic_keys,note096_v040+12,train,octave diagnostic,0.138408,0.138401,0
+xylophone,historic_keys,note096_v080+12,train,octave diagnostic,0.138891,0.138848,0
+xylophone,historic_keys,note096_v115+12,train,octave diagnostic,0.142599,0.142585,0
+glockenspiel,historic_keys,note067_v040+12,held,octave diagnostic,0.62944,0.632114,0
+glockenspiel,historic_keys,note067_v080+12,train,octave diagnostic,0.494139,0.498181,0
+glockenspiel,historic_keys,note067_v115+12,held,octave diagnostic,0.297073,0.289812,0
+glockenspiel,historic_keys,note072_v040+12,held,octave diagnostic,0.742264,0.726866,0
+glockenspiel,historic_keys,note072_v080+12,train,octave diagnostic,0.755596,0.752587,0
+glockenspiel,historic_keys,note072_v115+12,train,octave diagnostic,0.800593,0.787681,0
+glockenspiel,historic_keys,note079_v040+12,train,octave diagnostic,0.660146,0.610678,0
+glockenspiel,historic_keys,note079_v080+12,train,octave diagnostic,0.721264,0.709067,0
+glockenspiel,historic_keys,note079_v115+12,train,octave diagnostic,0.888096,0.882594,0
+glockenspiel,historic_keys,note084_v040+12,train,octave diagnostic,0.271578,0.260806,0
+glockenspiel,historic_keys,note084_v080+12,train,octave diagnostic,0.490705,0.485693,0
+glockenspiel,historic_keys,note084_v115+12,train,octave diagnostic,0.21306,0.244393,0
+glockenspiel,historic_keys,note091_v040+12,train,octave diagnostic,0.145623,0.170572,0
+glockenspiel,historic_keys,note091_v080+12,train,octave diagnostic,0.109479,0.107881,0
+glockenspiel,historic_keys,note091_v115+12,train,octave diagnostic,0.085827,0.094703,0
+glockenspiel,historic_keys,note096_v040+12,train,octave diagnostic,0.202939,0.2028,0
+glockenspiel,historic_keys,note096_v080+12,held,octave diagnostic,0.202127,0.202086,0
+glockenspiel,historic_keys,note096_v115+12,train,octave diagnostic,0.201258,0.201166,0

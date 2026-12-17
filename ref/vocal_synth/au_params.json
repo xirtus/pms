@@ -1,0 +1,61 @@
+{
+  "ara_plugin" : {
+    "au_factory_presets" : [
+      {
+        "name" : "Untitled",
+        "number" : 0
+      }
+    ],
+    "can_process_in_place" : false,
+    "component" : "aumf SV2A Dtnc",
+    "component_version" : 131841,
+    "full_state_keys" : {
+      "data" : "Data(0 bytes)",
+      "element-name" : "__NSDictionaryM: {\n    1 =     {\n        0 = Input;\n    };\n    2 =     {\n        0 = Output;\n    };\n}",
+      "manufacturer" : "__NSCFNumber: 1148481123",
+      "name" : "__NSCFConstantString: Untitled",
+      "subtype" : "__NSCFNumber: 1398157889",
+      "type" : "__NSCFNumber: 1635085670",
+      "version" : "__NSCFNumber: 0"
+    },
+    "input_bus_count" : 1,
+    "latency" : 0,
+    "name" : "Reference Vocal Engine Vendor: Reference Vocal Engine ARA Plugin",
+    "output_bus_count" : 1,
+    "parameter_count" : 0,
+    "parameters" : [
+
+    ],
+    "supports_mpe" : false,
+    "tail_time" : 0
+  },
+  "au_factory_presets" : [
+    {
+      "name" : "Untitled",
+      "number" : 0
+    }
+  ],
+  "can_process_in_place" : false,
+  "component" : "aumu SVS2 Dtnc",
+  "component_version" : 131841,
+  "full_state_keys" : {
+    "data" : "Data(0 bytes)",
+    "element-name" : "__NSDictionaryM: {\n    2 =     {\n        0 = \"Output 1\";\n        1 = \"Output 2\";\n        10 = \"Output 11\";\n        11 = \"Output 12\";\n    ",
+    "jucePluginState" : "Data(3160 bytes)",
+    "manufacturer" : "__NSCFNumber: 1148481123",
+    "name" : "__NSCFConstantString: Untitled",
+    "subtype" : "__NSCFNumber: 1398166322",
+    "type" : "__NSCFNumber: 1635085685",
+    "version" : "__NSCFNumber: 0"
+  },
+  "input_bus_count" : 0,
+  "latency" : 0,
+  "name" : "Reference Vocal Engine Vendor: Reference Vocal Engine Plugin",
+  "output_bus_count" : 16,
+  "parameter_count" : 0,
+  "parameters" : [
+
+  ],
+  "supports_mpe" : false,
+  "tail_time" : 0
+}

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Moan-Vox · Vocal synthesizer</title>
+    <link rel="stylesheet" href="studio.css?glass=1" />
+  </head>
+  <body>
+    <header>
+      <svg class="logo" viewBox="0 0 32 32">
+        <path d="M2 14v4m5-9v14m6-20v26m6-22v18m6-14v10m5-7v4" />
+      </svg>
+      <h1>Moan-Vox</h1>
+      <svg
+        class="ribbon"
+        viewBox="0 0 640 38"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="silk">
+            <stop stop-color="#edbf82" stop-opacity="0" />
+            <stop offset=".5" stop-color="#ffda9c" />
+            <stop offset="1" stop-color="#edbf82" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <g stroke="url(#silk)" stroke-width=".9">
+          <path
+            d="M0 19 C100 19 96 5 168 20 S255 0 318 17 S412 34 463 18 S545 20 640 19"
+          />
+          <path
+            opacity=".65"
+            d="M0 19 C100 19 110 10 168 18 S243 30 318 17 S398 1 463 18 S545 17 640 19"
+          />
+          <path
+            opacity=".38"
+            d="M0 19 C100 19 124 14 168 17 S232 45 318 17 S397 14 463 18 S545 14 640 19"
+          />
+          <path
+            opacity=".46"
+            d="M0 19 C100 19 126 27 168 19 S234 -7 318 17 S410 20 463 18 S555 30 640 19"
+          />
+        </g>
+      </svg>
+      <button id="mute" title="Mute" aria-label="Mute">
+        <svg><path d="M11 4 5 9H2v6h3l6 5zM15 8q4 4 0 8m3-11q7 7 0 14" /></svg>
+      </button>
+      <input
+        id="volume"
+        type="range"
+        min="0"
+        max="100"
+        value="75"
+        aria-label="Volume"
+      />
+      <a href="advanced.html"
+        ><svg>
+          <path d="M3 7h5m4 0h9M3 17h10m4 0h4" />
+          <circle cx="10" cy="7" r="2" />
+          <circle cx="15" cy="17" r="2" /></svg
+        >Advanced</a
+      >
+    </header>
+    <main>
+      <section class="viewport">
+        <canvas
+          id="head"
+          aria-label="Vocal tract model. Drag to rotate, pinch or scroll to zoom."
+        ></canvas>
+        <div class="overlay">
+          <label
+            ><svg><path d="M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4" /></svg
+            ><select id="voice" aria-label="Voice"></select
+          ></label>
+          <button id="expand" aria-label="Expand model" title="Expand model">
+            <svg><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6" /></svg>
+          </button>
+        </div>
+        <div class="tools">
+          <label title="Inspect an articulation while playback is stopped"
+            ><select id="pose" aria-label="Inspect phoneme">
+              <option value="">Phoneme</option>
+            </select></label
+          >
+          <span class="divider"></span>
+          <button
+            id="layers"
+            aria-label="Isolate vocal tract"
+            aria-pressed="false"
+            title="Isolate vocal tract"
+          >
+            <svg>
+              <path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5" />
+            </svg>
+          </button>
+          <span class="divider"></span>
+          <button id="minus" title="Zoom out" aria-label="Zoom out">
+            <svg><path d="M5 12h14" /></svg>
+          </button>
+          <button id="plus" title="Zoom in" aria-label="Zoom in">
+            <svg><path d="M5 12h14M12 5v14" /></svg>
+          </button>
+          <span class="divider"></span>
+          <button id="reset" title="Reset view" aria-label="Reset view">
+            <svg><path d="M3 4v6h6m-6 0a9 9 0 1 1 2 8" /></svg>
+          </button>
+        </div>
+        <div id="hint">
+          Drag to rotate <b>·</b> Scroll to zoom <b>·</b> Shift-drag to pan
+        </div>
+      </section>
+      <section class="console">
+        <div class="transport">
+          <button id="sing">
+            <svg><path d="M6 4l13 8-13 8z" /></svg><span>Sing</span>
+          </button>
+          <div class="mode">
+            <button id="prevMode" aria-label="Previous vocal mode">
+              <svg><path d="m15 5-7 7 7 7" /></svg>
+            </button>
+            <select id="style" aria-label="Vocal mode"></select>
+            <button id="nextMode" aria-label="Next vocal mode">
+              <svg><path d="m9 5 7 7-7 7" /></svg>
+            </button>
+            <svg
+              class="trace"
+              viewBox="0 0 300 20"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M0 15 C30 15 40 1 76 10 S122 19 151 11 S187 5 215 12 S261 11 300 14"
+              />
+              <path
+                opacity=".45"
+                d="M0 15 C30 15 40 -3 76 10 S122 14 151 11 S187 2 215 12 S261 15 300 14"
+              />
+            </svg>
+          </div>
+          <button id="record"><i></i><span>Record</span></button>
+        </div>
+        <section class="lyrics">
+          <div class="row">
+            <h2>Lyrics</h2>
+            <span id="engine" role="status"></span
+            ><label
+              ><select aria-label="Example phrases" id="example">
+                <option value="">Examples</option>
+              </select></label
+            >
+            <button
+              id="loop"
+              title="Loop phrase"
+              aria-label="Loop phrase"
+              aria-pressed="false"
+            >
+              <svg>
+                <path
+                  d="m15 2 4 4-4 4m4-4H7a4 4 0 0 0-4 4v2m6 10-4-4 4-4m-4 4h12a4 4 0 0 0 4-4v-2"
+                /></svg
+              ><span>Loop</span></button
+            ><button id="clear" title="Clear lyrics" aria-label="Clear lyrics">
+              <svg><path d="m6 6 12 12M6 18 18 6" /></svg><span>Clear</span>
+            </button>
+          </div>
+          <textarea
+            id="words"
+            spellcheck="false"
+            aria-label="Lyrics"
+            placeholder="Type lyrics to sing…"
+            maxlength="480"
+          >
+Show me the sea</textarea>
+          <div id="tokens"></div>
+        </section>
+        <section class="wave">
+          <div class="row">
+            <h2>Waveform</h2>
+            <span id="clock"></span>
+          </div>
+          <canvas id="wave" aria-label="Phrase waveform"></canvas>
+        </section>
+        <div class="pair">
+          <section>
+            <div class="row">
+              <h2>Spectrum</h2>
+              <small>dB</small>
+            </div>
+            <canvas id="spectrum" aria-label="Frequency spectrum"></canvas>
+          </section>
+          <section>
+            <div class="row">
+              <h2>Voice</h2>
+              <button
+                id="defaults"
+                aria-label="Reset voice controls"
+                title="Reset voice controls"
+              >
+                <svg><path d="M3 4v6h6m-6 0a9 9 0 1 1 2 8" /></svg>
+              </button>
+            </div>
+            <div id="knobs"></div>
+          </section>
+        </div>
+        <section class="piano">
+          <div class="row">
+            <h2>Keyboard</h2>
+            <span id="next"></span
+            ><button id="down" aria-label="Lower octave">−</button
+            ><span id="octave"></span
+            ><button id="up" aria-label="Higher octave">+</button>
+          </div>
+          <div id="keyboard"></div>
+        </section>
+      </section>
+    </main>
+    <script type="module" src="studio.js?glass=1"></script>
+  </body>
+</html>

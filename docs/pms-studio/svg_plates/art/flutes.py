@@ -1,4 +1,4 @@
-"""Flutes, from the piccolo to the folded bass, and the shape-shifting VariFlute."""
+"""Flutes, from the piccolo to the folded bass, and the shape-shifting Borealis Flute."""
 from studio import *
 
 

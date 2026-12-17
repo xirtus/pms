@@ -13,16 +13,20 @@ pub mod drums;
 pub mod dsp;
 pub mod ensemble;
 pub mod ensemble_engine;
+pub mod exciter_ssm;
 pub mod flute;
 pub mod freereed;
 pub mod historic_keys;
 pub mod instrument;
+pub mod klank;
 pub mod mallet;
 pub mod midi;
 pub mod moan;
 mod modal_bank;
+pub mod non_note;
 pub mod organ;
 pub mod piano;
+pub mod player_state;
 pub mod plucked;
 pub mod presets;
 pub mod reed;
@@ -33,6 +37,7 @@ pub mod smf;
 pub mod suite;
 pub mod trumpet;
 pub mod violin;
+pub mod vocal;
 pub mod wav;
 #[cfg(target_arch = "wasm32")]
 pub mod wasm_rt;
@@ -82,6 +87,7 @@ pub use trumpet::{
     TrumpetVoice,
 };
 pub use violin::ViolinEnsemble;
+pub use vocal::{Phoneme, PhonemeEvent, VocalMode, VocalParams, VocalSynth, VocalVoiceKind};
 pub use wear::{Wear, WearDomain};
 pub use world_plucked::{WorldPluckedKind, WorldPluckedParams, WorldPluckedSynth};
 pub use world_winds::{WorldWindKind, WorldWindSynth};

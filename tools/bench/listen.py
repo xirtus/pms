@@ -23,8 +23,8 @@ WEAR = [("concert_grand", "24_phrase_classical_dynamic", "Concert grand"), ("cla
         ("j_bass", "20_70sjbass_slap_pop_funk_phrase", "J-bass"), ("studio_kit", "28_studio_drum_groove_2bar", "Studio kit"), ("flute", "legato-phrase", "Concert flute")]
 
 
-def render(exe, inst, clip, setup, out):
-    txt = [f"clip {inst} {clip['dur']} {out} 2026"] + ["0 " + " ".join(map(str, e)) for e in setup] + [" ".join(map(str, e)) for e in clip["events"]]
+def render(exe, inst, clip, setup, out, seed=2026):
+    txt = [f"clip {inst} {clip['dur']} {out} {seed}"] + ["0 " + " ".join(map(str, e)) for e in setup] + [" ".join(map(str, e)) for e in clip["events"]]
     r = subprocess.run([exe], input="\n".join(txt), text=True, capture_output=True)
     if r.returncode: sys.exit(r.stderr)
     return B.load(out)

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moan-Vox · Voice comparisons</title>
+<style>
+*{box-sizing:border-box}body{background:#0b101c;color:#edf3ff;font:15px/1.5 system-ui;margin:auto;max-width:1200px;padding:32px 4vw 70px}
+a,label{color:#77d4fa}nav,h2{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+h1{font-size:clamp(26px,4vw,44px);margin:30px 0 0;letter-spacing:-.04em}p{color:#acbbd4;max-width:78ch}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px;margin-top:26px}
+article{background:#121c2d;border:1px solid #2b374b;border-radius:14px;padding:20px;min-width:0}
+h2{font-size:21px;margin:0}small{font:13px monospace;color:#abc1de}article p{margin:3px 0 18px;font-size:13px}
+h3{font-size:14px;margin:14px 0 4px}label{font-size:13px;font-weight:600;min-width:0}label+label{color:#d1adff}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}audio{display:block;width:100%;height:36px;margin:6px 0}
+summary{cursor:pointer;color:#91e7cd;font-size:14px}details{margin-top:16px;border-top:1px solid #2b374b;padding-top:12px}
+.library{border-block:1px solid #2b374b;margin:24px 0 28px;padding:22px 0 24px}
+.roster{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.roster a{color:#bff4e8;background:#132837;border-radius:6px;padding:8px 12px;text-decoration:none}
+.roster a:hover,.roster a:focus-visible{background:#245060;color:white}
+.styles{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:12px}
+.library p{margin:8px 0 14px}
+.library h2:nth-of-type(2){margin-top:24px}
+@media(max-width:560px){.pair{grid-template-columns:1fr}body{padding:20px 12px}.roster{grid-template-columns:repeat(3,minmax(0,1fr))}.roster a{padding:9px 7px}}
+</style>
+<link rel="stylesheet" href="connected/showcase.css">
+</head><body>
+<nav><strong>MOAN-VOX <span> / Listening room</span></strong><a href="moan-vox/index.html">Open vocal studio ↗</a></nav>
+<section id="showcase" aria-label="Connected singing">
+<header><h1>Connected singing</h1><span>25 singers　/　15 phrases　/　48 kHz</span></header>
+<div class="stage">
+<div class="player">
+<div class="topline"><h2 id="current">Avela</h2><label>Phrase <select id="song" disabled></select></label></div>
+<div class="roll"><canvas id="preview" width="1300" height="200" aria-label="Score and playback position"></canvas><div id="cursor" hidden></div></div>
+<div id="focus" aria-label="Repeat a transition" role="group"></div>
+<div class="transport">
+<button id="original" disabled>▶ Original take</button>
+<button id="follow" class="mint" disabled>▶ Follow take</button>
+<button id="sing" disabled>▶ Contour</button>
+<button id="previous" hidden>▶ Previous</button>
+<button id="halt" disabled>■ Stop</button>
+</div>
+<div class="line"><span id="message" role="status">Loading singer library…</span><a id="studioLink" href="connected/?phrase=low">Edit score ↗</a></div>
+<div id="trialBar" hidden>
+<button id="trial">Blind comparison</button>
+<div id="ballot" hidden><button data-choice="A">Prefer A</button><button data-choice="B">Prefer B</button><button data-choice="tie">No preference</button></div>
+<button id="save" hidden>Save votes</button>
+</div>
+</div>
+<section class="picker"><h2>Singers</h2>
+<div class="roster"><a href="connected/?voice=avela&amp;phrase=low">Avela</a>
+<a href="connected/?voice=corven&amp;phrase=low">Corven</a>
+<a href="connected/?voice=rasko&amp;phrase=low">Rasko</a>
+<a href="connected/?voice=mireli&amp;phrase=low">Mireli</a>
+<a href="connected/?voice=veyra&amp;phrase=low">Veyra</a>
+<a href="connected/?voice=tavren&amp;phrase=low">Tavren</a>
+<a href="connected/?voice=ordan&amp;phrase=low">Ordan</a>
+<a href="connected/?voice=liora&amp;phrase=low">Liora</a>
+<a href="connected/?voice=kaelia&amp;phrase=low">Kaelia</a>
+<a href="connected/?voice=jianor&amp;phrase=low">Jianor</a>
+<a href="connected/?voice=noxen&amp;phrase=low">Noxen</a>
+<a href="connected/?voice=sylva&amp;phrase=low">Sylva</a>
+<a href="connected/?voice=sable&amp;phrase=low">Sable</a>
+<a href="connected/?voice=dorian&amp;phrase=low">Dorian</a>
+<a href="connected/?voice=bramor&amp;phrase=low">Bramor</a>
+<a href="connected/?voice=kiyra&amp;phrase=low">Kiyra</a>
+<a href="connected/?voice=maren&amp;phrase=low">Maren</a>
+<a href="connected/?voice=caelis&amp;phrase=low">Caelis</a>
+<a href="connected/?voice=orelia&amp;phrase=low">Orelia</a>
+<a href="connected/?voice=kragor&amp;phrase=low">Kragor</a>
+<a href="connected/?voice=soraia&amp;phrase=low">Soraia</a>
+<a href="connected/?voice=talia&amp;phrase=low">Talia</a>
+<a href="connected/?voice=elowen&amp;phrase=low">Elowen</a>
+<a href="connected/?voice=solen&amp;phrase=low">Solen</a>
+<a href="connected/?voice=aurelia&amp;phrase=low">Aurelia</a></div></section>
+</div>
+<p class="hint"><b>Follow take</b> reconstructs the recording and preserves its phrasing. <b>Contour</b> sings from the score using the singer’s recorded syllables. Previous plays the earlier Contour engine. Choose a word pair to repeat a join or compare the two score renders blind.</p>
+</section>
+<details class="past"><summary>Physical instrument · 29 presets</summary>
+<h2><a href="moan-vox/advanced.html">Open the instrument →</a></h2>
+<p>Each singer above has a corresponding physical preset. These four additional presets have no matching solo take.</p>
+<div class="styles"><a href="moan-vox/advanced.html?preset=whisper_asmr">Whisper ASMR</a>
+<a href="moan-vox/advanced.html?preset=choir_ensemble">Choir Ensemble</a>
+<a href="moan-vox/advanced.html?preset=falsetto_eth">Falsetto Ethereal</a>
+<a href="moan-vox/advanced.html?preset=chimera_hybrid">Chimera Hybrid</a></div>
+</details>
+<details class="past"><summary>Archive · Original eight-singer calibration</summary>
+<h2><a href="listen/">Blind listening archive ↗</a></h2>
+<p>Compare the recorded reference with the Rust model. Listen for stop releases in the rap and changes in vowel color at a steady pitch. Each pair shares a score and RMS level at 48 kHz.</p>
+<details><summary>How to read the measurements</summary><p>Playback includes the opening 80 ms consonant pickup. Measurements start on the score beat. Rap correlation compares loudness contours using 4 ms RMS windows. Higher is closer. Vowel error averages absolute differences across seven spectral bands for each grid clip. Lower is closer. These calibration measurements cannot establish perceptual identity.</p></details>
+<main><article><h2>Avela <small>soprano_pop</small></h2>
+    <p>Rap envelope r = 0.663 · Vowel grid error 1.67 dB</p><h3>Rap · 12 syllables</h3><div class="pair">
+    <label>Reference Vocal Engine<audio controls preload="none" src="ab_clips/vox_avela_rap_ref.wav?v=db3f20977a"></audio></label>
+    <label>Moan-Vox<audio controls preload="none" src="ab_clips/vox_avela_rap_pms.wav?v=dc59183a7c"></audio></label>
+    </div><h3>Vowels · /a/ /i/ /u/ · MIDI 60</h3><div class="pair">
+    <label>Reference Vocal Engine<audio controls preload="none" src="ab_clips/vox_avela_ref.wav?v=8df4d7b920"></audio></label>
+    <label>Moan-Vox<audio controls preload="none" src="ab_clips/vox_avela_pms.wav?v=98cf1c99f8"></audio></label>
+    </div>
+    <details><summary>Moan-Vox singing demo</summary><audio controls preload="none" src="ab_clips/vox_avela_phrase.wav?v=b09e86f48c"></audio></details></article>
+<article><h2>Corven <small>tenor_rock</small></h2>
+    <p>Rap envelope r = 0.486 · Vowel grid error 2.01 dB</p><h3>Rap · 12 syllables</h3><div class="pair">
+    <label>Reference Vocal Engine<audio controls preload="none" src="ab_clips/vox_corven_rap_ref.wav?v=d39db5861d"></audio></label>
+    <label>Moan-Vox<audio controls preload="none" src="ab_clips/vox_corven_rap_pms.wav?v=d04380562b"></audio></label>
+    </div><h3>Vowels · /a/ /i/ /u/ · MIDI 55</h3><div class="pair">
+    <label>Reference Vocal Engine<audio controls preload="none" src="ab_clips/vox_corven_ref.wav?v=2b01d0ff83"></audio></label>
+    <label>Moan-Vox<audio controls preload="none" src="ab_clips/vox_corven_pms.wav?v=73dae25402"></audio></label>
+    </div>
+    <details><summary>Moan-Vox singing demo</summary><audio controls preload="none" src="ab_clips/vox_corven_phrase.wav?v=d57b98d143"></audio></details></article>
+<article><h2>Rasko <small>rap_chant</small></h2>
+    <p>Rap envelope r = 0.527 · Vowel grid error 2.11 dB</p><h3>Rap · 12 syllables</h3><div class="pair">
+    <label>Reference Vocal Engine<audio controls preload="none" src="ab_clips/vox_rasko_rap_ref.wav?v=a0665536d6"></audio></label>
+    <label>Moan-Vox<audio controls preload="none" src="ab_clips/vox_rasko_rap_pms.wav?v=8e3fc37759"></audio></label>
+    </div><h3>Vowels · /a/ /i/ /u/ · MIDI 55</h3><div class="pair">
+    <label>Reference Vocal Engine<audio controls preload="none" src="ab_clips/vox_rasko_ref.wav?v=5221e98851"></audio></label>
+    <label>Moan-Vox<audio controls preload="none" src="ab_clips/vox_rasko_pms.wav?v=1b044f4768"></audio></label>
+    </div>
+    <details><summary>Moan-Vox singing demo</summary><audio controls preload="none" src="ab_clips/vox_rasko_phrase.wav?v=82350583eb"></audio></details></article>
+<article><h2>Mireli <small>anime_soprano</small></h2>
+    <p>Rap envelope r = 0.593 · Vowel grid error 1.50 dB</p><h3>Rap · 12 syllables</h3><div class="pair">
+    <label>Reference Vocal Engine<audio controls preload="none" src="ab_clips/vox_mireli_rap_ref.wav?v=e4fc99c9a7"></audio></label>
+    <label>Moan-Vox<audio controls preload="none" src="ab_clips/vox_mireli_rap_pms.wav?v=b3ed0c94d2"></audio></label>
+    </div><h3>Vowels · /a/ /i/ /u/ · MIDI 60</h3><div class="pair">
+    <label>Reference Vocal Engine<audio controls preload="none" src="ab_clips/vox_mireli_ref.wav?v=4f5b28d392"></audio></label>
+    <label>Moan-Vox<audio controls preload="none" src="ab_clips/vox_mireli_pms.wav?v=295bcdfe2b"></audio></label>
+    </div>
+    <details><summary>Moan-Vox singing demo</summary><audio controls preload="none" src="ab_clips/vox_mireli_phrase.wav?v=0f06f204d1"></audio></details></article>
+<article><h2>Veyra <small>alto_soul</small></h2>
+    <p>Rap envelope r = 0.666 · Vowel grid error 1.90 dB</p><h3>Rap · 12 syllables</h3><div class="pair">
+    <label>Reference Vocal Engine<audio controls preload="none" src="ab_clips/vox_veyra_rap_ref.wav?v=d78f759c08"></audio></label>
+    <label>Moan-Vox<audio controls preload="none" src="ab_clips/vox_veyra_rap_pms.wav?v=8ee4c3f735"></audio></label>
+    </div><h3>Vowels · /a/ /i/ /u/ · MIDI 60</h3><div class="pair">
+    <label>Reference Vocal Engine<audio controls preload="none" src="ab_clips/vox_veyra_ref.wav?v=c88b232cab"></audio></label>
+    <label>Moan-Vox<audio controls preload="none" src="ab_clips/vox_veyra_pms.wav?v=e9e4b06e15"></audio></label>
+    </div>
+    <details><summary>Moan-Vox singing demo</summary><audio controls preload="none" src="ab_clips/vox_veyra_phrase.wav?v=b4909c9bc1"></audio></details></article>
+<article><h2>Tavren <small>baritone_crooner</small></h2>
+    <p>Rap envelope r = 0.673 · Vowel grid error 1.31 dB</p><h3>Rap · 12 syllables</h3><div class="pair">
+    <label>Reference Vocal Engine<audio controls preload="none" src="ab_clips/vox_tavren_rap_ref.wav?v=e5fa717ac3"></audio></label>
+    <label>Moan-Vox<audio controls preload="none" src="ab_clips/vox_tavren_rap_pms.wav?v=f7ce17a76c"></audio></label>
+    </div><h3>Vowels · /a/ /i/ /u/ · MIDI 55</h3><div class="pair">
+    <label>Reference Vocal Engine<audio controls preload="none" src="ab_clips/vox_tavren_ref.wav?v=b321189b45"></audio></label>
+    <label>Moan-Vox<audio controls preload="none" src="ab_clips/vox_tavren_pms.wav?v=444060d517"></audio></label>
+    </div>
+    <details><summary>Moan-Vox singing demo</summary><audio controls preload="none" src="ab_clips/vox_tavren_phrase.wav?v=1dfa91a815"></audio></details></article>
+<article><h2>Ordan <small>bass_choir</small></h2>
+    <p>Rap envelope r = 0.697 · Vowel grid error 1.87 dB</p><h3>Rap · 12 syllables</h3><div class="pair">
+    <label>Reference Vocal Engine<audio controls preload="none" src="ab_clips/vox_ordan_rap_ref.wav?v=9b91f8e824"></audio></label>
+    <label>Moan-Vox<audio controls preload="none" src="ab_clips/vox_ordan_rap_pms.wav?v=c9c3a763ac"></audio></label>
+    </div><h3>Vowels · /a/ /i/ /u/ · MIDI 55</h3><div class="pair">
+    <label>Reference Vocal Engine<audio controls preload="none" src="ab_clips/vox_ordan_ref.wav?v=69a31eb0ae"></audio></label>
+    <label>Moan-Vox<audio controls preload="none" src="ab_clips/vox_ordan_pms.wav?v=afa7e02526"></audio></label>
+    </div>
+    <details><summary>Moan-Vox singing demo</summary><audio controls preload="none" src="ab_clips/vox_ordan_phrase.wav?v=169701df15"></audio></details></article>
+<article><h2>Liora <small>opera_diva</small></h2>
+    <p>Rap envelope r = 0.609 · Vowel grid error 1.58 dB</p><h3>Rap · 12 syllables</h3><div class="pair">
+    <label>Reference Vocal Engine<audio controls preload="none" src="ab_clips/vox_liora_rap_ref.wav?v=ee358f0265"></audio></label>
+    <label>Moan-Vox<audio controls preload="none" src="ab_clips/vox_liora_rap_pms.wav?v=a0096ac73a"></audio></label>
+    </div><h3>Vowels · /a/ /i/ /u/ · MIDI 60</h3><div class="pair">
+    <label>Reference Vocal Engine<audio controls preload="none" src="ab_clips/vox_liora_ref.wav?v=5bec872918"></audio></label>
+    <label>Moan-Vox<audio controls preload="none" src="ab_clips/vox_liora_pms.wav?v=7dfe428554"></audio></label>
+    </div>
+    <details><summary>Moan-Vox singing demo</summary><audio controls preload="none" src="ab_clips/vox_liora_phrase.wav?v=b27fbdf60b"></audio></details></article></main>
+</details>
+<script type="module" src="connected/showcase.js?v=25"></script>
+<script>
+document.addEventListener('play',event=>{
+  document.querySelectorAll('audio').forEach(el=>{if(el!==event.target&&!el.paused)el.pause()});
+},true);
+</script></body></html>

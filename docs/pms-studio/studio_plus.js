@@ -279,6 +279,7 @@ const BANK = {
 const anyBank = () => state.inst.pro.map(p => p.id).filter(i => !["volume", "expression", "vibrato_depth"].includes(i));
 function bankFor() {
   const f = state.inst.family, pn = f === "pianos", dr = f === "drums";
+  if (state.inst.id === "variflute") return { left: ["pitch", "vibrato_depth"], right: ["velocity", "expression"], bank: ["bore_type", "split", "edge", "flutter", "borealis_response", "aperture", "air_tone", "formant"] };
   if (state.inst.id === "pipe_organ") return { left: ["pitch", "key_click"], right: ["velocity", "expression"], bank: ["drawbar_sub", "drawbar_fifth", "drawbar_fund", "drawbar_upper", "chiff", "vibrato_chorus", "percussion", "room"] };
   const left = dr ? ["hihat_open", "strike_pos"] : pn ? ["sustain_pedal", first("una_corda", "condition")] : ["pitch", first("vibrato_depth", "vibrato", "rotary_speed", "motor_speed", "damping") || state.inst.pro[0].id];
   return { left, right: ["velocity", exprId()], bank: [...new Set([...(has("bark") ? E_PIANO : BANK[f] || []), ...anyBank()])].filter(i => has(i) && !left.includes(i)).slice(0, 8) };
@@ -298,9 +299,10 @@ const PADS = {
   organs: [["As built", {}], ["Full organ", { drawbar_sub: 1, drawbar_fund: 1, drawbar_upper: 1, drawbar_fifth: 1 }], ["Flutes", { drawbar_sub: .3, drawbar_fund: 1, drawbar_upper: .1, drawbar_fifth: 0 }], ["Jazz", { drawbar_sub: 1, drawbar_fund: 1, drawbar_upper: 0, drawbar_fifth: .9, percussion: .85 }], ["Overdriven", { drive: .85 }], ["Chorus", { vibrato_chorus: .85 }]],
   mallets: [["Open", {}], ["Soft mallets", { mallet_hardness: .1 }], ["Hard mallets", { mallet_hardness: .95 }], ["Near the edge", { strike_pos: .95 }], ["Damped", { damping: .85 }], ["Slap", { slap_amount: .95 }]] };
 PADS.didgeridoo = [["Steady", 0], ["Traditional", 4], ["Talking", 9], ["Dingo", 13], ["Kookaburra", 14], ["Warble", 18], ["Yips", 19], ["Whistle", 21]].map(([n, i]) => [n, { breath_pattern: i / 21 }]);
+PADS.variflute = [...PADS.flutes, ["Third mode", { split: 1, bore_type: 0 }], ["Edge", { edge: .85 }], ["Panpipe", { bore_type: .5 }], ["Traverso", { bore_type: 1 }]];
 const SLAPS = ["bongos", "congas"];
 renderArticPads = () => {
-  const box = $("articPads"); box.innerHTML = ""; const sides = [el("div", "pa"), el("div", "pb")]; box.append(...sides); const id = state.inst.id, all = PADS[state.inst.family] || [["Open", {}]], list = all.filter(([n, s]) => Object.keys(s).every(has) && !(n === "Slap" && s.slap_amount && !SLAPS.includes(id)) && !(id === "pipe_organ" && (n === "Jazz" || n === "Overdriven")) && !(n === "Cupped hands" && id !== "harmonica")), keys = [...new Set(all.flatMap(([, s]) => Object.keys(s)))].filter(has);
+  const box = $("articPads"); box.innerHTML = ""; const sides = [el("div", "pa"), el("div", "pb")]; box.append(...sides); const id = state.inst.id, all = PADS[id] || PADS[state.inst.family] || [["Open", {}]], list = all.filter(([n, s]) => Object.keys(s).every(has) && !(n === "Slap" && s.slap_amount && !SLAPS.includes(id)) && !(id === "pipe_organ" && (n === "Jazz" || n === "Overdriven")) && !(n === "Cupped hands" && id !== "harmonica")), keys = [...new Set(all.flatMap(([, s]) => Object.keys(s)))].filter(has);
   list.forEach(([name, s], i) => { const b = el("button", "sp-pad" + (state.articIdx === i ? " on" : ""), `<i></i>${name}`); b.onclick = () => { state.articIdx = i; keys.forEach(k => setParam(k, s[k] ?? defaultOf(k))); save(); renderArticPads(); }; sides[i < Math.ceil(list.length / 2) ? 0 : 1].appendChild(b); });
 };
 renderEasyKnobs = updateEasyKnobVisuals = () => {};
@@ -339,7 +341,7 @@ function inspect() {
   I.dest.value = selected; I.dest.title = longName(selected);
   I.smooth.value = L.smooth; I.seg.forEach(b => { b.classList.toggle("on", b.dataset.m === L.mode); b.setAttribute("aria-checked", b.dataset.m === L.mode); });
   I.rec.textContent = L.rec ? "■ Stop" : L.loop ? "✕ Clear loop" : "● Record motion"; I.rec.classList.toggle("on", !!(L.rec || L.loop)); I.rec.title = "Press, then move the slider: your movement repeats as a loop";
-  const cc = Object.entries(state.midiMap).find(([, t]) => t === learnKey(selected)); const p = spec(selected); I.learn.textContent = cc ? `CC ${cc[0]} learned` : p && p.cc !== null ? `MIDI learn · CC ${p.cc}` : "MIDI learn";
+  const cc = Object.entries(state.midiMap).find(([, t]) => t === learnKey(selected)); const p = spec(selected); I.learn.textContent = cc ? `CC ${cc[0]} learned` : p && p.cc !== null ? `MIDI learn · CC ${mappedCC(p)}` : "MIDI learn";
 }
 function drawInspector() {
   if (!selected || !I.cv.clientWidth) return; const L = lane(selected), { ctx: g, w, h } = sizeCanvas(I.cv), P = 7, X = x => P + x * (w - 2 * P), Y = y => h - P - y * (h - 2 * P);

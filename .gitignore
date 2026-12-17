@@ -17,3 +17,7 @@ Claude outputs/
 
 __pycache__/
 *.pyc
+
+/docs/pms-studio/connected/banks/
+
+/docs/pms-studio/connected/audio/

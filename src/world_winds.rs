@@ -33,11 +33,12 @@ use crate::dsp::{Biquad, DcBlocker, OnePole, PinkNoise, Rng, TWO_PI};
 use crate::flute::{FluteKind, FluteSynth, TubeType};
 use crate::instrument::{ControlGroup, ControlSpec, PmsInstrument};
 use crate::midi::StringsSynth;
+use crate::player_state::PlayerState;
 use crate::reverb::StageAmbience;
 use crate::wear::{Wear, WearDomain};
 
 const MAX_VOICES: usize = 8;
-const MAX_MODES: usize = 8;
+const MAX_MODES: usize = 10;
 const CTRL_INTERVAL: u32 = 32;
 
 /// The six world wind, bowed, and hand-percussion instruments.
@@ -133,7 +134,7 @@ impl WorldWindKind {
                 room: 0.24,
                 room_size: 0.52,
                 volume: 0.82,
-                output_gain: 0.72,
+                output_gain: 0.84,
             },
             Self::Tabla => KindDefaults {
                 expression: 0.85,
@@ -372,6 +373,7 @@ struct WorldVoice {
     // Percussion modal bank (Tabla Dayan/Bayan & Djembe Bass/Tone/Slap)
     modes: [ModalResonator; MAX_MODES],
     num_modes: usize,
+    modal_bend: f64,
     is_bayan: bool,
     bayan_bend_env: f64,
     bayan_bend_phase: f64,
@@ -415,6 +417,7 @@ impl WorldVoice {
             voice_lp,
             modes: [ModalResonator::default(); MAX_MODES],
             num_modes: 0,
+            modal_bend: 0.0,
             is_bayan: false,
             bayan_bend_env: 0.0,
             bayan_bend_phase: 0.0,
@@ -490,7 +493,7 @@ impl BodyFilterBank {
                 (2340.0 * w_shift, 1.9, 4.8),
                 (5800.0, 1.0, 10.5 + (br - 0.5) * 6.0),
                 9500.0,
-                4.5 + (br - 0.5) * 6.0,
+                8.0 + (br - 0.5) * 6.0,
                 16500.0 + br * 3500.0,
             ),
             WorldWindKind::Shakuhachi => (
@@ -498,7 +501,7 @@ impl BodyFilterBank {
                 55.0,
                 (310.0 * w_shift, 1.0, -1.5),
                 (920.0 * w_shift, 1.2, 1.5),
-                (2150.0 * w_shift, 1.1, 3.0),
+                (2550.0 * w_shift, 1.1, 6.0),
                 (5000.0, 0.9, 5.5 + (br - 0.5) * 5.5),
                 8500.0,
                 4.0 + (br - 0.5) * 5.5,
@@ -509,8 +512,8 @@ impl BodyFilterBank {
                 45.0,
                 (160.0 * w_shift, 0.85, 10.0),
                 (440.0 * w_shift, 1.0, -5.5),
-                (1500.0, 1.0, 2.0),
-                (4800.0, 1.0, 3.0 + (br - 0.5) * 5.0),
+                (1550.0, 1.1, 5.0),
+                (3300.0, 1.0, 5.0 + (br - 0.5) * 5.0),
                 8000.0,
                 1.5 + (br - 0.5) * 5.5,
                 15500.0 + br * 3000.0,
@@ -518,13 +521,13 @@ impl BodyFilterBank {
             WorldWindKind::Erhu => (
                 // Hexagonal python-skin drum-membrane body resonator calibrated to ref/world_winds/erhu/
                 // (focused 875 Hz python-skin nasal/vocal formant, tamed low-mid & violin 1.9 kHz hill)
-                410.0,
-                (380.0 * w_shift, 0.9, -4.5),
-                (875.0 * w_shift, 2.0, 11.0),
-                (1950.0 * w_shift, 1.1, -3.5),
-                (4600.0, 1.1, 3.0 + (br - 0.5) * 5.0),
+                500.0,
+                (350.0 * w_shift, 1.2, -7.0),
+                (875.0 * w_shift, 2.6, 13.5),
+                (1500.0 * w_shift, 1.5, 1.0),
+                (3150.0, 1.0, -3.2 + (br - 0.5) * 5.0),
                 8200.0,
-                7.5 + (br - 0.5) * 6.0,
+                4.5 + (br - 0.5) * 6.0,
                 15500.0 + br * 3500.0,
             ),
             WorldWindKind::Tabla => (
@@ -533,7 +536,7 @@ impl BodyFilterBank {
                 (115.0 * w_shift, 1.1, 3.0),
                 (348.0 * w_shift, 1.6, 4.0),
                 (755.0 * w_shift, 1.8, 2.2),
-                (2600.0, 1.0, 7.5 + (br - 0.5) * 6.0),
+                (2600.0, 1.0, 4.5 + (br - 0.5) * 6.0),
                 6800.0,
                 3.5 + (br - 0.5) * 6.0,
                 15500.0 + br * 4000.0,
@@ -595,6 +598,8 @@ pub struct WorldWindSynth {
     // - Erhu -> StringsSynth (Violin bowed string + hexagonal python-skin body formants)
     // - PanFlute / Shakuhachi -> FluteSynth (Alto / VariFlute aeroacoustic jet + bamboo EQ)
     erhu_engine: Option<Box<StringsSynth>>,
+    bridge_drive: Biquad,
+    skin_mode: Biquad,
     flute_engine: Option<Box<FluteSynth>>,
     meri_env: f64,
 
@@ -646,6 +651,9 @@ pub struct WorldWindSynth {
 
     // Wear state
     wear: Wear,
+
+    // Virtual player expression state (Bagpipes)
+    player: PlayerState,
 }
 
 impl WorldWindSynth {
@@ -684,7 +692,7 @@ impl WorldWindSynth {
                 f.params.tube_type = TubeType::ClosedCylinder;
                 f.params.ambience = 0.0;
                 f.params.holes_noise = 0.0;
-                f.params.material_absrb = 0.58;
+                f.params.material_absrb = 0.45;
                 f.params.pipe_diameter = 0.62;
                 f.params.aperture = 0.50;
                 f.params.lip_coverage = 0.52;
@@ -697,6 +705,7 @@ impl WorldWindSynth {
             WorldWindKind::Shakuhachi => {
                 let mut f = FluteSynth::with_kind(FluteKind::VariFlute, fs, seed);
                 f.params.tube_type = TubeType::OpenCylinder;
+                f.params.borealis_response = 0.0; // meri follows the lip bend continuously
                 f.params.ambience = 0.0;
                 f.params.holes_noise = 0.05;
                 f.params.material_absrb = 0.64;
@@ -726,6 +735,8 @@ impl WorldWindSynth {
             last_hz: 440.0,
             has_last_note: false,
             erhu_engine,
+            bridge_drive: Biquad::bandpass_peak(fs, 783., 8.),
+            skin_mode: Biquad::bandpass_peak(fs, 1565., 18.),
             flute_engine,
             meri_env: 0.0,
             drones: BagpipeDrones::new(fs),
@@ -761,6 +772,7 @@ impl WorldWindSynth {
             a4_hz: 440.0,
             micro_cents: [0.0; 12],
             wear: Wear::default(),
+            player: PlayerState::new(seed ^ 0x771D_57A7),
         };
         synth.sync_embedded_controls();
         synth
@@ -773,18 +785,20 @@ impl WorldWindSynth {
             erhu.control_change(11, cc11);
             erhu.set_control("dynamics", 0.56);
             erhu.set_control("bow_noise", self.breath_noise);
-            erhu.set_control("vibrato_depth", (self.vibrato_depth * 0.85).clamp(0.0, 1.0));
+            erhu.set_control("vibrato_depth", (self.vibrato_depth * 0.43).clamp(0.0, 1.0));
             erhu.set_control("vibrato_rate", self.vibrato_rate);
             erhu.set_control("portamento_time", self.portamento);
             erhu.set_control("bow_pressure", (0.36 + 0.34 * self.slap_tone).clamp(0.0, 1.0));
-            erhu.set_control("attack", (0.32 + 0.36 * self.slap_tone).clamp(0.0, 1.0));
+            erhu.set_control("attack", (0.06 + 0.40 * self.slap_tone).clamp(0.0, 1.0));
             erhu.set_control("brightness", (0.35 + 0.50 * self.brightness).clamp(0.0, 1.0));
-            erhu.set_control("bow_position", (0.44 + 0.24 * self.brightness).clamp(0.0, 1.0));
+            erhu.set_control("bow_position", (0.38 + 0.24 * self.brightness).clamp(0.0, 1.0));
         }
         if let Some(ref mut flute) = self.flute_engine {
             let is_pan = self.kind == WorldWindKind::PanFlute;
             let p = &mut flute.params;
-            p.expression = (self.expression + self.channel_pressure * 0.22).clamp(0.12, 1.0);
+            // The embedded flute applies aftertouch at audio rate. Reapplying it
+            // here would make the breath jump when an unrelated knob moves.
+            p.expression = self.expression.clamp(0.12, 1.0);
             p.vibrato_rate = 3.2 + self.vibrato_rate * 4.5;
             p.vibrato_depth = self.vibrato_depth * if is_pan { 26.0 } else { 42.0 };
             p.vibrato_random = if self.vibrato_depth > 0.01 { 0.28 } else { 0.0 };
@@ -794,14 +808,19 @@ impl WorldWindSynth {
             p.hi_eq_boost = (0.35 + 0.50 * self.brightness).clamp(0.0, 1.0);
             if is_pan {
                 p.breath_noise = (0.24 + 0.55 * self.breath_noise).clamp(0.0, 1.0);
-                p.air_tone = (0.46 + 0.34 * self.breath_noise).clamp(0.0, 1.0);
+                p.air_tone = (0.49 + 0.37 * self.breath_noise).clamp(0.0, 1.0);
                 p.breath_hiss = (0.24 + 0.44 * self.breath_noise).clamp(0.0, 1.0);
+                p.jet_whistle = 0.36 * self.breath_noise;
                 p.dynamic_pitch = if self.bend_depth > 0.01 { 0.18 + 0.35 * self.bend_depth } else { 0.0 };
             } else {
                 // Shakuhachi: rich utaguchi bamboo air + expressive meri/kari head-tilt
                 p.breath_noise = (0.36 + 0.62 * self.breath_noise).clamp(0.0, 1.0);
-                p.air_tone = (0.54 + 0.38 * self.breath_noise).clamp(0.0, 1.0);
-                p.breath_hiss = (0.46 + 0.52 * self.breath_noise).clamp(0.0, 1.0);
+                p.air_tone = (0.59 + 0.42 * self.breath_noise).clamp(0.0, 1.0);
+                p.breath_hiss = (0.50 + 0.50 * self.breath_noise).clamp(0.0, 1.0);
+                // More energetic rim turbulence and the edge's narrowband whistle
+                // are both driven by the breath control. Preserve a clean low setting.
+                p.jet_whistle = 0.67 * self.breath_noise.powi(2);
+                p.edge = 0.52 * self.breath_noise;
                 p.dynamic_pitch = if self.bend_depth > 0.01 { 0.30 + 0.50 * self.bend_depth } else { 0.0 };
             }
         }
@@ -864,9 +883,9 @@ impl WorldWindSynth {
             v.bayan_bend_phase = 0.0;
 
             // Eccentric syahi bass membrane ratios calibrated to duggi_bayan_8 / tabla_da_03..07
-            let ratios = [1.00, 1.88, 2.75, 3.62, 5.10];
-            let gains = [1.00, 0.36 + 0.15 * slap, 0.22, 0.12 + 0.10 * slap, 0.07];
-            let t60s = [0.58, 0.34, 0.22, 0.14, 0.08];
+            let ratios = [1.00, 1.88, 2.75, 3.62, 5.10, 7.1, 10.2, 14.6];
+            let gains = [1.00, 0.36 + 0.15 * slap, 0.25, 0.12 + 0.10 * slap, 0.12, 0.17, 0.14, 0.08];
+            let t60s = [1.12, 0.65, 0.46, 0.24, 0.18, 0.21, 0.14, 0.10];
             v.num_modes = ratios.len();
             for i in 0..ratios.len() {
                 v.modes[i].strike(
@@ -877,8 +896,8 @@ impl WorldWindSynth {
                     1.0,
                 );
             }
-            v.transient_bp.set_coeffs_from(Biquad::bandpass_peak(fs, 320.0 + slap * 450.0, 1.2));
-            v.transient_env = 0.42 * vel;
+            v.transient_bp.set_coeffs_from(Biquad::bandpass_peak(fs, 820.0 + slap * 580.0, 1.2));
+            v.transient_env = 0.55 * vel;
             v.pan = -0.22;
         } else {
             // DAYAN (Right treble drum — Raman's harmonic-loaded syahi membrane!)
@@ -894,9 +913,9 @@ impl WorldWindSynth {
             let h1_g = 1.00 - 0.30 * slap;
             let h2_g = 0.28 + 0.24 * slap;
             let h3_g = 0.42 + 0.36 * slap;
-            let gains = [h1_g, h2_g, h3_g, 0.16 + 0.12 * slap, 0.14 + 0.15 * slap, 0.09, 0.08 + 0.08 * slap, 0.06 + 0.06 * slap];
+            let gains = [h1_g, h2_g, h3_g, 0.16 + 0.12 * slap, 0.27 + 0.20 * slap, 0.16, 0.18 + 0.12 * slap, 0.14 + 0.09 * slap];
             let damp = 1.0 - 0.35 * slap;
-            let t60s = [0.56 * damp, 0.44 * damp, 0.48 * damp, 0.26, 0.22, 0.15, 0.11, 0.08];
+            let t60s = [0.96 * damp, 0.45 * damp, 0.60 * damp, 0.31, 0.32, 0.24, 0.18, 0.14];
             v.num_modes = ratios.len();
             for i in 0..ratios.len() {
                 v.modes[i].strike(
@@ -907,7 +926,12 @@ impl WorldWindSynth {
                     1.0,
                 );
             }
-            v.transient_bp.set_coeffs_from(Biquad::bandpass_peak(fs, 1650.0 + slap * 1800.0, 1.1));
+            // A short knock through the wooden shell is largely independent of
+            // the head tuning. Their decay is shorter than that of the skin.
+            v.modes[8].strike(fs, 112.0, 0.23 * loss_scale, 0.16 * vel, 1.0);
+            v.modes[9].strike(fs, 189.0, 0.19 * loss_scale, 0.17 * vel, 1.0);
+            v.num_modes = 10;
+            v.transient_bp.set_coeffs_from(Biquad::bandpass_peak(fs, 1250.0 + slap * 1400.0, 1.1));
             v.transient_env = (0.58 + 0.45 * slap) * vel;
             v.pan = 0.22;
         }
@@ -927,9 +951,10 @@ impl WorldWindSynth {
         if note < 48 {
             // BASS stroke: deep goblet-drum Helmholtz cavity resonance (70..105 Hz)
             let helm_hz = (82.0 * ((note as f64 - 40.0) / 18.0).exp2()).clamp(62.0, 125.0);
-            let ratios = [1.00, 1.62, 2.38, 3.15];
-            let gains = [1.00, 0.12, 0.06, 0.03];
-            let t60s = [0.34, 0.14, 0.09, 0.05];
+            // A bass hit also kicks the higher skin modes. They fade before the cavity.
+            let ratios = [1.00, 1.75, 3.55, 4.85, 7.0, 10.4, 15.2];
+            let gains = [1.00, 0.26, 0.29, 0.18, 0.15, 0.16, 0.12];
+            let t60s = [0.61 + 0.62 * vel, 0.46, 0.42, 0.32, 0.28, 0.23, 0.16];
             v.num_modes = ratios.len();
             for i in 0..ratios.len() {
                 v.modes[i].strike(
@@ -940,8 +965,8 @@ impl WorldWindSynth {
                     1.0,
                 );
             }
-            v.transient_bp.set_coeffs_from(Biquad::bandpass_peak(fs, 220.0, 1.1));
-            v.transient_env = 0.35 * vel;
+            v.transient_bp.set_coeffs_from(Biquad::bandpass_peak(fs, 1200.0, 0.9));
+            v.transient_env = 0.79 * vel;
             v.pan = -0.08;
         } else if note < 64 {
             // OPEN TONE stroke: coupled goblet Helmholtz thump (~76 Hz) + goat-skin open tone (260..450 Hz)
@@ -954,22 +979,26 @@ impl WorldWindSynth {
                 tone_hz * 2.08,
                 tone_hz * 2.88,
                 tone_hz * 3.65,
+                185.0,
+                tone_hz * 5.12,
             ];
             let gains = [
-                0.55 * (1.0 - 0.35 * slap),
+                0.25 * (1.0 - 0.35 * slap),
                 0.88,
                 0.38 + 0.16 * slap,
                 0.22 + 0.14 * slap,
                 0.14 + 0.10 * slap,
-                0.08,
+                0.22,
+                0.19,
+                0.16,
             ];
-            let t60s = [0.24, 0.22, 0.15, 0.11, 0.08, 0.05];
+            let t60s = [0.28, 0.31, 0.22, 0.19, 0.17, 0.12, 0.16, 0.10];
             v.num_modes = freqs.len();
             for i in 0..freqs.len() {
                 v.modes[i].strike(fs, freqs[i], t60s[i] * loss_scale, gains[i] * vel, 1.0);
             }
             v.transient_bp.set_coeffs_from(Biquad::bandpass_peak(fs, 750.0 + slap * 900.0, 1.3));
-            v.transient_env = (0.45 + 0.25 * slap) * vel;
+            v.transient_env = (0.58 + 0.32 * slap) * vel;
             v.pan = 0.04;
         } else {
             // EDGE SLAP stroke: crisp high-mode goat-skin rim crack (375..1450 Hz)
@@ -981,6 +1010,8 @@ impl WorldWindSynth {
                 slap_hz * 1.96,
                 slap_hz * 2.68,
                 slap_hz * 3.42,
+                221.0,
+                slap_hz * 5.7,
             ];
             let gains = [
                 0.18,
@@ -989,8 +1020,10 @@ impl WorldWindSynth {
                 0.48 + 0.22 * slap,
                 0.34 + 0.18 * slap,
                 0.22 + 0.15 * slap,
+                0.23,
+                0.14,
             ];
-            let t60s = [0.12, 0.14, 0.11, 0.09, 0.065, 0.045];
+            let t60s = [0.17, 0.24, 0.18, 0.13, 0.11, 0.085, 0.14, 0.06];
             v.num_modes = freqs.len();
             for i in 0..freqs.len() {
                 v.modes[i].strike(fs, freqs[i], t60s[i] * loss_scale, gains[i] * vel, 1.0);
@@ -1035,23 +1068,38 @@ impl WorldWindSynth {
                 if let Some(ref mut erhu) = self.erhu_engine {
                     PmsInstrument::render(erhu.as_mut(), &mut buf_l[..m], &mut buf_r[..m]);
                 } else if let Some(ref mut flute) = self.flute_engine {
-                    if self.kind == WorldWindKind::Shakuhachi && self.meri_env > 1e-4 {
-                        flute.params.pitch_bend =
-                            self.pitch_bend_semi - self.bend_depth * 0.72 * self.meri_env;
-                        self.meri_env *= (-(m as f64) * dt / 0.145).exp();
-                        if self.meri_env <= 1e-4 {
-                            self.meri_env = 0.0;
-                            flute.params.pitch_bend = self.pitch_bend_semi;
+                    if self.kind == WorldWindKind::Shakuhachi && self.meri_env > 0.0 {
+                        // Head tilt relaxes continuously over 145 ms. Updating
+                        // once per callback quantized this gesture to the host
+                        // block size, even for identical timed MIDI.
+                        let decay = (-dt / 0.145).exp();
+                        for k in 0..m {
+                            flute.params.pitch_bend =
+                                self.pitch_bend_semi - self.bend_depth * 0.72 * self.meri_env;
+                            flute.render_stereo(&mut buf_l[k..=k], &mut buf_r[k..=k]);
+                            self.meri_env *= decay;
+                            if self.meri_env < 1e-4 {
+                                self.meri_env = 0.0;
+                                flute.params.pitch_bend = self.pitch_bend_semi;
+                                flute.render_stereo(&mut buf_l[k + 1..m], &mut buf_r[k + 1..m]);
+                                break;
+                            }
                         }
+                    } else {
+                        flute.render_stereo(&mut buf_l[..m], &mut buf_r[..m]);
                     }
-                    PmsInstrument::render(flute.as_mut(), &mut buf_l[..m], &mut buf_r[..m]);
                 }
 
                 for k in 0..m {
                     self.smooth_vol += (self.volume - self.smooth_vol) * smooth_alpha;
                     let dry_l = self.dc_l.process(self.body_l.process(buf_l[k] as f64));
                     let dry_r = self.dc_r.process(self.body_r.process(buf_r[k] as f64));
-                    let (wet_l, wet_r) = self.ambience.process_stereo(dry_l, dry_r);
+                    // Asymmetric bridge pressure excites the skin in the high register.
+                    let skin = if self.erhu_engine.is_some() {
+                        let drive = self.bridge_drive.process(0.5 * (dry_l + dry_r));
+                        self.skin_mode.process(0.065 * drive * drive / (0.012 + drive.abs()))
+                    } else { 0. };
+                    let (wet_l, wet_r) = self.ambience.process_stereo(dry_l + skin, dry_r + skin);
                     let gain = self.output_gain * self.smooth_vol;
                     out_l[pos + k] = (wet_l * gain).clamp(-0.98, 0.98) as f32;
                     out_r[pos + k] = (wet_r * gain).clamp(-0.98, 0.98) as f32;
@@ -1098,6 +1146,12 @@ impl WorldWindSynth {
             let expr = self.smooth_expr;
             let pink = self.pink.next();
             let white = self.rng.next_bipolar();
+            let pf = if self.kind == WorldWindKind::Bagpipes {
+                let any_voice_held = self.voices.iter().any(|v| v.active && (v.held || v.sustained));
+                Some(self.player.step(dt, any_voice_held, 0.0, expr))
+            } else {
+                None
+            };
 
             let mut sum_l = 0.0;
             let mut sum_r = 0.0;
@@ -1137,11 +1191,20 @@ impl WorldWindSynth {
                         if v.vib_phase >= TWO_PI {
                             v.vib_phase -= TWO_PI;
                         }
+                        let (pf_cents, pf_sag, pf_centroid) = match pf {
+                            Some(ref p) => (
+                                p.intonation_cents + p.vibrato_cents * 0.15 - 12.0 * p.pressure_sag,
+                                p.pressure_sag,
+                                p.centroid_mod,
+                            ),
+                            None => (0.0, 0.0, 0.0),
+                        };
                         let vib_semi = self.vibrato_depth * 0.18 * v.vib_phase.sin();
                         let total_semi = self.pitch_bend_semi
                             + v.note_bend_st
                             + grace_semi
                             + vib_semi
+                            + pf_cents * 0.01
                             + v.wear_cents * 0.01;
                         let f = (v.cur_hz * (total_semi / 12.0).exp2()).clamp(60.0, fs * 0.42);
 
@@ -1153,12 +1216,13 @@ impl WorldWindSynth {
 
                         // Conical double-reed pulse + sharp asymmetric reed-slit nonlinearity
                         // Generates authentic bright harmonic comb through 12+ kHz
-                        let voice_expr = (expr + v.poly_press * 0.25).clamp(0.05, 1.0);
-                        let bite = (3.2
+                        let voice_expr = ((expr + v.poly_press * 0.25) * (1.0 - 0.18 * pf_sag)).clamp(0.05, 1.0);
+                        let bite = ((3.2
                             + self.slap_tone * 3.5
                             + voice_expr * 2.0
                             + (v.note_timbre - 0.5) * 2.2
                             - w_exciter * 0.5)
+                            * (1.0 + pf_centroid * 0.6).clamp(0.75, 1.35))
                             .max(0.5);
                         let pulse = (bite * p.sin() + 0.65 * (2.0 * p).cos() + 0.45 * (3.0 * p).sin()).tanh();
                         // Sharp conical double-reed click/edge component
@@ -1167,12 +1231,19 @@ impl WorldWindSynth {
                             + 0.58 * edge
                             + 0.46 * (2.0 * p).sin()
                             + 0.62 * (3.0 * p).sin()
-                            + 0.44 * (4.0 * p).sin()
-                            + 0.30 * (5.0 * p).sin()
+                            + 0.52 * (4.0 * p).sin()
+                            + 0.17 * (5.0 * p).sin()
                             + 0.22 * (6.0 * p).sin()
-                            + 0.16 * (8.0 * p).sin()
-                            + 0.12 * (10.0 * p).sin()
-                            + 0.09 * (12.0 * p).sin();
+                            + 0.19 * (8.0 * p).sin()
+                            + 0.15 * (10.0 * p).sin()
+                            + 0.12 * (12.0 * p).sin();
+                        // Upper reed buzz above the first formant. Roll out each
+                        // harmonic independently before Nyquist as the chanter rises.
+                        let mut upper = 0.0;
+                        for (h, a) in [(9.0, 0.15), (11.0, 0.12), (13.0, 0.09), (15.0, 0.08), (18.0, 0.07), (21.0, 0.058)] {
+                            upper += a * (h * p).sin() * ((0.48 - h * f / fs) * 12.5).clamp(0.0, 1.0);
+                        }
+                        let reed = reed + upper * bite.min(8.0) / 6.0;
                         let reed_air = (v.noise_bp1.process(pink) + white * 0.28)
                             * (self.breath_noise * 0.32 + w_noise * 0.14);
                         let raw = (reed * 0.26 + reed_air) * v.amp_env * (0.45 + 0.55 * voice_expr);
@@ -1184,22 +1255,20 @@ impl WorldWindSynth {
                     WorldWindKind::Tabla | WorldWindKind::Djembe => {
                         // Bayan wrist-heel tension pitch-bend envelope + per-note MPE pitch/pressure
                         let mut swell = 0.0;
-                        let mut retune_needed = false;
                         if v.is_bayan && v.bayan_bend_env > 1e-4 {
                             v.bayan_bend_phase += dt;
                             v.bayan_bend_env *= (-dt / 0.14).exp();
                             // Smooth rising then settling wrist pressure curve
                             swell = (1.0 - (-v.bayan_bend_phase / 0.035).exp()) * v.bayan_bend_env;
-                            retune_needed = true;
                         }
-                        if v.note_bend_st.abs() > 1e-4 || v.poly_press > 1e-4 {
-                            retune_needed = true;
-                        }
-                        if retune_needed {
-                            let bend_semi = self.bend_depth * 4.5 * swell
-                                + self.pitch_bend_semi
-                                + v.note_bend_st
-                                + (self.channel_pressure + v.poly_press).clamp(0.0, 1.0) * 3.0;
+                        // Recompute on channel bends and when pressure returns to zero.
+                        // A stuck offset after wrist release detunes the entire ring.
+                        let bend_semi = self.bend_depth * 4.5 * swell
+                            + self.pitch_bend_semi
+                            + v.note_bend_st
+                            + (self.channel_pressure + v.poly_press).clamp(0.0, 1.0) * 3.0;
+                        if v.modal_bend != bend_semi {
+                            v.modal_bend = bend_semi;
                             let mult = (bend_semi / 12.0).exp2();
                             for m in 0..v.num_modes {
                                 v.modes[m].retune(fs, mult);
@@ -1219,13 +1288,13 @@ impl WorldWindSynth {
                         let mut trans = 0.0;
                         if v.transient_env > 1e-5 {
                             let snap_gain = if self.kind == WorldWindKind::Tabla {
-                                0.16 + 0.22 * self.slap_tone
+                                0.15 + 0.20 * self.slap_tone
                             } else {
-                                0.08 + 0.14 * self.slap_tone
+                                0.06 + 0.10 * self.slap_tone
                             };
                             let slap_snap = white * snap_gain;
                             trans = (v.transient_bp.process(white) + slap_snap) * v.transient_env;
-                            let decay_tau = if self.kind == WorldWindKind::Tabla { 0.011 } else { 0.0052 };
+                            let decay_tau = if self.kind == WorldWindKind::Tabla { 0.011 } else { 0.012 };
                             v.transient_env *= (-dt / decay_tau).exp();
                         }
 
@@ -1271,7 +1340,13 @@ impl WorldWindSynth {
                 dry_r += drone * 0.68;
             }
 
-            // Stage ambience
+            // Stage ambience + DirectionalRadiation player sway (Bagpipes)
+            if let Some(ref p) = pf {
+                self.ambience.source_angle = (p.stereo_offset * 0.45).clamp(-1.0, 1.0);
+                let sway = p.stereo_offset * 0.18;
+                dry_l *= 1.0 - sway;
+                dry_r *= 1.0 + sway;
+            }
             let (wet_l, wet_r) = self.ambience.process_stereo(dry_l, dry_r);
 
             let gain = self.output_gain * self.smooth_vol;
@@ -1347,6 +1422,7 @@ impl PmsInstrument for WorldWindSynth {
             v.target_hz = hz;
             v.cur_hz = start_hz;
             v.note_time = 0.0;
+            v.modal_bend = 0.0;
             v.wear_cents = w_cents;
             v.wear_buzz = w_buzz;
             v.note_bend_st = 0.0;
@@ -1360,6 +1436,7 @@ impl PmsInstrument for WorldWindSynth {
             };
 
             if kind == WorldWindKind::Bagpipes {
+                self.player.note_on(note, vel, !self.has_last_note || self.portamento < 0.05);
                 // Highland grace-note ornament (20..26 ms high cut)
                 v.grace_remaining = if bend_depth > 0.05 { 0.018 + 0.010 * bend_depth } else { 0.0 };
                 v.grace_semitones = 3.0 + 2.0 * bend_depth;
@@ -1405,6 +1482,8 @@ impl PmsInstrument for WorldWindSynth {
                 v.release_vel = rel_vel;
                 if self.sustain_pedal {
                     v.sustained = true;
+                } else if self.kind == WorldWindKind::Bagpipes {
+                    self.player.note_off();
                 }
             }
         }
@@ -1644,6 +1723,8 @@ impl PmsInstrument for WorldWindSynth {
     fn panic(&mut self) {
         if let Some(ref mut erhu) = self.erhu_engine {
             erhu.panic();
+            self.bridge_drive = Biquad::bandpass_peak(self.fs, 783., 8.);
+            self.skin_mode = Biquad::bandpass_peak(self.fs, 1565., 18.);
         }
         if let Some(ref mut flute) = self.flute_engine {
             flute.panic();
@@ -1681,6 +1762,45 @@ mod tests {
 
     fn rms(buf: &[f32]) -> f32 {
         (buf.iter().map(|&x| x * x).sum::<f32>() / buf.len().max(1) as f32).sqrt()
+    }
+
+    #[test]
+    fn drum_skin_pressure_and_bends_return_to_rest() {
+        for kind in [WorldWindKind::Tabla, WorldWindKind::Djembe] {
+            let mut s = WorldWindSynth::new(kind, 48_000.0);
+            let (mut l, mut r) = ([0.0; 128], [0.0; 128]);
+            s.note_on(60, 100);
+            s.render(&mut l, &mut r);
+            let rest = s.voices[0].modes[0].sin_w;
+            s.channel_pressure(0.7);
+            s.render(&mut l, &mut r);
+            assert!(s.voices[0].modes[0].sin_w > rest);
+            s.channel_pressure(0.0);
+            s.pitch_bend(2048);
+            s.render(&mut l, &mut r);
+            assert!(s.voices[0].modes[0].sin_w < rest);
+            s.pitch_bend(8192);
+            s.render(&mut l, &mut r);
+            assert_eq!(s.voices[0].modes[0].sin_w, rest);
+        }
+    }
+
+    #[test]
+    fn shakuhachi_meri_follows_playing_time_not_host_block_size() {
+        let play = |block| {
+            let mut s = WorldWindSynth::new(WorldWindKind::Shakuhachi, 48_000.0);
+            let mut l = vec![0.0; 72_000];
+            let mut r = l.clone();
+            s.note_on(62, 100);
+            for (l, r) in l.chunks_mut(block).zip(r.chunks_mut(block)) {
+                s.render(l, r);
+            }
+            [l, r].concat()
+        };
+        let a = play(31);
+        let b = play(1024);
+        let peak = a.iter().zip(&b).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+        assert_eq!(peak, 0.0, "block-dependent head tilt");
     }
 
     #[test]
@@ -1842,5 +1962,21 @@ mod tests {
                 kind
             );
         }
+    }
+
+    #[test]
+    fn bagpipes_player_state_lung_sag_and_sway() {
+        let mut s = WorldWindSynth::new(WorldWindKind::Bagpipes, 48_000.0);
+        s.note_on(69, 110);
+        let mut l = vec![0.0_f32; 48_000];
+        let mut r = vec![0.0_f32; 48_000];
+        for _ in 0..8 {
+            s.render(&mut l, &mut r);
+        }
+        assert!(s.player.lung.air < 0.25, "bagpipes lung should deplete on long phrase");
+        assert!(s.player.lung.pressure_sag() > 0.0);
+        s.note_off(69);
+        s.render(&mut l, &mut r);
+        assert!(s.player.lung.air > 0.4, "bagpipes lung should refill after silent gap");
     }
 }

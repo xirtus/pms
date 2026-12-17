@@ -9,6 +9,7 @@ use core::ffi::{c_char, c_void, CStr};
 use core::ptr;
 use std::boxed::Box;
 
+use pms_education::player_state::ExpressionMode;
 use pms_education::suite::{
     Suite, CATALOG, CC_TEMPERAMENT, CC_TUNING_A4, CC_VELOCITY_CURVE, CC_WEAR, CC_WEAR_SEED,
     CC_WEAR_TRIM0,
@@ -305,7 +306,9 @@ const PARAM_TUNING_A4: usize = 11;
 const PARAM_TEMPERAMENT: usize = 12;
 const PARAM_VELOCITY_CURVE: usize = 13;
 const PARAM_MPE_MEMBERS: usize = 14;
-const PARAM_COUNT: usize = 15;
+const PARAM_VIRTUAL_PLAYER: usize = 15;
+const PARAM_EXPRESSION_MODE: usize = 16;
+const PARAM_COUNT: usize = 17;
 
 struct ParamMeta {
     name: &'static str,
@@ -315,6 +318,8 @@ struct ParamMeta {
     default: f64,
     stepped: bool,
 }
+
+const EXPRESSION_MODE_NAMES: [&str; 3] = ["Auto", "Hybrid", "Manual"];
 
 const TEMPERAMENT_NAMES: [&str; 6] = [
     "Equal (12-TET)",
@@ -448,6 +453,22 @@ fn param_meta(idx: usize) -> Option<ParamMeta> {
             default: 0.0,
             stepped: true,
         },
+        PARAM_VIRTUAL_PLAYER => ParamMeta {
+            name: "Virtual Player",
+            module: "Performance",
+            min: 0.0,
+            max: 1.0,
+            default: 0.75,
+            stepped: false,
+        },
+        PARAM_EXPRESSION_MODE => ParamMeta {
+            name: "Expression Mode",
+            module: "Performance",
+            min: 0.0,
+            max: 2.0,
+            default: 1.0,
+            stepped: true,
+        },
         _ => return None,
     })
 }
@@ -530,9 +551,15 @@ impl PmsClapInstance {
                     let expr = self.param_cache[PARAM_EXPRESSION];
                     let modw = self.param_cache[PARAM_MOD_WHEEL];
                     let room = self.param_cache[PARAM_ROOM];
+                    let vp = self.param_cache[PARAM_VIRTUAL_PLAYER];
+                    let em = self.param_cache[PARAM_EXPRESSION_MODE];
                     self.suite.cc(11, (expr * 127.0).round().clamp(0.0, 127.0) as u8);
                     self.suite.cc(1, (modw * 127.0).round().clamp(0.0, 127.0) as u8);
                     self.apply_room(room);
+                    self.suite.engine_mut().set_control("virtual_player", vp);
+                    self.suite
+                        .engine_mut()
+                        .set_control("expression_mode", (em.round().clamp(0.0, 2.0)) / 2.0);
                 }
             }
             PARAM_EXPRESSION => {
@@ -578,6 +605,21 @@ impl PmsClapInstance {
             }
             PARAM_MPE_MEMBERS => {
                 self.suite.set_mpe(val.round().clamp(0.0, 15.0) as u8);
+            }
+            PARAM_VIRTUAL_PLAYER => {
+                self.suite.engine_mut().set_control("virtual_player", val);
+            }
+            PARAM_EXPRESSION_MODE => {
+                let mode_idx = val.round().clamp(0.0, 2.0);
+                self.param_cache[PARAM_EXPRESSION_MODE] = mode_idx;
+                let _mode = match mode_idx as usize {
+                    0 => ExpressionMode::Auto,
+                    1 => ExpressionMode::Hybrid,
+                    _ => ExpressionMode::Manual,
+                };
+                self.suite
+                    .engine_mut()
+                    .set_control("expression_mode", mode_idx / 2.0);
             }
             _ => {}
         }
@@ -788,6 +830,10 @@ unsafe extern "C" fn params_value_to_text(
                 std::format!("{n} ch")
             }
         }
+        PARAM_EXPRESSION_MODE => {
+            let idx = (value.round() as usize).min(EXPRESSION_MODE_NAMES.len() - 1);
+            std::string::String::from(EXPRESSION_MODE_NAMES[idx])
+        }
         _ => std::format!("{:.1}%", value * 100.0),
     };
     let slice = core::slice::from_raw_parts_mut(out_buf, out_cap as usize);
@@ -811,6 +857,17 @@ unsafe extern "C" fn params_text_to_value(
         return false;
     };
     let trimmed = s.trim();
+
+    if param_id as usize == PARAM_EXPRESSION_MODE {
+        if let Some((i, _)) = EXPRESSION_MODE_NAMES
+            .iter()
+            .enumerate()
+            .find(|(_, name)| name.eq_ignore_ascii_case(trimmed))
+        {
+            *out_val = i as f64;
+            return true;
+        }
+    }
 
     if param_id as usize == PARAM_PROGRAM {
         if let Some((i, _)) = CATALOG
@@ -1213,7 +1270,7 @@ mod tests {
 
     #[test]
     fn clap_descriptor_instantiation_render_and_family_switching() {
-        assert_eq!(CATALOG.len(), 100);
+        assert_eq!(CATALOG.len(), 107);
         unsafe {
             assert!((clap_entry.init.unwrap())(ptr::null()));
 
@@ -1250,11 +1307,28 @@ mod tests {
             let params = &*(params_ptr as *const ClapPluginParams);
             assert_eq!((params.count.unwrap())(plugin), PARAM_COUNT as u32);
 
-            // Check Program parameter range covers all 100 instruments (0..=99)
+            // Check Program parameter range covers all 107 instruments (0..=106)
             let mut pinfo = core::mem::zeroed::<ClapParamInfo>();
             assert!((params.get_info.unwrap())(plugin, PARAM_PROGRAM as u32, &mut pinfo));
             assert_eq!(pinfo.min_value, 0.0);
-            assert_eq!(pinfo.max_value, 99.0);
+            assert_eq!(pinfo.max_value, 106.0);
+
+            // Check 3-tier Virtual Player (0.75) & Expression Mode (Hybrid = 1.0) defaults
+            let mut vp_val = -1.0_f64;
+            assert!((params.get_value.unwrap())(plugin, PARAM_VIRTUAL_PLAYER as u32, &mut vp_val));
+            assert!((vp_val - 0.75).abs() < 1e-9);
+            let mut em_val = -1.0_f64;
+            assert!((params.get_value.unwrap())(plugin, PARAM_EXPRESSION_MODE as u32, &mut em_val));
+            assert!((em_val - 1.0).abs() < 1e-9);
+            let mut em_buf = [0 as c_char; 32];
+            assert!((params.value_to_text.unwrap())(
+                plugin,
+                PARAM_EXPRESSION_MODE as u32,
+                em_val,
+                em_buf.as_mut_ptr(),
+                em_buf.len() as u32,
+            ));
+            assert_eq!(CStr::from_ptr(em_buf.as_ptr()).to_str().unwrap(), "Hybrid");
 
             // Test switching across distinct instrument families and rendering audible stereo output:
             //   0 = Solo Violin (strings)
