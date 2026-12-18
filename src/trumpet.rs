@@ -3335,24 +3335,36 @@ impl TrumpetVoice {
                 let u = x.clamp(0.0, 1.0);
                 u * u * (3.0 - 2.0 * u)
             };
-            let w_lo = 1.0 - sm((f0 - 260.0) / 75.0);
-            let w_mid_hi = sm((f0 - 340.0) / 70.0);
-            let w_hi = sm((f0 - 560.0) / 110.0);
-            // Pitch-continuous conical-V cup (H2), throat (H3), and flare (H4) across G4..F5+:
-            // keeps even harmonics (H2, H4, H6) full so mid/upper notes never thin into a flute.
-            let velvet_db = (-1.9 + 0.35 * self.flare_db_smooth + 0.45 * flare_vib_db).clamp(-3.2, -0.4);
-            let fc_h2 = (2.0 * f0).clamp(800.0, 1520.0);
-            let gain_h2 = ((1.8 + 2.6 * br_scale) * w_mid_hi + 1.4 * w_hi) - 1.2 * w_lo;
-            let fc_h3 = (3.0 * f0).clamp(1180.0, 2250.0);
-            let gain_h3 = (2.6 * w_hi - 0.8 * (1.0 - w_hi) * w_mid_hi) - 1.0 * w_lo;
-            let fc_h4 = (4.0 * f0).clamp(1540.0, 2900.0);
-            let gain_h4 = (4.2 + 2.4 * br_scale) * w_mid_hi * (1.0 - 0.55 * w_hi);
+            let w_lo = 1.0 - sm((f0 - 260.0) / 65.0);
+            let w_mid_hi = sm((f0 - 280.0) / 65.0);
+            let w_f4_pocket = w_mid_hi * (1.0 - sm((f0 - 380.0) / 60.0));
+            let w_hi = sm((f0 - 540.0) / 110.0);
+            let w_alt = sm((f0 - 720.0) / 110.0);
+            let w_top = sm((f0 - 860.0) / 140.0);
+            // Pitch-continuous conical-V cup (H2), throat (H3), and flare (H4) across E4..C6:
+            // - keeps E4/F4/F#4 (320-370 Hz) warm in H2/H3/H4 so mid-low notes never thin into a flute;
+            // - smoothly tapers H2/H3 above 540-720 Hz so G5/A5 leaps never chirp or flip;
+            // - preserves upper-register H4/velvet warmth on high rips up to C6 (1043 Hz).
+            let velvet_db = (-1.9 + 0.35 * self.flare_db_smooth + 0.45 * flare_vib_db + 1.1 * w_top).clamp(-3.2, -0.3);
+            let fc_h2 = (2.0 * f0).clamp(640.0, 1680.0);
+            let gain_h2 = (1.6 + 2.2 * br_scale) * w_mid_hi * (1.0 - 0.85 * w_hi)
+                - 1.2 * w_lo
+                - 1.2 * w_alt * (1.0 - w_top);
+            let fc_h3 = (3.0 * f0).clamp(960.0, 2400.0);
+            let gain_h3 = (2.2 * w_f4_pocket + 0.4 * w_mid_hi * (1.0 - w_hi))
+                - 3.8 * w_hi * (1.0 - 0.80 * w_top)
+                - 1.0 * w_alt * (1.0 - w_top)
+                - 1.0 * w_lo;
+            let fc_h4 = (4.0 * f0).clamp(1280.0, 4150.0);
+            let gain_h4 = (4.2 + 2.4 * br_scale) * w_mid_hi * (1.0 - 0.85 * w_hi)
+                + 2.4 * w_f4_pocket
+                + 3.6 * w_top;
             self.bell_rad_eq[0].set_coeffs_from(Biquad::high_shelf(self.fs_out, 4400.0_f64.min(top), 0.68, velvet_db));
             self.bell_rad_eq[1].set_coeffs_from(Biquad::lowpass(self.fs_out, 8400.0_f64.min(top), 0.7071));
             self.bell_rad_eq[2].set_coeffs_from(Biquad::peaking(self.fs_out, fc_h2.min(top), 1.85, gain_h2));
             self.bell_rad_eq[3].set_coeffs_from(Biquad::peaking(self.fs_out, fc_h3.min(top), 2.20, gain_h3));
             self.bell_rad_eq[4].set_coeffs_from(Biquad::peaking(self.fs_out, fc_h4.min(top), 2.60, gain_h4));
-            let tgt_gain = (1.0 - 0.05 * w_mid_hi - 0.04 * w_hi).clamp(0.84, 1.04);
+            let tgt_gain = (1.0 - 0.05 * w_mid_hi + 0.04 * w_hi).clamp(0.84, 1.04);
             self.bell_rad_gain += reg_slew * (tgt_gain - self.bell_rad_gain);
         }
         // Pitch-tracked 2nd-order Butterworth HPF at ~0.85 * f0 cleans sub-f0 & low inter-harmonic valleys
