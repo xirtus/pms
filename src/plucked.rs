@@ -274,6 +274,8 @@ fn pluck_shape(k: f64, beta: f64, patch: f64) -> f64 {
 }
 
 const FINGER_PATCH: f64 = 0.04;
+const NAIL_HZ: f64 = 15_300.0;
+const NAIL_VEL: f64 = 1.5;
 const GUITAR_OPEN: [u8; 6] = [40, 45, 50, 55, 59, 64];
 
 fn lerp(xs: &[f64], ys: &[f64], x: f64) -> f64 {
@@ -467,6 +469,8 @@ fn measured(t: &[NoteTable], k: usize, hm: f64) -> Option<[f64; 10]> {
 
 #[derive(Clone, Copy)]
 struct Pluck {
+    /// Corner of the nail's release: how fast it slips off the string.
+    nail_hz: f64,
     /// Width of the fingertip the string rolls off, as a fraction of the string (0 = a point).
     patch: f64,
     tab: &'static [NoteTable],
@@ -568,6 +572,9 @@ struct Voice {
     fn0: f64,
     tn: f64,
     en: f64,
+    /// Nail slip: phase step and decay per sample (the nail lets go faster the harder it plays).
+    ndq: f64,
+    nq: f64,
     tt: f64,
     e: f64,
     q: f64,
@@ -653,6 +660,8 @@ impl Voice {
             fn0: 0.0,
             tn: 0.0,
             en: 0.0,
+            ndq: 2.0,
+            nq: 0.135_335_28,
             tt: 0.0,
             e: 0.0,
             q: 0.0,
@@ -871,6 +880,8 @@ impl Voice {
         self.push_len = p.push.max(2);
         self.df = (p.force - self.f) / self.push_len as f64;
         self.rel_r = p.r;
+        self.ndq = (TWO_PI * p.nail_hz / self.fs).min(2.0);
+        self.nq = (-self.ndq).exp();
         self.dq = TWO_PI * p.fc / self.fs;
         self.q = (-self.dq).exp();
         self.nz_amp = p.noise * p.force;
@@ -967,8 +978,8 @@ impl Voice {
                 // Flesh rolls off at its own cutoff; the nail lets go within a few samples.
                 self.tt += self.dq;
                 self.e *= self.q;
-                self.tn += 2.0;
-                self.en *= 0.135_335_28;
+                self.tn += self.ndq;
+                self.en *= self.nq;
                 self.f = self.fs0 * (1.0 + self.tt) * self.e + self.fn0 * (1.0 + self.tn) * self.en;
                 self.nz_env *= 0.992;
                 if self.tt > 40.0 {
@@ -1739,6 +1750,9 @@ impl PluckedSynth {
             tilt: lerp_pairs(fit.tilt, 127.0 * vel, false),
             plain_beta: self.home_beta(fit, hm),
             patch: if self.kind.is_guitar() { FINGER_PATCH } else { 0.0 },
+            // A soft stroke drags the nail over the string; a hard one snaps off it. At the
+            // ordinary pluck (velocity 90) the nail lets go at the old 15 kHz corner.
+            nail_hz: if self.kind.is_guitar() { (NAIL_HZ * (vel / 0.709).powf(NAIL_VEL)).clamp(1500.0, NAIL_HZ) } else { NAIL_HZ },
             plain_fc: lerp(fit.an, fit.fc, hm) * 0.709f64.powf(fit.kap),
             plain_r: db(lerp(fit.an, fit.r, hm)).min(1.0),
             plain_force: db(lerp(fit.an, fit.l0, hm) + sp.gain_db),
