@@ -2700,7 +2700,7 @@ async function initWasmWorklet() {
   wasmInitStarted = true;
   try {
     await audioCtx.audioWorklet.addModule("pms-worklet.js");
-    const wasmResp = await fetch("pms_rt.wasm?v=1797169618", { cache: "no-store" });
+    const wasmResp = await fetch("pms_rt.wasm?v=1797593430", { cache: "no-store" });
     if (!wasmResp.ok) return;
     const wasmBytes = await wasmResp.arrayBuffer();
     const progIdx = Math.max(0, SCHEMA.findIndex(x => x.id === state.inst.id));
