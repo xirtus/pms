@@ -647,8 +647,8 @@ impl ViolinPlateAcoustics {
             ap_a[i] = ((t - 1.0) / (t + 1.0)).clamp(-0.995, 0.995);
         }
         let fc_hp = (if is_cello { 6200.0_f64 } else { 6600.0_f64 }).min(0.42 * fs);
-        let fc_hp15 = (if is_cello { 12_500.0_f64 } else { 14_200.0_f64 }).min(0.44 * fs);
-        let fc_lp = (if is_cello { 5800.0_f64 } else { 5800.0_f64 }).min(0.42 * fs);
+        let fc_hp15 = (if is_cello { 13_800.0_f64 } else { 14_200.0_f64 }).min(0.44 * fs);
+        let fc_lp = (if is_cello { 7200.0_f64 } else { 5800.0_f64 }).min(0.42 * fs);
         let det_hp1 = [
             Biquad::highpass(fs, fc_hp, std::f64::consts::FRAC_1_SQRT_2),
             Biquad::highpass(fs, fc_hp, std::f64::consts::FRAC_1_SQRT_2),
@@ -681,8 +681,8 @@ impl ViolinPlateAcoustics {
         }
         let body_b1 = if is_cello {
             [
-                Biquad::peaking(fs, 175.0, 1.6, -1.80),
-                Biquad::peaking(fs, 175.0, 1.6, -1.80),
+                Biquad::peaking(fs, 190.0, 1.45, -6.50),
+                Biquad::peaking(fs, 190.0, 1.45, -6.50),
             ]
         } else {
             [
@@ -692,8 +692,8 @@ impl ViolinPlateAcoustics {
         };
         let body_dip1 = if is_cello {
             [
-                Biquad::peaking(fs, 580.0, 1.6, -1.50),
-                Biquad::peaking(fs, 580.0, 1.6, -1.50),
+                Biquad::peaking(fs, 680.0, 1.30, -8.50),
+                Biquad::peaking(fs, 680.0, 1.30, -8.50),
             ]
         } else {
             [
@@ -703,8 +703,8 @@ impl ViolinPlateAcoustics {
         };
         let body_bh = if is_cello {
             [
-                Biquad::peaking(fs, 1150.0_f64.min(0.42 * fs), 1.10, 3.20),
-                Biquad::peaking(fs, 1150.0_f64.min(0.42 * fs), 1.10, 3.20),
+                Biquad::peaking(fs, 1450.0_f64.min(0.42 * fs), 1.30, 10.20),
+                Biquad::peaking(fs, 1450.0_f64.min(0.42 * fs), 1.30, 10.20),
             ]
         } else {
             [
@@ -714,8 +714,8 @@ impl ViolinPlateAcoustics {
         };
         let bh_bp = if is_cello {
             [
-                Biquad::bandpass_peak(fs, 1150.0_f64.min(0.42 * fs), 1.3),
-                Biquad::bandpass_peak(fs, 1150.0_f64.min(0.42 * fs), 1.3),
+                Biquad::bandpass_peak(fs, 1450.0_f64.min(0.42 * fs), 1.3),
+                Biquad::bandpass_peak(fs, 1450.0_f64.min(0.42 * fs), 1.3),
             ]
         } else {
             [
@@ -730,7 +730,7 @@ impl ViolinPlateAcoustics {
         let mut cloud_hi_hp = OnePole::new();
         cloud_hi_hp.set_cutoff(fs, if is_cello { 1400.0 } else { 2500.0 });
         let mut cloud_hi_lp = OnePole::new();
-        cloud_hi_lp.set_cutoff(fs, (if is_cello { 4600.0_f64 } else { 6600.0_f64 }).min(0.42 * fs));
+        cloud_hi_lp.set_cutoff(fs, (if is_cello { 6200.0_f64 } else { 6600.0_f64 }).min(0.42 * fs));
         Self {
             fs,
             ap_a,
@@ -772,8 +772,8 @@ impl ViolinPlateAcoustics {
             warm_mix: if is_cello { 0.02 } else { 0.06 },
             is_cello,
             cello_hf_lp: [
-                Biquad::lowpass(fs, 11_400.0_f64.min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2),
-                Biquad::lowpass(fs, 11_400.0_f64.min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2),
+                Biquad::high_shelf(fs, 3000.0_f64.min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2, 8.8),
+                Biquad::high_shelf(fs, 3000.0_f64.min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2, 8.8),
             ],
         }
     }
@@ -848,7 +848,7 @@ impl ViolinPlateAcoustics {
             }
             let rms15 = self.hf15_sq[ch].max(0.0).sqrt();
             let thresh15 = if self.is_cello {
-                (2.80 * rms15).max(1.2e-5)
+                (4.30 * rms15).max(5.0e-5)
             } else {
                 (4.50 * rms15).max(5.5e-5)
             };

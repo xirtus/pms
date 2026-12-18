@@ -1061,7 +1061,7 @@ impl BowedString {
         let hiss_lp_hz: f64 = match kind {
             InstrumentKind::Violin => 7_200.0,
             InstrumentKind::Viola => 4_800.0,
-            InstrumentKind::Cello => 3_200.0,
+            InstrumentKind::Cello => 5_600.0,
             InstrumentKind::Bass => 2_000.0,
         };
         hiss_lp.set_cutoff(fs_os, hiss_lp_hz.min(0.42 * fs_os));
@@ -1085,11 +1085,11 @@ impl BowedString {
         let bridge_dc_hp = Biquad::highpass(fs_out, 18.0, bw_q);
         let (voicing_a0, voicing_box, voicing_air) = match kind {
             InstrumentKind::Cello => (
-                // Wave 9A solo cello bridge voicing: warm 96 Hz A0 chest bloom,
-                // clear 165 Hz lower-mid mud, and restore the ~1.12 kHz cello bridge hill.
-                Biquad::peaking(fs_out, 96.0, 1.6, 1.5),
-                Biquad::peaking(fs_out, 165.0, 1.3, -4.5),
-                Biquad::peaking(fs_out, 1120.0, 0.95, 5.5),
+                // Track 5A-R solo cello bridge voicing: balanced 96 Hz A0 chest bloom,
+                // tame 180 Hz lower-mid boom, and restore 365 Hz wood warmth.
+                Biquad::peaking(fs_out, 96.0, 1.6, -1.2),
+                Biquad::peaking(fs_out, 180.0, 1.35, -8.5),
+                Biquad::peaking(fs_out, 375.0, 1.25, 8.0),
             ),
             _ => (
                 Biquad::peaking(fs_out, 270.0, 1.5, 3.2),

@@ -744,7 +744,7 @@ impl Voiced {
             .map(|_| Vec::with_capacity(128));
         let comb = (!v.harm.is_empty() || !partial_balance::curve(v.id).is_empty())
             .then(|| Comb::new(fs));
-        let bell = def.filter(|d| matches!(d.family, "brass" | "strings" | "flutes" | "reeds") && v.id != "solo_violin")
+        let bell = def.filter(|d| matches!(d.family, "brass" | "strings" | "flutes" | "reeds") && !matches!(v.id, "solo_violin" | "solo_cello"))
             .map(|_| BellCarry::for_instrument(fs, v.id));
         let space_floor = AcousticSpaceFloor::new(
             SpaceFloorProfile::OutdoorAir,
