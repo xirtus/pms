@@ -2844,10 +2844,13 @@ impl TrumpetVoice {
         let c_fast = if self.sm_init { 1.0 - (-dt / 0.012).exp() } else { 1.0 };
         let c_timbre = if self.sm_init { 1.0 - (-dt / 0.018).exp() } else { 1.0 };
         let is_fl_sm = matches!(self.kind, BrassKind::BbFlugelhorn | BrassKind::EbFlugelhorn);
-        let c_fl_timbre = if self.sm_init { 1.0 - (-dt / 0.028).exp() } else { 1.0 };
+        let c_fl_formant = if self.sm_init { 1.0 - (-dt / 0.085).exp() } else { 1.0 };
+        let c_fl_timbre = if self.sm_init { 1.0 - (-dt / 0.032).exp() } else { 1.0 };
         self.sm_init = true;
         for (idx, (s, r)) in self.sm.iter_mut().zip(raw).enumerate() {
-            let c = if is_fl_sm && matches!(idx, 4 | 5 | 6) {
+            let c = if is_fl_sm && matches!(idx, 4 | 5) {
+                c_fl_formant
+            } else if is_fl_sm && idx == 6 {
                 c_fl_timbre
             } else if matches!(idx, 4 | 6 | 7 | 8 | 9) {
                 c_timbre
@@ -3351,29 +3354,29 @@ impl TrumpetVoice {
             let w_f4_pocket = w_mid_hi * (1.0 - sm((f0 - 380.0) / 60.0));
             let w_hi = sm((f0 - 540.0) / 110.0);
             let w_top = sm((f0 - 860.0) / 140.0);
-            // Fixed-geometry physical brass formants (conical-V cup 920 Hz, throat 1480 Hz,
-            // conical flare 2450 Hz) with broad Q and 38 ms gain slewing:
-            // real mouthpiece/bell geometry never shifts frequency on valve changes or pitch leaps,
-            // eliminating resonant filter-sweep / knob-twist artifacts on wide leaps & rapid phrases.
-            let velvet_tgt = (-1.6 + 0.38 * self.flare_db_smooth + 0.45 * flare_vib_db + 1.2 * w_top).clamp(-2.8, 0.2);
-            let cup_tgt = (1.1 + 1.0 * br_scale) * w_mid_hi * (1.0 - 0.35 * w_hi) - 0.8 * w_lo;
-            let throat_tgt = (1.6 * w_f4_pocket + 0.4 * w_mid_hi * (1.0 - 0.55 * w_hi))
+            // Fixed-geometry physical brass formants (conical-V cup 920 Hz, throat 1460 Hz,
+            // conical flare 1950 Hz) with broad Q and 42 ms gain slewing:
+            // preserves full Bb4/C5 H4 brass buzz (0:03-04) while preventing resonant filter-sweep
+            // / knob-twist artifacts on wide leaps & rapid phrases (0:35-36).
+            let velvet_tgt = (-1.7 + 0.38 * self.flare_db_smooth + 0.45 * flare_vib_db + 1.2 * w_top).clamp(-2.8, 0.2);
+            let cup_tgt = (1.6 + 1.4 * br_scale) * w_mid_hi * (1.0 - 0.35 * w_hi) - 0.8 * w_lo;
+            let throat_tgt = (1.6 * w_f4_pocket + 0.3 * w_mid_hi * (1.0 - 0.55 * w_hi))
                 - 1.2 * w_hi * (1.0 - 0.85 * w_top)
                 - 0.4 * w_lo;
-            let flare_eq_tgt = (1.0 + 1.1 * br_scale) * w_mid_hi * (1.0 - 0.65 * w_hi)
-                + 0.8 * w_f4_pocket
-                - 1.2 * w_hi * (1.0 - w_top)
-                + 2.4 * w_top;
-            let eq_slew = if silent { 1.0 } else { (dt / 0.038).min(1.0) };
+            let flare_eq_tgt = (2.8 + 2.0 * br_scale) * w_mid_hi * (1.0 - 0.65 * w_hi)
+                + 1.2 * w_f4_pocket
+                - 0.8 * w_hi * (1.0 - w_top)
+                + 2.2 * w_top;
+            let eq_slew = if silent { 1.0 } else { (dt / 0.042).min(1.0) };
             let eq_tgts = [velvet_tgt, cup_tgt, throat_tgt, flare_eq_tgt];
             for k in 0..4 {
                 self.fl_eq_db[k] += eq_slew * (eq_tgts[k] - self.fl_eq_db[k]);
             }
             self.bell_rad_eq[0].set_coeffs_from(Biquad::high_shelf(self.fs_out, 4400.0_f64.min(top), 0.68, self.fl_eq_db[0]));
             self.bell_rad_eq[1].set_coeffs_from(Biquad::lowpass(self.fs_out, 8400.0_f64.min(top), 0.7071));
-            self.bell_rad_eq[2].set_coeffs_from(Biquad::peaking(self.fs_out, 920.0_f64.min(top), 1.20, self.fl_eq_db[1]));
-            self.bell_rad_eq[3].set_coeffs_from(Biquad::peaking(self.fs_out, 1480.0_f64.min(top), 1.35, self.fl_eq_db[2]));
-            self.bell_rad_eq[4].set_coeffs_from(Biquad::peaking(self.fs_out, 2450.0_f64.min(top), 1.35, self.fl_eq_db[3]));
+            self.bell_rad_eq[2].set_coeffs_from(Biquad::peaking(self.fs_out, 920.0_f64.min(top), 1.25, self.fl_eq_db[1]));
+            self.bell_rad_eq[3].set_coeffs_from(Biquad::peaking(self.fs_out, 1460.0_f64.min(top), 1.35, self.fl_eq_db[2]));
+            self.bell_rad_eq[4].set_coeffs_from(Biquad::peaking(self.fs_out, 1950.0_f64.min(top), 1.45, self.fl_eq_db[3]));
             let tgt_gain = (1.0 - 0.05 * w_mid_hi + 0.04 * w_hi).clamp(0.84, 1.04);
             self.bell_rad_gain += reg_slew * (tgt_gain - self.bell_rad_gain);
         }
