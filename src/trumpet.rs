@@ -252,8 +252,8 @@ impl BrassKind {
 const X_BB_TRUMPET: &[(usize, f64)] = &[(X_BELL_FC, 1320.0), (X_BELL_TRK, 0.10), (X_LOOP_G, 0.995), (X_VISC_FC, 10500.0), (X_MP_F, 880.0), (X_MP_Z, 1.45), (X_LIP_Q, 2.05), (X_LIP_TH, 1.404), (X_LIP_G, 0.288), (X_LIP_G_REG, 0.08), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 4.1), (X_GAM_POW, 0.82), (X_GAM_MIN, 0.006), (X_STEEP, 12.5), (X_NOISE, 0.16), (X_NOISE_Q, 1.158), (X_DIR_F, 1100.0), (X_DIR_DB, 3.8), (X_OUT, 0.42), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.0082), (X_ATT, 0.85), (X_VEL, 0.60), (X_REL, 7.0), (X_ROOM, 0.55), (X_SPREAD, 0.85), (X_H0_REG, 1.55), (X_GAM_REG, -0.95), (X_VEL_T, 48.0), (X_STEEP_REG, -0.55), (X_BELL_Q, 0.78), (X_NOISE_LP, 4800.0), (X_KICK, 0.75), (X_KICK_T, 10.0), (X_ER_T, 1.65), (X_ER_G, 0.20), (X_JIT, 0.0), (X_JIT_BW, 398.1), (X_ATK_PROJ, 1.25)];
 const X_C_TRUMPET: &[(usize, f64)] = &[(X_BELL_FC, 1360.0), (X_BELL_TRK, 0.10), (X_LOOP_G, 0.995), (X_VISC_FC, 11500.0), (X_MP_F, 960.0), (X_MP_Z, 1.44), (X_LIP_Q, 2.05), (X_LIP_TH, 1.404), (X_LIP_G, 0.288), (X_LIP_G_REG, 0.08), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 3.9), (X_GAM_POW, 0.85), (X_GAM_MIN, 0.006), (X_STEEP, 11.8), (X_NOISE, 0.16), (X_NOISE_Q, 1.158), (X_DIR_F, 1150.0), (X_DIR_DB, 4.8), (X_OUT, 0.42), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.0082), (X_ATT, 0.75), (X_VEL, 0.62), (X_REL, 6.5), (X_ROOM, 0.58), (X_SPREAD, 0.95), (X_H0_REG, 1.55), (X_GAM_REG, -0.95), (X_VEL_T, 48.0), (X_STEEP_REG, -0.50), (X_BELL_Q, 0.78), (X_NOISE_LP, 5400.0), (X_KICK, 0.85), (X_KICK_T, 9.0), (X_ER_T, 1.75), (X_ER_G, 0.20), (X_JIT, 0.0), (X_JIT_BW, 431.7), (X_ATK_PROJ, 1.25)];
 const X_PICCOLO: &[(usize, f64)] = &[(X_BELL_FC, 1620.0), (X_BELL_TRK, 0.12), (X_LOOP_G, 0.995), (X_VISC_FC, 16000.0), (X_MP_F, 1280.0), (X_MP_Z, 1.42), (X_LIP_Q, 2.05), (X_LIP_TH, 1.404), (X_LIP_G, 0.288), (X_LIP_G_REG, 0.10), (X_H0A, 9.09e-05), (X_H0B, 0.125), (X_GAM_MAX, 3.75), (X_GAM_POW, 0.88), (X_GAM_MIN, 0.005), (X_STEEP, 11.5), (X_NOISE, 0.15), (X_NOISE_Q, 1.158), (X_DIR_F, 1400.0), (X_DIR_DB, 6.5), (X_OUT, 0.38), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.0080), (X_ATT, 0.75), (X_VEL, 0.60), (X_REL, 6.0), (X_ROOM, 0.65), (X_SPREAD, 1.05), (X_H0_REG, 1.55), (X_GAM_REG, -0.95), (X_VEL_T, 46.0), (X_STEEP_REG, -0.35), (X_BELL_Q, 0.78), (X_NOISE_LP, 7000.0), (X_KICK, 0.75), (X_KICK_T, 8.5), (X_ER_T, 1.85), (X_ER_G, 0.22), (X_JIT, 0.0), (X_JIT_BW, 500.0)];
-const X_BB_FLUGEL: &[(usize, f64)] = &[(X_BELL_FC, 1295.0), (X_BELL_TRK, 0.12), (X_LOOP_G, 0.994), (X_VISC_FC, 9800.0), (X_MP_F, 640.0), (X_MP_Z, 1.58), (X_LIP_Q, 2.08), (X_LIP_TH, 1.39), (X_LIP_G, 0.295), (X_LIP_G_REG, 0.08), (X_H0A, 9.09e-05), (X_H0B, 0.128), (X_GAM_MAX, 4.6), (X_GAM_POW, 1.05), (X_GAM_MIN, 0.008), (X_STEEP, 13.0), (X_NOISE, 0.50), (X_NOISE_Q, 1.18), (X_DIR_F, 950.0), (X_DIR_DB, 1.8), (X_OUT, 0.44), (X_COLL, 11.4), (X_DC, 0.515), (X_SOFT, 0.0074), (X_ATT, 1.02), (X_VEL, 0.60), (X_REL, 12.0), (X_ROOM, 0.55), (X_SPREAD, 0.95), (X_H0_REG, 1.38), (X_GAM_REG, -0.80), (X_VEL_T, 45.0), (X_STEEP_REG, -0.45), (X_BELL_Q, 0.77), (X_NOISE_LP, 3750.0), (X_KICK, 0.54), (X_KICK_T, 9.0), (X_ER_T, 1.80), (X_ER_G, 0.22), (X_JIT, 0.0), (X_JIT_BW, 398.5)];
-const X_EB_FLUGEL: &[(usize, f64)] = &[(X_BELL_FC, 1380.0), (X_BELL_TRK, 0.12), (X_LOOP_G, 0.994), (X_VISC_FC, 10800.0), (X_MP_F, 820.0), (X_MP_Z, 1.50), (X_LIP_Q, 2.08), (X_LIP_TH, 1.39), (X_LIP_G, 0.295), (X_LIP_G_REG, 0.08), (X_H0A, 9.09e-05), (X_H0B, 0.128), (X_GAM_MAX, 4.2), (X_GAM_POW, 0.95), (X_GAM_MIN, 0.008), (X_STEEP, 11.5), (X_NOISE, 0.46), (X_NOISE_Q, 1.18), (X_DIR_F, 1700.0), (X_DIR_DB, -1.6), (X_OUT, 0.44), (X_COLL, 11.4), (X_DC, 0.515), (X_SOFT, 0.0074), (X_ATT, 1.00), (X_VEL, 0.62), (X_REL, 10.0), (X_ROOM, 0.58), (X_SPREAD, 0.95), (X_H0_REG, 1.45), (X_GAM_REG, -0.85), (X_VEL_T, 45.0), (X_STEEP_REG, -0.50), (X_BELL_Q, 0.77), (X_NOISE_LP, 4000.0), (X_KICK, 0.60), (X_KICK_T, 8.5), (X_ER_T, 1.78), (X_ER_G, 0.20), (X_JIT, 0.0), (X_JIT_BW, 450.0)];
+const X_BB_FLUGEL: &[(usize, f64)] = &[(X_BELL_FC, 1295.0), (X_BELL_TRK, 0.12), (X_LOOP_G, 0.994), (X_VISC_FC, 9800.0), (X_MP_F, 640.0), (X_MP_Z, 1.58), (X_LIP_Q, 2.08), (X_LIP_TH, 1.39), (X_LIP_G, 0.295), (X_LIP_G_REG, 0.08), (X_H0A, 9.09e-05), (X_H0B, 0.128), (X_GAM_MAX, 4.6), (X_GAM_POW, 1.05), (X_GAM_MIN, 0.008), (X_STEEP, 13.0), (X_NOISE, 0.26), (X_NOISE_Q, 1.18), (X_DIR_F, 950.0), (X_DIR_DB, 1.8), (X_OUT, 0.44), (X_COLL, 11.4), (X_DC, 0.515), (X_SOFT, 0.0074), (X_ATT, 1.02), (X_VEL, 0.60), (X_REL, 12.0), (X_ROOM, 0.55), (X_SPREAD, 0.95), (X_H0_REG, 1.38), (X_GAM_REG, -0.80), (X_VEL_T, 45.0), (X_STEEP_REG, -0.45), (X_BELL_Q, 0.77), (X_NOISE_LP, 3750.0), (X_KICK, 0.54), (X_KICK_T, 9.0), (X_ER_T, 1.80), (X_ER_G, 0.22), (X_JIT, 0.0), (X_JIT_BW, 398.5)];
+const X_EB_FLUGEL: &[(usize, f64)] = &[(X_BELL_FC, 1380.0), (X_BELL_TRK, 0.12), (X_LOOP_G, 0.994), (X_VISC_FC, 10800.0), (X_MP_F, 820.0), (X_MP_Z, 1.50), (X_LIP_Q, 2.08), (X_LIP_TH, 1.39), (X_LIP_G, 0.295), (X_LIP_G_REG, 0.08), (X_H0A, 9.09e-05), (X_H0B, 0.128), (X_GAM_MAX, 4.2), (X_GAM_POW, 0.95), (X_GAM_MIN, 0.008), (X_STEEP, 11.5), (X_NOISE, 0.26), (X_NOISE_Q, 1.18), (X_DIR_F, 1700.0), (X_DIR_DB, -1.6), (X_OUT, 0.44), (X_COLL, 11.4), (X_DC, 0.515), (X_SOFT, 0.0074), (X_ATT, 1.00), (X_VEL, 0.62), (X_REL, 10.0), (X_ROOM, 0.58), (X_SPREAD, 0.95), (X_H0_REG, 1.45), (X_GAM_REG, -0.85), (X_VEL_T, 45.0), (X_STEEP_REG, -0.50), (X_BELL_Q, 0.77), (X_NOISE_LP, 4000.0), (X_KICK, 0.60), (X_KICK_T, 8.5), (X_ER_T, 1.78), (X_ER_G, 0.20), (X_JIT, 0.0), (X_JIT_BW, 450.0)];
 const X_ALTO_TBN: &[(usize, f64)] = &[(X_BELL_FC, 1098.0), (X_LOOP_G, 0.995), (X_VISC_FC, 8136.0), (X_MP_F, 946.8), (X_MP_Z, 1.452), (X_LIP_Q, 2.0), (X_LIP_TH, 1.404), (X_LIP_G, 0.2883), (X_LIP_G_REG, 0.06732), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 4.637), (X_GAM_POW, 0.7843), (X_GAM_MIN, 0.003246), (X_STEEP, 13.5), (X_NOISE, 0.7937), (X_NOISE_Q, 1.158), (X_DIR_F, 1179.0), (X_DIR_DB, 1.254), (X_OUT, 0.1783), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.008186), (X_ATT, 0.9623), (X_VEL, 0.5906), (X_REL, 9.997), (X_ROOM, 0.8369), (X_SPREAD, 0.9384), (X_H0_REG, 1.649), (X_GAM_REG, -0.9467), (X_VEL_T, 43.33), (X_STEEP_REG, -0.6767), (X_BELL_Q, 0.774), (X_NOISE_LP, 3916.0), (X_KICK, 0.6489), (X_KICK_T, 12.52), (X_ER_T, 1.757), (X_ER_G, 0.2003), (X_JIT, 0.0), (X_JIT_BW, 300.0)];
 const X_TENOR_TBN: &[(usize, f64)] = &[(X_BELL_FC, 811.3), (X_LOOP_G, 0.9924), (X_VISC_FC, 15080.0), (X_MP_F, 672.1), (X_MP_Z, 1.285), (X_LIP_Q, 2.358), (X_LIP_TH, 1.43), (X_LIP_G, 0.3333), (X_LIP_G_REG, -0.0225), (X_H0A, 0.0), (X_H0B, 0.124), (X_GAM_MAX, 5.74), (X_GAM_POW, 0.9269), (X_GAM_MIN, 0.0071), (X_STEEP, 15.43), (X_NOISE, 0.7072), (X_NOISE_Q, 0.9579), (X_DIR_F, 1401.0), (X_DIR_DB, -0.5681), (X_OUT, 0.1215), (X_COLL, 5.279), (X_DC, 0.4653), (X_SOFT, 0.01222), (X_ATT, 0.5023), (X_VEL, 0.5531), (X_REL, 3.577), (X_ROOM, 0.5753), (X_SPREAD, 1.04), (X_H0_REG, 1.927), (X_GAM_REG, -0.9743), (X_VEL_T, 47.98), (X_STEEP_REG, -0.8074), (X_BELL_Q, 0.8157), (X_NOISE_LP, 7747.0), (X_KICK, 1.053), (X_KICK_T, 18.6), (X_ER_T, 1.793), (X_ER_G, 0.2278), (X_JIT, 0.0), (X_JIT_BW, 252.5)];
 const X_TENOR_BASS_TBN: &[(usize, f64)] = &[(X_BELL_FC, 798.7), (X_LOOP_G, 0.995), (X_VISC_FC, 14800.0), (X_MP_F, 657.8), (X_MP_Z, 1.27), (X_LIP_Q, 2.73), (X_LIP_TH, 1.298), (X_LIP_G, 0.3724), (X_LIP_G_REG, 0.03457), (X_H0A, 0.0), (X_H0B, 0.126), (X_GAM_MAX, 5.715), (X_GAM_POW, 0.8946), (X_GAM_MIN, 0.00311), (X_STEEP, 14.29), (X_NOISE, 1.005), (X_NOISE_Q, 1.059), (X_DIR_F, 1337.0), (X_DIR_DB, -2.67), (X_OUT, 0.1835), (X_COLL, 6.776), (X_DC, 0.4072), (X_SOFT, 0.0113), (X_ATT, 0.7436), (X_VEL, 0.4746), (X_REL, 16.01), (X_ROOM, 0.7381), (X_SPREAD, 1.048), (X_H0_REG, 1.504), (X_GAM_REG, -0.7361), (X_VEL_T, 63.06), (X_STEEP_REG, -0.5135), (X_BELL_Q, 0.6587), (X_NOISE_LP, 3425.0), (X_KICK, 0.8275), (X_KICK_T, 14.1), (X_ER_T, 1.802), (X_ER_G, 0.2891), (X_JIT, 0.0), (X_JIT_BW, 300.0)];
@@ -3331,22 +3331,23 @@ impl TrumpetVoice {
                 u * u * (3.0 - 2.0 * u)
             };
             let w_lo = 1.0 - sm((f0 - 260.0) / 75.0);
-            let w_cup_h2 = sm((f0 - 355.0) / 75.0) * (1.0 - sm((f0 - 540.0) / 75.0));
-            let w_cup_h3 = sm((f0 - 365.0) / 55.0) * (1.0 - sm((f0 - 485.0) / 42.0));
-            let w_h4_bb4 = sm((f0 - 432.0) / 28.0) * (1.0 - sm((f0 - 488.0) / 36.0));
-            let w_hi = sm((f0 - 570.0) / 110.0);
-            let velvet_db = (-2.8 + 0.40 * self.flare_db_smooth + 0.5 * flare_vib_db - 0.5 * w_hi).clamp(-4.6, -1.0);
-            let gain_h2 = (1.5 + 3.4 * br_scale) * w_cup_h2 - 1.4 * w_lo;
-            let gain_h3 = (0.5 + 3.3 * br_scale) * w_cup_h3 - 1.2 * w_lo;
-            let gain_h4 = (5.8 + 2.8 * br_scale) * w_h4_bb4 - 2.5 * w_hi;
-            let fc_h4 = (4.0 * f0 - 30.0).clamp(1805.0, 1925.0);
-            let fc_4 = fc_h4 + w_hi * (2150.0 - fc_h4);
-            self.bell_rad_eq[0].set_coeffs_from(Biquad::high_shelf(self.fs_out, 3550.0_f64.min(top), 0.68, velvet_db));
-            self.bell_rad_eq[1].set_coeffs_from(Biquad::lowpass(self.fs_out, (7200.0 - 400.0 * w_hi).min(top), 0.7071));
-            self.bell_rad_eq[2].set_coeffs_from(Biquad::peaking(self.fs_out, 935.0_f64.min(top), 2.00, gain_h2));
-            self.bell_rad_eq[3].set_coeffs_from(Biquad::peaking(self.fs_out, 1385.0_f64.min(top), 2.30, gain_h3));
-            self.bell_rad_eq[4].set_coeffs_from(Biquad::peaking(self.fs_out, fc_4.min(top), 3.40, gain_h4));
-            let tgt_gain = (1.0 - 0.06 * w_cup_h2 - 0.06 * w_h4_bb4).clamp(0.84, 1.04);
+            let w_mid_hi = sm((f0 - 340.0) / 70.0);
+            let w_hi = sm((f0 - 560.0) / 110.0);
+            // Pitch-continuous conical-V cup (H2), throat (H3), and flare (H4) across G4..F5+:
+            // keeps even harmonics (H2, H4, H6) full so mid/upper notes never thin into a flute.
+            let velvet_db = (-1.9 + 0.35 * self.flare_db_smooth + 0.45 * flare_vib_db).clamp(-3.2, -0.4);
+            let fc_h2 = (2.0 * f0).clamp(800.0, 1520.0);
+            let gain_h2 = ((1.8 + 2.6 * br_scale) * w_mid_hi + 1.4 * w_hi) - 1.2 * w_lo;
+            let fc_h3 = (3.0 * f0).clamp(1180.0, 2250.0);
+            let gain_h3 = (2.6 * w_hi - 0.8 * (1.0 - w_hi) * w_mid_hi) - 1.0 * w_lo;
+            let fc_h4 = (4.0 * f0).clamp(1540.0, 2900.0);
+            let gain_h4 = (4.2 + 2.4 * br_scale) * w_mid_hi * (1.0 - 0.55 * w_hi);
+            self.bell_rad_eq[0].set_coeffs_from(Biquad::high_shelf(self.fs_out, 4400.0_f64.min(top), 0.68, velvet_db));
+            self.bell_rad_eq[1].set_coeffs_from(Biquad::lowpass(self.fs_out, 8400.0_f64.min(top), 0.7071));
+            self.bell_rad_eq[2].set_coeffs_from(Biquad::peaking(self.fs_out, fc_h2.min(top), 1.85, gain_h2));
+            self.bell_rad_eq[3].set_coeffs_from(Biquad::peaking(self.fs_out, fc_h3.min(top), 2.20, gain_h3));
+            self.bell_rad_eq[4].set_coeffs_from(Biquad::peaking(self.fs_out, fc_h4.min(top), 2.60, gain_h4));
+            let tgt_gain = (1.0 - 0.05 * w_mid_hi - 0.04 * w_hi).clamp(0.84, 1.04);
             self.bell_rad_gain += reg_slew * (tgt_gain - self.bell_rad_gain);
         }
         // Pitch-tracked 2nd-order Butterworth HPF at ~0.85 * f0 cleans sub-f0 & low inter-harmonic valleys
@@ -3893,7 +3894,7 @@ impl TrumpetVoice {
                 // Reserve headroom at ff: the existing strong-pressure flare is
                 // already active there and post-radiation limiting erases the gain.
                 let headroom = smooth(((0.96 - self.expr) / 0.18).clamp(0.0, 1.0));
-                let beta = (0.55 + 0.08 * headroom) * fl_reg * dyn_scale * (attack_bloom * attack_bloom)
+                let beta = (0.64 + 0.08 * headroom) * fl_reg * dyn_scale * (attack_bloom * attack_bloom)
                     * (1.0 - 0.25 * self.vib_bp_pos).clamp(0.85, 1.15);
                 // A separate flow-driven curvature is normalized by the acoustic
                 // wave envelope so quiet recorded phrases can still have a buzz.
