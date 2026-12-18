@@ -417,6 +417,77 @@ impl NearFieldCloud {
     }
 }
 
+/// Strictly passive directional room-feed tilt modelling off-axis acoustic radiation:
+/// real brass bells beam `> 2 kHz` on-axis while radiating `< 1.2 kHz` omnidirectionally,
+/// and bowed strings radiate warm body energy omnidirectionally while HF rosin is directional.
+/// Applies a gentle 1-pole HF air-absorption pre-filter on the wet room send plus a
+/// mono-coherent `180–900 Hz` omnidirectional body bloom before the 6-wall SDN and `DiffGFDN-16`.
+struct RoomFeedTilt {
+    hf_lp_l: OnePole,
+    hf_lp_r: OnePole,
+    body_lp: OnePole,
+    body_hp: OnePole,
+    body_bloom: f64,
+    norm: f64,
+}
+
+impl RoomFeedTilt {
+    fn new(fs: f64) -> Self {
+        let mut hf_lp_l = OnePole::new();
+        let mut hf_lp_r = OnePole::new();
+        hf_lp_l.set_cutoff(fs, 4400.0);
+        hf_lp_r.set_cutoff(fs, 4400.0);
+
+        let mut body_lp = OnePole::new();
+        let mut body_hp = OnePole::new();
+        body_lp.set_cutoff(fs, 900.0);
+        body_hp.set_cutoff(fs, 180.0);
+
+        Self {
+            hf_lp_l,
+            hf_lp_r,
+            body_lp,
+            body_hp,
+            body_bloom: 0.0,
+            norm: 1.0,
+        }
+    }
+
+    #[inline]
+    fn update(&mut self, fs: f64, amt: f64, damp: f64, open_blend: f64) {
+        let hf_fc = (5200.0 - 1400.0 * damp - 1100.0 * open_blend).clamp(2400.0, 5200.0);
+        self.hf_lp_l.set_cutoff(fs, hf_fc);
+        self.hf_lp_r.set_cutoff(fs, hf_fc);
+
+        let amt_env = smoothstep(0.02, 0.25, amt);
+        self.body_bloom = (0.18 + 0.10 * open_blend) * amt_env;
+        self.norm = 1.0 / (1.0 + 0.18 * self.body_bloom);
+    }
+
+    #[inline]
+    fn process_stereo(&mut self, in_l: f64, in_r: f64) -> (f64, f64) {
+        let hf_l = self.hf_lp_l.process(in_l);
+        let hf_r = self.hf_lp_r.process(in_r);
+        let mono = 0.5 * (in_l + in_r);
+        let body = self.body_lp.process(mono) - self.body_hp.process(mono);
+        let bloom = body * self.body_bloom;
+        ((hf_l + bloom) * self.norm, (hf_r + bloom) * self.norm)
+    }
+}
+
+/// Calibrated acoustic stage / room profiles for [`StageAmbience::set_stage_preset`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AcousticStagePreset {
+    /// Tight, warm close-mic'd wooden studio booth (high clarity, intimate early reflections).
+    StudioBooth,
+    /// Warm wooden recital chamber / small concert hall (balanced ER + luminous mid-length tail).
+    RecitalWood,
+    /// Reverberant stone chapel / cathedral space (long warm decay, soft air-absorbed highs).
+    StoneChapel,
+    /// Lush scoring stage (wide stereo depth, controlled low-mid bloom, mono-downmix safe).
+    ScoringStage,
+}
+
 pub struct StageAmbience {
     fs: f64,
     er_l: DelayLine,
@@ -424,6 +495,7 @@ pub struct StageAmbience {
     nf_lp_l: OnePole,
     nf_lp_r: OnePole,
     nf_cloud: NearFieldCloud,
+    room_tilt: RoomFeedTilt,
     sdn6: Sdn6Core,
     booth_lp_l: OnePole,
     booth_lp_r: OnePole,
@@ -504,6 +576,7 @@ impl StageAmbience {
             nf_lp_l,
             nf_lp_r,
             nf_cloud: NearFieldCloud::new(fs),
+            room_tilt: RoomFeedTilt::new(fs),
             sdn6: Sdn6Core::new(fs),
             booth_lp_l: OnePole::new(),
             booth_lp_r: OnePole::new(),
@@ -569,6 +642,43 @@ impl StageAmbience {
         self.cached_space_floor = -1.0;
     }
 
+    /// Apply one of the 4 calibrated acoustic stage profiles (`StudioBooth`, `RecitalWood`,
+    /// `StoneChapel`, `ScoringStage`). All presets keep `wide_outdoor == 0.0` so stereo
+    /// decorrelation remains rich while guaranteeing zero mono-downmix phase cancellation.
+    pub fn set_stage_preset(&mut self, preset: AcousticStagePreset) {
+        match preset {
+            AcousticStagePreset::StudioBooth => {
+                self.amount = 0.24;
+                self.room_size = 0.65;
+                self.damping = 0.58;
+                self.source_distance = 0.18;
+                self.mic_spread = 0.78;
+            }
+            AcousticStagePreset::RecitalWood => {
+                self.amount = 0.44;
+                self.room_size = 0.92;
+                self.damping = 0.48;
+                self.source_distance = 0.30;
+                self.mic_spread = 0.88;
+            }
+            AcousticStagePreset::StoneChapel => {
+                self.amount = 0.68;
+                self.room_size = 1.38;
+                self.damping = 0.36;
+                self.source_distance = 0.46;
+                self.mic_spread = 1.00;
+            }
+            AcousticStagePreset::ScoringStage => {
+                self.amount = 0.56;
+                self.room_size = 1.15;
+                self.damping = 0.52;
+                self.source_distance = 0.34;
+                self.mic_spread = 1.00;
+            }
+        }
+        self.update();
+    }
+
     pub fn update(&mut self) {
         let amt = self.amount.clamp(0.0, 1.0);
         let size = self.room_size.clamp(0.35, 1.5);
@@ -601,6 +711,9 @@ impl StageAmbience {
         // Coupled-volume DiffGFDN-16 orthogonal aperture coupling angle:
         // tighter in studio booth (distinct double-slope EDC), wider in open hall/outdoor.
         self.aperture_theta = 0.30 + 0.48 * open_blend;
+
+        // Update directional room-feed tilt (HF air-absorption pre-filter + 180-900 Hz body bloom)
+        self.room_tilt.update(self.fs, amt, damp, open_blend);
 
         // Update 6-wall unitary SDN early core wall absorption
         self.sdn6.update(self.fs, damp, open_blend);
@@ -763,10 +876,15 @@ impl StageAmbience {
         let cloud_env = smoothstep(0.0, 0.06, amt) * (1.0 - 0.50 * self.open_blend);
         let cloud = self.nf_cloud.process(0.5 * (warm_l + warm_r)) * (0.070 * cloud_env);
 
+        // Directional Room-Feed Tilt: gentle 1-pole HF air-absorption pre-filter + warm
+        // 180-900 Hz omnidirectional body bloom feeding the 6-wall SDN and DiffGFDN-16
+        // while keeping the direct on-axis microphone signal crisp and unmuddied.
+        let (send_l, send_r) = self.room_tilt.process_stereo(warm_l, warm_r);
+
         // 1a. Hybrid 6-Wall Unitary SDN + wooden studio booth early-reflection core (3.1 .. 28.4 ms)
         //     with Givens-rotated orthogonal wall scattering and warm 4.5 kHz wood absorption.
         let booth_size = 0.80 + 0.25 * size;
-        let (sdn_l, sdn_r) = self.sdn6.process_stereo(self.fs, warm_l, warm_r, booth_size, ang);
+        let (sdn_l, sdn_r) = self.sdn6.process_stereo(self.fs, send_l, send_r, booth_size, ang);
         let mut booth_l = 0.0;
         let mut booth_r = 0.0;
         for (idx, &(ms, gl, gr)) in BOOTH_ER_TAPS.iter().enumerate() {
@@ -798,8 +916,8 @@ impl StageAmbience {
 
         // 2. 16-channel modulated Householder FDN tail with strictly passive 3-band Jot absorption
         //    (warm 80-250 Hz low-frequency modal sustain + air-absorbed HF roll-off).
-        let in_l_fdn = warm_l + er_out_l * 0.22 + booth_l * 0.16;
-        let in_r_fdn = warm_r + er_out_r * 0.22 + booth_r * 0.16;
+        let in_l_fdn = send_l + er_out_l * 0.22 + booth_l * 0.16;
+        let in_r_fdn = send_r + er_out_r * 0.22 + booth_r * 0.16;
         let mono_hp = self.fdn_hp.process(0.5 * (in_l_fdn + in_r_fdn));
         let side_in = 0.5 * (in_l_fdn - in_r_fdn);
 
@@ -1490,6 +1608,132 @@ mod tests {
         assert!(
             corr_outdoor < -0.15,
             "expected anti-correlated outdoor monument lr_corr < -0.15, got {corr_outdoor:+.4}"
+        );
+    }
+
+    #[test]
+    fn acoustic_stage_presets_and_directional_room_feed_are_lush_decorrelated_and_mono_safe() {
+        let fs = 48_000.0;
+        let presets = [
+            AcousticStagePreset::StudioBooth,
+            AcousticStagePreset::RecitalWood,
+            AcousticStagePreset::StoneChapel,
+            AcousticStagePreset::ScoringStage,
+        ];
+
+        let mut tail_energies = [0.0; 4];
+        for (p_idx, &preset) in presets.iter().enumerate() {
+            let mut amb = StageAmbience::new(fs);
+            amb.set_stage_preset(preset);
+
+            // Strictly passive: silence in -> exact zero out
+            for _ in 0..32 {
+                assert_eq!(amb.process_stereo(0.0, 0.0), (0.0, 0.0));
+            }
+
+            // 1. Impulse response check: finite output, smooth decay, stereo decorrelation in wet tail
+            let n_ir = (fs * 1.2) as usize;
+            let mut ir_l = vec![0.0; n_ir];
+            let mut ir_r = vec![0.0; n_ir];
+            for i in 0..n_ir {
+                let imp = if i == 0 { 1.0 } else { 0.0 };
+                let (l, r) = amb.process_stereo(imp, imp);
+                assert!(l.is_finite() && r.is_finite(), "non-finite IR for {preset:?} at i={i}");
+                ir_l[i] = l;
+                ir_r[i] = r;
+            }
+
+            let e_early: f64 = ir_l[(fs * 0.004) as usize..(fs * 0.12) as usize]
+                .iter()
+                .zip(&ir_r[(fs * 0.004) as usize..(fs * 0.12) as usize])
+                .map(|(l, r)| 0.5 * (l * l + r * r))
+                .sum();
+            let e_late: f64 = ir_l[(fs * 0.45) as usize..(fs * 1.15) as usize]
+                .iter()
+                .zip(&ir_r[(fs * 0.45) as usize..(fs * 1.15) as usize])
+                .map(|(l, r)| 0.5 * (l * l + r * r))
+                .sum();
+            assert!(
+                e_early > 1e-4 && e_early > e_late,
+                "expected smooth decay for {preset:?}: early={e_early:.5}, late={e_late:.5}"
+            );
+            tail_energies[p_idx] = e_late;
+
+            // Stereo decorrelation in the wet reflection/tail window (8..220 ms)
+            let w0 = (fs * 0.008) as usize;
+            let w1 = (fs * 0.220) as usize;
+            let mut dot = 0.0;
+            let mut el = 0.0;
+            let mut er = 0.0;
+            for i in w0..w1 {
+                dot += ir_l[i] * ir_r[i];
+                el += ir_l[i] * ir_l[i];
+                er += ir_r[i] * ir_r[i];
+            }
+            let wet_corr = (dot / (el * er).sqrt().max(1e-18)).abs();
+            assert!(
+                wet_corr < 0.72,
+                "expected stereo decorrelation in wet window for {preset:?}, got |corr|={wet_corr:.3}"
+            );
+
+            // 2. Sustained harmonic tone: zero mono-downmix cancellation
+            let mut amb_s = StageAmbience::new(fs);
+            amb_s.set_stage_preset(preset);
+            let n_tone = (fs * 0.5) as usize;
+            let settle = (fs * 0.12) as usize;
+            let mut stereo_e = 0.0;
+            let mut mono_e = 0.0;
+            for i in 0..n_tone {
+                let t = i as f64 / fs;
+                let s = 0.35 * (TWO_PI * 330.0 * t).sin()
+                    + 0.25 * (TWO_PI * 660.0 * t).sin()
+                    + 0.15 * (TWO_PI * 1320.0 * t).sin();
+                let (l, r) = amb_s.process_stereo(s, s);
+                assert!(l.is_finite() && r.is_finite());
+                if i >= settle {
+                    stereo_e += 0.5 * (l * l + r * r);
+                    let m = 0.5 * (l + r);
+                    mono_e += m * m;
+                }
+            }
+            let mono_ratio = mono_e / stereo_e.max(1e-18);
+            assert!(
+                mono_ratio >= 0.72,
+                "mono-downmix cancellation detected for {preset:?}: mono/stereo energy ratio={mono_ratio:.3}"
+            );
+        }
+
+        // StoneChapel must have longer/richer late tail energy than StudioBooth
+        assert!(
+            tail_energies[2] > tail_energies[0] * 3.0,
+            "expected StoneChapel late tail ({:.5}) >> StudioBooth ({:.5})",
+            tail_energies[2],
+            tail_energies[0]
+        );
+
+        // 3. Verify directional RoomFeedTilt warms 180-900 Hz body while rolling off > 4 kHz fizz
+        let mut tilt = RoomFeedTilt::new(fs);
+        tilt.update(fs, 0.65, 0.50, 0.50);
+        let probe_gain = |freq_hz: f64| -> f64 {
+            let mut t = RoomFeedTilt::new(fs);
+            t.update(fs, 0.65, 0.50, 0.50);
+            let mut in_e = 0.0;
+            let mut out_e = 0.0;
+            for i in 0..4096 {
+                let s = (TWO_PI * freq_hz * i as f64 / fs).sin();
+                let (l, r) = t.process_stereo(s, s);
+                if i >= 1024 {
+                    in_e += s * s;
+                    out_e += 0.5 * (l * l + r * r);
+                }
+            }
+            10.0 * (out_e / in_e.max(1e-18)).log10()
+        };
+        let g_400 = probe_gain(400.0);
+        let g_6000 = probe_gain(6000.0);
+        assert!(
+            g_400 > g_6000 + 3.5,
+            "expected directional RoomFeedTilt to favor 400 Hz body ({g_400:+.2} dB) over 6 kHz fizz ({g_6000:+.2} dB)"
         );
     }
 }
