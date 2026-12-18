@@ -35,6 +35,8 @@ impl ControlSpec {
 
 pub trait PmsInstrument: Send {
     fn note_on(&mut self, note: u8, velocity: u8);
+    /// Schedule an unpitched intake during a phrase rest, where supported.
+    fn breath_intake(&mut self, _gap_sec: f64, _intensity: f64) {}
     fn note_off(&mut self, note: u8);
     /// Release velocity, where the physics cares (damper speed, finger lift).
     fn note_off_velocity(&mut self, note: u8, _velocity: u8) {

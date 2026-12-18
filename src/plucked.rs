@@ -190,7 +190,8 @@ struct Spec {
     soft_r: f64,
 }
 
-// BEGIN FIT TABLES (generated from the reference fit; do not hand-edit)
+// BEGIN FIT TABLES (generated from the reference fit; do not hand-edit. The guitar fc/r rows were then
+// re-picked by tools/bench/smooth_release_fit.py: same release spectra, no degenerate extremes)
 static FIT_CONCERT_HARP: Fit = Fit {
     an: &[24.0, 36.0, 48.0, 60.0, 72.0, 91.0], beta: &[0.47622, 0.48894, 0.31395, 0.35786, 0.47, 0.47404], fc: &[2112.4, 403.2, 2235.5, 937.83, 436.77, 494.96], r: &[-29.354, -9.5426, -12.689, -5.4923, -21.594, -17.113], l0: &[-12.925, -6.9473, -14.975, -21.365, 3.6799, -0.058479],
     d0: &[7.7225, 5.9275, 3.3908, 7.8485, 1.7218, 34.524], df: &[30.828, 7.9705, 14.478, 10.787, 14.456, 8.5181e-09], d1: &[1.8352, 1.4891, 17.149, 2.1331, 17.433, 2.0059e-06], d2: 4.5512, c0: 66.332, ck: 0.5816, pa: &[0.066488, 0.068525, 0.095148, 0.11263, 0.0439, 0.034667], pl: 0.26689, gam: 1.4908, kap: 0.17758, rv: 19.364,
@@ -210,7 +211,7 @@ static FIT_CELTIC_HARP: Fit = Fit {
     tilt: &[(38.0, 1.4), (90.0, 0.0), (125.0, 0.9)],
 };
 static FIT_CLASSICAL_GUITAR: Fit = Fit {
-    an: &[40.0, 45.0, 55.0, 59.0, 76.0], beta: &[0.20381, 0.19594, 0.19432, 0.17959, 0.2288], fc: &[1196.7, 6153.4, 579.24, 60.0, 1033.5], r: &[-1.8289, -49.732, -7.2701, -0.44317, -13.615], l0: &[-13.161, -16.156, -9.5402, -18.31, -7.1761],
+    an: &[40.0, 45.0, 55.0, 59.0, 76.0], beta: &[0.20381, 0.19594, 0.19432, 0.17959, 0.2288], fc: &[1207.4, 6090.7, 579.79, 453.37, 1033.4], r: &[-1.8303, -24.463, -7.2701, -0.43846, -13.614], l0: &[-13.161, -16.156, -9.5402, -18.31, -7.1761],
     d0: &[9.4728, 7.0499, 11.543, 6.2174, 21.805], df: &[0.165, 0.20399, 7.3543, 7.2859, 7.3266], d1: &[2.6405e-07, 0.24158, 4.1058, 3.3848, 1.6716], d2: 3.2995, c0: 0.57355, ck: 2.4998, pa: &[0.0051431, 0.10267, 0.049832, 0.021323, 0.016034], pl: 0.1306, gam: 1.1, kap: 0.58745, rv: 15.452,
     modes: &[[85.41, 7.854, -0.5417, -0.5416, 0.5169], [108.24, 8.915, 0.1187, 0.0920, -0.1376], [155.13, 7.000, 0.1286, 0.1358, 0.0343], [191.04, 7.005, -0.0675, 0.0815, -0.3692], [257.60, 22.172, 0.3504, 0.7616, 0.1759], [305.39, 12.898, 0.8570, 0.8570, -0.1505], [416.09, 30.129, 0.7792, -0.8264, -0.9075], [552.06, 39.999, 0.3599, 0.5949, -0.6287], [756.53, 7.008, -0.1270, -0.1290, -0.2112], [1012.76, 15.524, -0.0561, 0.0811, 0.8127], [1267.71, 29.254, -0.5516, -0.6936, 0.3180], [1783.19, 8.298, -0.1267, -0.4153, -0.2743], [2345.48, 7.912, -0.3844, -0.2114, -0.3973], [3140.19, 11.704, -0.1243, -0.1777, -0.4411], [4138.76, 7.024, -0.1825, -0.4587, 0.0692], [5951.13, 19.263, 0.1195, -0.7761, -0.8417]],
     dl: 0.28852, dr: 0.25984, tau: -0.0002559,
@@ -219,7 +220,7 @@ static FIT_CLASSICAL_GUITAR: Fit = Fit {
     tilt: &[(36.0, -0.9), (65.0, -0.9), (90.0, 0.0), (125.0, 0.5)],
 };
 static FIT_GUITAR_ARPEGGIOS: Fit = Fit {
-    an: &[40.0, 45.0, 55.0, 59.0, 76.0], beta: &[0.19679, 0.19594, 0.1903, 0.17059, 0.22626], fc: &[1093.2, 4883.5, 345.31, 60.0, 753.7], r: &[-5.433, -50.0, -11.618, -0.44677, -14.515], l0: &[-9.9228, -13.508, -6.7607, -16.07, -4.8202],
+    an: &[40.0, 45.0, 55.0, 59.0, 76.0], beta: &[0.19679, 0.19594, 0.1903, 0.17059, 0.22626], fc: &[1094.1, 4848.6, 345.53, 330.37, 753.62], r: &[-5.4335, -25.82, -11.618, -0.44282, -14.515], l0: &[-9.9228, -13.508, -6.7607, -16.07, -4.8202],
     d0: &[9.4, 7.0499, 10.261, 7.8352, 22.547], df: &[3.1397e-07, 0.20399, 3.0923, 2.0443, 4.6199], d1: &[2.2469, 0.24158, 8.0645, 6.0597, 2.7774], d2: 1.8473, c0: 0.046518, ck: 2.4999, pa: &[0.064375, 0.10267, 0.053204, 0.038116, 0.023789], pl: 0.10206, gam: 1.1, kap: 0.38785, rv: 13.531,
     modes: &[[83.51, 7.963, -0.5190, -0.4569, 0.5647], [108.55, 9.127, 0.0987, 0.1064, -0.1283], [158.90, 7.036, -0.0876, 0.0877, 0.0070], [198.99, 7.437, 0.1221, 0.1221, -0.3052], [271.95, 22.290, 0.5359, 0.5553, 0.3019], [316.77, 13.978, 0.8967, 0.8144, -0.0186], [413.40, 34.121, 0.7790, -0.7440, -0.8508], [520.12, 31.405, 0.3352, 0.8113, -0.7743], [726.22, 8.286, -0.0782, -0.0852, -0.5734], [975.38, 15.870, -0.0848, 0.0439, 0.6429], [1248.42, 28.296, -0.6544, -0.6553, 0.1241], [1732.97, 7.013, -0.1679, -0.3423, -0.3759], [2404.57, 7.073, -0.2890, -0.2117, -0.2118], [3143.49, 9.396, -0.2557, -0.1657, -0.2225], [4254.75, 7.000, -0.2688, -0.3042, 0.0440], [5991.04, 19.680, 0.0435, -0.7139, -0.7667]],
     dl: 0.26595, dr: 0.2303, tau: -0.0002631,
@@ -242,6 +243,37 @@ fn guitar_open(hm: f64) -> f64 {
     (GUITAR_OPEN[guitar_string(hm)] as f64).min(hm)
 }
 
+/// A left-hand shift along a string: the fingertip crosses the windings of a wound string, so the
+/// squeak's pitch is slide speed over winding pitch (about 0.2 mm on nylon-core bass strings) and its
+/// level grows with speed; plain nylon trebles only hiss. Returns (centre Hz, level, seconds).
+fn slide_squeak(from: f64, to: f64, secs: f64, wound: bool) -> (f64, f64, f64) {
+    const SCALE_M: f64 = 0.65;
+    const WINDING_M: f64 = 2.0e-4;
+    let secs = secs.clamp(0.035, 0.14);
+    let dx = SCALE_M * (2f64.powf(-from.max(0.0) / 12.0) - 2f64.powf(-to.max(0.0) / 12.0)).abs();
+    let speed = dx / secs;
+    if wound {
+        ((speed / WINDING_M).clamp(700.0, 6500.0), 3.5 * speed.powf(0.7).min(2.0), secs)
+    } else {
+        (3100.0, 0.85 * speed.powf(0.7).min(2.0), 0.6 * secs)
+    }
+}
+
+/// How much a pluck at `beta` (fraction of the string) excites partial k. A fingertip is a soft pad:
+/// the string rolls off it across a patch, not at a point, so each partial gets the mean energy of
+/// sin(k pi x) over the patch. Near a comb notch the point value swings from 0.09 to 0.02 with a
+/// 2.5 % change of position (a missing 5th partial on every G3 pluck); over a patch it settles.
+fn pluck_shape(k: f64, beta: f64, patch: f64) -> f64 {
+    let point = (k * PI * beta).sin();
+    if patch <= 0.0 {
+        return point;
+    }
+    let kw = k * PI * patch;
+    let e = 0.5 - 0.5 * (2.0 * k * PI * beta).cos() * kw.sin() / kw;
+    point.signum() * e.max(0.0).sqrt()
+}
+
+const FINGER_PATCH: f64 = 0.04;
 const GUITAR_OPEN: [u8; 6] = [40, 45, 50, 55, 59, 64];
 
 fn lerp(xs: &[f64], ys: &[f64], x: f64) -> f64 {
@@ -435,6 +467,8 @@ fn measured(t: &[NoteTable], k: usize, hm: f64) -> Option<[f64; 10]> {
 
 #[derive(Clone, Copy)]
 struct Pluck {
+    /// Width of the fingertip the string rolls off, as a fraction of the string (0 = a point).
+    patch: f64,
     tab: &'static [NoteTable],
     hm: f64,
     /// The loss law with every control at its default: d0, d1, d2, bridge, fundamental.
@@ -741,7 +775,7 @@ impl Voice {
                 // the table holds what reaches the bridge; what the ordinary pluck does (its point, its
                 // flesh and nail) is taken out here and put back by the actual one, so hand, strength
                 // and controls still act as physics, and strings between two measured ones stay sane
-                level = db(g) / ((kf * PI * p.plain_beta).sin().abs().max(0.08) * p.plain(fk * 1000.0));
+                level = db(g) / (pluck_shape(kf, p.plain_beta, p.patch).abs().max(0.08) * p.plain(fk * 1000.0));
                 if pol {
                     // the two planes meet the bridge differently: own decay, own pitch, and the
                     // beating between them is the shimmer of a real string
@@ -829,7 +863,7 @@ impl Voice {
         self.u = p.u;
         for e in 0..NPOL + self.nk {
             let (k, pol) = if e < NPOL { (e + 1, true) } else { (e - NPOL + 1, false) };
-            let s = (k as f64 * PI * p.beta).sin() * db(p.tilt * (k as f64).log2().min(5.0));
+            let s = pluck_shape(k as f64, p.beta, p.patch) * db(p.tilt * (k as f64).log2().min(5.0));
             self.gin[e] = if self.ratio[e] > 0.0 { if pol { s * p.pol_in } else { s } } else { 0.0 };
         }
         self.ph = Ph::Push;
@@ -1704,6 +1738,7 @@ impl PluckedSynth {
             falsity,
             tilt: lerp_pairs(fit.tilt, 127.0 * vel, false),
             plain_beta: self.home_beta(fit, hm),
+            patch: if self.kind.is_guitar() { FINGER_PATCH } else { 0.0 },
             plain_fc: lerp(fit.an, fit.fc, hm) * 0.709f64.powf(fit.kap),
             plain_r: db(lerp(fit.an, fit.r, hm)).min(1.0),
             plain_force: db(lerp(fit.an, fit.l0, hm) + sp.gain_db),
@@ -1797,7 +1832,8 @@ impl PluckedSynth {
                 if lg >= 0.75 {
                     cfg.force *= 0.03;
                     cfg.push = (0.02 * self.fs) as usize;
-                    self.squeak.trigger(self.fs, 0.5 * sq * shift.min(7.0), 2600.0, 0.07);
+                    let (hz, lvl, secs) = slide_squeak(self.last_fret[s], fret, 0.12, s < 3);
+                    self.squeak.trigger(self.fs, 0.5 * sq * lvl, hz, secs);
                 } else {
                     cfg.force *= if note > v.note { 0.3 } else { 0.22 };
                     cfg.push = (0.003 * self.fs) as usize;
@@ -1825,7 +1861,10 @@ impl PluckedSynth {
                 }
                 if v.on && !same && shift > 0.5 {
                     // The left hand shifts along a string that is still under the finger.
-                    self.squeak.trigger(self.fs, if s < 3 { 0.5 } else { 0.12 } * sq * shift.min(7.0), 3100.0, 0.05);
+                    // The shift fits in the time the previous note on this string rang.
+                    let held = v.since as f64 / self.fs;
+                    let (hz, lvl, secs) = slide_squeak(self.last_fret[s], fret, 0.5 * held, s < 3);
+                    self.squeak.trigger(self.fs, if s < 3 { 0.5 } else { 0.12 } * sq * lvl, hz, secs);
                 } else if fret > 0.5 {
                     // A fingertip landing on the fingerboard.
                     self.squeak.trigger(self.fs, 0.25 * sq, 1400.0, 0.008);
@@ -2019,7 +2058,11 @@ impl PluckedSynth {
                 }
             }
             let vol = (self.cs[C::Volume as usize] / 0.8).powi(2) * self.params.volume;
-            let w_dif = if self.knocks.is_empty() { sp.diffuse } else { 0.0 } * (2.0 * self.cs[C::BodyRes as usize]).powf(1.6) * self.params.body_resonance;
+            // The measured knocks carry the body's first modes at the reference notes only; the plate's
+            // dense upper modes still ring after every release in between, so the diffuse network stays on
+            // at about a third of its level (0.35: classical spec 1.65 -> 1.58, knock 2.52 -> 2.42; higher
+            // levels start to smear the attack of fast arpeggios).
+            let w_dif = if self.knocks.is_empty() { sp.diffuse } else { 0.35 * sp.diffuse } * (2.0 * self.cs[C::BodyRes as usize]).powf(1.6) * self.params.body_resonance;
             let w_sym = sp.symp * 1e-3 * (2.0 * self.cs[C::Symp as usize]).powi(2) * self.params.sympathetic;
             let nn_amt = (0.35 + 0.65 * (self.cv[C::Noise as usize] / 0.2)).clamp(0.0, 1.5) * self.params.mechanical_noise.clamp(0.0, 2.0);
             let nn_inc = TWO_PI * self.non_note_f0 / self.fs;
