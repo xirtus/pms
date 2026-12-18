@@ -278,6 +278,8 @@ const NAIL_HZ: f64 = 15_300.0;
 const NAIL_VEL: f64 = 1.5;
 /// Ring time (s) of the open strings once the hand mutes them.
 const SYMP_MUTE_T60: f64 = 1.4;
+/// Per-sample closing rate of the fingertip contact on a re-plucked string.
+const FREE_CLOSE: f64 = 0.004;
 /// Two-stage finger release: the damping falls from full to REL_FLOOR with time constant REL_TAU (s).
 const REL_FLOOR: f64 = 0.25;
 const REL_TAU: f64 = 0.12;
@@ -976,7 +978,9 @@ impl Voice {
                 self.f += self.df;
                 self.t += 1;
                 if self.contact > 0.0 {
-                    self.free -= self.free * 0.02;
+                    // The landing finger chokes the old ring over a few ms (FREE_CLOSE per sample, ~5 ms);
+                    // closing it within 1 ms left an audible tick and an 8 ms hole before each re-pluck.
+                    self.free -= self.free * FREE_CLOSE;
                 }
                 self.nz_env = self.t as f64 / self.push_len as f64;
                 if self.t >= self.push_len {
