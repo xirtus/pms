@@ -232,8 +232,8 @@ static FIT_GUITAR_ARPEGGIOS: Fit = Fit {
 
 static CONCERT: Spec = Spec { fit: &FIT_CONCERT_HARP, lo: 23, hi: 103, gain_db: 9.0, push_ms: 5.0, pol_det: 4e-4, symp: 2.5, release: 1.0, tm_cents: 9.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -3.9, soft_fc: 0.7, soft_r: -6.0 };
 static CELTIC: Spec = Spec { fit: &FIT_CELTIC_HARP, lo: 36, hi: 93, gain_db: 4.0, push_ms: 5.0, pol_det: 4e-4, symp: 0.8, release: 1.0, tm_cents: 6.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -2.4, soft_fc: 0.7, soft_r: -6.0 };
-static CLASSICAL: Spec = Spec { fit: &FIT_CLASSICAL_GUITAR, lo: 40, hi: 83, gain_db: 6.0, push_ms: 11.0, pol_det: 5e-4, symp: 1.2, release: 0.36, tm_cents: 5.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -0.3, soft_fc: 0.93, soft_r: -1.5 };
-static ARPEGGIO: Spec = Spec { fit: &FIT_GUITAR_ARPEGGIOS, lo: 40, hi: 83, gain_db: 6.0, push_ms: 11.0, pol_det: 5e-4, symp: 1.2, release: 0.36, tm_cents: 5.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -0.3, soft_fc: 0.93, soft_r: -1.5 };
+static CLASSICAL: Spec = Spec { fit: &FIT_CLASSICAL_GUITAR, lo: 40, hi: 83, gain_db: 6.0, push_ms: 11.0, pol_det: 5e-4, symp: 1.2, release: 0.42, tm_cents: 5.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -0.3, soft_fc: 0.93, soft_r: -1.5 };
+static ARPEGGIO: Spec = Spec { fit: &FIT_GUITAR_ARPEGGIOS, lo: 40, hi: 83, gain_db: 6.0, push_ms: 11.0, pol_det: 5e-4, symp: 1.2, release: 0.42, tm_cents: 5.0, diffuse: 1.5, diffuse_t60: 0.3, soft_db: -0.3, soft_fc: 0.93, soft_r: -1.5 };
 
 /// The string a reference note was played on (the highest open string that reaches it).
 fn guitar_string(hm: f64) -> usize {
@@ -276,6 +276,13 @@ fn pluck_shape(k: f64, beta: f64, patch: f64) -> f64 {
 const FINGER_PATCH: f64 = 0.04;
 const NAIL_HZ: f64 = 15_300.0;
 const NAIL_VEL: f64 = 1.5;
+/// Ring time (s) of the open strings once the hand mutes them.
+const SYMP_MUTE_T60: f64 = 1.4;
+/// Two-stage finger release: the damping falls from full to REL_FLOOR with time constant REL_TAU (s).
+const REL_FLOOR: f64 = 0.25;
+const REL_TAU: f64 = 0.12;
+/// How long after the last finger lifts the hand mutes the open strings (s).
+const SYMP_MUTE_DELAY: f64 = 0.15;
 const GUITAR_OPEN: [u8; 6] = [40, 45, 50, 55, 59, 64];
 
 fn lerp(xs: &[f64], ys: &[f64], x: f64) -> f64 {
@@ -595,6 +602,8 @@ struct Voice {
     dsig_applied: f64,
     contact: f64,
     rel_sig: f64,
+    /// Samples since the finger came off (two-stage release).
+    rel_t: usize,
     u: f64,
     env: f64,
     since: usize,
@@ -682,6 +691,7 @@ impl Voice {
             dsig_applied: 0.0,
             contact: 0.0,
             rel_sig: 0.0,
+            rel_t: 0,
             u: 0.0,
             env: 0.0,
             since: 0,
@@ -891,6 +901,7 @@ impl Voice {
             self.free = 0.0;
         }
         self.rel_sig = p.rel_sig;
+        self.rel_t = 0;
         self.tm = p.tm;
         self.tens_atk = p.tens_atk;
         self.tens_atk_k = p.tens_atk_k;
@@ -904,7 +915,13 @@ impl Voice {
     fn control_tick(&mut self, c: &TickCtx) {
         let mut tgt = c.mute_sig + (0.5 - self.timbre).max(0.0) * 30.0;
         if !self.held && !c.sustain && !self.sost {
-            tgt += self.rel_sig;
+            // The finger kills most of the string at once, then the string keeps buzzing against the
+            // flesh and dies more slowly (the references fall ~20 dB in 0.2 s, then ~40 dB/s).
+            let w = REL_FLOOR + (1.0 - REL_FLOOR) * (-(self.rel_t as f64) / (REL_TAU * self.fs)).exp();
+            tgt += self.rel_sig * w;
+            self.rel_t += TICK;
+        } else {
+            self.rel_t = 0;
         }
         if self.ph == Ph::Push {
             tgt += self.contact;
@@ -1256,6 +1273,10 @@ struct Symp {
     nat: [u8; NSYM],
     midi: [f64; NSYM],
     busy: [bool; NSYM],
+    hz: [f64; NSYM],
+    /// Extra loop gain while the hand mutes the open strings (1 = ring on).
+    mute: [f64; NSYM],
+    mute_t60: f64,
 }
 
 impl Symp {
@@ -1276,6 +1297,9 @@ impl Symp {
             nat: [0; NSYM],
             midi: [0.0; NSYM],
             busy: [false; NSYM],
+            hz: [440.0; NSYM],
+            mute: [1.0; NSYM],
+            mute_t60: 0.0,
         };
         let mut total = 0;
         let mut add = |s: &mut Self, note: u8, u: f64| {
@@ -1315,6 +1339,19 @@ impl Symp {
             self.d[i] = self.d_to[i];
         }
         self.g[i] = 10f64.powf(-loss_db_s / (20.0 * hz)).min(0.9999);
+        self.hz[i] = hz;
+        self.mute[i] = if self.mute_t60 > 0.0 { 10f64.powf(-3.0 / (self.mute_t60 * hz)) } else { 1.0 };
+    }
+
+    /// Damp the open strings to a `t60` (seconds) ring, or let them ring on (0).
+    fn set_mute(&mut self, t60: f64) {
+        if t60 == self.mute_t60 {
+            return;
+        }
+        self.mute_t60 = t60;
+        for i in 0..self.n {
+            self.mute[i] = if t60 > 0.0 { 10f64.powf(-3.0 / (t60 * self.hz[i])) } else { 1.0 };
+        }
     }
 
     fn clear(&mut self, i: usize) {
@@ -1343,7 +1380,7 @@ impl Symp {
             let k = if j == 0 { len - 1 } else { j - 1 };
             let y = self.buf[off + j] + (self.buf[off + k] - self.buf[off + j]) * fr;
             self.lp[i] += self.a[i] * (y - self.lp[i]);
-            let o = self.g[i] * self.lp[i];
+            let o = self.g[i] * self.mute[i] * self.lp[i];
             self.buf[off + pos] = x + o;
             self.pos[i] = if pos + 1 == len { 0 } else { pos + 1 };
             s0 += o;
@@ -1412,6 +1449,8 @@ pub struct PluckedSynth {
     body: Body,
     body_key: [f64; 5],
     symp: Symp,
+    /// Samples since the last finger left the strings.
+    hand_free: usize,
     diffuse: Diffuse,
     squeak: Squeak,
     amb: StageAmbience,
@@ -1459,6 +1498,7 @@ impl PluckedSynth {
             body: Body::new(),
             body_key: [f64::NAN; 5],
             symp: Symp::new(fs, kind),
+            hand_free: 0,
             diffuse: Diffuse::new(fs, kind.spec().diffuse_t60),
             squeak: Squeak::new(),
             amb: StageAmbience::new(fs),
@@ -2077,6 +2117,13 @@ impl PluckedSynth {
             // at about a third of its level (0.35: classical spec 1.65 -> 1.58, knock 2.52 -> 2.42; higher
             // levels start to smear the attack of fast arpeggios).
             let w_dif = if self.knocks.is_empty() { sp.diffuse } else { 0.35 * sp.diffuse } * (2.0 * self.cs[C::BodyRes as usize]).powf(1.6) * self.params.body_resonance;
+            // Once every finger is off (no pedal, no let-ring) the hand lies across the strings and
+            // the open strings stop ringing along: the references fall about 43 dB/s after the last release.
+            // The hand gets there ~150 ms after the last finger lifts (no mute between notes of a phrase).
+            let ring = self.cv[C::Sustain as usize] >= 0.5 || self.cv[C::Release as usize] >= 0.98;
+            let hand = self.kind.is_guitar() && !ring && !self.voices.iter().any(|v| v.on && (v.held || v.sost));
+            self.hand_free = if hand { self.hand_free + n } else { 0 };
+            self.symp.set_mute(if hand && self.hand_free as f64 >= SYMP_MUTE_DELAY * self.fs { SYMP_MUTE_T60 } else { 0.0 });
             let w_sym = sp.symp * 1e-3 * (2.0 * self.cs[C::Symp as usize]).powi(2) * self.params.sympathetic;
             let nn_amt = (0.35 + 0.65 * (self.cv[C::Noise as usize] / 0.2)).clamp(0.0, 1.5) * self.params.mechanical_noise.clamp(0.0, 2.0);
             let nn_inc = TWO_PI * self.non_note_f0 / self.fs;
