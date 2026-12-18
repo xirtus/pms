@@ -1031,8 +1031,8 @@ impl KlankParams {
                 p.imp_pitch_env = 120.0;
                 p.noise_density = 0.34; // grainy wire brush bristles
                 p.noise_attack_ms = 14.0;
-                p.noise_decay_ms = 750.0;
-                p.noise_sustain = 0.08;
+                p.noise_decay_ms = 460.0;
+                p.noise_sustain = 0.0;
                 p.noise_lpf_cutoff = 16500.0;
                 p.noise_lpf_energy = 0.55;
                 p.noise_hpf_hz = 2400.0;
@@ -1408,6 +1408,7 @@ impl KlankParams {
                 ];
                 p.res_pitch_hz = 740.0;
                 p.res_feedback = 0.84;
+                p.harm_mix = 0.0;
                 p.modal_geometry = ModalGeometry::ChladniPlate;
                 p.overtone_amount = 0.18;
                 p.res_lp_cutoff = 20000.0;
@@ -1434,18 +1435,18 @@ impl KlankParams {
                 // Ref: 4506, 5008, 4308, 5455 Hz, cen~7330Hz, t60~3389ms, 8-hit roll +8.5 dB RMS / +10 dB peak!
                 p.imp_level = 0.48;
                 p.noise_level = 0.68;
-                p.imp_mix = 0.01;
-                p.noise_mix = 0.02;
+                p.imp_mix = 0.005;
+                p.noise_mix = 0.005;
                 p.imp_decay_ms = 8.0;
                 p.imp_pitch = 680.0;
                 p.imp_pitch_env = 860.0;
                 p.imp_fm_amount = 2.3;
                 p.noise_density = 0.78;
-                p.noise_attack_ms = 2.0;
-                p.noise_decay_ms = 42.0; // crisp stick-on-bronze contact -> lets 3.4s plate wash accumulate +7..+9 dB on rolls!
+                p.noise_attack_ms = 8.0;
+                p.noise_decay_ms = 28.0; // crisp stick-on-bronze contact -> lets 3.3s plate wash accumulate +4..+8 dB on rolls!
                 p.noise_lpf_cutoff = 18500.0;
                 p.noise_lpf_energy = 0.45;
-                p.noise_hpf_hz = 3200.0;
+                p.noise_hpf_hz = 4800.0;
                 p.modal_bands = [
                     ModalBandParams { freq_hz: 4308.0, feedback: 0.976, impulse_send: 0.45, noise_send: 0.52 },
                     ModalBandParams { freq_hz: 4506.0, feedback: 0.974, impulse_send: 0.52, noise_send: 0.58 },
@@ -1453,9 +1454,10 @@ impl KlankParams {
                     ModalBandParams { freq_hz: 5455.0, feedback: 0.968, impulse_send: 0.45, noise_send: 0.54 },
                 ];
                 p.res_pitch_hz = 520.0;
-                p.res_feedback = 0.976; // exact 3.4s bronze plate decay -> +7..+9 dB 8-hit roll wash buildup!
+                p.res_feedback = 0.976; // exact 3.4s bronze plate decay
+                p.harm_mix = 0.0;
                 p.modal_geometry = ModalGeometry::ChladniPlate;
-                p.overtone_amount = 0.25;
+                p.overtone_amount = 1.00;
                 p.res_lp_cutoff = 22000.0;
                 p.res_hp_cutoff = 380.0;
                 p.res_sat_limit = 8.0;
@@ -1464,22 +1466,22 @@ impl KlankParams {
                 p.m2_pitch_ratio = 2.236;
                 p.m2_rotation = 1.92;
                 p.mod_m1_rot = 0.52;
-                p.mod_noise = 0.44;
+                p.mod_noise = 0.06;
                 p.diff_detuning = 0.66;
                 p.diff_decay = 0.95;
                 p.diff_timbre = 7.6;
                 p.comb_pitch_ratio = 0.67;
                 p.comb_amount = 0.42;
-                p.res_modal_blend = 0.24;
+                p.res_modal_blend = 0.91;
                 p.modal_sends = 0.78;
                 p.body_gain_db = 0.0;
-                p.high_boost_freq = 5500.0;
-                p.high_boost_gain = 6.5;
+                p.high_boost_freq = 4800.0;
+                p.high_boost_gain = 12.0;
                 p.character_timbre = 1;
                 p.compression = 0.05;
                 p.room_size = RoomSize::ChamberHall;
                 p.ambience_amount = 0.34;
-                p.output_trim_db = -3.8;
+                p.output_trim_db = 11.2;
             }
             KlankPreset::MalletRide => {
                 // Ref: 2622, 631, 3450, 1050 Hz, cen~3977Hz, t60~3489ms
@@ -1493,7 +1495,7 @@ impl KlankParams {
                 p.imp_pitch_env = 240.0;
                 p.imp_fm_amount = 1.4;
                 p.noise_attack_ms = 18.0;
-                p.noise_decay_ms = 1400.0;
+                p.noise_decay_ms = 480.0;
                 p.noise_lpf_cutoff = 9800.0;
                 p.noise_hpf_hz = 900.0;
                 p.modal_bands = [
@@ -1504,6 +1506,7 @@ impl KlankParams {
                 ];
                 p.res_pitch_hz = 410.0;
                 p.res_feedback = 0.972;
+                p.harm_mix = 0.0;
                 p.modal_geometry = ModalGeometry::ChladniPlate;
                 p.overtone_amount = 0.24;
                 p.res_lp_cutoff = 11500.0;
@@ -2040,7 +2043,7 @@ impl SvfModalBand {
         let fb = feedback.clamp(0.50, 0.996);
         let t60_s = 0.035 * (125.0_f64).powf((fb - 0.64).max(0.0) / 0.355);
         // For a 2-pole resonator, T60 = 6.907755 / (pi * bw) -> Q = fc / bw = pi * fc * T60 / 6.907755
-        let q = (PI * fc * t60_s / 6.907755).clamp(2.5, 650.0);
+        let q = (PI * fc * t60_s / 6.907755).clamp(2.5, 12_000.0);
         let k = 1.0 / q;
 
         let a1 = 1.0 / (1.0 + g * (g + k));
@@ -2061,8 +2064,8 @@ impl SvfModalBand {
             self.ic2eq = 0.0;
         }
 
-        // Constant-peak bandpass output is k * v1; boost moderately for physical ringing gain
-        let bp = (k * v1 * (q.sqrt().min(12.0))) * 0.42;
+        // Constant-peak bandpass output is k * v1; scale by sqrt(Q) for uniform physical modal energy
+        let bp = (k * v1 * (q.sqrt().min(48.0))) * 0.42;
         self.energy = self.energy * e_coeff + bp * bp * (1.0 - e_coeff);
         bp
     }
@@ -2838,7 +2841,11 @@ impl Klank {
         self.eff_noise_level = noise_lvl.clamp(0.0, 1.5);
         self.eff_noise_cutoff = noise_cut.clamp(400.0, self.fs * 0.44);
         self.eff_noise_decay_ms = noise_dec.clamp(5.0, 6000.0);
-        self.eff_res_feedback = res_fb.clamp(-1.10, 1.10);
+        self.eff_res_feedback = if self.params.res_feedback.abs() <= 1.0 {
+            res_fb.clamp(-0.998, 0.998)
+        } else {
+            res_fb.clamp(-1.10, 1.10)
+        };
         self.eff_res_pitch_mul = (pitch_st / 12.0).exp2() * (self.tuning_a4 / 440.0);
         self.eff_res_lp_cutoff = res_lp.clamp(400.0, self.fs * 0.44);
         self.eff_diff_decay = diff_dec.clamp(0.05, 0.985);
@@ -3141,6 +3148,8 @@ impl Klank {
         let choke_coeff = (-dt / 0.0042).exp();
         let grain_decay = (-dt / 0.0001629).exp();
         let white_scale = (fs / 48_000.0).sqrt();
+        // Exact passband-unity gain normalization for 18 Hz in-loop DcBlocker: |H_dc(e^jw)| <= 1.0
+        let res_dc_norm = 0.5 * (1.0 + (-TWO_PI * 18.0 / fs).exp());
 
         // Compressor parameters (musical drum bus)
         let comp_amt = params.compression.clamp(0.0, 1.0);
@@ -3588,14 +3597,17 @@ impl Klank {
                     let t60_res = (0.04 * (95.0_f64).powf(fb_abs.min(1.0))) * muffler_t60_mul;
                     let super_unity = if fb_abs > 1.0 { 1.0 + (fb_abs - 1.0) * 0.12 } else { 1.0 };
                     let g_main = ((-6.907755 * (main_d / fs) / t60_res).exp() * super_unity).min(1.02) * fb.signum();
-                    let g_m1 = ((-6.907755 * (m1_d_a / fs) / t60_res).exp() * super_unity).min(1.015);
-                    let g_m2 = ((-6.907755 * (m2_d_a / fs) / t60_res).exp() * super_unity).min(1.015);
+                    let g_m1_a = ((-6.907755 * (m1_d_a / fs) / t60_res).exp() * super_unity).min(1.015);
+                    let g_m1_b = ((-6.907755 * (m1_d_b / fs) / t60_res).exp() * super_unity).min(1.015);
+                    let g_m2_a = ((-6.907755 * (m2_d_a / fs) / t60_res).exp() * super_unity).min(1.015);
+                    let g_m2_b = ((-6.907755 * (m2_d_b / fs) / t60_res).exp() * super_unity).min(1.015);
 
                     // Strictly unitary orthogonal coupling across the 5-line waveguide/matrix FDN:
                     // (wg_coupled^2 + m1a_coupled^2 == wg_out^2 + m1_out_a^2 — ZERO energy leak!)
+                    // Keep `harm_dl` strictly feedforward-only below so it never breaks loop passivity.
                     let c_wg = 0.948683298; // cos(atan(1/3))
                     let s_wg = 0.316227766; // sin(atan(1/3))
-                    let wg_coupled = c_wg * wg_out - s_wg * m1_out_a + harm_out * params.harm_mix * 0.08;
+                    let wg_coupled = c_wg * wg_out - s_wg * m1_out_a;
                     let m1a_coupled = s_wg * wg_out + c_wg * m1_out_a;
                     let m1b_coupled = c_wg * m1_out_b - s_wg * m2_out_a;
                     let m2a_coupled = s_wg * m1_out_b + c_wg * m2_out_a;
@@ -3613,9 +3625,9 @@ impl Klank {
                             lp
                         }
                     };
-                    // Keep only DC blocker inside the feedback loop so HPF never kills low-loss resonance;
-                    // apply `res_hp` cleanly on the resonator output below.
-                    let filt_fb = v.res_dc.process(lp_out);
+                    // Keep only normalized DC blocker inside the feedback loop so HPF never kills low-loss
+                    // resonance while strictly bounding |H_dc(e^jw)| <= 1.0 across all frequencies.
+                    let filt_fb = v.res_dc.process(lp_out) * res_dc_norm;
                     let sat = params.res_sat_limit.max(0.25);
                     let next_main = ((res_in * 0.45 + filt_fb * g_main) / sat).tanh() * sat;
                     let next_main = if next_main.abs() < 1e-18 { 0.0 } else { next_main };
@@ -3623,11 +3635,11 @@ impl Klank {
                     v.main_dl.write(next_main);
                     v.harm_dl.write((res_in * 0.50 + next_main * 0.45).clamp(-6.0, 6.0));
 
-                    // Unitary Givens scattering matrices preserve energy with exact loop gain `g_m1`/`g_m2`
-                    v.m1_dl_a.write(((res_in * 0.22 + m1a_coupled * g_m1) / sat).tanh() * sat);
-                    v.m1_dl_b.write(((m1b_coupled * g_m1) / sat).tanh() * sat);
-                    v.m2_dl_a.write(((res_in * 0.18 + m2a_coupled * g_m2) / sat).tanh() * sat);
-                    v.m2_dl_b.write(((m2_out_b * g_m2) / sat).tanh() * sat);
+                    // Unitary Givens scattering matrices preserve energy with exact per-line loop gain
+                    v.m1_dl_a.write(((res_in * 0.22 + m1a_coupled * g_m1_a) / sat).tanh() * sat);
+                    v.m1_dl_b.write(((m1b_coupled * g_m1_b) / sat).tanh() * sat);
+                    v.m2_dl_a.write(((res_in * 0.18 + m2a_coupled * g_m2_a) / sat).tanh() * sat);
+                    v.m2_dl_b.write(((m2_out_b * g_m2_b) / sat).tanh() * sat);
 
                     // 4-Stage Cascaded Schroeder/Gardner Allpass Diffuser wrapped in a T60-invariant
                     // energy-accumulating wash loop (uses Character Timbre 1..12 coprime delay tables!)
@@ -3641,13 +3653,15 @@ impl Klank {
                     for s in 0..NUM_DIFFUSER_STAGES {
                         total_diff_ms += diff_base_ms[s] * (1.0 + self.eff_diff_detune * (s as f64 * 0.35 + 0.2));
                     }
-                    let g_wash = (-6.907755 * (total_diff_ms * 0.001) / t60_diff.max(0.008)).exp().min(0.985);
+                    // Account for Schroeder allpass resonant group-delay storage so slowest diffuser poles honor t60_diff
+                    let eff_diff_ms = total_diff_ms * ((1.0 + ap_g) / (1.0 - 0.5 * ap_g));
+                    let g_wash = (-6.907755 * (eff_diff_ms * 0.001) / t60_diff.max(0.008)).exp().min(0.985);
                     let wash_exc = next_main * 0.42 + (m1_out_b + m2_out_b) * 0.28;
                     let mut diff_sig = ((wash_exc + v.diff_fb * g_wash) / sat).tanh() * sat;
                     for s in 0..NUM_DIFFUSER_STAGES {
                         let d_ms = diff_base_ms[s] * (1.0 + self.eff_diff_detune * (s as f64 * 0.35 + 0.2));
                         let d_samps = (d_ms * 0.001 * fs).clamp(2.0, fs * 0.032);
-                        let delayed = v.diff_dl[s].read_linear(d_samps);
+                        let delayed = v.diff_dl[s].read_cubic(d_samps);
                         // Exact unity-magnitude Schroeder allpass: H(z) = (g + z^-D) / (1 + g z^-D)
                         let v_in = diff_sig - ap_g * delayed;
                         v.diff_dl[s].write(v_in);
@@ -3683,7 +3697,7 @@ impl Klank {
 
                     // Stereo decorrelation between Matrix A/B and Diffuser, with clean output HPF
                     let hp_sub = v.res_hp.process(next_main);
-                    let main_hp = next_main - hp_sub;
+                    let main_hp = next_main - hp_sub + harm_out * params.harm_mix * 0.28;
                     let rl = main_hp * 0.65
                         + m1_out_a * 0.30
                         + m2_out_b * 0.22
@@ -5103,5 +5117,95 @@ mod tests {
         pd.set_macro_shaper(0, 0.5, 0.4, 0.0, 1.0, 0.1, 0.9, false, true, 4.0, 0.5);
         assert!(pd.macros[0].lfo_enabled);
         assert!((pd.macros[0].lfo_rate_hz - 4.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn all_klank_presets_decay_cleanly_without_infinite_ringing() {
+        let seg_rms_db = |sig: &[f32], fs: f64, t0: f64, t1: f64| -> f64 {
+            let i0 = (t0 * fs) as usize;
+            let i1 = ((t1 * fs) as usize).min(sig.len());
+            let sum: f64 = sig[i0..i1].iter().map(|&x| (x as f64) * (x as f64)).sum();
+            let rms = (sum / (i1 - i0).max(1) as f64).sqrt();
+            20.0 * rms.max(1e-9).log10()
+        };
+
+        let check_decay = |preset: KlankPreset, fs: f64, note: u8, vel: u8, burst: usize, m6: f64, harm_mix_norm: Option<f64>| {
+            let mut k = Klank::new(preset, fs, 42);
+            k.params.random_velocity = 0.0;
+            if m6 != 0.0 {
+                k.set_control("m6_resonance", m6);
+            }
+            if let Some(hm) = harm_mix_norm {
+                k.set_control("harm_mix", hm);
+            }
+            let total = (fs * 9.5) as usize;
+            let mut l = vec![0.0_f32; total];
+            let mut r = vec![0.0_f32; total];
+            let spacing = (fs * 0.5) as usize;
+            let mut hit_idx = 0usize;
+            let mut pos = 0usize;
+            while pos < total {
+                if hit_idx < burst && pos >= hit_idx * spacing {
+                    k.note_on(note, vel);
+                    hit_idx += 1;
+                }
+                let end = (pos + 512).min(total);
+                k.render_stereo(&mut l[pos..end], &mut r[pos..end]);
+                pos = end;
+            }
+            assert!(
+                l.iter().chain(r.iter()).all(|&x| x.is_finite() && x.abs() <= 1.0),
+                "{:?}@{}: non-finite or out-of-bounds sample",
+                preset,
+                fs
+            );
+            let rms_0_1 = seg_rms_db(&l, fs, 0.0, 1.0);
+            let rms_4_5 = seg_rms_db(&l, fs, 4.0, 5.0);
+            let rms_8_9 = seg_rms_db(&l, fs, 8.0, 9.0);
+            assert!(
+                rms_8_9 < -55.0,
+                "{:?}@{}: tail[8..9s] = {:.1} dBFS >= -55 dBFS (burst={}, vel={})",
+                preset,
+                fs,
+                rms_8_9,
+                burst,
+                vel
+            );
+            assert!(
+                rms_4_5 < rms_0_1 - 10.0,
+                "{:?}@{}: tail[4..5s] ({:.1} dB) did not decay >=10 dB from hit ({:.1} dB)",
+                preset,
+                fs,
+                rms_4_5,
+                rms_0_1
+            );
+            assert!(
+                rms_8_9 < rms_4_5 - 6.0 || rms_4_5 < -120.0,
+                "{:?}@{}: tail[8..9s] ({:.1} dB) not strictly quieter than tail[4..5s] ({:.1} dB)",
+                preset,
+                fs,
+                rms_8_9,
+                rms_4_5
+            );
+        };
+
+        // 1. All 24 presets at 48 kHz: single hit + rapid 4-hit burst (0.5 s apart) at vel=120
+        for &preset in &KlankPreset::ALL {
+            for &burst in &[1usize, 4] {
+                check_decay(preset, 48_000.0, preset.default_note(), 120, burst, 0.0, None);
+            }
+        }
+
+        // 2. BronzeCrash across 44.1 / 48 / 96 kHz and vel=40..127
+        for &fs in &[44_100.0, 48_000.0, 96_000.0] {
+            check_decay(KlankPreset::BronzeCrash, fs, 60, 40, 1, 0.0, None);
+            check_decay(KlankPreset::BronzeCrash, fs, 60, 127, 4, 0.0, None);
+        }
+
+        // 3. Pitched / high-resonance + max harm_mix stress checks
+        check_decay(KlankPreset::BronzeCrash, 48_000.0, 60, 120, 4, 1.0, Some(1.0));
+        check_decay(KlankPreset::ModalSynthLead, 48_000.0, 96, 127, 4, 1.0, Some(1.0));
+        check_decay(KlankPreset::PluckSynthBass, 48_000.0, 96, 127, 4, 1.0, Some(1.0));
+        check_decay(KlankPreset::TightHiHat, 48_000.0, 60, 127, 4, 1.0, Some(1.0));
     }
 }
