@@ -627,20 +627,28 @@ struct ViolinPlateAcoustics {
     cloud_hi_hp: OnePole,
     cloud_hi_lp: OnePole,
     bright_mod_s: f64,
+    warm_mix: f64,
+    is_cello: bool,
+    cello_hf_lp: [Biquad; 2],
 }
 
 impl ViolinPlateAcoustics {
-    fn new(fs: f64) -> Self {
+    fn new_for_kind(fs: f64, kind: InstrumentKind) -> Self {
         let fs = fs.max(8_000.0);
-        let freqs: [f64; 4] = [2600.0, 4400.0, 6900.0, 10_200.0];
+        let is_cello = kind == InstrumentKind::Cello;
+        let freqs: [f64; 4] = if is_cello {
+            [1250.0, 2200.0, 3800.0, 6200.0]
+        } else {
+            [2600.0, 4400.0, 6900.0, 10_200.0]
+        };
         let mut ap_a = [0.0; 4];
         for (i, &fc) in freqs.iter().enumerate() {
             let t = (std::f64::consts::PI * fc.min(0.45 * fs) / fs).tan();
             ap_a[i] = ((t - 1.0) / (t + 1.0)).clamp(-0.995, 0.995);
         }
-        let fc_hp = 6600.0_f64.min(0.42 * fs);
-        let fc_hp15 = 14_200.0_f64.min(0.44 * fs);
-        let fc_lp = 5800.0_f64.min(0.42 * fs);
+        let fc_hp = (if is_cello { 6200.0_f64 } else { 6600.0_f64 }).min(0.42 * fs);
+        let fc_hp15 = (if is_cello { 12_500.0_f64 } else { 14_200.0_f64 }).min(0.44 * fs);
+        let fc_lp = (if is_cello { 5800.0_f64 } else { 5800.0_f64 }).min(0.42 * fs);
         let det_hp1 = [
             Biquad::highpass(fs, fc_hp, std::f64::consts::FRAC_1_SQRT_2),
             Biquad::highpass(fs, fc_hp, std::f64::consts::FRAC_1_SQRT_2),
@@ -668,33 +676,61 @@ impl ViolinPlateAcoustics {
         let mut warm_hi = [OnePole::new(); 2];
         let mut warm_lo = [OnePole::new(); 2];
         for ch in 0..2 {
-            warm_hi[ch].set_cutoff(fs, 240.0);
-            warm_lo[ch].set_cutoff(fs, 60.0);
+            warm_hi[ch].set_cutoff(fs, if is_cello { 115.0 } else { 240.0 });
+            warm_lo[ch].set_cutoff(fs, if is_cello { 45.0 } else { 60.0 });
         }
-        let body_b1 = [
-            Biquad::peaking(fs, 520.0, 1.5, 1.10),
-            Biquad::peaking(fs, 520.0, 1.5, 1.10),
-        ];
-        let body_dip1 = [
-            Biquad::peaking(fs, 1100.0, 1.9, -1.35),
-            Biquad::peaking(fs, 1100.0, 1.9, -1.35),
-        ];
-        let body_bh = [
-            Biquad::peaking(fs, 4200.0_f64.min(0.42 * fs), 1.35, 2.35),
-            Biquad::peaking(fs, 4200.0_f64.min(0.42 * fs), 1.35, 2.35),
-        ];
-        let bh_bp = [
-            Biquad::bandpass_peak(fs, 4200.0_f64.min(0.42 * fs), 1.4),
-            Biquad::bandpass_peak(fs, 4200.0_f64.min(0.42 * fs), 1.4),
-        ];
+        let body_b1 = if is_cello {
+            [
+                Biquad::peaking(fs, 175.0, 1.6, -1.80),
+                Biquad::peaking(fs, 175.0, 1.6, -1.80),
+            ]
+        } else {
+            [
+                Biquad::peaking(fs, 520.0, 1.5, 1.10),
+                Biquad::peaking(fs, 520.0, 1.5, 1.10),
+            ]
+        };
+        let body_dip1 = if is_cello {
+            [
+                Biquad::peaking(fs, 580.0, 1.6, -1.50),
+                Biquad::peaking(fs, 580.0, 1.6, -1.50),
+            ]
+        } else {
+            [
+                Biquad::peaking(fs, 1100.0, 1.9, -1.35),
+                Biquad::peaking(fs, 1100.0, 1.9, -1.35),
+            ]
+        };
+        let body_bh = if is_cello {
+            [
+                Biquad::peaking(fs, 1150.0_f64.min(0.42 * fs), 1.10, 3.20),
+                Biquad::peaking(fs, 1150.0_f64.min(0.42 * fs), 1.10, 3.20),
+            ]
+        } else {
+            [
+                Biquad::peaking(fs, 4200.0_f64.min(0.42 * fs), 1.35, 2.35),
+                Biquad::peaking(fs, 4200.0_f64.min(0.42 * fs), 1.35, 2.35),
+            ]
+        };
+        let bh_bp = if is_cello {
+            [
+                Biquad::bandpass_peak(fs, 1150.0_f64.min(0.42 * fs), 1.3),
+                Biquad::bandpass_peak(fs, 1150.0_f64.min(0.42 * fs), 1.3),
+            ]
+        } else {
+            [
+                Biquad::bandpass_peak(fs, 4200.0_f64.min(0.42 * fs), 1.4),
+                Biquad::bandpass_peak(fs, 4200.0_f64.min(0.42 * fs), 1.4),
+            ]
+        };
         let mut cloud_hp = OnePole::new();
-        cloud_hp.set_cutoff(fs, 220.0);
+        cloud_hp.set_cutoff(fs, if is_cello { 110.0 } else { 220.0 });
         let mut cloud_lp = OnePole::new();
-        cloud_lp.set_cutoff(fs, 2500.0);
+        cloud_lp.set_cutoff(fs, if is_cello { 1400.0 } else { 2500.0 });
         let mut cloud_hi_hp = OnePole::new();
-        cloud_hi_hp.set_cutoff(fs, 2500.0);
+        cloud_hi_hp.set_cutoff(fs, if is_cello { 1400.0 } else { 2500.0 });
         let mut cloud_hi_lp = OnePole::new();
-        cloud_hi_lp.set_cutoff(fs, 6600.0_f64.min(0.42 * fs));
+        cloud_hi_lp.set_cutoff(fs, (if is_cello { 4600.0_f64 } else { 6600.0_f64 }).min(0.42 * fs));
         Self {
             fs,
             ap_a,
@@ -723,16 +759,22 @@ impl ViolinPlateAcoustics {
             body_dip1,
             body_bh,
             bh_bp,
-            cloud_ap1: DelayLine::new((fs * 0.012) as usize + 16),
-            cloud_ap2: DelayLine::new((fs * 0.018) as usize + 16),
-            cloud_d1: (0.0042 * fs).max(8.0),
-            cloud_d2: (0.0097 * fs).max(12.0),
+            cloud_ap1: DelayLine::new((fs * if is_cello { 0.018 } else { 0.012 }) as usize + 16),
+            cloud_ap2: DelayLine::new((fs * if is_cello { 0.026 } else { 0.018 }) as usize + 16),
+            cloud_d1: (if is_cello { 0.0063 } else { 0.0042 } * fs).max(8.0),
+            cloud_d2: (if is_cello { 0.0138 } else { 0.0097 } * fs).max(12.0),
             cloud_ph: [0.3, 1.9],
             cloud_hp,
             cloud_lp,
             cloud_hi_hp,
             cloud_hi_lp,
             bright_mod_s: 0.0,
+            warm_mix: if is_cello { 0.02 } else { 0.06 },
+            is_cello,
+            cello_hf_lp: [
+                Biquad::lowpass(fs, 11_400.0_f64.min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2),
+                Biquad::lowpass(fs, 11_400.0_f64.min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2),
+            ],
         }
     }
 
@@ -752,6 +794,7 @@ impl ViolinPlateAcoustics {
             self.body_dip1[ch].reset();
             self.body_bh[ch].reset();
             self.bh_bp[ch].reset();
+            self.cello_hf_lp[ch].reset();
         }
         self.hf_sq = [0.0; 2];
         self.hf_peak = [0.0; 2];
@@ -804,7 +847,11 @@ impl ViolinPlateAcoustics {
                 self.hf_peak[ch] += self.a_pk_rel * (ahi - self.hf_peak[ch]);
             }
             let rms15 = self.hf15_sq[ch].max(0.0).sqrt();
-            let thresh15 = (4.50 * rms15).max(5.5e-5);
+            let thresh15 = if self.is_cello {
+                (2.80 * rms15).max(1.2e-5)
+            } else {
+                (4.50 * rms15).max(5.5e-5)
+            };
             if ahi15 > self.hf15_peak[ch] {
                 self.hf15_peak[ch] = ahi15;
             } else {
@@ -829,11 +876,14 @@ impl ViolinPlateAcoustics {
             self.hf15_sq[ch] += self.a_rms * (hi15_clamped * hi15_clamped - self.hf15_sq[ch]);
 
             let x_lp = self.wet_lp2[ch].process(self.wet_lp1[ch].process(x_del));
-            let clean = x_lp + (x_del - x_lp) * self.hf_gain[ch];
+            let mut clean = x_lp + (x_del - x_lp) * self.hf_gain[ch];
+            if self.is_cello {
+                clean = self.cello_hf_lp[ch].process(clean);
+            }
 
-            // 3. Close-mic cardioid A0/sub-f0 warmth (60..240 Hz, zero DC) + passive body/Bridge-Hill contour
+            // 3. Close-mic cardioid A0/sub-f0 warmth (zero DC) + passive body/Bridge-Hill contour
             let warm = self.warm_hi[ch].process(clean) - self.warm_lo[ch].process(clean);
-            let shaped = self.body_bh[ch].process(self.body_dip1[ch].process(self.body_b1[ch].process(clean + 0.06 * warm)));
+            let shaped = self.body_bh[ch].process(self.body_dip1[ch].process(self.body_b1[ch].process(clean + self.warm_mix * warm)));
             let bh = self.bh_bp[ch].process(shaped);
             ch_out[ch] = shaped + (0.14 * bm) * bh;
         }
@@ -1016,7 +1066,7 @@ impl ViolinEnsemble {
                 let p1 = rng.next_unipolar() * TWO_PI;
                 [p0, p1, (p0 * 1.618_033_988_7 + 0.7).rem_euclid(TWO_PI)]
             },
-            plate_acoustics: ViolinPlateAcoustics::new(fs),
+            plate_acoustics: ViolinPlateAcoustics::new_for_kind(fs, kind),
         };
         e.rebuild_admittance_trim();
         e.seat_players();
@@ -1553,7 +1603,7 @@ impl ViolinEnsemble {
                 + 0.035 * avg_str_plane
                 + micro_p)
                 .clamp(-0.28, 0.28);
-            if !section && self.kind == InstrumentKind::Violin {
+            if !section && matches!(self.kind, InstrumentKind::Violin | InstrumentKind::Cello) {
                 breath_bright = (0.032 * self.sway_phase[0].sin()
                     + 0.020 * (self.sway_phase[1] + 0.6).cos()
                     + 0.016 * self.sway_phase[2].sin()
@@ -1654,9 +1704,9 @@ impl ViolinEnsemble {
             }
         }
 
-        // Wave 7 M3+M4: Solo violin top-plate flexural dispersion, passive >6.2 kHz impulsive
-        // micro-click smoother, close-mic sub-f0 warmth, inter-harmonic body cloud, and polarity.
-        if !section && self.kind == InstrumentKind::Violin {
+        // Wave 7/9A M3+M4: Solo violin & cello top-plate flexural dispersion, passive HF impulsive
+        // micro-click smoother, close-mic A0 warmth, inter-harmonic body cloud, and polarity.
+        if !section && matches!(self.kind, InstrumentKind::Violin | InstrumentKind::Cello) {
             for i in 0..n {
                 let (pl, pr) = self.plate_acoustics.process_stereo(out_l[i] as f64, out_r[i] as f64, breath_bright);
                 out_l[i] = pl as f32;

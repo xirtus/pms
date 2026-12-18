@@ -58,7 +58,8 @@ impl InstrumentKind {
             // Fitted against 0-click 9-note SWAM Solo Strings captures
             Self::Violin => 285.0,
             Self::Viola => 195.0,
-            Self::Cello => 70.0,
+            // Wave 9A: lowered below open C2 (65.41 Hz) so cello C-string blooms naturally.
+            Self::Cello => 42.0,
             Self::Bass => 28.0,
         }
     }
@@ -76,8 +77,8 @@ impl InstrumentKind {
 
     /// Per-string physical gauge / winding / bridge-coupling parameters:
     /// `(tors_rho, lp_harm_mul, kc_mul, disp_mul, y_vert_mul)`.
-    /// Differentiates violin G3 (silver-wound, bass-bar), D4 (aluminum-wound),
-    /// A4 (warm core), and E5 (steel wire over soundpost).
+    /// Differentiates violin G3..E5 and cello C2 (tungsten-wound), G2 (silver/tungsten),
+    /// D3 (alloy core), and A3 (steel-core singing top).
     pub fn string_gauge_physics(self, string: usize) -> (f64, f64, f64, f64, f64) {
         let idx = string.min(3);
         match self {
@@ -86,6 +87,12 @@ impl InstrumentKind {
                 1 => (0.44, 0.92, 0.96, 1.15, 1.08), // D4: aluminum-wound
                 2 => (0.38, 1.00, 1.00, 0.95, 0.94), // A4: warm synthetic/core
                 _ => (0.28, 0.48, 0.62, 0.78, 0.84), // E5: plain steel singing top with tamed HF glare
+            },
+            Self::Cello => match idx {
+                0 => (0.54, 0.78, 0.88, 1.45, 1.22), // C2: heavy tungsten-wound, rich dispersion & bass-bar pumping
+                1 => (0.48, 0.90, 0.95, 1.22, 1.12), // G2: tungsten/silver-wound warm low-mid
+                2 => (0.42, 1.00, 1.00, 1.00, 0.98), // D3: chrome/alloy-wound core
+                _ => (0.32, 0.88, 0.96, 0.85, 0.88), // A3: steel-core singing top through 1 kHz cello bridge hill
             },
             _ => (TORSION, 1.0, 1.0, 1.0, 1.0),
         }
@@ -96,9 +103,8 @@ impl InstrumentKind {
     /// bowed short string), within +-3.5 cents.
     pub fn intonation_cents(self, note: f64) -> f64 {
         let (c, mid, w) = match self {
-            Self::Violin => return 0.0,
+            Self::Violin | Self::Cello => return 0.0,
             Self::Viola => (3.0, 58.0, 6.0),
-            Self::Cello => (3.5, 55.0, 9.0),
             Self::Bass => (3.5, 48.0, 8.0),
         };
         -c * ((note - mid) / w).tanh()
@@ -1077,9 +1083,20 @@ impl BowedString {
         let wood_thud_hp = Biquad::highpass(fs_out, (0.85 * init_f0).max(200.0 * fam_scale).clamp(40.0, 1200.0), bw_q);
         let non_note_hp = Biquad::highpass(fs_out, (0.85 * init_f0).clamp(35.0, 2600.0), bw_q);
         let bridge_dc_hp = Biquad::highpass(fs_out, 18.0, bw_q);
-        let voicing_a0 = Biquad::peaking(fs_out, 270.0, 1.5, 3.2);
-        let voicing_box = Biquad::peaking(fs_out, 550.0, 1.4, -3.8);
-        let voicing_air = Biquad::high_shelf(fs_out, 7200.0, 0.707, -2.8);
+        let (voicing_a0, voicing_box, voicing_air) = match kind {
+            InstrumentKind::Cello => (
+                // Wave 9A solo cello bridge voicing: warm 96 Hz A0 chest bloom,
+                // clear 165 Hz lower-mid mud, and restore the ~1.12 kHz cello bridge hill.
+                Biquad::peaking(fs_out, 96.0, 1.6, 1.5),
+                Biquad::peaking(fs_out, 165.0, 1.3, -4.5),
+                Biquad::peaking(fs_out, 1120.0, 0.95, 5.5),
+            ),
+            _ => (
+                Biquad::peaking(fs_out, 270.0, 1.5, 3.2),
+                Biquad::peaking(fs_out, 550.0, 1.4, -3.8),
+                Biquad::high_shelf(fs_out, 7200.0, 0.707, -2.8),
+            ),
+        };
         let mut lp_l = OnePole::new();
         lp_l.set_cutoff(fs_os, 10_500.0);
         let long_dc_a = (-TWO_PI * 1_400.0 / fs_os).exp();
@@ -1743,8 +1760,12 @@ impl BowedString {
         let nn = self.non_note.tick(self.non_note_phase, target_env, sounding, nn_amt);
         // Pitch-tracked 2nd-order Butterworth high-pass (~0.85 * f0) keeps broadband rosin
         // and mechanical scrape in the bridge-hill/air bands without dumping sub-f0 mud.
-        let air_gain = if self.kind == InstrumentKind::Violin && !self.section {
-            0.0074
+        let air_gain = if !self.section {
+            match self.kind {
+                InstrumentKind::Violin => 0.0074,
+                InstrumentKind::Cello => 0.0062,
+                _ => 0.0045,
+            }
         } else {
             0.0045
         };
@@ -1801,7 +1822,7 @@ impl BowedString {
                 self.wood_thud_dur = 0.0;
             }
         }
-        if self.kind == InstrumentKind::Violin && !self.section && !p.raw_bridge {
+        if matches!(self.kind, InstrumentKind::Violin | InstrumentKind::Cello) && !self.section && !p.raw_bridge {
             out = self.voicing_air.process(self.voicing_box.process(self.voicing_a0.process(out)));
         }
         let ssm_mix = self.exciter_ssm_s.clamp(0.0, 1.0);
@@ -1921,13 +1942,20 @@ impl BowedString {
         self.ext_bend_env += (bend_activity - self.ext_bend_env) * (dt / env_tau).min(1.0);
         let auto_vib_scale = (1.0 - self.ext_bend_env).clamp(0.0, 1.0);
 
+        let pos_vib_scale = if self.kind == InstrumentKind::Cello {
+            // High thumb-position cello (above A4 / MIDI 69): tighter finger spacing
+            // naturally narrows autonomous vibrato so the pitch center stays focused.
+            1.0 / (1.0 + 0.14 * (self.note - 69.0).max(0.0))
+        } else {
+            1.0
+        };
         let vib_sin = self.vib_phase.sin();
         let pc = ((self.note.round() as i32).rem_euclid(12)) as usize;
         let cents = self.detune_cents
             + p.micro_tuning_cents[pc]
             + self.drift_depth_cents * self.drift_phase.sin()
             + vib_depth * self.vib_env * vib_sin
-            + frame.vibrato_cents * auto_vib_scale
+            + frame.vibrato_cents * auto_vib_scale * pos_vib_scale
             + frame.intonation_cents
             + self.habit * self.kind.intonation_cents(self.note)
             + w.detune[self.string]
@@ -2048,7 +2076,12 @@ impl BowedString {
                 _ => 11.4,
             },
             InstrumentKind::Viola => 10.2,
-            InstrumentKind::Cello => 9.6,
+            InstrumentKind::Cello => match self.string.min(3) {
+                0 => 9.0,
+                1 => 9.4,
+                2 => 9.8,
+                _ => 10.4,
+            },
             InstrumentKind::Bass => 9.2,
         };
         let d_filt_l = self.lp_l.phase_delay(self.fs_os, (f0 * kappa_l).min(0.4 * self.fs_os));
@@ -2324,7 +2357,15 @@ impl BowedString {
         self.noise_amt = 0.036 * bn_curve * (1.0 + 0.75 * self.bow_catch_s * self.catch_env) * pre_slip_grit * frog_grit + 2.0 * w.hiss;
         // Linear+ speed scaling prevents bow hiss from overtaking soft pp tone.
         let slide = (self.vb.abs() / (0.7 * V_MAX)).powf(1.05);
-        let hiss_scale = if self.kind == InstrumentKind::Violin && !self.section { 0.29 } else { 0.22 };
+        let hiss_scale = if !self.section {
+            match self.kind {
+                InstrumentKind::Violin => 0.29,
+                InstrumentKind::Cello => 0.25,
+                _ => 0.22,
+            }
+        } else {
+            0.22
+        };
         self.hiss_gain = hiss_scale * vo.noise * bn_curve * slide * tip_air * (1.0 + 0.85 * self.bow_catch_s * self.catch_env + 6.0 * w.hiss)
             + 0.0012 * self.bow_catch_s * self.finger_env;
         self.rock_tilt_s += 0.04 * (dance_tilt.clamp(-1.0, 1.0) - self.rock_tilt_s);
@@ -2374,13 +2415,22 @@ impl BowedString {
         // 6-FLOP analytic 2x2 bridge admittance scatterer coupling horizontal & vertical waves,
         // with continuous passive two-way wolf/B1+ body resonance and coupled 2-axis Bridge-Foot
         // Rocking Hill admittance (soundpost asymmetry eps_sp).
-        let bridge_load = 0.045 + 0.45 * self.wolf_amt;
+        let base_bridge_load = if self.kind == InstrumentKind::Cello && !self.section { 0.095 } else { 0.045 };
+        let bridge_load = base_bridge_load + 0.45 * self.wolf_amt;
         let wolf_vel = bridge_load * self.wolf.process(raw_b);
         let eps_sp = (0.24 + 0.08 * self.rock_tilt_s).clamp(0.14, 0.34);
         let u_rock = 0.78 * raw_b + eps_sp * v_z_plus;
         let v_rock_lo = self.bridge_rock_lo.process(u_rock);
         let v_island_hi = self.bridge_island_hi.process(raw_b - 0.35 * v_z_plus);
-        let bh_damp = if self.kind == InstrumentKind::Violin && !self.section { 0.048 } else { 0.025 };
+        let bh_damp = if !self.section {
+            match self.kind {
+                InstrumentKind::Violin => 0.048,
+                InstrumentKind::Cello => 0.042,
+                _ => 0.025,
+            }
+        } else {
+            0.025
+        };
         let (v_minus, f_bridge) = bridge_scatter_2x2(
             [raw_b, v_z_plus],
             [wolf_vel + bh_damp * v_rock_lo, 0.15 * wolf_vel + bh_damp * eps_sp * v_rock_lo],
