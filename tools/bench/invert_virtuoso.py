@@ -475,6 +475,7 @@ class VirtuosoSession:
         self.pre_off_35ms = np.zeros(self.n_cc11, dtype=bool)
         self.detached_off_ranges = []  # (i_taper_lo, i_off, i_next_on)
         self.legato_slur_ranges = []   # (i_ref_lo, i_w_lo, i_w_hi, i_ref_hi)
+        self.bowed_connected_ranges = []  # (i_ref_lo, i_w_lo, i_w_hi, i_ref_hi)
         taper_bins = max(1, int(round(0.035 / self.cc11_hop_sec)))
         slur_pre_bins = max(1, int(round(0.045 / self.cc11_hop_sec)))
         slur_post_bins = max(1, int(round(0.025 / self.cc11_hop_sec)))
@@ -510,6 +511,18 @@ class VirtuosoSession:
                 i_ref_hi = min(i_next_hi, i_w_hi + slur_ref_bins)
                 if i_w_hi > i_w_lo:
                     self.legato_slur_ranges.append((i_ref_lo, i_w_lo, i_w_hi, i_ref_hi))
+            elif (
+                (self.family or "").lower() == "strings"
+                and ni + 1 < len(notes_list)
+                and gap_s < 0.035
+                and i_next_hi > i_lo
+            ):
+                i_w_lo = max(i_lo, i_next_on - slur_pre_bins)
+                i_w_hi = min(i_next_hi, i_next_on + slur_post_bins)
+                i_ref_lo = max(i_lo, i_w_lo - slur_ref_bins)
+                i_ref_hi = min(i_next_hi, i_w_hi + slur_ref_bins)
+                if i_w_hi > i_w_lo:
+                    self.bowed_connected_ranges.append((i_ref_lo, i_w_lo, i_w_hi, i_ref_hi))
 
         # Pre-phonation breath mask for reeds/flutes (keep bounded in [1..55], never slam to 127)
         self.pre_breath_5ms = np.zeros(self.n_cc11, dtype=bool)
@@ -1080,6 +1093,18 @@ class VirtuosoSession:
             if local_ref <= 1.0:
                 continue
             eff_floor = min(42.0, 0.75 * local_ref)
+            out[i_w_lo:i_w_hi] = np.maximum(out[i_w_lo:i_w_hi], eff_floor)
+        # 3b. Bowed-string connected bow-change CC11 floor: keep bow velocity confident across
+        #     connected bow changes (gap < 35 ms) so bowed strings never flicker timidly.
+        for i_ref_lo, i_w_lo, i_w_hi, i_ref_hi in self.bowed_connected_ranges:
+            if i_w_hi <= i_w_lo:
+                continue
+            ref_pre = float(np.max(out[i_ref_lo:i_w_lo])) if i_w_lo > i_ref_lo else 0.0
+            ref_post = float(np.max(out[i_w_hi:i_ref_hi])) if i_ref_hi > i_w_hi else 0.0
+            shoulder = min(ref_pre, ref_post) if (ref_pre > 1.0 and ref_post > 1.0) else max(ref_pre, ref_post)
+            if shoulder <= 1.0:
+                continue
+            eff_floor = min(58.0, 0.68 * shoulder)
             out[i_w_lo:i_w_hi] = np.maximum(out[i_w_lo:i_w_hi], eff_floor)
         if np.any(self.pre_breath_5ms):
             out[0] = 1.0
