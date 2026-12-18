@@ -474,7 +474,12 @@ class VirtuosoSession:
         self.in_note_5ms = np.zeros(self.n_cc11, dtype=bool)
         self.pre_off_35ms = np.zeros(self.n_cc11, dtype=bool)
         self.detached_off_ranges = []  # (i_taper_lo, i_off, i_next_on)
+        self.legato_slur_ranges = []   # (i_ref_lo, i_w_lo, i_w_hi, i_ref_hi)
         taper_bins = max(1, int(round(0.035 / self.cc11_hop_sec)))
+        slur_pre_bins = max(1, int(round(0.045 / self.cc11_hop_sec)))
+        slur_post_bins = max(1, int(round(0.025 / self.cc11_hop_sec)))
+        slur_ref_bins = max(1, int(round(0.035 / self.cc11_hop_sec)))
+        is_wind_family = (self.family or "").lower() in ("brass", "reeds", "flutes")
         notes_list = self.perf["notes"]
         for ni, nt in enumerate(notes_list):
             i_lo = max(0, int(round(nt["start_f"] * D.HOP_SEC / self.cc11_hop_sec)))
@@ -484,13 +489,27 @@ class VirtuosoSession:
                 nxt_start_f = int(notes_list[ni + 1]["start_f"])
                 gap_s = (nxt_start_f - int(nt["end_f"])) * D.HOP_SEC
                 i_next_on = min(self.n_cc11, int(round(nxt_start_f * D.HOP_SEC / self.cc11_hop_sec)))
+                i_next_hi = min(self.n_cc11, int(round(notes_list[ni + 1]["end_f"] * D.HOP_SEC / self.cc11_hop_sec)))
             else:
                 gap_s = 1.0
                 i_next_on = self.n_cc11
+                i_next_hi = self.n_cc11
             if gap_s >= 0.025 and i_hi > i_lo:
                 i_taper_lo = max(i_lo, i_hi - taper_bins)
                 self.pre_off_35ms[i_taper_lo:i_hi] = True
                 self.detached_off_ranges.append((i_taper_lo, i_hi, i_next_on))
+            elif (
+                is_wind_family
+                and ni + 1 < len(notes_list)
+                and int(nt["midi"]) != int(notes_list[ni + 1]["midi"])
+                and i_next_hi > i_lo
+            ):
+                i_w_lo = max(i_lo, i_next_on - slur_pre_bins)
+                i_w_hi = min(i_next_hi, i_next_on + slur_post_bins)
+                i_ref_lo = max(i_lo, i_w_lo - slur_ref_bins)
+                i_ref_hi = min(i_next_hi, i_w_hi + slur_ref_bins)
+                if i_w_hi > i_w_lo:
+                    self.legato_slur_ranges.append((i_ref_lo, i_w_lo, i_w_hi, i_ref_hi))
 
         # Pre-phonation breath mask for reeds/flutes (keep bounded in [1..55], never slam to 127)
         self.pre_breath_5ms = np.zeros(self.n_cc11, dtype=bool)
@@ -1049,6 +1068,19 @@ class VirtuosoSession:
                     decay_ceil = max(1.0, edge_cc * math.exp(-0.22 * (k - i_off + 1)))
                     if out[k] > decay_ceil:
                         out[k] = decay_ceil
+        # 3. Overlapping legato-slur breath floor (brass/reeds/flutes): keep the air column
+        #    pressurized across valve/finger slurs so CC11 never collapses to 0 for 10-25 ms
+        #    right before an overlapping note-on (prevents post-slur re-ignition wobble).
+        for i_ref_lo, i_w_lo, i_w_hi, i_ref_hi in self.legato_slur_ranges:
+            if i_w_hi <= i_w_lo:
+                continue
+            ref_pre = float(np.max(out[i_ref_lo:i_w_lo])) if i_w_lo > i_ref_lo else 0.0
+            ref_post = float(np.max(out[i_w_hi:i_ref_hi])) if i_ref_hi > i_w_hi else 0.0
+            local_ref = max(ref_pre, ref_post)
+            if local_ref <= 1.0:
+                continue
+            eff_floor = min(42.0, 0.75 * local_ref)
+            out[i_w_lo:i_w_hi] = np.maximum(out[i_w_lo:i_w_hi], eff_floor)
         if np.any(self.pre_breath_5ms):
             out[0] = 1.0
             out[self.pre_breath_5ms] = np.clip(out[self.pre_breath_5ms], 1.0, 55.0)

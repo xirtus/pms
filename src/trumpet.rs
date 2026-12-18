@@ -3207,7 +3207,12 @@ impl TrumpetVoice {
             vt_d[k] = (0.55 * self.vt_drift_phase[k].sin() + 0.45 * norm).clamp(-1.35, 1.35);
         }
         let vt_fam = if self.kind.is_tuba_family() { 0.45 } else { 1.0 };
-        let vt_mod = (0.25 + 0.75 * self.vib_env) * vt_fam;
+        let vt_drift_scale = if matches!(self.kind, BrassKind::BbFlugelhorn | BrassKind::EbFlugelhorn) {
+            0.30
+        } else {
+            1.0
+        };
+        let vt_mod = (0.25 + 0.75 * self.vib_env) * vt_fam * vt_drift_scale;
         let vt_f1 = (650.0 + 180.0 * f_ctrl + 120.0 * e_vt + vt_mod * 280.0 * vt_d[0]).clamp(410.0, 1400.0); // chest/mouth
         let vt_f2 = (1350.0 + 350.0 * f_ctrl + 200.0 * e_vt + vt_mod * 450.0 * vt_d[1]).clamp(860.0, 2750.0); // vocal presence
         let vt_f3 = (2380.0 + 340.0 * f_ctrl + 280.0 * reg.clamp(-0.6, 0.6) + 180.0 * e_vt + 220.0 * vib_pos + vt_mod * 110.0 * (0.6 * vt_d[0] - 0.5 * vt_d[1])).clamp(2200.0, 3300.0); // oral/mouthpiece-cavity formant
@@ -4608,7 +4613,11 @@ impl PmsInstrument for TrumpetSynth {
         }
     }
     fn controls(&self) -> &'static [ControlSpec] {
-        CONTROLS
+        if matches!(self.voice.kind, BrassKind::BbTrumpet | BrassKind::CTrumpet) {
+            CONTROLS
+        } else {
+            &CONTROLS[..CONTROLS.len() - 1]
+        }
     }
     fn set_control(&mut self, id: &str, norm: f64) -> bool {
         if let Some(i) = CONTROLS.iter().position(|c| c.id == id) {
