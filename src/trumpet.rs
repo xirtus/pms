@@ -3168,7 +3168,12 @@ impl TrumpetVoice {
             self.lip_jit += dt * 9.0 * (self.w_rng.next_bipolar() - self.lip_jit);
         }
         let shake = p.shake.clamp(0.0, 1.0) * 60.0 * self.shake_phase.sin().max(0.0);
-        let lip_tension_eff = (p.lip_tension + vp_lip_tension).clamp(-1.0, 1.0);
+        let fl_lt_floor = if matches!(self.kind, BrassKind::BbFlugelhorn | BrassKind::EbFlugelhorn) {
+            0.34 + 0.16 * ((f0 - 440.0) / 350.0).clamp(0.0, 1.0)
+        } else {
+            -1.0
+        };
+        let lip_tension_eff = (p.lip_tension + vp_lip_tension).max(fl_lt_floor).clamp(-1.0, 1.0);
         let lip_cents = 60.0 * lip_tension_eff + shake + w_exc * (220.0 * self.lip_jit * (0.4 + reg.max(0.0)) - 12.0);
         let f_lip = (f0 * self.lip_trim * 2f64.powf(lip_cents / 1200.0)).min(0.2 * self.fs_os);
         self.lip_g = (PI * f_lip / self.fs_os).tan();
@@ -3242,7 +3247,8 @@ impl TrumpetVoice {
         self.vt.set_formant(2, self.fs_os, vt_f3, vt_q3, vt_r3);
 
         // --- mouthpiece ------------------------------------------------------
-        let depth = 2f64.powf(1.2 * (p.mouthpiece_depth.clamp(0.0, 1.0) - 0.5));
+        let mp_exp = if matches!(self.kind, BrassKind::BbFlugelhorn | BrassKind::EbFlugelhorn) { 0.35 } else { 1.2 };
+        let depth = 2f64.powf(mp_exp * (p.mouthpiece_depth.clamp(0.0, 1.0) - 0.5));
         // In the top register the lips fill part of the cup, so its resonance stays above the note.
         let w_mp = TWO_PI * (x[X_MP_F] / depth.sqrt()).max(1.25 * f0) / self.fs_os;
         let z = x[X_MP_Z] / depth.sqrt();
