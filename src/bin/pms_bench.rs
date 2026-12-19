@@ -5,6 +5,7 @@
 //!   clip <instrument_id> <duration_s> <out.wav> [seed]
 //!   <t_seconds> on <note> <vel> | off <note> | cc <n> <v> | pb <0..16383>
 //!   <t_seconds> ap <v> | pp <note> <v> | set <control_id> <0..1>
+//!   <t_seconds> inhale <phrase_gap_seconds> <intensity> (tenor sax)
 //!   <t_seconds> wear <amount> [seed]
 //!   <t_seconds> action <0..7> <0|1>      (ensembles only)
 //! `ensemble:<PresetName>` in place of an instrument id plays an ensemble preset.
@@ -58,6 +59,7 @@ fn apply(s: &mut Suite, e: &[String]) {
     match e[0].as_str() {
         "on" => s.note_on(b(1), b(2)),
         "off" => s.note_off(b(1)),
+        "inhale" => s.engine_mut().breath_intake(f(1), f(2)),
         "cc" => s.midi(&[0xB0, b(1), b(2)]),
         "pb" => s.pitch_bend(f(1).clamp(0.0, 16383.0) as u16),
         "ap" => s.midi(&[0xD0, b(1)]),
