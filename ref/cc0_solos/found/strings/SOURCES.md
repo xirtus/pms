@@ -3,6 +3,8 @@
 New reference phrases added under `ref/cc0_solos/found/strings/<catalog_instrument_id>/` for the PMS strings + plucked instrument gaps. 
 Only new files in this directory were written (17 WAVs + this manifest + `VALIDATION.json`). No existing file or `.gitignore` was edited.
 
+**Round 2 (electric basses + koto) is documented separately in [ROUND2_SOURCES.md](ROUND2_SOURCES.md) / [ROUND2_VALIDATION.json](ROUND2_VALIDATION.json).** Round-1 content below is unchanged.
+
 ## Summary
 
 - **Files:** 17 WAVs, 13 catalog instrument ids covered (`solo_violin` extra, `solo_viola`, `solo_bass`, `upright`, `classical_guitar`, `guitar_arpeggios`, `steel_guitar`, `twelve_string_guitar`, `banjo`, `mandolin`, `concert_harp`, `celtic_harp`, `sitar`).

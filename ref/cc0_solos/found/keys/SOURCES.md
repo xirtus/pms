@@ -1,5 +1,7 @@
 # CC0 1.0 solo phrase references — KEYS / ORGANS / FREE REEDS
 
+> **Round 2 addendum (2026-12-19):** a Public-Domain solo bandoneon file was added for the previously empty `bandoneon` id; `fortepiano` and `pianet_t` remained at zero after a second search pass. Full addendum + search log: [SOURCES_ROUND2.md](SOURCES_ROUND2.md).
+
 New files, 2026-12-19. Scope: `ref/cc0_solos/found/keys/` only. 16 files, all **CC0 1.0 Universal** (no CC-BY / CC-BY-SA / CC-BY-NC accepted). Every file was converted to **48,000 Hz, 16-bit PCM WAV (`pcm_s16le`)**, native channel layout preserved, peak ≤ −0.5 dBFS, zero clipped samples.
 
 Sourcing was done from live source metadata: Freesound sound pages (CC0-filtered search results plus the individual sound page licence block and uploader description), Wikimedia Commons file wikitext / API `extmetadata` (`LicenseShortName`), and Internet Archive metadata (`licenseurl` + item description). Public **HQ previews** were used for Freesound (the original uploads are login-gated); no paywall/login bypass was attempted. All original URLs are listed below.

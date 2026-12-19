@@ -1,0 +1,50 @@
+[
+ {
+  "file": "ref/cc0_solos/found/brass/euphonium/emmett_jordan_euphonium_jumpcut_melody_cc0.wav",
+  "sha256": "93a718baf6624ebc88fe235fc0e8734fcaa202f15ec16a998466380e8e56ebad",
+  "duration_s": 17.78,
+  "frames": 853440,
+  "sample_rate": 48000,
+  "channels": 2,
+  "bits_per_sample": 16,
+  "peak_dbfs": -8.57,
+  "peak_linear": 12219,
+  "clipped_samples": 0,
+  "bytes": 3413838,
+  "instrument_id": "euphonium",
+  "license": "CC0-1.0",
+  "source_page": "https://archive.org/details/EuphoniumByEmmettJordan_83"
+ },
+ {
+  "file": "ref/cc0_solos/found/brass/euphonium/emmett_jordan_euphonium_march_a_cc0.wav",
+  "sha256": "36e3bd7d915f4fe6364921c6eaffaaa2397167224e9412b55be817a699a1b569",
+  "duration_s": 12.75,
+  "frames": 612000,
+  "sample_rate": 48000,
+  "channels": 2,
+  "bits_per_sample": 16,
+  "peak_dbfs": -1.54,
+  "peak_linear": 27433,
+  "clipped_samples": 0,
+  "bytes": 2448078,
+  "instrument_id": "euphonium",
+  "license": "CC0-1.0",
+  "source_page": "https://archive.org/details/EuphoniumByEmmettJordan_83"
+ },
+ {
+  "file": "ref/cc0_solos/found/brass/euphonium/emmett_jordan_euphonium_march_b_cc0.wav",
+  "sha256": "d97dda86bb325ad2398934fe2628b7feed0841d3ed6be0add36357a03cd29e1a",
+  "duration_s": 18.65,
+  "frames": 895200,
+  "sample_rate": 48000,
+  "channels": 2,
+  "bits_per_sample": 16,
+  "peak_dbfs": -1.57,
+  "peak_linear": 27341,
+  "clipped_samples": 0,
+  "bytes": 3580878,
+  "instrument_id": "euphonium",
+  "license": "CC0-1.0",
+  "source_page": "https://archive.org/details/EuphoniumByEmmettJordan_83"
+ }
+]

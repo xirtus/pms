@@ -1,5 +1,7 @@
 # Brass — CC0 / Public-Domain unaccompanied solo phrase references
 
+> **Round 2 addendum (2026-12-19):** `euphonium` was filled with three CC0 solo files. The other remaining brass gaps stayed at zero. See [ROUND2_SOURCES.md](ROUND2_SOURCES.md) and [ROUND2_VALIDATION.json](ROUND2_VALIDATION.json). Round-1 content below is unchanged.
+
 New files added 2026-12-19 under `ref/cc0_solos/found/brass/` for the PMS CC0 solo phrase collection. Nothing outside this directory was created or modified.
 
 **Contents: 17 WAV files — 17 verified CC0 1.0 Universal licences** (16 Freesound sound pages + 1 Wikimedia Commons file page; 17 distinct source sounds). No CC-BY, CC-BY-SA, CC-BY-NC or unclear licence was used. All files are 48,000 Hz, 16-bit `pcm_s16le`, peak ≤ −1.50 dBFS, clipped samples = 0, 8.0–51.8 s, 0.88–9.48 MiB, with 17 distinct SHA-256 hashes.
@@ -387,4 +389,3 @@ Rejected on licence, performance or solo criteria:
 - Several accepted files carry real-world limitations (clearly flagged above): outdoor memorial ambience on the flugelhorn Taps, church reverb on the cornet, a clipped transient in the cleaned-up trombone warm-up, street noise on the stoplight trombone, “mobile” recorder ambience on some HenKonen horn motifs, and a 16 s MP3 tuba mixdown. None has accompaniment, singing or synthetic content.
 - Coverage is uneven: no verified CC0/PD unaccompanied solo phrases were found for the remaining 10 catalog targets (c_trumpet, piccolo_trumpet, eb_flugelhorn, french_horn_bb, alto / tenor-bass / bass / double-bass trombone, euphonium, contrabass_tuba), so those remain MISSING. Zero results were found for these targets, not merely “not selected”.
 - `french_horn_f/alondelon_natural_hunting_horn_call_cc0.wav` is a natural hunting horn, and `bb_trumpet/composingatnight_rotary_cornet_large_church_cc0.wav` is a rotary-valved cornet: both are marked ADJACENT and should not be treated as the catalog instrument without the root agent’s review.
-

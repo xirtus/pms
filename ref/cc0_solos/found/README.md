@@ -1,20 +1,20 @@
 # Found CC0 / Public-Domain Solo Phrase References
 
-Added 2026-12-19 from five family-focused sourcing passes (brass, keys, strings/plucked, winds, percussion).
-These are real solo-instrument recordings intended for phrase extraction and comparison against the PMS
-instruments that had no continuous reference phrase in `ref/cc0_solos/`.
+Added 2026-12-19 in two rounds of family-focused sourcing (brass, keys, strings/plucked, winds,
+percussion). These are real solo-instrument recordings intended for phrase extraction and comparison
+against the PMS instruments that had no continuous reference phrase in `ref/cc0_solos/`.
 
 ## Inventory
 
 | Family | WAVs | Instrument directories | Provenance | Machine validation |
 |---|---:|---:|---|---|
-| Brass | 17 | 5 | [SOURCES.md](brass/SOURCES.md) | [VALIDATION.json](brass/VALIDATION.json) |
-| Keys / organs / free reeds | 16 | 13 | [SOURCES.md](keys/SOURCES.md) | per-entry stats in manifest |
-| Strings / plucked | 17 | 13 | [SOURCES.md](strings/SOURCES.md) | [VALIDATION.json](strings/VALIDATION.json) |
-| Winds | 24 | 12 | [SOURCES.md](winds/SOURCES.md) | per-entry stats in manifest |
-| Percussion / mallets | 46 | 18 | [SOURCES.md](perc/SOURCES.md) | [VALIDATION.json](perc/VALIDATION.json) |
+| Brass | 20 | 6 | [round 1](brass/SOURCES.md), [round 2](brass/ROUND2_SOURCES.md) | [round 1](brass/VALIDATION.json), [round 2](brass/ROUND2_VALIDATION.json) |
+| Keys / organs / free reeds | 17 | 14 | [round 1](keys/SOURCES.md), [round 2](keys/SOURCES_ROUND2.md) | per-entry stats in manifests |
+| Strings / plucked | 23 | 17 | [round 1](strings/SOURCES.md), [round 2](strings/ROUND2_SOURCES.md) | [round 1](strings/VALIDATION.json), [round 2](strings/ROUND2_VALIDATION.json) |
+| Winds | 26 | 14 | [round 1](winds/SOURCES.md), [round 2](winds/ROUND2_SOURCES.md) | per-entry stats in manifests |
+| Percussion / mallets | 47 | 19 | [round 1](perc/SOURCES.md), [round 2](perc/ROUND2_STEELPAN.md) | [round 1](perc/VALIDATION.json), [round 2](perc/ROUND2_VALIDATION.json) |
 
-**Total: 120 WAVs, 550.3 MiB, 61 catalog instrument ids.** All are 48,000 Hz, 16-bit PCM
+**Total: 133 WAVs, 595.7 MiB, 70 catalog instrument ids.** All are 48,000 Hz, 16-bit PCM
 (`pcm_s16le`), 8.0–56.3 seconds, peak ≤ −0.5 dBFS, with zero clipped samples and distinct SHA-256
 digests. Mono and genuine stereo sources kept their channel layout. No synthetic extension,
 resynthesis, time-stretch, or pitch shift was used.
@@ -28,7 +28,7 @@ therefore lossy sources. Some Internet Archive/Commons originals are lossless.
 ## Curation notes
 
 Format checks and licence identification were automated plus description/spectral checks, **not a
-by-ear audition of all 120 files**. Many are clean primary references; the following should not be
+by-ear audition of all 133 files**. Many are clean primary references; the following should not be
 treated as clean calibration references without listening and further review. The individual
 manifests contain the full caveat text.
 
@@ -63,13 +63,26 @@ manifests contain the full caveat text.
   field recording; `tenor_trombone/pepetrombone_warmup_exercises_cc0.wav` had a clipped source
   transient; `bb_flugelhorn/composingatnight_taps_memorial_flugelhorn_cc0.wav` is outdoor memorial
   ambience and `bass_tuba/growingup_chris_bacon_tuba_mixdown_cc0.wav` is a short sample-pack
-  mixdown.
+  mixdown. Round-2 `euphonium/` files are lossy audio from low-resolution 2011 web video with modest
+  room ambience (musical phrases are public-domain marches; A/B tune identities are not individually
+  mapped).
 - Percussion: the two `metal_kit` loops and `extreme_kit/metal_machine_blastbeat_170bpm.wav` do not
   state whether the kit is acoustic or programmed; the brush loop and several kits/loops are
   processed or have unknown recording method. Several mallet entries are outdoor, student/toy, or
   non-Western instruments rather than concert models; the only celesta is a noisy 1915 acoustic
   78 rpm transfer; the only vibraphone files are outdoor/public instruments; tubular bells metadata
-  is sparse; `handpan_e_akebono_dry.wav` is a library sample.
+  is sparse; `handpan_e_akebono_dry.wav` is a library sample. Round-2 `steelpan/steelpan_d_major_arpeggio_exercise.wav`
+  is a caveated excerpt from an unnamed player in a raw multi-session recording; solo and generic
+  arpeggio-exercise status are inferred, not certified.
+- Round-2 keys: `bandoneon/maglio_la_sonambula_1912_pd.wav` is a noisy, band-limited 1912 acoustic
+  78 rpm public-domain recording.
+- Round-2 winds: `english_horn/coranglais_annabel_lovatt_flutter_tongue_excerpt_pd.wav` is a
+  flutter-tongue extended-technique exercise (Public Domain Mark, not CC0) and
+  `baritone_sax/bettywangying_baritone_sax_low_growl_cc0.wav` is a low growl/multiphonic gesture;
+  neither is a conventional melody.
+- Round-2 strings: P-Bass is a short clean disco loop and a deliberately overdriven punk riff;
+  Jazz Bass used a valve preamp; one fretless take is just over 8.6 s; the koto recording has only a
+  generic uploader description (moderate provenance confidence).
 
 Lack of confirmation is a caution for timbre calibration, not a licence problem: the source pages
 still mark these recordings CC0/Public Domain and their provenance is in the manifests.
@@ -85,16 +98,16 @@ from 1952 and was published in 1958, so a CC0 recording tag may not cover the co
 ## Coverage snapshot
 
 Including the earlier `continuous/`, `varied/`, `iowa_mis/`, `vsco2_ce/` references, the collection
-now has at least one continuous solo recording for **65 of 107** `CATALOG` ids. The following still
-have no continuous CC0/PD solo phrase in `ref/cc0_solos/`:
+now has at least one continuous solo recording for **74 of 107** `CATALOG` ids. This count includes
+extended-technique-only coverage for `english_horn` and `baritone_sax`. The following still have no
+continuous CC0/PD solo phrase in `ref/cc0_solos/`:
 
 `c_trumpet`, `piccolo_trumpet`, `eb_flugelhorn`, `alto_trombone`, `tenor_bass_trombone`,
-`bass_trombone`, `double_bass_trombone`, `french_horn_bb`, `euphonium`, `contrabass_tuba`,
-`eb_clarinet`, `bass_clarinet`, `baritone_sax`, `english_horn`, `bassoon`, `contrabassoon`,
-`alto_flute`, `bass_flute`, `p_bass`, `j_bass`, `musicman`, `fretless`, `violin_bass`,
-`imperial6`, `fortepiano`, `bandoneon`, `steelpan`, `koto`, `guzheng`, `oud`, `pianet_t`, `klank`,
-`sec_violin`, `sec_viola`, `sec_cello`, `sec_bass`, `soprano_pop`, `alto_soul`, `tenor_rock`,
-`opera_diva`, `choir_ensemble`, `chimera_vocal`.
+`bass_trombone`, `double_bass_trombone`, `french_horn_bb`, `contrabass_tuba`, `eb_clarinet`,
+`bass_clarinet`, `bassoon`, `contrabassoon`, `alto_flute`, `bass_flute`, `musicman`, `violin_bass`,
+`imperial6`, `fortepiano`, `guzheng`, `oud`, `pianet_t`, `klank`, `sec_violin`, `sec_viola`,
+`sec_cello`, `sec_bass`, `soprano_pop`, `alto_soul`, `tenor_rock`, `opera_diva`, `choir_ensemble`,
+`chimera_vocal`.
 
 `sec_*` are sections and the last six are vocal/ensemble voices; the other gaps are individual
 instruments. Each family manifest has a search log and rejected candidates; some gaps reflect
