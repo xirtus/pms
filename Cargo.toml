@@ -13,6 +13,12 @@ name = "pms-edu"
 path = "src/main.rs"
 
 [dependencies]
+# VRIL's 3D acoustic stage as the recorded-sound layer (src/recorded.rs). Off by default: VRIL is GPL-3.0-or-later,
+# so a build with this feature is GPL. Build with `--features vril-stage`.
+vril = { git = "https://github.com/xirtus/Vril", optional = true }
+
+[features]
+vril-stage = ["dep:vril"]
 
 [profile.release]
 opt-level = 3

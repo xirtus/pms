@@ -277,6 +277,9 @@ pub struct Suite {
     bend_range: f64,
     /// True once external CC2 (breath) or CC11 (expression) is received.
     seen_expr_cc: bool,
+    /// Recorded-sound stage (spaced pair, early room, mic air) for families that have one.
+    stage: Option<crate::recorded::RecordedStage>,
+    stage_on: bool,
 }
 
 impl Suite {
@@ -304,7 +307,14 @@ impl Suite {
             mpe_bend_range: 48.0,
             bend_range: 2.0,
             seen_expr_cc: false,
+            stage: crate::recorded::RecordedStage::for_instrument(fs, def.id, def.family),
+            stage_on: std::env::var("PMS_NO_STAGE").is_err(),
         })
+    }
+
+    /// Turn the recorded-sound stage on or off (on by default where the family has one).
+    pub fn set_recorded_stage(&mut self, on: bool) {
+        self.stage_on = on;
     }
 
     pub fn def(&self) -> &'static InstrumentDef {
@@ -329,6 +339,7 @@ impl Suite {
         self.pressure_target = None;
         self.mpe_note = [None; 16];
         self.seen_expr_cc = false;
+        self.stage = crate::recorded::RecordedStage::for_instrument(self.fs, def.id, def.family);
         self.engine.set_bend_range(self.bend_range);
         if !self.wear.is_mint() {
             self.engine.set_wear(self.wear);
@@ -626,6 +637,11 @@ impl Suite {
     }
     pub fn render(&mut self, out_l: &mut [f32], out_r: &mut [f32]) {
         self.engine.render(out_l, out_r);
+        if self.stage_on && !self.external {
+            if let Some(st) = self.stage.as_mut() {
+                st.process(out_l, out_r);
+            }
+        }
     }
 }
 

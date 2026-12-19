@@ -146,18 +146,57 @@ What it says:
 
 ## 4. VRIL and the Feels So Good study
 
-`xirtus/Vril` on GitHub (97a67ef) holds the guitar chain, tape echo and an 8-line FDN reverb; the 3D acoustic
-stage referenced in `src/violin.rs` (VRIL `AcousticStage`) is not in that repository. PMS's own stage is
+`xirtus/Vril` on GitHub (97a67ef) holds the guitar chain, tape echo and an 8-line FDN reverb; at the time, the 3D acoustic
+stage referenced in `src/violin.rs` (VRIL `AcousticStage`) was not in that repository; it is now (section 5). PMS's own stage is
 `AcousticStagePreset` in `src/reverb.rs`. The flugelhorn "Feels So Good" study is in
 `docs/FLUGELHORN_WAVEFORM_AUTOPSY_12_MOONSHOTS.md`, `docs/WAVE7_FLUGELHORN_ALTOSAX_FORENSICS.md` and
 `docs/trajectories/notes/pms_flugelhorn_brass_embouchure_rescue_20261218.md`; its lessons were not applied to
 the other horns in this round.
 
+## 5. The recorded-sound stage (src/recorded.rs)
+
+VRIL's acoustic stage landed in `xirtus/Vril` at 386229a (`src/acoustic_stage.rs`). PMS now runs strings and
+brass through it after each instrument's own output, built with `--features vril-stage` (VRIL is a git
+dependency; it is GPL-3.0-or-later, so a build with the feature is GPL, and the default build is unchanged).
+Without the feature, a small built-in stand-in does the same job. `PMS_STAGE=own` picks the stand-in in a
+feature build, `PMS_NO_STAGE=1` turns the stage off, and `Suite::set_recorded_stage` does the same from code.
+
+VRIL setup: warm chamber, three-omni Decca tree 3 m from the player, player 0.7 m left of centre, early 0.75,
+late 0.25, no room feedback, level trimmed back to unity at 440 Hz, then a high shelf above 9 kHz (strings
++11 dB, bright brass +12 dB, horns and trombones +3 dB). A centred player in VRIL's symmetric room gives both
+microphones the same signal (left/right correlation 1.00), hence the offset.
+
+Left/right correlation, reference / PMS (profile_check.py against VSCO-2-CE):
+
+| instrument | VSCO | no stage | stand-in | VRIL |
+|---|---|---|---|---|
+| solo_violin | 0.02 | 0.96 | 0.02 | 0.64 |
+| sec_violin | 0.09 | 0.83 | 0.51 | 0.36 |
+| sec_viola | 0.73 | 0.77 | 0.58 | 0.62 |
+| sec_cello | 0.39 | 0.56 | 0.24 | 0.39 |
+| solo_bass | 0.33 | 0.88 | 0.33 | 0.84 |
+| french_horn_f | 0.51 | 0.90 | 0.80 | 0.41 |
+| tenor_trombone | 0.65 | 0.92 | 0.62 | 0.68 |
+| bb_trumpet | 0.30 | 0.96 | 0.47 | 0.44 |
+
+Mean correlation error over these nine plus tuba: no stage 0.43, stand-in 0.15, VRIL 0.27 (best of 22 VRIL
+setups tried: ORTF, spaced pair and Decca tree at 1.2, 2 and 3 m, player 0.35 or 0.7 m off centre, four
+rooms). Presence (2-5 kHz re 250-4k) stays where it was with VRIL (mean -2.4 dB) where the stand-in lost 3 dB.
+The 8-16 kHz air is still 11-14 dB short for section violins, viola, tuba and trumpet: that is the instruments'
+own top end, not the mics.
+
+Costs: the 3 m path delays the sound about 9 ms (1.5 m halves it at correlation error 0.34). Any room makes the
+pitch tracker in phrase_faults.py see the previous note at legato joins, so its "scoop" and "settle" figures
+rise by about 10 ms and 50-80 cents with every stage; listen rather than read those two.
+
+Still off, and not a microphone question: 150-400 ms after a note stops, the horn, winds and trombone carry
+15-20 dB more room than the VSCO recordings (horn -25 dB against -46 dB). Their own built-in rooms are too wet
+for a close-miked sound before any stage is added.
+
 ## Next, by how much it should change the sound
 
-1. A recorded-output stage: early decorrelated reflections for a spaced pair, so channels correlate like the
-   references (0.2-0.7), then the room tail; air above 8 kHz from mic proximity. Per family, measured with
-   profile_check.py.
+1. Done for strings and brass (section 5). Next: dry the horn, wind and trombone built-in rooms by about 15 dB,
+   then extend the stage to winds.
 2. Horn: weaker low fundamentals through the bell, then the Feels So Good breath and flutter lessons.
 3. Viola, cello, bass top-speed level loss; piccolo, bassoon, Eb clarinet, baritone sax swells.
 4. Reed organ and bandoneon legato chokes; brass phrase clicks.

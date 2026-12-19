@@ -29,6 +29,7 @@ pub mod piano;
 pub mod player_state;
 pub mod plucked;
 pub mod presets;
+pub mod recorded;
 pub mod reed;
 pub mod resonator_fx;
 pub mod reverb;
