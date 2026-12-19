@@ -1,0 +1,22 @@
+[
+ {
+  "file": "ref/cc0_solos/found/perc/steelpan/steelpan_d_major_arpeggio_exercise.wav",
+  "instrument_id": "steelpan",
+  "source_page": "https://freesound.org/people/sciencewithmike/sounds/742254/",
+  "direct_download": "https://cdn.freesound.org/previews/742/742254_14629538-hq.mp3",
+  "license": "CC0-1.0",
+  "sha256": "2d5d962b404478fd6a016a9a56b48dfa5a8d3f8c8a4cd20e5bb4fe47e4f95000",
+  "duration_s": 39.7,
+  "sample_rate": 48000,
+  "channels": 1,
+  "bits_per_sample": 16,
+  "frames": 1905600,
+  "peak_dbfs": -6.35,
+  "clipped_samples": 0,
+  "bytes": 3811278,
+  "rms_dbfs": -29.6,
+  "excerpt_start_s": 1346.5,
+  "excerpt_end_s": 1386.2,
+  "source_total_duration_s": 1705.472
+ }
+]

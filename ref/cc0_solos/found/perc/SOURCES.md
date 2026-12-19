@@ -1,5 +1,7 @@
 # Found Percussion & Mallets — CC0 / Public Domain solo phrase references
 
+> **Round 2 addendum (2026-12-19):** `steelpan` was filled with one caveated CC0 solo excerpt. See [ROUND2_STEELPAN.md](ROUND2_STEELPAN.md) and [ROUND2_VALIDATION.json](ROUND2_VALIDATION.json). Round-1 content below is unchanged.
+
 New reference phrase material for the PMS percussion / mallet instruments that previously had no continuous reference audio. Everything here is new and lives only under `ref/cc0_solos/found/perc/`. No existing file was edited; no git commit/push was made by this agent.
 
 Search / verification date: **2026-12-19**. Sources: Freesound (CC0-filtered search then individual sound pages), Internet Archive (metadata API), Wikimedia Commons API, general web search.
