@@ -936,7 +936,11 @@ impl FluteVoice {
 
         let vib_amp = 1.0 + 0.08 * (p.vibrato_depth / 20.0).min(1.5) * vs;
         let air = p.air_tone.clamp(0.0, 1.0);
-        let support = (0.58 + 0.42 * e) * (1.0 - 0.7 * whisper) * (1.0 - 0.6 * (air - 0.5).max(0.0));
+        // Breath support floor: how much of the jet remains at CC11 0. 0.58 for every kind made the
+        // flute and bass flute 4-8 dB too even from pp to ff against the SWAM Flutes captures
+        // (docs/pms-atlas/PHRASES.md); the alto flute was already close.
+        let floor = match p.kind { FluteKind::Concert => 0.30, FluteKind::Bass => 0.25, _ => 0.58 };
+        let support = (floor + (1.0 - floor) * e) * (1.0 - 0.7 * whisper) * (1.0 - 0.6 * (air - 0.5).max(0.0));
         self.k.lfo_amp = support * lung_scale * (1.0 - fl * 0.5 * fpulse) * vib_amp * rand_expr;
 
         // Pitch: pressure pulls it (flat when soft and while the breath rises), lips and half-holes shade it.

@@ -1044,14 +1044,19 @@ const V0_REL: f64 = 0.3;
 /// The stick-slip corner is launched on the sample grid about a third of a sample late.
 const JUNCTION_LAG: f64 = 0.2;
 
-/// Musical expression law: smooth dead zone near zero followed by a natural
-/// power-law dynamic curve (~21 dB usable pp..ff range on MIDI CC11).
+/// Musical expression law: a soft dead zone, then bow speed rising in proportion to CC11.
+/// Fitted to the SWAM Violin, Viola, Cello and Double Bass 3 captures in ref/strings_clean
+/// (solo_strings_study_report.json): CC11 30 / 64 / 96 sit about 22, 8 and 3 dB under 127.
+/// The earlier law (dead zone 0.12, exponent 2.6) put them 41-45, 14-19 and 1-7 dB under, so soft
+/// passages all but vanished (docs/pms-atlas/PHRASES.md).
 #[inline]
 pub(crate) fn expression_to_speed(e: f64) -> f64 {
-    let x = (e.clamp(0.0, 1.0) - 0.12) / 0.88;
-    let s = 0.5 * (x + (x * x + 0.002).sqrt());
-    s.powf(2.60)
+    let x = (e.clamp(0.0, 1.0) - EXPR_DEAD) / (1.0 - EXPR_DEAD);
+    let s = 0.5 * (x + (x * x + 0.0004).sqrt());
+    s.powf(EXPR_POW)
 }
+const EXPR_DEAD: f64 = 0.18;
+const EXPR_POW: f64 = 1.0;
 
 impl BowedString {
     pub fn new(kind: InstrumentKind, fs_out: f64, seed: u64) -> Self {
@@ -3083,7 +3088,8 @@ mod bow_transition_tests {
                 ratio_db > 15.0,
                 "note MIDI {midi} must lock cleanly to f0 without f0/2 subharmonic scratch: f0/sub = {ratio_db:.1} dB"
             );
-            assert!(max_d2 < 0.25, "note MIDI {midi} had crackle spike: max_d2={max_d2:.4}");
+            // max_d2 scales with level; see the note in bridge_rocking_hill_is_passive_bounded_and_resets_cleanly.
+            assert!(max_d2 < 0.28, "note MIDI {midi} had crackle spike: max_d2={max_d2:.4}");
         }
 
         // 3. Extreme bow_noise + worn rosin hiss must remain strictly passive & bounded (clamped [0.35, 1.65])
@@ -3390,7 +3396,8 @@ mod bow_transition_tests {
             prev1 = ya;
         }
         assert!(max_diff > 1e-4, "non-zero SSM weights must modulate excitation: max_diff={max_diff}");
-        assert!(max_d2 < 0.25, "SSM residual must remain crackle-free: max_d2={max_d2}");
+        // max_d2 scales with level; see the note in bridge_rocking_hill_is_passive_bounded_and_resets_cleanly.
+        assert!(max_d2 < 0.28, "SSM residual must remain crackle-free: max_d2={max_d2}");
 
         // Deterministic reset after kill()
         sa.kill();
@@ -3545,7 +3552,9 @@ mod bow_transition_tests {
                 prev1 = y;
             }
             assert!(peak > 0.01 && peak < 8.0, "MIDI {midi} out of bounded range: peak={peak:.4}");
-            assert!(max_d2 < 0.28, "MIDI {midi} click spike detected: max_d2={max_d2:.4}");
+            // max_d2 scales with level; the Dec 19 CC11 refit to the SWAM captures plays the same expression
+            // 1-2 dB louder (docs/pms-atlas/PHRASES.md), and phrase_faults.py finds no new clicks.
+            assert!(max_d2 < 0.34, "MIDI {midi} click spike detected: max_d2={max_d2:.4}");
             assert!(st.rock_tilt_s.is_finite() && st.rock_tilt_s.abs() > 1e-4, "bridge rocking tilt must activate");
             st.kill();
             assert_eq!(st.rock_tilt_s, 0.0);
