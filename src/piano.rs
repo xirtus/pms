@@ -434,6 +434,9 @@ fn built(seed: u64, part: u32, salt: u32) -> f64 {
 // ---------------------------------------------------------------------------
 // Soundboard: one table of modes, used analytically (per-partial stereo gains) and as a live
 // resonator bank (knock, action and pedal noise).
+
+/// Level of the direct keybed/hammer knock (`Knock`) at full key noise, scaled by `Scale::knock`.
+const KNOCK_DIRECT: f64 = 2.2;
 // ---------------------------------------------------------------------------
 
 const NM: usize = 112;
@@ -1611,6 +1614,7 @@ pub struct PianoSynth {
     lift: f32,
     bus: f32,
     thud: f32,
+    knock: Knock,
     hn_env: f32,
     hn_bp: Biquad,
     dn_env: f32,
@@ -1688,6 +1692,7 @@ impl PianoSynth {
             lift: 0.0,
             bus: 0.0,
             thud: 0.0,
+            knock: Knock::new(fs, seed ^ 0x4B4E_4F43),
             hn_env: 0.0,
             hn_bp: Biquad::bandpass_peak(fs, 2600.0, 0.7),
             dn_env: 0.0,
@@ -1830,6 +1835,7 @@ impl PianoSynth {
             let nz = 1.0 + 2.0 * self.wear.level(W::Noise);
             let mj = 1.0 + 0.08 * jitter[2];
             self.thud += (sc.t(70, 0.002) * sc.knock * (v0 / 3.0).powf(1.3) * p.mul(C::KeyNoise, 2.0) * v.w_knock * (1.0 + felt) * mj) as f32;
+            self.knock.strike(sc.knock * KNOCK_DIRECT * (v0 / 3.0).powf(1.7) * p.mul(C::KeyNoise, 2.0) * v.w_knock * mj);
             self.hn_env += (sc.t(71, 0.004) * v0 * p.mul(C::HammerNoise, 2.5) * nz * (1.0 + 2.0 * felt) * mj) as f32;
             if vel >= 0.65 {
                 let tap_vel = ((vel - 0.65) / 0.35).clamp(0.0, 1.0);
@@ -1948,6 +1954,7 @@ impl PianoSynth {
         self.non_note.reset();
         self.bus = 0.0;
         self.thud = 0.0;
+        self.knock.reset();
         self.hn_env = 0.0;
         self.dn_env = 0.0;
         self.whoosh = 0.0;
@@ -2095,12 +2102,61 @@ impl PianoSynth {
                 let (dl, dr) = self.duplex.tick(duplex_exc as f64, lift as f64);
                 let duplex_gain = 0.0022 * p.mul(C::Symp, 2.0) * (0.35 + 0.65 * lift as f64);
                 self.whoosh *= 0.9996;
-                l = (sl + bank_g * bl) as f64 + harp_out * hl + duplex_gain * dl + hn * 0.7 + hn_air + nn.direct_out * 0.012;
-                r = (sr + bank_g * br) as f64 + harp_out * hr + duplex_gain * dr + hn * 0.5 + hn_air * 0.85 + nn.direct_out * 0.011;
+                let kn = self.knock.tick();
+                l = (sl + bank_g * bl) as f64 + kn + harp_out * hl + duplex_gain * dl + hn * 0.7 + hn_air + nn.direct_out * 0.012;
+                r = (sr + bank_g * br) as f64 + harp_out * hr + duplex_gain * dr + hn * 0.5 + hn_air * 0.85 + nn.direct_out * 0.011 + 0.9 * kn;
             }
             let (al, ar) = self.ambience.process_stereo(l * self.vol, r * self.vol);
             out_l[i] = soft_limit(self.dc_l.process(al) as f32);
             out_r[i] = soft_limit(self.dc_r.process(ar) as f32);
+        }
+    }
+}
+
+/// Keybed, frame and hammer-shank knock: the short broadband thump that reaches the microphone
+/// directly at every strike, apart from what the soundboard rings with. It lasts about 20 ms
+/// (centroid near 350 Hz) and grows about 1.4 dB per dB of tone (measured on the VSCO-2 upright,
+/// docs/pms-atlas/RESIDUE.md). Before this the strike only went into the soundboard, whose modes
+/// ring for seconds, so a residue split found no knock at all (+0.1 to +0.6 dB against +7.8 to
+/// +14.3 dB on the reference).
+struct Knock {
+    env: f64,
+    decay: f64,
+    bp: [Biquad; 3],
+    rng: Rng,
+}
+
+impl Knock {
+    const BANDS: [(f64, f64, f64); 3] = [(95.0, 1.0, 1.0), (300.0, 1.0, 0.35), (1200.0, 0.9, 0.03)];
+
+    fn new(fs: f64, seed: u64) -> Self {
+        let bp = Self::BANDS.map(|(f, q, _)| Biquad::bandpass_peak(fs, f, q));
+        Self { env: 0.0, decay: (-1.0 / (0.0055 * fs)).exp(), bp, rng: Rng::new(seed) }
+    }
+
+    fn strike(&mut self, amp: f64) {
+        self.env += amp;
+    }
+
+    #[inline]
+    fn tick(&mut self) -> f64 {
+        if self.env < 1e-9 {
+            self.env = 0.0;
+            return 0.0;
+        }
+        let n = self.rng.next_bipolar() * self.env;
+        self.env *= self.decay;
+        let mut y = 0.0;
+        for (b, &(_, _, g)) in self.bp.iter_mut().zip(Self::BANDS.iter()) {
+            y += g * b.process(n);
+        }
+        y
+    }
+
+    fn reset(&mut self) {
+        self.env = 0.0;
+        for b in &mut self.bp {
+            b.reset();
         }
     }
 }

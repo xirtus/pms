@@ -249,7 +249,7 @@ impl BrassKind {
 }
 
 // Fitted constants per instrument (everything not listed keeps the family default).
-const X_BB_TRUMPET: &[(usize, f64)] = &[(X_BELL_FC, 1320.0), (X_BELL_TRK, 0.10), (X_LOOP_G, 0.995), (X_VISC_FC, 10500.0), (X_MP_F, 880.0), (X_MP_Z, 1.45), (X_LIP_Q, 2.05), (X_LIP_TH, 1.404), (X_LIP_G, 0.288), (X_LIP_G_REG, 0.08), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 4.1), (X_GAM_POW, 0.82), (X_GAM_MIN, 0.006), (X_STEEP, 12.5), (X_NOISE, 0.16), (X_NOISE_Q, 1.158), (X_DIR_F, 1100.0), (X_DIR_DB, 3.8), (X_OUT, 0.42), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.0082), (X_ATT, 0.85), (X_VEL, 0.60), (X_REL, 7.0), (X_ROOM, 0.55), (X_SPREAD, 0.85), (X_H0_REG, 1.55), (X_GAM_REG, -0.95), (X_VEL_T, 48.0), (X_STEEP_REG, -0.55), (X_BELL_Q, 0.78), (X_NOISE_LP, 4800.0), (X_KICK, 0.75), (X_KICK_T, 10.0), (X_ER_T, 1.65), (X_ER_G, 0.20), (X_JIT, 0.0), (X_JIT_BW, 398.1), (X_ATK_PROJ, 1.25)];
+const X_BB_TRUMPET: &[(usize, f64)] = &[(X_BELL_FC, 1320.0), (X_BELL_TRK, 0.10), (X_LOOP_G, 0.995), (X_VISC_FC, 10500.0), (X_MP_F, 880.0), (X_MP_Z, 1.45), (X_LIP_Q, 2.05), (X_LIP_TH, 1.404), (X_LIP_G, 0.288), (X_LIP_G_REG, 0.08), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 4.1), (X_GAM_POW, 0.82), (X_GAM_MIN, 0.006), (X_STEEP, 12.5), (X_NOISE, 0.55), (X_NOISE_Q, 0.8), (X_DIR_F, 1100.0), (X_DIR_DB, 3.8), (X_OUT, 0.42), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.0082), (X_ATT, 0.85), (X_VEL, 0.60), (X_REL, 7.0), (X_ROOM, 0.55), (X_SPREAD, 0.85), (X_H0_REG, 1.55), (X_GAM_REG, -0.95), (X_VEL_T, 48.0), (X_STEEP_REG, -0.55), (X_BELL_Q, 0.78), (X_NOISE_LP, 1000.0), (X_KICK, 0.75), (X_KICK_T, 10.0), (X_ER_T, 1.65), (X_ER_G, 0.20), (X_JIT, 0.0), (X_JIT_BW, 398.1), (X_ATK_PROJ, 1.25)];
 const X_C_TRUMPET: &[(usize, f64)] = &[(X_BELL_FC, 1360.0), (X_BELL_TRK, 0.10), (X_LOOP_G, 0.995), (X_VISC_FC, 11500.0), (X_MP_F, 960.0), (X_MP_Z, 1.44), (X_LIP_Q, 2.05), (X_LIP_TH, 1.404), (X_LIP_G, 0.288), (X_LIP_G_REG, 0.08), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 3.9), (X_GAM_POW, 0.85), (X_GAM_MIN, 0.006), (X_STEEP, 11.8), (X_NOISE, 0.16), (X_NOISE_Q, 1.158), (X_DIR_F, 1150.0), (X_DIR_DB, 4.8), (X_OUT, 0.42), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.0082), (X_ATT, 0.75), (X_VEL, 0.62), (X_REL, 6.5), (X_ROOM, 0.58), (X_SPREAD, 0.95), (X_H0_REG, 1.55), (X_GAM_REG, -0.95), (X_VEL_T, 48.0), (X_STEEP_REG, -0.50), (X_BELL_Q, 0.78), (X_NOISE_LP, 5400.0), (X_KICK, 0.85), (X_KICK_T, 9.0), (X_ER_T, 1.75), (X_ER_G, 0.20), (X_JIT, 0.0), (X_JIT_BW, 431.7), (X_ATK_PROJ, 1.25)];
 const X_PICCOLO: &[(usize, f64)] = &[(X_BELL_FC, 1620.0), (X_BELL_TRK, 0.12), (X_LOOP_G, 0.995), (X_VISC_FC, 16000.0), (X_MP_F, 1280.0), (X_MP_Z, 1.42), (X_LIP_Q, 2.05), (X_LIP_TH, 1.404), (X_LIP_G, 0.288), (X_LIP_G_REG, 0.10), (X_H0A, 9.09e-05), (X_H0B, 0.125), (X_GAM_MAX, 3.75), (X_GAM_POW, 0.88), (X_GAM_MIN, 0.005), (X_STEEP, 11.5), (X_NOISE, 0.15), (X_NOISE_Q, 1.158), (X_DIR_F, 1400.0), (X_DIR_DB, 6.5), (X_OUT, 0.38), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.0080), (X_ATT, 0.75), (X_VEL, 0.60), (X_REL, 6.0), (X_ROOM, 0.65), (X_SPREAD, 1.05), (X_H0_REG, 1.55), (X_GAM_REG, -0.95), (X_VEL_T, 46.0), (X_STEEP_REG, -0.35), (X_BELL_Q, 0.78), (X_NOISE_LP, 7000.0), (X_KICK, 0.75), (X_KICK_T, 8.5), (X_ER_T, 1.85), (X_ER_G, 0.22), (X_JIT, 0.0), (X_JIT_BW, 500.0)];
 const X_BB_FLUGEL: &[(usize, f64)] = &[(X_BELL_FC, 1325.0), (X_BELL_TRK, 0.12), (X_LOOP_G, 0.994), (X_VISC_FC, 9800.0), (X_MP_F, 640.0), (X_MP_Z, 1.58), (X_LIP_Q, 2.08), (X_LIP_TH, 1.39), (X_LIP_G, 0.295), (X_LIP_G_REG, 0.08), (X_H0A, 9.09e-05), (X_H0B, 0.128), (X_GAM_MAX, 4.6), (X_GAM_POW, 1.05), (X_GAM_MIN, 0.008), (X_STEEP, 13.0), (X_NOISE, 0.50), (X_NOISE_Q, 1.18), (X_DIR_F, 950.0), (X_DIR_DB, 1.8), (X_OUT, 0.44), (X_COLL, 11.4), (X_DC, 0.515), (X_SOFT, 0.0074), (X_ATT, 1.02), (X_VEL, 0.60), (X_REL, 12.0), (X_ROOM, 0.55), (X_SPREAD, 0.95), (X_H0_REG, 1.38), (X_GAM_REG, -0.80), (X_VEL_T, 45.0), (X_STEEP_REG, -0.45), (X_BELL_Q, 0.77), (X_NOISE_LP, 3750.0), (X_KICK, 0.54), (X_KICK_T, 9.0), (X_ER_T, 1.80), (X_ER_G, 0.22), (X_JIT, 0.0), (X_JIT_BW, 398.5)];
@@ -4358,6 +4358,8 @@ fn soft_limit(x: f32) -> f32 {
 /// Monophonic brass instrument with last-note legato, as a wind player is.
 pub struct TrumpetSynth {
     voice: TrumpetVoice,
+    /// Two cascaded 12 Hz DC blockers per channel: the bell's mean flow never reaches a microphone.
+    out_dc: [DcBlocker; 4],
     pub params: TrumpetParams,
     pub pitch_bend_range: f64,
     held_notes: Vec<u8>,
@@ -4373,6 +4375,7 @@ impl TrumpetSynth {
     pub fn new(kind: BrassKind, sample_rate: f64, seed: u64) -> Self {
         Self {
             voice: TrumpetVoice::new(kind, sample_rate, seed),
+            out_dc: [DcBlocker::new(sample_rate, 12.0); 4],
             params: TrumpetParams::default(),
             pitch_bend_range: 2.0,
             held_notes: Vec::with_capacity(32),
@@ -4501,8 +4504,8 @@ impl TrumpetSynth {
         let len = out_l.len().min(out_r.len());
         for i in 0..len {
             let (l, r) = self.voice.process_stereo(&self.params);
-            out_l[i] += l;
-            out_r[i] += r;
+            out_l[i] += soft_limit({ let a = self.out_dc[0].process(l as f64); self.out_dc[1].process(a) } as f32);
+            out_r[i] += soft_limit({ let a = self.out_dc[2].process(r as f64); self.out_dc[3].process(a) } as f32);
         }
     }
 }

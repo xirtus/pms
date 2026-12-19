@@ -1059,7 +1059,9 @@ impl BowedString {
         let max_delay = (fs_os / 22.0) as usize + 32;
         let mut hiss_lp = OnePole::new();
         let hiss_lp_hz: f64 = match kind {
-            InstrumentKind::Violin => 7_200.0,
+            // Violin hiss corner raised from 7.2 kHz: the VSCO-2 solo violin's bow noise is strongest
+            // in the 4 kHz octave and still within 8 dB of it at 8 kHz (docs/pms-atlas/RESIDUE.md).
+            InstrumentKind::Violin => 11_000.0,
             InstrumentKind::Viola => 4_800.0,
             InstrumentKind::Cello => 4_800.0,
             InstrumentKind::Bass => 2_000.0,
@@ -2359,7 +2361,7 @@ impl BowedString {
         let slide = (self.vb.abs() / (0.7 * V_MAX)).powf(1.05);
         let hiss_scale = if !self.section {
             match self.kind {
-                InstrumentKind::Violin => 0.29,
+                InstrumentKind::Violin => 2.0,
                 InstrumentKind::Cello => 0.25,
                 _ => 0.22,
             }

@@ -4,7 +4,7 @@
 
 use crate::body::{body_table, BodyWear, ViolinBody};
 use crate::bowed_string::{expression_to_speed, string_for, Articulation, BowedString, InstrumentKind, StringWear, ViolinParams, Voicing};
-use crate::dsp::{midi_to_hz, Biquad, DelayLine, OnePole, Rng, TWO_PI};
+use crate::dsp::{midi_to_hz, Biquad, DcBlocker, DelayLine, OnePole, Rng, TWO_PI};
 use crate::exciter_ssm::{ExciterSsm16, ExciterSsmWeights, ExciterSsmWeights16, ReadoutWeights, SsmBlockWeights, IN_DIM as SSM_IN_DIM};
 use crate::player_state::PlayerState;
 use crate::wear::{Wear, WearDomain};
@@ -952,6 +952,8 @@ pub struct ViolinEnsemble {
     sway_phase: [f64; 3],
     /// Wave 7 solo violin acoustic fullness, plate dispersion, and HF micro-click smoother.
     plate_acoustics: ViolinPlateAcoustics,
+    /// Two cascaded 12 Hz DC blockers per channel: a microphone passes no DC or sub-audio bow drift.
+    out_dc: [DcBlocker; 4],
 }
 
 impl ViolinEnsemble {
@@ -1067,6 +1069,7 @@ impl ViolinEnsemble {
                 [p0, p1, (p0 * 1.618_033_988_7 + 0.7).rem_euclid(TWO_PI)]
             },
             plate_acoustics: ViolinPlateAcoustics::new_for_kind(fs, kind),
+            out_dc: [DcBlocker::new(fs, 12.0); 4],
         };
         e.rebuild_admittance_trim();
         e.seat_players();
@@ -1358,6 +1361,9 @@ impl ViolinEnsemble {
         self.exciter_feat.reset();
         self.exciter_lp.reset();
         self.plate_acoustics.reset();
+        for d in &mut self.out_dc {
+            d.reset();
+        }
     }
 
     pub fn wear(&self) -> Wear {
@@ -1718,7 +1724,8 @@ impl ViolinEnsemble {
         let wet = 0.1 * self.stage.room * (p.ambience / 0.5) * (0.8 + 0.2 * p.mic_spread / 0.7) * (0.6 + 0.4 * dist / 0.3);
         self.room.set(self.stage.room_size * (p.room_size / 0.85).powf(1.5), p.room_size / 0.85, self.stage.room_damping);
         for i in 0..n {
-            let (dl, dr) = (out_l[i] as f64, out_r[i] as f64);
+            let dl = { let a = self.out_dc[0].process(out_l[i] as f64); self.out_dc[1].process(a) };
+            let dr = { let a = self.out_dc[2].process(out_r[i] as f64); self.out_dc[3].process(a) };
             let (wl, wr) = self.room.process(dl, dr);
             out_l[i] = soft_limit((dl + wet * wl) as f32);
             out_r[i] = soft_limit((dr + wet * wr) as f32);
