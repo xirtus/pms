@@ -193,6 +193,40 @@ Still off, and not a microphone question: 150-400 ms after a note stops, the hor
 15-20 dB more room than the VSCO recordings (horn -25 dB against -46 dB). Their own built-in rooms are too wet
 for a close-miked sound before any stage is added.
 
+## 6. A mix engineer's EQ fitted to the reference phrases (ref/cc0_solos)
+
+`tools/bench/phrase_match.py` transcribes a reference phrase (pitch track to notes, loudness to CC11), plays
+the same notes on PMS with two closed-loop passes that fit CC11 so PMS's loudness follows the player (median
+level error 1-5 dB), and compares the long-term spectrum in third-octaves, both levelled at 250 Hz-4 kHz.
+`tools/bench/fit_mix_eq.py` takes the median over each instrument's phrases and fits a 24 dB/octave high-pass
+under the lowest fundamental plus eight one-octave bands (125 Hz-16 kHz, at most +-6 dB per pass, lows lifted
+at most +4 dB, a smoothness weight so it stays a few broad moves, fit stopped at 12 kHz because several
+sources are band-limited). The table is `MIX_EQ` in `src/recorded.rs`; it runs after the room for strings and
+brass, and on its own for the winds (no room change for winds). `PMS_NO_MIX_EQ=1` turns it off.
+
+Mean tone error, high-pass to 12 kHz, before / after two passes:
+
+| instrument | phrases | before | after | what it does |
+|---|---|---|---|---|
+| bb_trumpet | 4 | 5.9 dB | 2.6 dB | 124 Hz high-pass, +2-5 dB at 125 Hz-1 kHz, -8 to -9 dB at 4-8 kHz |
+| flute | 2 | 5.1 dB | 1.5 dB | 196 Hz high-pass, +5-7 dB at 250-500 Hz, -4 to -6 dB at 1-8 kHz |
+| tenor_sax | 4 | 3.1 dB | 1.1 dB | 94 Hz high-pass (PMS had 18-30 dB of sub-bass), -9 dB at 125 Hz |
+| bb_clarinet | 2 | 2.6 dB | 2.0 dB | small moves, +5.5 dB at 8 kHz |
+| solo_violin | 3 | 1.7 dB | 1.1 dB | 147 Hz high-pass, -2 to -3 dB at 4-8 kHz |
+| solo_cello | 1 | 3.9 dB | 3.5 dB | 49 Hz high-pass; the one recording's own colour dominates |
+
+The horn has no reference phrase. Its entry is hand-set at half of what three VSCO-2-CE notes show (PMS 27-36
+dB heavy at 63-125 Hz, 6-9 dB hollow at 500 Hz-1 kHz, 5-10 dB hard at 2-8 kHz): -6 dB at 125 Hz, +4 dB at
+500 Hz-1 kHz, -4 to -5 dB at 4-8 kHz. Against those notes its 250 Hz-8 kHz error goes from 7.0 to 3.4 dB.
+
+The two reference sets disagree on top end for trumpet and flute: the phrases say PMS is 10-14 dB too bright
+at 2.5-8 kHz, the sustained VSCO notes say it is 5-13 dB too dull. The EQ follows the phrases. The phrase
+movement measures in phrase_match.py (vibrato, intonation, scoop) are not trustworthy on PMS's output yet:
+the pitch track loses PMS notes under its room and legato overlaps.
+
+Generations, loudness-matched at -20 dBFS: reference excerpt, PMS before (no stage, no EQ) and PMS after for
+violin, cello, trumpet, flute, tenor sax and clarinet, plus the horn phrase before and after.
+
 ## Next, by how much it should change the sound
 
 1. Done for strings and brass (section 5). Next: dry the horn, wind and trombone built-in rooms by about 15 dB,

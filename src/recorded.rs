@@ -166,10 +166,74 @@ const VRIL_LATE: f32 = 0.25;
 #[cfg(feature = "vril-stage")]
 const VRIL_EXTRA_AIR_DB: f64 = 3.0;
 
+/// A mix engineer's EQ per instrument, fitted to the CC0 reference phrases in ref/cc0_solos with
+/// tools/bench/phrase_match.py and tools/bench/fit_mix_eq.py (docs/pms-atlas/PHRASES.md, section 6):
+/// a 24 dB/octave high-pass just under the lowest fundamental (0.75 x, 0.9 x for the tenor sax, which carried
+/// 18-30 dB of sub-bass the references do not have), then one-octave peaking bands at 125, 250, 500, 1k, 2k,
+/// 4k, 8k and 16 kHz (dB). Two fitting passes; the second pass's residual was added at 0.8.
+pub const MIX_EQ: &[(&str, f64, [f64; 8])] = &[
+    ("solo_violin", 147.0, [0.4, -1.8, 0.0, 0.9, 0.4, -2.3, -3.4, 0.0]),
+    ("solo_cello", 49.0, [2.5, -1.4, -2.0, 1.5, 2.0, 0.0, 0.1, 0.0]),
+    ("bb_trumpet", 124.0, [4.0, 5.4, 2.3, 2.7, 0.3, -8.4, -9.0, 0.0]),
+    ("flute", 196.0, [0.0, 7.2, 4.6, -3.4, -6.4, -6.2, -4.1, 0.0]),
+    ("tenor_sax", 94.0, [-9.0, 0.0, 0.4, -0.0, 1.6, 1.6, -0.6, 0.0]),
+    // No horn phrase among the references: fitted by hand to three VSCO-2-CE horn notes (profile_check.py),
+    // which put PMS 27-36 dB heavy at 63-125 Hz, 6-9 dB hollow at 500 Hz-1 kHz and 5-10 dB hard at 2-8 kHz.
+    // Kept to half of that, since three notes are a thin basis.
+    ("french_horn_f", 55.0, [-6.0, -2.0, 4.0, 4.0, -2.0, -5.0, -4.0, 0.0]),
+    ("bb_clarinet", 110.0, [0.3, -3.2, -0.2, 2.3, -2.1, -1.6, 5.5, 0.0]),
+];
+
+const MIX_EQ_CENTRES: [f64; 8] = [125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 16000.0];
+
+/// The fitted EQ for one instrument, stereo.
+struct MixEq {
+    hp: [[Biquad; 2]; 2],
+    bands: [Vec<Biquad>; 2],
+}
+
+impl MixEq {
+    fn for_instrument(fs: f64, id: &str) -> Option<Self> {
+        let &(_, hp_hz, gains) = MIX_EQ.iter().find(|e| e.0 == id)?;
+        // fourth-order Butterworth as two sections
+        let hp = [Biquad::highpass(fs, hp_hz, 0.5412), Biquad::highpass(fs, hp_hz, 1.3066)];
+        let bands: Vec<Biquad> = MIX_EQ_CENTRES
+            .iter()
+            .zip(gains.iter())
+            .filter(|(c, g)| g.abs() > 0.05 && **c < 0.45 * fs)
+            .map(|(&c, &g)| Biquad::peaking(fs, c, 1.41, g))
+            .collect();
+        Some(Self { hp: [hp, hp], bands: [bands.clone(), bands] })
+    }
+
+    #[inline]
+    fn tick(&mut self, c: usize, x: f64) -> f64 {
+        let h = self.hp[c][0].process(x);
+        let mut y = self.hp[c][1].process(h);
+        for b in &mut self.bands[c] {
+            y = b.process(y);
+        }
+        y
+    }
+
+    fn reset(&mut self) {
+        for c in 0..2 {
+            self.hp[c][0].reset();
+            self.hp[c][1].reset();
+            for b in &mut self.bands[c] {
+                b.reset();
+            }
+        }
+    }
+}
+
 /// The stage itself: stereo in, stereo out.
 pub struct RecordedStage {
     #[cfg(feature = "vril-stage")]
     vril: Option<VrilRoom>,
+    /// False for instruments that get the mix EQ only (no room or microphones yet).
+    room: bool,
+    eq: Option<MixEq>,
     spec: StageSpec,
     src: Ring,
     taps: [Vec<(usize, f64)>; 2],
@@ -199,6 +263,8 @@ impl RecordedStage {
         Self {
             #[cfg(feature = "vril-stage")]
             vril: None,
+            room: true,
+            eq: None,
             spec,
             low_cut: [lc, lc],
             src: Ring::new(max),
@@ -215,11 +281,17 @@ impl RecordedStage {
     /// microphone pair come from VRIL's acoustic stage and only the air shelf is ours; `PMS_STAGE=own`
     /// keeps the built-in stand-in for comparison.
     pub fn for_instrument(fs: f64, id: &str, family: &str) -> Option<Self> {
-        let spec = StageSpec::for_instrument(id, family)?;
-        #[allow(unused_mut)]
+        let eq = if std::env::var("PMS_NO_MIX_EQ").is_ok() { None } else { MixEq::for_instrument(fs, id) };
+        let room_spec = StageSpec::for_instrument(id, family);
+        if room_spec.is_none() && eq.is_none() {
+            return None;
+        }
+        let spec = room_spec.unwrap_or(StageSpec::STRINGS);
         let mut st = Self::new(fs, spec);
+        st.room = room_spec.is_some();
+        st.eq = eq;
         #[cfg(feature = "vril-stage")]
-        if std::env::var("PMS_STAGE").as_deref() != Ok("own") {
+        if st.room && std::env::var("PMS_STAGE").as_deref() != Ok("own") {
             st.vril = Some(VrilRoom::new(fs, id, family));
             let db = spec.air_db + VRIL_EXTRA_AIR_DB;
             let shelf = Biquad::high_shelf(fs, spec.air_hz.min(0.4 * fs), 0.7, db);
@@ -227,6 +299,11 @@ impl RecordedStage {
         }
         let _ = (id, family);
         Some(st)
+    }
+
+    /// True when the instrument has a fitted mix EQ.
+    pub fn has_mix_eq(&self) -> bool {
+        self.eq.is_some()
     }
 
     /// True when VRIL's acoustic stage is doing the room.
@@ -271,6 +348,19 @@ impl RecordedStage {
 
     /// Process a block in place.
     pub fn process(&mut self, l: &mut [f32], r: &mut [f32]) {
+        let n = l.len().min(r.len());
+        if self.room {
+            self.process_room(&mut l[..n], &mut r[..n]);
+        }
+        if let Some(eq) = self.eq.as_mut() {
+            for i in 0..n {
+                l[i] = eq.tick(0, l[i] as f64) as f32;
+                r[i] = eq.tick(1, r[i] as f64) as f32;
+            }
+        }
+    }
+
+    fn process_room(&mut self, l: &mut [f32], r: &mut [f32]) {
         #[cfg(feature = "vril-stage")]
         if let Some(v) = self.vril.as_mut() {
             v.stage.process_stereo_inplace(l, r);
@@ -288,6 +378,9 @@ impl RecordedStage {
     }
 
     pub fn reset(&mut self) {
+        if let Some(eq) = self.eq.as_mut() {
+            eq.reset();
+        }
         #[cfg(feature = "vril-stage")]
         if let Some(v) = self.vril.as_mut() {
             v.stage.reset();
@@ -339,5 +432,25 @@ mod tests {
         let (corr, ok) = corr_after(st);
         assert!(corr < 0.9, "VRIL's room should decorrelate mono noise, corr = {corr:.3}");
         assert!(ok);
+    }
+
+    #[test]
+    fn mix_eq_only_instruments_lose_rumble_below_their_range() {
+        let fs = 48_000.0;
+        let mut st = RecordedStage::for_instrument(fs, "tenor_sax", "reeds").expect("tenor sax has a fitted EQ");
+        assert!(st.has_mix_eq() && !st.room, "winds get the EQ only, no room");
+        let tone = |f: f64, st: &mut RecordedStage| {
+            st.reset();
+            let n = 24_000;
+            let mut l: Vec<f32> = (0..n).map(|i| (0.2 * (2.0 * std::f64::consts::PI * f * i as f64 / fs).sin()) as f32).collect();
+            let mut r = l.clone();
+            st.process(&mut l, &mut r);
+            let tail = &l[n / 2..];
+            (tail.iter().map(|&x| (x as f64).powi(2)).sum::<f64>() / tail.len() as f64).sqrt()
+        };
+        let low = tone(45.0, &mut st);
+        let mid = tone(440.0, &mut st);
+        assert!(20.0 * (mid / low).log10() > 20.0, "45 Hz should sit 20 dB under 440 Hz, got {:.1} dB", 20.0 * (mid / low).log10());
+        assert!(RecordedStage::for_instrument(fs, "oboe", "reeds").is_none(), "no fit, no stage");
     }
 }
