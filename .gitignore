@@ -9,6 +9,8 @@ Claude outputs/
 /out/
 /ref/**/*.wav
 *.wav
+# Curated CC0 / Public Domain reference solos are part of the repo.
+!/ref/cc0_solos/**/*.wav
 
 # macOS / editor cruft
 .DS_Store
