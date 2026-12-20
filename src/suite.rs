@@ -307,7 +307,7 @@ impl Suite {
             mpe_bend_range: 48.0,
             bend_range: 2.0,
             seen_expr_cc: false,
-            stage: crate::recorded::RecordedStage::for_instrument(fs, def.id, def.family),
+            stage: crate::recorded::RecordedStage::for_instrument(fs, def.id, def.family, def.range.0),
             stage_on: std::env::var("PMS_NO_STAGE").is_err(),
         })
     }
@@ -339,7 +339,7 @@ impl Suite {
         self.pressure_target = None;
         self.mpe_note = [None; 16];
         self.seen_expr_cc = false;
-        self.stage = crate::recorded::RecordedStage::for_instrument(self.fs, def.id, def.family);
+        self.stage = crate::recorded::RecordedStage::for_instrument(self.fs, def.id, def.family, def.range.0);
         self.engine.set_bend_range(self.bend_range);
         if !self.wear.is_mint() {
             self.engine.set_wear(self.wear);

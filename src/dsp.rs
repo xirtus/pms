@@ -223,6 +223,11 @@ pub struct Biquad {
 }
 
 impl Biquad {
+    /// (b0, b1, b2, a1, a2), normalised so a0 = 1.
+    pub fn coeffs(&self) -> (f64, f64, f64, f64, f64) {
+        (self.b0, self.b1, self.b2, self.a1, self.a2)
+    }
+
     pub fn bypass() -> Self {
         Self {
             b0: 1.0,

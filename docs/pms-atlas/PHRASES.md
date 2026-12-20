@@ -227,6 +227,44 @@ the pitch track loses PMS notes under its room and legato overlaps.
 Generations, loudness-matched at -20 dBFS: reference excerpt, PMS before (no stage, no EQ) and PMS after for
 violin, cello, trumpet, flute, tenor sax and clarinet, plus the horn phrase before and after.
 
+## 7. Every instrument, and style test tunes
+
+The mix EQ now covers every pitched instrument (`MIX_EQ`, `MIX_EQ_BORROWED`, `src/recorded.rs`):
+
+- fitted to reference phrases: solo violin, solo cello, Bb trumpet, flute, tenor sax, Bb clarinet (section 6);
+- fitted at half strength, at most +-4 dB, to three VSCO-2-CE notes each: section violins, violas and cellos,
+  solo bass, piccolo, oboe, bassoon (3-4 dB darker throughout), tenor trombone, bass tuba; the horn is hand-set;
+- borrowed from a close relative, sometimes scaled: solo viola, section bass, C and piccolo trumpets, Bb horn,
+  the other trombones and euphonium, contrabass tuba, Eb and bass clarinets, soprano, alto and baritone saxes
+  (without the tenor's 125 Hz cut), English horn, contrabassoon, alto, bass and vari flutes;
+- every other pitched instrument: the high-pass under its lowest note only. Drums, hand drums and timpani get
+  nothing.
+
+Each EQ takes back its own average gain over 100 Hz-10 kHz (pink weighting), so it changes the balance and not
+the loudness. In the style takes the high-pass took 3-25 dB of energy below each instrument's range away; the
+worst before it were the English horn (-17 dB of the total), vibraphone (-22), tenor and baritone saxes (-27).
+
+`tools/bench/style_phrases.py` holds four original tunes written for these tests, with the gestures a player
+adds written as MIDI (pitch-bend bends, scoops, falls, doits and shakes, CC1 vibrato that grows in, CC11
+accents, ghost notes and phrase arcs, swing timing, slurs, a ritardando, seeded human scatter):
+
+- **blues**: 8 bars of a slow shuffle, 80 bpm, blue-note bends, scoops, a fall at the end;
+- **jazz**: a bebop line over a ii-V-I, 168 bpm, ghosted and accented upbeats, a fall and a doit;
+- **swing**: a big-band riff moved up a fourth and back, 144 bpm, shakes, doits and a shout chorus;
+- **classical**: a 16-bar cantabile melody, 76 bpm, slurred, with crescendo-diminuendo arcs and a ritardando.
+
+Where an instrument has its own control for a gesture the tune moves that control instead of the MIDI stand-in,
+so the takes test the instruments' expression and not only their notes: scoop, shake and fall/doit on the
+brass, staccato, growl on blues and swing accents, subtone or air tone on ghost notes for reeds and flutes, bow
+pressure on accents and a sul tasto first phrase on bowed strings, hand wah on held blues notes for the
+harmonica, and vibrato_depth wherever it exists. `manifest.json` next to the takes lists what each one moved.
+Plucked, keyboard and mallet instruments only get velocity, CC11 and pitch bend.
+
+Each tune is placed in the middle of the instrument's range. Still to look at from these takes: the harmonica
+carries a lot of energy above 5 kHz (-7 dB of its total), the solo violin plays 15-20 dB quieter than the
+trumpet for the same notation, and the tonewheel organ and concert grand peak above full scale in these takes
+with or without the EQ.
+
 ## Next, by how much it should change the sound
 
 1. Done for strings and brass (section 5). Next: dry the horn, wind and trombone built-in rooms by about 15 dB,
