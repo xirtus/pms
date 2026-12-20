@@ -221,9 +221,6 @@ pub const MIX_EQ_BORROWED: &[(&str, &str, f64)] = &[
     ("variflute", "flute", 1.0),
 ];
 
-/// Families and instruments with no pitch of their own to protect: no mix EQ at all.
-const UNPITCHED: &[&str] = &["drums", "tabla", "djembe", "bongos", "congas", "timpani", "klank"];
-
 const MIX_EQ_CENTRES: [f64; 8] = [125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 16000.0];
 
 /// The fitted EQ for one instrument, stereo.
@@ -233,18 +230,6 @@ struct MixEq {
     /// Level trim so the EQ moves the balance, not the loudness: the bands' mean power gain over
     /// 100 Hz-10 kHz on a pink spectrum, taken back out.
     trim: f64,
-}
-
-/// Leaves everything under 0.9 alone and bends the rest smoothly toward full scale, so a high-pass's phase
-/// shift cannot push an instrument that already plays near full scale (tonewheel organ) over it.
-#[inline]
-fn soft_ceiling(y: f64) -> f64 {
-    let a = y.abs();
-    if a <= 0.9 {
-        y
-    } else {
-        y.signum() * (0.9 + 0.1 * ((a - 0.9) / 0.1).tanh())
-    }
 }
 
 /// Power gain of a biquad at frequency `f`, linear.
@@ -260,12 +245,9 @@ fn biquad_power(b: &Biquad, f: f64, fs: f64) -> f64 {
 }
 
 impl MixEq {
-    /// The EQ for an instrument: its own fit, a relative's, or, for every other pitched instrument, a
-    /// high-pass under its lowest note alone (PMS carried 6-39 dB of energy there against the references).
+    /// The EQ for an instrument: its own fit or a relative's. Instruments with neither get none.
     fn for_instrument(fs: f64, id: &str, family: &str, lowest_midi: u8) -> Option<Self> {
-        if UNPITCHED.contains(&family) || UNPITCHED.contains(&id) {
-            return None;
-        }
+        let _ = family;
         let f_low = 440.0 * 2f64.powf((lowest_midi as f64 - 69.0) / 12.0);
         let auto_hp = (0.75 * f_low).max(20.0);
         let (hp_hz, gains) = if let Some(&(_, hp, g)) = MIX_EQ.iter().find(|e| e.0 == id) {
@@ -278,7 +260,7 @@ impl MixEq {
             }
             (auto_hp, g)
         } else {
-            (auto_hp, [0.0; 8])
+            return None;
         };
         // fourth-order Butterworth as two sections
         let hp = [Biquad::highpass(fs, hp_hz, 0.5412), Biquad::highpass(fs, hp_hz, 1.3066)];
@@ -306,7 +288,7 @@ impl MixEq {
         for b in &mut self.bands[c] {
             y = b.process(y);
         }
-        soft_ceiling(y * self.trim)
+        y * self.trim
     }
 
     fn reset(&mut self) {
@@ -318,6 +300,11 @@ impl MixEq {
             }
         }
     }
+}
+
+/// `PMS_MIX_EQ_OFF=solo_violin,bb_trumpet` turns the mix EQ off for those instruments only.
+fn mix_eq_off_for(id: &str) -> bool {
+    std::env::var("PMS_MIX_EQ_OFF").map(|v| v.split(',').any(|x| x.trim() == id)).unwrap_or(false)
 }
 
 /// The stage itself: stereo in, stereo out.
@@ -374,7 +361,8 @@ impl RecordedStage {
     /// microphone pair come from VRIL's acoustic stage and only the air shelf is ours; `PMS_STAGE=own`
     /// keeps the built-in stand-in for comparison.
     pub fn for_instrument(fs: f64, id: &str, family: &str, lowest_midi: u8) -> Option<Self> {
-        let eq = if std::env::var("PMS_NO_MIX_EQ").is_ok() { None } else { MixEq::for_instrument(fs, id, family, lowest_midi) };
+        let eq_off = std::env::var("PMS_NO_MIX_EQ").is_ok() || mix_eq_off_for(id);
+        let eq = if eq_off { None } else { MixEq::for_instrument(fs, id, family, lowest_midi) };
         let room_spec = StageSpec::for_instrument(id, family);
         if room_spec.is_none() && eq.is_none() {
             return None;
@@ -528,7 +516,7 @@ mod tests {
     }
 
     #[test]
-    fn mix_eq_only_instruments_lose_rumble_below_their_range() {
+    fn mix_eq_only_instruments_lose_rumble_below_their_range_and_others_are_untouched() {
         let fs = 48_000.0;
         let mut st = RecordedStage::for_instrument(fs, "tenor_sax", "reeds", 44).expect("tenor sax has a fitted EQ");
         assert!(st.has_mix_eq() && !st.room, "winds get the EQ only, no room");
@@ -545,6 +533,6 @@ mod tests {
         let mid = tone(440.0, &mut st);
         assert!(20.0 * (mid / low).log10() > 20.0, "45 Hz should sit 20 dB under 440 Hz, got {:.1} dB", 20.0 * (mid / low).log10());
         assert!(RecordedStage::for_instrument(fs, "studio_kit", "drums", 35).is_none(), "drums get no EQ");
-        assert!(RecordedStage::for_instrument(fs, "marimba", "mallets", 45).is_some_and(|s| s.has_mix_eq()), "every pitched instrument gets the high-pass");
+        assert!(RecordedStage::for_instrument(fs, "concert_grand", "pianos", 21).is_none(), "the piano is left as it is");
     }
 }

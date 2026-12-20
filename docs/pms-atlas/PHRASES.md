@@ -265,6 +265,21 @@ carries a lot of energy above 5 kHz (-7 dB of its total), the solo violin plays 
 trumpet for the same notation, and the tonewheel organ and concert grand peak above full scale in these takes
 with or without the EQ.
 
+## 8. What Andreas's ear said, and what is now off by default (Dec 20)
+
+Listening to the style takes and the showcase, Andreas preferred the takes without the recorded stage and
+mix EQ, and found the piano worse than main's. So:
+
+- The recorded stage and the mix EQ are **off by default**. `PMS_RECORDED=1` or `Suite::set_recorded_stage(true)`
+  turns them on; `PMS_MIX_EQ_OFF=id,id` and `PMS_NO_MIX_EQ=1` take the EQ off per instrument or for all.
+- The piano is back to main exactly: the direct hammer knock (`Knock` in `src/piano.rs`) added 2-8 dB at
+  31-125 Hz and about 10 dB at 8-16 kHz across a whole phrase, a thump and a hiss.
+- The high-pass-only EQ for every other pitched instrument and the soft ceiling above 0.9 are gone.
+
+With those defaults, the piano and the electric basses render bit-identical to main. The fitted EQ tables stay
+in `src/recorded.rs` as data, so a listening test can switch them back on per instrument. The reference-distance
+numbers above are not a reason to turn them on: they disagreed with his ear.
+
 ## Next, by how much it should change the sound
 
 1. Done for strings and brass (section 5). Next: dry the horn, wind and trombone built-in rooms by about 15 dB,

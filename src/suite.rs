@@ -308,11 +308,13 @@ impl Suite {
             bend_range: 2.0,
             seen_expr_cc: false,
             stage: crate::recorded::RecordedStage::for_instrument(fs, def.id, def.family, def.range.0),
-            stage_on: std::env::var("PMS_NO_STAGE").is_err(),
+            // Off by default: Andreas preferred the takes without it (Dec 20). `PMS_RECORDED=1` or
+            // `set_recorded_stage(true)` turns it on.
+            stage_on: std::env::var("PMS_RECORDED").is_ok() && std::env::var("PMS_NO_STAGE").is_err(),
         })
     }
 
-    /// Turn the recorded-sound stage on or off (on by default where the family has one).
+    /// Turn the recorded-sound stage and mix EQ on or off (off by default; `PMS_RECORDED=1` turns it on).
     pub fn set_recorded_stage(&mut self, on: bool) {
         self.stage_on = on;
     }
