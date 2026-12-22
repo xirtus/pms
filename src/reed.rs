@@ -76,6 +76,9 @@ pub struct ReedAcoustics {
     pub break_note: f64,
 }
 
+/// How fast the column moves to a new tuning, s.
+const TUNE_S: f64 = 0.004;
+
 impl ReedKind {
     pub fn name(self) -> &'static str {
         match self {
@@ -468,6 +471,8 @@ pub struct ReedVoice {
     zc_pk: f64,
     zc_arm: bool,
     tune_c: f64,
+    /// what the column follows: it glides to a remembered or corrected tuning, never jumps
+    tune_s: f64,
     tune_mem: [f32; 128],
     f0_now: f64,
     trans: f64,
@@ -608,6 +613,7 @@ impl ReedVoice {
             zc_pk: 0.0,
             zc_arm: false,
             tune_c: 0.0,
+            tune_s: 0.0,
             tune_mem: [0.0; 128],
             f0_now: 220.0,
             trans: 0.0,
@@ -786,6 +792,9 @@ impl ReedVoice {
                 * 1.0;
         }
         self.tune_c = self.tune_mem[note.round().clamp(0.0, 127.0) as usize] as f64;
+        if !self.active || self.releasing || self.energy < 1e-6 {
+            self.tune_s = self.tune_c;
+        }
         self.wear_note(note);
         self.rel_scale = 1.0;
         let tg = p.tongue.clamp(0.0, 1.0);
@@ -994,7 +1003,8 @@ impl ReedVoice {
 
         // 3. Bore reflection (Cylindrical half-period inverting vs Conical full-period + tracking HP)
         self.f0_now = f0;
-        let tc = self.tune_c.exp();
+        self.tune_s += (self.tune_c - self.tune_s) * (dt / TUNE_S).min(1.0);
+        let tc = self.tune_s.exp();
         let emb = (p.embouchure + p.timbre - 0.5).clamp(0.0, 1.0);
         let f_r_eff = spec.reed_f_hz * (0.85 + 0.30 * emb) * 2f64.powf(0.6 * (p.reed_strength - 0.5)) * (1.0 - 0.22 * self.wl[1]) * self.x[32];
         let reed_q = spec.reed_q * (1.0 - 0.3 * self.wl[1]) * self.x[33];

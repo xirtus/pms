@@ -1,33 +1,33 @@
 {
  "alto_flute": {
-  "harm": 1.637,
-  "harm_ho": 0.93,
-  "spec": 2.343,
-  "noise": 2.164
+  "harm": 1.743,
+  "harm_ho": 0.967,
+  "spec": 2.195,
+  "noise": 2.731
  },
  "alto_sax": {
-  "harm": 0.795,
-  "harm_ho": 0.388,
-  "spec": 4.329,
-  "noise": 2.349
+  "harm": 0.821,
+  "harm_ho": 0.464,
+  "spec": 4.202,
+  "noise": 2.6
  },
  "baritone_sax": {
-  "harm": 0.514,
-  "harm_ho": 0.462,
-  "spec": 2.702,
-  "noise": 5.872
+  "harm": 0.657,
+  "harm_ho": 0.538,
+  "spec": 2.693,
+  "noise": 4.101
  },
  "bass_clarinet": {
-  "harm": 0.52,
-  "harm_ho": 0.528,
-  "spec": 3.115,
-  "noise": 2.778
+  "harm": 0.568,
+  "harm_ho": 0.684,
+  "spec": 3.114,
+  "noise": 3.494
  },
  "bass_flute": {
-  "harm": 1.242,
-  "harm_ho": 1.5,
-  "spec": 2.963,
-  "noise": 2.529
+  "harm": 1.29,
+  "harm_ho": 1.621,
+  "spec": 2.735,
+  "noise": 2.705
  },
  "bass_tuba": {
   "harm": 0.759,
@@ -36,16 +36,16 @@
   "noise": 1.237
  },
  "bassoon": {
-  "harm": 0.592,
-  "harm_ho": 0.657,
-  "spec": 3.311,
-  "noise": 3.103
+  "harm": 0.656,
+  "harm_ho": 0.776,
+  "spec": 2.973,
+  "noise": 2.73
  },
  "bb_clarinet": {
-  "harm": 0.489,
-  "harm_ho": 0.423,
-  "spec": 3.045,
-  "noise": 2.94
+  "harm": 0.504,
+  "harm_ho": 0.441,
+  "spec": 2.989,
+  "noise": 3.007
  },
  "bb_flugelhorn": {
   "harm": 3.32,
@@ -72,10 +72,10 @@
   "noise": 0.728
  },
  "contrabassoon": {
-  "harm": 1.157,
-  "harm_ho": 0.74,
-  "spec": 2.977,
-  "noise": 4.034
+  "harm": 1.152,
+  "harm_ho": 0.735,
+  "spec": 3.066,
+  "noise": 3.657
  },
  "eb_flugelhorn": {
   "harm": 0.926,
@@ -84,10 +84,10 @@
   "noise": 1.31
  },
  "english_horn": {
-  "harm": 1.003,
-  "harm_ho": 1.555,
-  "spec": 3.807,
-  "noise": 2.483
+  "harm": 0.986,
+  "harm_ho": 1.514,
+  "spec": 3.658,
+  "noise": 2.874
  },
  "euphonium": {
   "harm": 0.685,
@@ -96,10 +96,10 @@
   "noise": 1.361
  },
  "flute": {
-  "harm": 1.395,
-  "harm_ho": 1.694,
-  "spec": 2.404,
-  "noise": 1.122
+  "harm": 1.409,
+  "harm_ho": 1.709,
+  "spec": 2.206,
+  "noise": 2.383
  },
  "french_horn_bb": {
   "harm": 0.683,
@@ -114,16 +114,16 @@
   "noise": 2.177
  },
  "oboe": {
-  "harm": 1.343,
-  "harm_ho": 1.98,
-  "spec": 2.797,
-  "noise": 4.253
+  "harm": 1.428,
+  "harm_ho": 1.793,
+  "spec": 2.906,
+  "noise": 3.713
  },
  "piccolo": {
-  "harm": 1.047,
-  "harm_ho": 0.772,
-  "spec": 3.048,
-  "noise": 4.42
+  "harm": 1.043,
+  "harm_ho": 0.76,
+  "spec": 2.793,
+  "noise": 2.984
  },
  "piccolo_trumpet": {
   "harm": 2.796,
@@ -132,21 +132,21 @@
   "noise": 6.654
  },
  "soprano_sax": {
-  "harm": 0.672,
-  "harm_ho": 1.137,
-  "spec": 3.226,
-  "noise": 2.329
+  "harm": 0.918,
+  "harm_ho": 1.196,
+  "spec": 3.055,
+  "noise": 2.951
  },
  "tenor_sax": {
-  "harm": 0.499,
-  "harm_ho": 0.518,
-  "spec": 3.01,
-  "noise": 3.842
+  "harm": 0.545,
+  "harm_ho": 0.773,
+  "spec": 2.907,
+  "noise": 3.678
  },
  "variflute": {
-  "harm": 1.305,
-  "harm_ho": 3.105,
-  "spec": 2.666,
-  "noise": 1.582
+  "harm": 1.369,
+  "harm_ho": 2.998,
+  "spec": 2.7,
+  "noise": 1.805
  }
 }
