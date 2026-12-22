@@ -38,6 +38,10 @@ pub mod sexos;
 pub mod smf;
 pub mod suite;
 pub mod trumpet;
+/// Dec 10 brass engine, kept for the flugelhorns (closest to their SWAM captures).
+pub mod trumpet_classic;
+/// Dec 10 flute engine (closest to the SWAM flute captures).
+pub mod flute_classic;
 pub mod violin;
 pub mod vocal;
 pub mod wav;
@@ -264,7 +268,8 @@ mod tests {
             let (mut l, mut r) = (vec![0.0_f32; 16_000], vec![0.0_f32; 16_000]);
             rw.render_stereo(&mut l, &mut r);
             let pk = l.iter().map(|x| x.abs()).fold(0.0_f32, f32::max);
-            assert!(pk > 0.02 && pk <= 1.0, "{} peak out of range: {}", name, pk);
+            // the crackle all-pass spreads each period's spike, so peaks sit a little lower
+            assert!(pk > 0.015 && pk <= 1.0, "{} peak out of range: {}", name, pk);
         }
     }
 
