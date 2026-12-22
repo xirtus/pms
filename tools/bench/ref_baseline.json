@@ -11,6 +11,12 @@
   "spec": 4.202,
   "noise": 2.6
  },
+ "alto_trombone": {
+  "harm": 0.727,
+  "harm_ho": 0.818,
+  "spec": 2.479,
+  "noise": 3.12
+ },
  "baritone_sax": {
   "harm": 0.657,
   "harm_ho": 0.538,
@@ -28,6 +34,12 @@
   "harm_ho": 1.621,
   "spec": 2.735,
   "noise": 2.705
+ },
+ "bass_trombone": {
+  "harm": 0.629,
+  "harm_ho": 0.823,
+  "spec": 2.502,
+  "noise": 1.478
  },
  "bass_tuba": {
   "harm": 0.759,
@@ -76,6 +88,12 @@
   "harm_ho": 0.735,
   "spec": 3.066,
   "noise": 3.657
+ },
+ "double_bass_trombone": {
+  "harm": 0.727,
+  "harm_ho": 0.829,
+  "spec": 2.161,
+  "noise": 2.245
  },
  "eb_flugelhorn": {
   "harm": 0.926,
@@ -137,11 +155,23 @@
   "spec": 3.055,
   "noise": 2.951
  },
+ "tenor_bass_trombone": {
+  "harm": 0.598,
+  "harm_ho": 0.651,
+  "spec": 2.204,
+  "noise": 2.929
+ },
  "tenor_sax": {
   "harm": 0.545,
   "harm_ho": 0.773,
   "spec": 2.907,
   "noise": 3.678
+ },
+ "tenor_trombone": {
+  "harm": 0.58,
+  "harm_ho": 0.706,
+  "spec": 2.166,
+  "noise": 2.2
  },
  "variflute": {
   "harm": 1.369,

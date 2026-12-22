@@ -1321,10 +1321,15 @@ mod calibration_tests {
             dot / (el * er).sqrt().max(1e-12)
         };
 
-        // reeds, flutes and most brass now voice through voicing_classic; test the instruments on this stage
-        for id in ["alto_trombone", "tenor_trombone", "bass_trombone"] {
-            let def = crate::suite::InstrumentDef::find(id).unwrap();
-            let mut v = Voiced::wrap(def.engine(fs, 7), table(id).unwrap(), fs, 7);
+        // the catalog's trombones now voice through voicing_classic; this stage keeps its own engine
+        use crate::trumpet::{BrassKind, TrumpetSynth};
+        for (id, kind) in [
+            ("alto_trombone", BrassKind::AltoTrombone),
+            ("tenor_trombone", BrassKind::TenorTrombone),
+            ("bass_trombone", BrassKind::BassTrombone),
+        ] {
+            let engine = || Box::new(TrumpetSynth::new(kind, fs, 7));
+            let mut v = Voiced::wrap(engine(), table(id).unwrap(), fs, 7);
 
             // Check smooth spatial_scale gating across room = 0.0, 0.01, 0.03, 0.06
             v.set_control("room", 0.0);
@@ -1350,7 +1355,7 @@ mod calibration_tests {
             );
 
             // Render with room=0.35: full stereo ambience active
-            let mut wet = Voiced::wrap(def.engine(fs, 7), table(id).unwrap(), fs, 7);
+            let mut wet = Voiced::wrap(engine(), table(id).unwrap(), fs, 7);
             wet.set_control("room", 0.35);
             wet.note_on(64, 96);
             let mut wl = vec![0.0_f32; 16_384];

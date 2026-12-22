@@ -190,7 +190,6 @@ pub static CATALOG: &[InstrumentDef] = &[
 ];
 
 /// Brass that keeps the Dec 10 engine, voicing and room: the closest to their reference captures.
-/// Trombones have no reference capture and stay on today's engine.
 fn classic_brass(k: BrassKind) -> Option<crate::trumpet_classic::BrassKind> {
     use crate::trumpet_classic::BrassKind as C;
     Some(match k {
@@ -204,7 +203,11 @@ fn classic_brass(k: BrassKind) -> Option<crate::trumpet_classic::BrassKind> {
         BrassKind::Euphonium => C::Euphonium,
         BrassKind::BassTuba => C::BassTuba,
         BrassKind::ContrabassTuba => C::ContrabassTuba,
-        _ => return None,
+        BrassKind::AltoTrombone => C::AltoTrombone,
+        BrassKind::TenorTrombone => C::TenorTrombone,
+        BrassKind::TenorBassTrombone => C::TenorBassTrombone,
+        BrassKind::BassTrombone => C::BassTrombone,
+        BrassKind::DoubleBassTrombone => C::DoubleBassTrombone,
     })
 }
 

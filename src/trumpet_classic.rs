@@ -666,6 +666,7 @@ pub struct TrumpetVoice {
     buzz_inc: f64,
     buzz_k: f64,
     air_shelf: Biquad,
+    puff: BreathPuff,
     pink: PinkNoise,
     nz: f64,
     nz_a: f64,
@@ -797,6 +798,7 @@ impl TrumpetVoice {
             buzz_k: 1.0,
             smear: crate::reed::HfSmear::sized(fs_out, smear_size(kind), 0.55),
             air_shelf: Biquad::high_shelf(fs_out, 7000.0, 0.7, air_db(kind)),
+            puff: BreathPuff::new(kind, fs_out, seed),
             kind,
             spec,
             fs_out,
@@ -1723,6 +1725,7 @@ impl TrumpetVoice {
             let (wc, wp) = self.wander.tick();
             self.wander_c = wc;
             m = self.air_shelf.process(self.smear.process(m)) * (1.0 + WANDER_LEVEL * wp);
+            m += self.puff.tick(m, self.u_abs) * (0.5 + p.breath_noise.clamp(0.0, 1.0));
             if !self.gate && (self.rel.level() < 1e-4 || (self.gam < 1e-5 && self.energy < 1e-6)) {
                 self.active = false;
             }
@@ -2368,6 +2371,74 @@ fn air_db(kind: BrassKind) -> f64 {
     }
 }
 
+/// Breath heard on top of the tone: level under the note (dB) and how sharply it follows the
+/// flow through the lips. In the recordings it is not a steady hiss: it puffs once per lip
+/// cycle, 14-20 dB deep on a loud note and almost flat on a soft one, and keeps its distance
+/// to the note whatever the loudness.
+fn breath_puff(kind: BrassKind) -> Option<(f64, f64)> {
+    Some(match kind {
+        BrassKind::AltoTrombone => (-43.0, 4.0),
+        BrassKind::TenorTrombone => (-39.0, 3.0),
+        BrassKind::TenorBassTrombone => (-34.0, 3.0),
+        BrassKind::BassTrombone => (-32.0, 4.0),
+        BrassKind::DoubleBassTrombone => (-33.0, 3.0),
+        _ => return None,
+    })
+}
+
+/// Mean flow through the lips where the puffs start to deepen, and over how much more they do.
+const PUFF_SOFT: f64 = 0.12;
+const PUFF_RISE: f64 = 0.25;
+
+struct BreathPuff {
+    rng: Rng,
+    gain: f64,
+    q: f64,
+    hp: Biquad,
+    lp: Biquad,
+    lp2: Biquad,
+    k: f64,
+    tone: f64,
+    flow: f64,
+    shape: f64,
+}
+
+impl BreathPuff {
+    fn new(kind: BrassKind, fs: f64, seed: u64) -> Self {
+        let (db, q) = breath_puff(kind).unwrap_or((-200.0, 1.0));
+        Self {
+            rng: Rng::new(seed ^ 0x50FF_0003),
+            gain: if db > -150.0 { 10f64.powf(db / 20.0) } else { 0.0 },
+            q,
+            hp: Biquad::highpass(fs, 3500.0, 0.6),
+            lp: Biquad::lowpass(fs, 14800.0, 0.54),
+            lp2: Biquad::lowpass(fs, 14800.0, 1.31),
+            k: 1.0 - (-1.0 / (0.025 * fs)).exp(),
+            tone: 0.0,
+            flow: 0.0,
+            shape: 0.0,
+        }
+    }
+
+    #[inline]
+    fn tick(&mut self, m: f64, u: f64) -> f64 {
+        if self.gain == 0.0 {
+            return 0.0;
+        }
+        // (the air is there from the first moment of the note)
+        self.tone += if m * m > self.tone { 6.0 * self.k } else { self.k } * (m * m - self.tone);
+        self.flow += if u * u > self.flow { 6.0 * self.k } else { self.k } * (u * u - self.flow);
+        let r = self.flow.sqrt();
+        // lips that never quite close (soft notes) let the air through all the time
+        let deep = ((r - PUFF_SOFT) / PUFF_RISE).clamp(0.0, 1.0);
+        let deep = 0.35 + 0.6 * deep;
+        let s = 1.0 - deep + deep * (self.q * (u / (r + 1e-6)).clamp(1e-3, 2.0).ln()).exp();
+        self.shape += self.k * (s * s - self.shape);
+        let w = self.lp2.process(self.lp.process(self.hp.process(self.rng.next_bipolar())));
+        self.gain * (self.tone / (self.shape + 1e-9)).sqrt() * s * w
+    }
+}
+
 /// Turbulence that reaches the lips and turbulence heard as air, as shares of the engine's own.
 /// Fitted to how much one cycle differs from the next in the refs (four bands, held notes).
 fn air_split(kind: BrassKind) -> (f64, f64) {
@@ -2381,6 +2452,8 @@ fn air_split(kind: BrassKind) -> (f64, f64) {
         BrassKind::Euphonium => (0.2, 0.01),
         BrassKind::BassTuba => (0.35, 0.015),
         BrassKind::ContrabassTuba => (0.45, 0.0),
+        BrassKind::AltoTrombone | BrassKind::TenorTrombone => (0.3, 0.0),
+        k if k.is_trombone() => (0.4, 0.0),
         _ => (1.0, 0.0),
     }
 }
@@ -2395,6 +2468,7 @@ fn lip_buzz(kind: BrassKind) -> (f64, f64) {
         BrassKind::BassTuba => (3.0, 0.0),
         BrassKind::EbFlugelhorn | BrassKind::BbFlugelhorn | BrassKind::FrenchHornBb => (2.0, 0.0),
         BrassKind::BbTrumpet | BrassKind::CTrumpet | BrassKind::PiccoloTrumpet => (1.0, 0.0),
+        k if k.is_trombone() => (3.0, 0.0),
         _ => (0.0, 0.0),
     }
 }
@@ -2432,6 +2506,7 @@ impl Release {
         let (t1, t2, amt, fc) = match kind {
             BrassKind::EbFlugelhorn | BrassKind::BbFlugelhorn | BrassKind::FrenchHornF => (10.0, 300.0, 0.2, 1200.0),
             BrassKind::FrenchHornBb | BrassKind::Euphonium | BrassKind::BassTuba | BrassKind::ContrabassTuba => (10.0, 250.0, 0.3, 1200.0),
+            k if k.is_trombone() => (10.0, 250.0, 0.2, 2000.0),
             _ => (5.0, 200.0, 0.2, 3000.0),
         };
         let mut r = Self { t1, t2, amt, lp_c: 1.0 - (-TWO_PI * fc / fs).exp(), lp: 0.0, a: 1.0, b: 1.0, ka: 1.0, kb: 1.0, last: 0.0, fix: 0.0 };
