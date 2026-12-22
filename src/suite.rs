@@ -197,7 +197,7 @@ impl InstrumentDef {
     pub fn build(&self, fs: f64, seed: u64) -> Box<dyn PmsInstrument> {
         let engine = self.engine(fs, seed);
         // Engines restored to Dec 12 (reeds, orchestral flutes, brass) keep the Dec 12 voicing too.
-        if matches!(self.make, Make::Reed(_) | Make::Flute(_) | Make::Brass(_)) && !self.plays_current_trumpet() {
+        if matches!(self.make, Make::Reed(_) | Make::Flute(_) | Make::Brass(_)) {
             return match crate::voicing12::table(self.id) {
                 Some(v) => Box::new(crate::voicing12::Voiced::wrap(engine, v, fs, seed)),
                 None => engine,
@@ -209,30 +209,12 @@ impl InstrumentDef {
         }
     }
 
-    /// Bb, C and piccolo trumpet: built from `trumpet_main` (see `engine`).
-    fn plays_current_trumpet(&self) -> bool {
-        matches!(self.make, Make::Brass(BrassKind::BbTrumpet | BrassKind::CTrumpet | BrassKind::PiccoloTrumpet))
-    }
-
     /// The bare physics, without its voicing.
     pub fn engine(&self, fs: f64, seed: u64) -> Box<dyn PmsInstrument> {
         match self.make {
             Make::Strings(k, section) => {
                 let n = if section { k.default_section_players() } else { 1 };
                 Box::new(StringsSynth::new(k, fs, n, seed))
-            }
-            // The trumpets play the current brass engine with its learned exciter off: measured on
-            // single notes against the Iowa and VSCO recordings it is the closest trumpet, and the
-            // Dec 12 engine's tube only rings on the note itself. Every other brass keeps Dec 12.
-            Make::Brass(k) if self.plays_current_trumpet() => {
-                let kind = match k {
-                    BrassKind::CTrumpet => crate::trumpet_main::BrassKind::CTrumpet,
-                    BrassKind::PiccoloTrumpet => crate::trumpet_main::BrassKind::PiccoloTrumpet,
-                    _ => crate::trumpet_main::BrassKind::BbTrumpet,
-                };
-                let mut t = crate::trumpet_main::TrumpetSynth::new(kind, fs, seed);
-                t.set_control("exciter_ssm", 0.0);
-                Box::new(t)
             }
             Make::Brass(k) => Box::new(TrumpetSynth::new(k, fs, seed)),
             Make::Reed(k) => Box::new(ReedSynth::new(k, fs, seed)),

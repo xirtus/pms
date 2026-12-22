@@ -40,7 +40,6 @@ pub mod sexos;
 pub mod smf;
 pub mod suite;
 pub mod trumpet;
-pub mod trumpet_main;
 pub mod violin;
 pub mod vocal;
 pub mod wav;
