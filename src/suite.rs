@@ -22,7 +22,7 @@ use crate::bass::{BassKind, BassSynth};
 use crate::bowed_string::{InstrumentKind, MicroTuningPreset};
 use crate::didgeridoo::{DidgeridooKind, DidgeridooSynth};
 use crate::drums::{DrumKitPreset, DrumKitSynth};
-use crate::flute::{FluteKind, FluteSynth};
+use crate::flute::FluteKind;
 use crate::freereed::{FreeReedKind, FreeReedSynth};
 use crate::historic_keys::{HistoricKeyKind, HistoricKeySynth};
 use crate::instrument::PmsInstrument;
@@ -196,6 +196,13 @@ impl InstrumentDef {
 
     pub fn build(&self, fs: f64, seed: u64) -> Box<dyn PmsInstrument> {
         let engine = self.engine(fs, seed);
+        // Engines restored to Dec 12 (reeds, orchestral flutes, brass) keep the Dec 12 voicing too.
+        if matches!(self.make, Make::Reed(_) | Make::Flute(_) | Make::Brass(_)) {
+            return match crate::voicing12::table(self.id) {
+                Some(v) => Box::new(crate::voicing12::Voiced::wrap(engine, v, fs, seed)),
+                None => engine,
+            };
+        }
         match crate::voicing::table(self.id) {
             Some(v) => Box::new(crate::voicing::Voiced::wrap(engine, v, fs, seed)),
             None => engine,
@@ -211,7 +218,19 @@ impl InstrumentDef {
             }
             Make::Brass(k) => Box::new(TrumpetSynth::new(k, fs, seed)),
             Make::Reed(k) => Box::new(ReedSynth::new(k, fs, seed)),
-            Make::Flute(k) => Box::new(FluteSynth::with_kind(k, fs, seed)),
+            // The orchestral flutes play the Dec 12 engine (Andreas preferred it, Dec 21); the world
+            // winds keep the current flute.rs.
+            Make::Flute(k) => Box::new(crate::flute12::FluteSynth::with_kind(
+                match k {
+                    FluteKind::Concert => crate::flute12::FluteKind::Concert,
+                    FluteKind::Piccolo => crate::flute12::FluteKind::Piccolo,
+                    FluteKind::Alto => crate::flute12::FluteKind::Alto,
+                    FluteKind::Bass => crate::flute12::FluteKind::Bass,
+                    FluteKind::VariFlute => crate::flute12::FluteKind::VariFlute,
+                },
+                fs,
+                seed,
+            )),
             Make::Bass(k) => Box::new(BassSynth::new(k, fs, seed)),
             Make::Plucked(k) => Box::new(PluckedSynth::new(fs, k, seed)),
             Make::Piano(k) => Box::new(PianoSynth::new(k, fs, 32, seed)),

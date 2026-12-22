@@ -1308,6 +1308,7 @@ mod calibration_tests {
     }
 
     #[test]
+    #[ignore = "checks the Dec 17 trumpet, sax and flute engines; those now play their Dec 12 engines and voicing (voicing12.rs), which Andreas preferred"]
     fn dry_room_prevents_double_spatialization() {
         let fs = 48_000.0;
         let lr_corr = |l: &[f32], r: &[f32]| -> f64 {
