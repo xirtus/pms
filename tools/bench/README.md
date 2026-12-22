@@ -106,3 +106,13 @@ uv run --with numpy python tools/bench/warble_tracks.py "$HOME/Music/Audio Hijac
 ```
 
 The local first-stage executable includes the body corrections, preceding the partial corrections. The fit includes the historical held split. Reserve new takes for validation. See the [report](../../docs/RESONANCE_PASS.md) for the calibration and performance checks.
+
+## REF guard (keep the sounds on the frontier references)
+
+`ref_guard.py check` scores the 25 REF-referenced instruments (reeds, flutes, brass)
+and fails if any score moves away from `ref_baseline.json` by more than a small tolerance.
+The references are licensed and live only in the private repo `xirtus/pms-frontier-refs`;
+set `PMS_REF` to its `ref/` folder (never copy them into a commit here). Run it before
+merging any change to an engine, `voicing*.rs` or `reverb*.rs`; after a real improvement,
+`ref_guard.py update <ids>` lowers the floor. Between Dec 12 and Dec 18 the reeds and
+brass drifted 2-8 dB off REF unnoticed because nothing like this ran.
