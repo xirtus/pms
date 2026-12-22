@@ -1,0 +1,152 @@
+{
+ "alto_flute": {
+  "harm": 2.595,
+  "harm_ho": 2.472,
+  "spec": 2.408,
+  "noise": 2.799
+ },
+ "alto_sax": {
+  "harm": 0.795,
+  "harm_ho": 0.388,
+  "spec": 4.326,
+  "noise": 2.372
+ },
+ "baritone_sax": {
+  "harm": 0.514,
+  "harm_ho": 0.462,
+  "spec": 2.695,
+  "noise": 5.907
+ },
+ "bass_clarinet": {
+  "harm": 0.52,
+  "harm_ho": 0.528,
+  "spec": 3.116,
+  "noise": 2.803
+ },
+ "bass_flute": {
+  "harm": 2.648,
+  "harm_ho": 2.832,
+  "spec": 2.818,
+  "noise": 3.847
+ },
+ "bass_tuba": {
+  "harm": 1.816,
+  "harm_ho": 1.826,
+  "spec": 3.191,
+  "noise": 9.543
+ },
+ "bassoon": {
+  "harm": 0.592,
+  "harm_ho": 0.657,
+  "spec": 3.304,
+  "noise": 3.096
+ },
+ "bb_clarinet": {
+  "harm": 0.45,
+  "harm_ho": 0.424,
+  "spec": 3.031,
+  "noise": 2.965
+ },
+ "bb_flugelhorn": {
+  "harm": 7.23,
+  "harm_ho": 7.399,
+  "spec": 7.241,
+  "noise": 16.01
+ },
+ "bb_trumpet": {
+  "harm": 8.691,
+  "harm_ho": 7.424,
+  "spec": 9.128,
+  "noise": 15.037
+ },
+ "c_trumpet": {
+  "harm": 6.111,
+  "harm_ho": 5.136,
+  "spec": 7.413,
+  "noise": 11.601
+ },
+ "contrabass_tuba": {
+  "harm": 1.343,
+  "harm_ho": 1.286,
+  "spec": 3.929,
+  "noise": 3.667
+ },
+ "contrabassoon": {
+  "harm": 1.158,
+  "harm_ho": 0.741,
+  "spec": 2.969,
+  "noise": 4.036
+ },
+ "eb_flugelhorn": {
+  "harm": 3.245,
+  "harm_ho": 3.235,
+  "spec": 5.75,
+  "noise": 6.68
+ },
+ "english_horn": {
+  "harm": 1.004,
+  "harm_ho": 1.558,
+  "spec": 3.792,
+  "noise": 2.483
+ },
+ "euphonium": {
+  "harm": 1.347,
+  "harm_ho": 1.516,
+  "spec": 3.108,
+  "noise": 5.222
+ },
+ "flute": {
+  "harm": 2.438,
+  "harm_ho": 3.36,
+  "spec": 2.376,
+  "noise": 5.579
+ },
+ "french_horn_bb": {
+  "harm": 1.531,
+  "harm_ho": 1.65,
+  "spec": 4.184,
+  "noise": 4.637
+ },
+ "french_horn_f": {
+  "harm": 1.725,
+  "harm_ho": 2.206,
+  "spec": 4.2,
+  "noise": 8.712
+ },
+ "oboe": {
+  "harm": 1.344,
+  "harm_ho": 1.98,
+  "spec": 2.792,
+  "noise": 4.228
+ },
+ "piccolo": {
+  "harm": 1.497,
+  "harm_ho": 1.17,
+  "spec": 3.166,
+  "noise": 4.825
+ },
+ "piccolo_trumpet": {
+  "harm": 5.725,
+  "harm_ho": 6.427,
+  "spec": 8.674,
+  "noise": 15.469
+ },
+ "soprano_sax": {
+  "harm": 0.672,
+  "harm_ho": 1.139,
+  "spec": 3.226,
+  "noise": 2.37
+ },
+ "tenor_sax": {
+  "harm": 0.5,
+  "harm_ho": 0.518,
+  "spec": 3.015,
+  "noise": 3.858
+ },
+ "variflute": {
+  "harm": 2.58,
+  "harm_ho": 4.196,
+  "spec": 2.442,
+  "noise": 1.315
+ }
+}

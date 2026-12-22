@@ -32,6 +32,8 @@ pub mod presets;
 pub mod reed;
 pub mod resonator_fx;
 pub mod reverb;
+/// Dec 10 room, kept for the reeds (their SWAM calibration was made in it).
+pub mod reverb_classic;
 pub mod sexos;
 pub mod smf;
 pub mod suite;
@@ -42,6 +44,8 @@ pub mod wav;
 #[cfg(target_arch = "wasm32")]
 pub mod wasm_rt;
 pub mod voicing;
+/// Dec 10 voicing stage and tables, kept for the reeds.
+pub mod voicing_classic;
 pub mod wear;
 pub mod world_plucked;
 pub mod world_winds;

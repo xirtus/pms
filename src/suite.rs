@@ -196,6 +196,13 @@ impl InstrumentDef {
 
     pub fn build(&self, fs: f64, seed: u64) -> Box<dyn PmsInstrument> {
         let engine = self.engine(fs, seed);
+        // The reeds keep the Dec 10 voicing they were calibrated with against the SWAM captures
+        // (later voicing work drifted them 2-8 dB off; see tools/bench/swam_guard.py).
+        if matches!(self.make, Make::Reed(_)) {
+            if let Some(v) = crate::voicing_classic::table(self.id) {
+                return Box::new(crate::voicing_classic::Voiced::wrap(engine, v, fs, seed));
+            }
+        }
         match crate::voicing::table(self.id) {
             Some(v) => Box::new(crate::voicing::Voiced::wrap(engine, v, fs, seed)),
             None => engine,
