@@ -203,15 +203,25 @@ impl InstrumentDef {
                 None => engine,
             };
         }
-        match crate::voicing::table(self.id) {
+        let mut built: Box<dyn PmsInstrument> = match crate::voicing::table(self.id) {
             Some(v) => Box::new(crate::voicing::Voiced::wrap(engine, v, fs, seed)),
             None => engine,
+        };
+        if matches!(self.make, Make::Reed(ReedKind::TenorSax)) {
+            // The tenor sax's room starts at 0.35 instead of 1.0: the solo recordings are close and
+            // dry, and the full room added 12 to 39 dB below 160 Hz against them.
+            built.set_control("room", 0.35);
         }
+        built
     }
 
-    /// Bb, C and piccolo trumpet: built from `trumpet_main` (see `engine`).
+    /// Bb, C and piccolo trumpet and tenor sax: built from the current engines (see `engine`), with
+    /// the current voicing.
     fn plays_current_trumpet(&self) -> bool {
-        matches!(self.make, Make::Brass(BrassKind::BbTrumpet | BrassKind::CTrumpet | BrassKind::PiccoloTrumpet))
+        matches!(
+            self.make,
+            Make::Brass(BrassKind::BbTrumpet | BrassKind::CTrumpet | BrassKind::PiccoloTrumpet) | Make::Reed(ReedKind::TenorSax)
+        )
     }
 
     /// The bare physics, without its voicing.
@@ -235,6 +245,10 @@ impl InstrumentDef {
                 Box::new(t)
             }
             Make::Brass(k) => Box::new(TrumpetSynth::new(k, fs, seed)),
+            // The tenor sax plays the current reed engine (Dec 12 room): on four solo recordings it
+            // matches their spectrum within about 2 dB from 160 Hz up, where the Dec 12 engine is
+            // 13 dB too strong around 2.5 kHz. Every other reed keeps Dec 12.
+            Make::Reed(ReedKind::TenorSax) => Box::new(crate::reed_main::ReedSynth::new(crate::reed_main::ReedKind::TenorSax, fs, seed)),
             Make::Reed(k) => Box::new(ReedSynth::new(k, fs, seed)),
             // The orchestral flutes play the Dec 12 engine (Andreas preferred it, Dec 21); the world
             // winds keep the current flute.rs.
