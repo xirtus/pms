@@ -441,8 +441,9 @@ impl Voiced {
         let h = harmonic_filter(&db, 440.0 * 2f64.powf((self.note - 69.0) / 12.0), self.fs);
         match &mut self.comb {
             Some(c) => {
-                if c.mix >= 0.5 {
-                    std::mem::swap(&mut c.old, &mut c.now);
+                // caught in mid-fade, the new fade starts from what is sounding now
+                for (o, n) in c.old.iter_mut().zip(&c.now) {
+                    *o += (n - *o) * c.mix;
                 }
                 c.now = h;
                 c.mix = 0.0;

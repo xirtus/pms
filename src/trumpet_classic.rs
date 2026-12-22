@@ -406,7 +406,7 @@ impl Default for TrumpetParams {
             flutter_tongue: 0.0,
             breath_noise: 0.5,
             half_valve: 0.0,
-            valve_noise: 0.35,
+            valve_noise: 0.04,
             mute: MuteType::Open,
             mute_wah: 1.0,
             hand_stop: 0.0,
@@ -457,6 +457,9 @@ impl Ring {
     fn clear(&mut self) {
         self.buf.fill(0.0);
     }
+    fn scale(&mut self, k: f64) {
+        self.buf.iter_mut().for_each(|v| *v *= k);
+    }
     #[inline]
     fn write(&mut self, x: f64) {
         self.buf[self.w] = x;
@@ -494,6 +497,10 @@ struct Svf {
 }
 
 impl Svf {
+    fn scale(&mut self, k: f64) {
+        self.s1 *= k;
+        self.s2 *= k;
+    }
     #[inline]
     fn tick(&mut self, x: f64, g: f64, k: f64) -> (f64, f64, f64) {
         let hp = (x - (g + k) * self.s1 - self.s2) / (1.0 + g * (g + k));
@@ -523,6 +530,14 @@ struct Fingering {
 }
 
 const VALVE_BITS: [u32; 7] = [0b000, 0b010, 0b001, 0b011, 0b110, 0b101, 0b111];
+/// How fast the tube follows the ear: seconds, or this share of a period on low notes.
+const EAR_S: f64 = 0.006;
+const EAR_PERIODS: f64 = 0.4;
+/// How much of an error one cycle corrects, at most. High notes correct less per cycle, or the ear
+/// would answer faster than the tube moves and the pitch would hunt.
+const EAR_GAIN: f64 = 0.3;
+/// Each of the two stages that smooth the pitch wheel, s.
+const BEND_S: f64 = 0.006;
 /// Sharpness of each valve combination when every slide is tuned alone, cents.
 const VALVE_SHARP: [f64; 7] = [0.0, 0.0, 0.0, 1.0, 5.0, 14.0, 28.0];
 
@@ -641,6 +656,15 @@ pub struct TrumpetVoice {
     wander: crate::reed::SustainWander,
     wander_c: f64,
     smear: crate::reed::HfSmear,
+    rel: Release,
+    /// Share of the turbulence that reaches the lips, and the share heard as air.
+    air_in: f64,
+    air_out: f64,
+    nz_rms: f64,
+    buzz: f64,
+    buzz_ph: f64,
+    buzz_inc: f64,
+    buzz_k: f64,
     air_shelf: Biquad,
     pink: PinkNoise,
     nz: f64,
@@ -658,6 +682,10 @@ pub struct TrumpetVoice {
     zc_t: f64,
     zc_frac: f64,
     trim: f64,
+    /// the tube's own copy of `trim`: the player moves there, never jumps
+    trim_s: f64,
+    /// cycles the ear still ignores: a cycle that straddles two notes has no pitch
+    ear_wait: u8,
     assist: f64,
     lip_trim: f64,
     f0: f64,
@@ -689,12 +717,19 @@ pub struct TrumpetVoice {
     fall: f64,
     vib_phase: f64,
     vib_wander: f64,
+    /// This swing of the vibrato: its pace and its size (1 = as asked).
+    vib_pace: f64,
+    vib_size: f64,
+    bend_slow: f64,
+    /// the wheel as the tube follows it: it glides over steps in the wheel's data
+    bend: [f64; 2],
     vib_env: f64,
     drift: f64,
     growl_phase: f64,
     growl_lp: f64,
     flutter_phase: f64,
     flutter_jit: f64,
+    flutter_bite: f64,
     shake_phase: f64,
     ctl_n: usize,
     energy: f64,
@@ -752,6 +787,14 @@ impl TrumpetVoice {
         let mut v = Self {
             wander: crate::reed::SustainWander::new(seed, fs_out),
             wander_c: 0.0,
+            rel: Release::new(kind, fs_os),
+            air_in: air_split(kind).0,
+            air_out: air_split(kind).1,
+            nz_rms: 1.0,
+            buzz: 0.0,
+            buzz_ph: 0.0,
+            buzz_inc: 0.0,
+            buzz_k: 1.0,
             smear: crate::reed::HfSmear::sized(fs_out, smear_size(kind), 0.55),
             air_shelf: Biquad::high_shelf(fs_out, 7000.0, 0.7, air_db(kind)),
             kind,
@@ -831,6 +874,8 @@ impl TrumpetVoice {
             zc_t: 0.0,
             zc_frac: 0.0,
             trim: 1.0,
+            trim_s: 1.0,
+            ear_wait: 0,
             assist: 0.0,
             lip_trim: 1.0,
             f0: hz(mid),
@@ -860,12 +905,17 @@ impl TrumpetVoice {
             fall: 0.0,
             vib_phase: 0.0,
             vib_wander: 0.4,
+            vib_pace: 1.0,
+            vib_size: 1.0,
+            bend_slow: 0.0,
+            bend: [0.0; 2],
             vib_env: 0.0,
             drift: 0.0,
             growl_phase: 0.0,
             growl_lp: 0.0,
             flutter_phase: 0.0,
             flutter_jit: 1.0,
+            flutter_bite: 0.72,
             shake_phase: 0.0,
             ctl_n: 0,
             energy: 0.0,
@@ -964,13 +1014,31 @@ impl TrumpetVoice {
             // The player knows roughly where the note sits before the ear takes over:
             // loaded lips run a little flat of the air column, more so when blown hard.
             self.trim = 2f64.powf(-(10.0 + 18.0 * (p.expression + p.pressure).clamp(0.0, 1.0)) / 1200.0);
+            self.trim_s = self.trim;
+            self.d_f = 0.0;
+            self.bend = [p.pitch_bend; 2];
+            self.bend_slow = p.pitch_bend;
+            self.ear_wait = 0;
             self.lip_note = note;
             self.expr = (p.expression + p.pressure).clamp(0.0, 1.0);
             self.ctl_n = 0;
             self.dd_f = 0.0;
             self.dd_b = 0.0;
             self.energy = 0.0;
+            self.rel.reset();
         } else {
+            if !self.gate {
+                // caught in its release: the air column holds what was left of the note
+                let k = self.rel.resume();
+                self.fwd.scale(k);
+                self.back.scale(k);
+                for f in [&mut self.lip, &mut self.bell, &mut self.servo] {
+                    f.scale(k);
+                }
+                for v in [&mut self.visc, &mut self.dc_x1, &mut self.dc_y1, &mut self.pc, &mut self.ubb, &mut self.dp, &mut self.gam, &mut self.adv, &mut self.sv_prev, &mut self.sv_amp] {
+                    *v *= k;
+                }
+            }
             // Re-tongued while still sounding: the tube moves like a slur, the tongue interrupts.
             self.begin_transition(note, f, p, true);
         }
@@ -1004,6 +1072,12 @@ impl TrumpetVoice {
             self.click_env = 0.25 * p.valve_noise;
         }
         if fresh {
+            let f0 = 440.0 * 2f64.powf((note - 69.0) / 12.0);
+            let (depth, phase) = lip_buzz(self.kind);
+            self.buzz = depth;
+            self.buzz_ph = phase;
+            self.buzz_inc = TWO_PI * f0 / self.fs_os;
+            self.buzz_k = (-f0 / (4.0 * self.fs_os)).exp();
             self.control(p);
             self.d_f += self.dd_f * CTL as f64;
             self.d_b += self.dd_b * CTL as f64;
@@ -1037,6 +1111,7 @@ impl TrumpetVoice {
             (1u8, (18.0 * leg * sticky + 0.5 * p.portamento_ms).max(4.0))
         };
         self.tr_kind = kind;
+        self.ear_wait = 2;
         if kind == 0 {
             self.tr = 0.0;
             self.n_act = self.n_new;
@@ -1173,13 +1248,25 @@ impl TrumpetVoice {
             self.vib_wander -= TWO_PI;
         }
         // A natural-rate control also sets the pace of the player's involuntary drift.
-        let vib_hz = p.vibrato_rate.clamp(0.5, 12.0) * (1.0 + 0.05 * self.vib_wander.sin());
+        let vib_hz = p.vibrato_rate.clamp(0.5, 12.0) * (1.0 + 0.05 * self.vib_wander.sin()) * self.vib_pace;
         self.vib_phase += TWO_PI * vib_hz * dt;
         if self.vib_phase >= TWO_PI {
             self.vib_phase -= TWO_PI;
+            // no two swings alike (the swing starts at zero, so a new size makes no step)
+            self.vib_pace = 1.0 + 0.10 * self.w_rng.next_bipolar();
+            self.vib_size = 1.0 + 0.30 * self.w_rng.next_bipolar();
         }
         self.vib_env += (1.0 - self.vib_env) * dt / 0.12;
-        let vib = self.vib_phase.sin();
+        let vib = self.vib_phase.sin() * self.vib_size;
+        for k in 0..2 {
+            let to = if k == 0 { p.pitch_bend } else { self.bend[0] };
+            self.bend[k] += (dt / BEND_S).min(1.0) * (to - self.bend[k]);
+        }
+        // the moving part of the wheel is a vibrato too
+        self.bend_slow += (dt / 0.09).min(1.0) * (self.bend[1] - self.bend_slow);
+        // (a shake is a few tenths of a semitone; anything larger is a bend, and is left alone)
+        let mv = self.bend[1] - self.bend_slow;
+        let shake_st = mv / (1.0 + (mv / 0.4).powi(4));
         let vtype = p.vibrato_type.clamp(0.0, 1.0);
         self.drift += dt * 2.0 * (self.w_rng_free() - self.drift);
         let support = p.air_support.clamp(0.0, 1.0);
@@ -1215,6 +1302,7 @@ impl TrumpetVoice {
         let cents = self.static_cents
             + p.dynamic_pitch.clamp(0.0, 1.0) * 30.0 * (self.expr - 0.7)
             + p.vibrato_depth * self.vib_env * vib
+            + 70.0 * shake_st
             + (1.0 - support) * 14.0 * self.drift
             + 1.2 * self.drift * (p.vibrato_rate / 5.3)
             + WANDER_CENTS * self.wander_c
@@ -1223,7 +1311,7 @@ impl TrumpetVoice {
             + scoop
             + fall;
         let tune = (p.tuning_hz / 440.0).clamp(0.8, 1.25);
-        let semis = p.pitch_bend + cents / 100.0;
+        let semis = self.bend[1] + cents / 100.0;
         let f_lo = hz(self.spec.note_min - 1.0);
         let f_hi = hz(self.spec.note_max + 1.0);
         let f0 = (tune * hz(self.lip_note + semis)).clamp(f_lo, f_hi);
@@ -1238,6 +1326,8 @@ impl TrumpetVoice {
         // Growl: the player sings into the instrument; the sung tone modulates the breath.
         let growl = p.growl.clamp(0.0, 1.0);
         let mut gmod = 1.0 + 0.35 * vtype * vib * self.vib_env + (1.0 - support) * 0.25 * self.drift;
+        // the note is blown harder as it dips and eases off as it rises, as in the refs
+        gmod *= 1.0 - 0.9 * (shake_st + 0.01 * p.vibrato_depth * self.vib_env * vib);
         if growl > 0.0 {
             let fg = if p.growl_freq > 20.0 { p.growl_freq } else { self.spec.growl_hz };
             self.growl_lp += 0.02 * (self.w_rng.next_bipolar() - self.growl_lp);
@@ -1257,7 +1347,11 @@ impl TrumpetVoice {
             // a fall or doit is blown through: the breath lasts while the pitch goes
             let blown = if p.fall != 0.0 { 140.0 * p.fall.abs() } else { 0.0 };
             let rel_ms = x[X_REL] * (1.0 - 0.6 * stacc) * (1.0 + 0.8 * w_exc) * 4f64.powf(0.5 - self.rel_vel) + blown;
-            self.gam_c = 1.0 - (-1.0 / (rel_ms.max(1.0) * 0.001 * self.fs_os)).exp();
+            // The breath stays behind the note while it fades: starved lips flip to the next
+            // partial and the note blooms again an octave up. The fade itself is `rel`.
+            self.gam_tgt = gam_full;
+            self.gam_c = 1.0 - (-1.0 / (0.004 * self.fs_os)).exp();
+            self.rel.stretch(rel_ms / x[X_REL].max(1.0), blown, self.fs_os);
         }
         // Flutter tongue: the rolled tongue chops the flow.
         let fl = p.flutter_tongue.clamp(0.0, 1.0);
@@ -1266,10 +1360,12 @@ impl TrumpetVoice {
             self.flutter_phase += rate * dt;
             if self.flutter_phase >= 1.0 {
                 self.flutter_phase -= 1.0;
-                self.flutter_jit = 1.0 + 0.10 * self.w_rng.next_bipolar();
+                // a tongue never rolls evenly: each beat has its own length and its own bite
+                self.flutter_jit = 1.0 + 0.25 * self.w_rng.next_bipolar();
+                self.flutter_bite = 0.72 * (1.0 + 0.45 * self.w_rng.next_bipolar());
             }
             let c = (TWO_PI * self.flutter_phase).cos();
-            let tgt = 1.0 - fl.powf(1.4) * 0.6 * (0.5 - 0.5 * c).powf(2.5);
+            let tgt = 1.0 - fl.powf(1.4) * 0.6 * self.flutter_bite * (0.5 - 0.5 * c).powf(2.5);
             self.fl_gate += 0.35 * (tgt - self.fl_gate);
         } else {
             self.fl_gate += 0.35 * (1.0 - self.fl_gate);
@@ -1351,8 +1447,10 @@ impl TrumpetVoice {
         self.noise_amp = x[X_NOISE] * bn_gain + 0.3 * leak;
         self.jit_amp = (x[X_JIT] * bn_gain).min(0.9);
         self.jit_a = 1.0 - (-TWO_PI * x[X_JIT_BW] / self.fs_os).exp();
-        self.noise_q = x[X_NOISE_Q];
+        // (the ref euphonium's air grows less with loudness than its table says)
+        self.noise_q = x[X_NOISE_Q] - if self.kind == BrassKind::Euphonium { 1.2 } else { 0.0 };
         self.nz_a = 1.0 - (-TWO_PI * x[X_NOISE_LP] / self.fs_os).exp();
+        self.nz_rms = (self.nz_a / (2.0 - self.nz_a)).sqrt();
 
         // --- tube length: N periods of the note minus everything else in the loop ----
         let w0 = TWO_PI * f0 / self.fs_os;
@@ -1366,9 +1464,13 @@ impl TrumpetVoice {
         let comp_d = (lag_bell + lag_visc - lead_dc + lag_mp) / w0 + 1.0;
         let n_loop = if x[X_TUBE] >= 0.5 { 1.0 } else { 1.0 / self.n_tube };
         let period_a = self.fs_os / f_tube * n_loop;
-        let trim = 1.0 + p.ear.clamp(0.0, 1.0) * (self.trim - 1.0);
+        self.trim_s += (self.ctl_dt / EAR_S.max(EAR_PERIODS / self.f0)).min(1.0) * (self.trim - self.trim_s);
+        let trim = 1.0 + p.ear.clamp(0.0, 1.0) * (self.trim_s - 1.0);
         let total = (period_a * trim - comp_d).clamp(6.0, self.max_d);
-        let df = (0.5 * total).floor().max(3.0);
+        // the way back takes up every change of length at once, the way out follows slowly:
+        // moving the forward read under a passing crest tears it
+        let half = 0.5 * total;
+        let df = if self.tr > 0.0 || self.d_f < 3.0 { half } else { self.d_f + (self.ctl_dt / 0.05) * (half - self.d_f) }.max(3.0);
         let db = (total - df).max(2.5);
         self.dd_f = (df - self.d_f) / CTL as f64;
         self.dd_b = (db - self.d_b) / CTL as f64;
@@ -1397,6 +1499,16 @@ impl TrumpetVoice {
         let (l_lp, l_bp, _) = self.lip.tick(self.dp, self.lip_g, self.lip_k_eff);
         let h = self.h0 + self.lip_gc * l_lp - self.lip_gs * l_bp;
         self.lip_k_eff = if h < 0.0 { self.lip_k * (1.0 + self.coll * (-h / (self.h0 + 1e-3)).min(1.0)) } else { self.lip_k };
+        let h = if self.buzz > 1e-3 {
+            self.buzz_ph += self.buzz_inc;
+            if self.buzz_ph >= TWO_PI {
+                self.buzz_ph -= TWO_PI;
+            }
+            self.buzz *= self.buzz_k;
+            h + self.buzz * self.h0 * self.buzz_ph.sin()
+        } else {
+            h
+        };
         // lips cannot open without limit
         let h = h.min(12.0 * self.h0 + 0.05);
         let w = self.rng.next_bipolar();
@@ -1413,7 +1525,11 @@ impl TrumpetVoice {
         self.nz += self.nz_a * (w - self.nz);
         // (the fluctuation cannot exceed the flow that carries it)
         let lim = 0.7 * self.u_abs;
-        let un = (self.noise_amp * self.nz * (self.noise_q * (self.u_abs + 1e-9).ln()).exp()).clamp(-lim, lim);
+        let rough = self.noise_amp * (self.noise_q * (self.u_abs + 1e-9).ln()).exp();
+        // Little of it reaches the lips: noise inside the loop shakes the tone from cycle to
+        // cycle and grinds it up. Most is heard as air on top of a clean tone.
+        let un = (self.air_in * rough * self.nz).clamp(-lim, lim);
+        let air = self.air_out * (rough * self.nz_rms * w).clamp(-lim, lim);
 
         // cup: C dp/dt = u_lip + u_noise - u_backbore, with Bernoulli flow solved implicitly
         let gam = self.gam * self.gam_mod;
@@ -1486,8 +1602,12 @@ impl TrumpetVoice {
             self.zc_t = 0.0;
             let e = (period * self.f0 / self.fs_os).ln();
             if a.max(self.sv_amp) > 1e-4 {
-                if e.abs() < 0.2 {
-                    self.trim = (self.trim * (-0.5 * e).exp()).clamp(0.85, 1.18);
+                if self.ear_wait > 0 {
+                    if self.tr <= 0.0 {
+                        self.ear_wait -= 1;
+                    }
+                } else if e.abs() < 0.2 {
+                    self.trim = (self.trim * (-(0.12 / (EAR_S * self.f0)).min(EAR_GAIN) * e).exp()).clamp(0.85, 1.18);
 
                     self.off_n = 0;
                 } else {
@@ -1498,7 +1618,7 @@ impl TrumpetVoice {
         self.sv_prev = sb;
 
         self.energy += 0.0005 * (b_hp.abs() + self.gam - self.energy);
-        b_hp + self.leak * 0.2 * pp
+        b_hp + air + self.leak * 0.2 * pp
     }
 
     /// Radiation filter of a mute: four sections and a gain. `sc` scales with the bell size.
@@ -1595,13 +1715,15 @@ impl TrumpetVoice {
             }
             self.ctl_n = (self.ctl_n + 2) % CTL;
             let s0 = self.tick();
+            let s0 = self.rel.process(s0, self.gate);
             let s1 = self.tick();
+            let s1 = self.rel.process(s1, self.gate);
             m = self.decimator.decimate(s0, s1) * self.out_gain;
             // a player's breath and lip never hold still (fitted on held REF notes)
             let (wc, wp) = self.wander.tick();
             self.wander_c = wc;
             m = self.air_shelf.process(self.smear.process(m)) * (1.0 + WANDER_LEVEL * wp);
-            if !self.gate && self.gam < 1e-5 && self.energy < 1e-6 {
+            if !self.gate && (self.rel.level() < 1e-4 || (self.gam < 1e-5 && self.energy < 1e-6)) {
                 self.active = false;
             }
 
@@ -2237,11 +2359,43 @@ mod tests {
 /// harmonics than this bore radiates. Fitted on the bench (spectrum and noise).
 fn air_db(kind: BrassKind) -> f64 {
     match kind {
-        BrassKind::FrenchHornF | BrassKind::BassTuba => 12.0,
+        BrassKind::FrenchHornF => 12.0,
         BrassKind::ContrabassTuba => 10.0,
         BrassKind::Euphonium | BrassKind::BbFlugelhorn => 6.0,
         BrassKind::FrenchHornBb => 3.0,
+        BrassKind::BassTuba => 2.0,
         _ => 0.0,
+    }
+}
+
+/// Turbulence that reaches the lips and turbulence heard as air, as shares of the engine's own.
+/// Fitted to how much one cycle differs from the next in the refs (four bands, held notes).
+fn air_split(kind: BrassKind) -> (f64, f64) {
+    match kind {
+        BrassKind::BbTrumpet => (0.1, 0.03),
+        BrassKind::CTrumpet => (0.25, 0.06),
+        BrassKind::BbFlugelhorn => (0.25, 0.02),
+        BrassKind::EbFlugelhorn => (0.5, 0.008),
+        BrassKind::FrenchHornF => (0.42, 0.0),
+        BrassKind::FrenchHornBb => (0.4, 0.0),
+        BrassKind::Euphonium => (0.2, 0.01),
+        BrassKind::BassTuba => (0.35, 0.015),
+        BrassKind::ContrabassTuba => (0.45, 0.0),
+        _ => (1.0, 0.0),
+    }
+}
+
+/// The lips already buzz when the air reaches them: swing at the start of a note (in rest
+/// openings, gone after a few periods) and its phase. Without it the oscillation has to grow
+/// out of the noise, which takes a low tuba more than 100 ms. Fitted to when the refs speak.
+fn lip_buzz(kind: BrassKind) -> (f64, f64) {
+    match kind {
+        BrassKind::ContrabassTuba => (8.0, PI),
+        BrassKind::FrenchHornF | BrassKind::Euphonium => (5.0, 0.0),
+        BrassKind::BassTuba => (3.0, 0.0),
+        BrassKind::EbFlugelhorn | BrassKind::BbFlugelhorn | BrassKind::FrenchHornBb => (2.0, 0.0),
+        BrassKind::BbTrumpet | BrassKind::CTrumpet | BrassKind::PiccoloTrumpet => (1.0, 0.0),
+        _ => (0.0, 0.0),
     }
 }
 
@@ -2252,5 +2406,76 @@ fn smear_size(kind: BrassKind) -> f64 {
         BrassKind::FrenchHornBb => 2.5,
         BrassKind::FrenchHornF | BrassKind::BassTuba | BrassKind::EbFlugelhorn => 2.0,
         _ => 1.0,
+    }
+}
+
+/// The fade after the key is let go, fitted to the recorded releases: the direct sound stops
+/// within a few hundredths of a second and a darker remainder rings on.
+struct Release {
+    t1: f64,
+    t2: f64,
+    amt: f64,
+    lp_c: f64,
+    lp: f64,
+    /// Fast fade (1 while the note is held) and the slow one that follows it.
+    a: f64,
+    b: f64,
+    ka: f64,
+    kb: f64,
+    last: f64,
+    fix: f64,
+}
+
+impl Release {
+    fn new(kind: BrassKind, fs: f64) -> Self {
+        // fast fade ms, slow fade ms, share of the slow one, its top in Hz
+        let (t1, t2, amt, fc) = match kind {
+            BrassKind::EbFlugelhorn | BrassKind::BbFlugelhorn | BrassKind::FrenchHornF => (10.0, 300.0, 0.2, 1200.0),
+            BrassKind::FrenchHornBb | BrassKind::Euphonium | BrassKind::BassTuba | BrassKind::ContrabassTuba => (10.0, 250.0, 0.3, 1200.0),
+            _ => (5.0, 200.0, 0.2, 3000.0),
+        };
+        let mut r = Self { t1, t2, amt, lp_c: 1.0 - (-TWO_PI * fc / fs).exp(), lp: 0.0, a: 1.0, b: 1.0, ka: 1.0, kb: 1.0, last: 0.0, fix: 0.0 };
+        r.stretch(1.0, 0.0, fs);
+        r
+    }
+
+    fn reset(&mut self) {
+        (self.a, self.b, self.lp, self.last, self.fix) = (1.0, 1.0, 0.0, 0.0, 0.0);
+    }
+
+    /// `k` scales the fade (release velocity, staccato); `blown` adds breath time in ms (falls).
+    fn stretch(&mut self, k: f64, blown: f64, fs: f64) {
+        self.ka = (-1.0 / ((self.t1 * k + blown).max(1.0) * 0.001 * fs)).exp();
+        self.kb = (-1.0 / ((self.t2 * k.min(1.5) + blown).max(2.0) * 0.001 * fs)).exp();
+    }
+
+    fn level(&self) -> f64 {
+        self.a.max(self.amt * (self.b - self.a))
+    }
+
+    /// Back to a held note; returns how much of it was left.
+    fn resume(&mut self) -> f64 {
+        let k = self.a + self.amt * (self.b - self.a).max(0.0);
+        self.a = 1.0;
+        self.b = 1.0;
+        self.lp *= k;
+        self.fix = f64::NAN;
+        k
+    }
+
+    #[inline]
+    fn process(&mut self, x: f64, gate: bool) -> f64 {
+        self.lp += self.lp_c * (x - self.lp);
+        if self.fix.is_nan() {
+            // the first sample after a catch carries on from the last one
+            self.fix = self.last - x;
+        }
+        if !gate {
+            self.a *= self.ka;
+            self.b *= self.kb;
+        }
+        self.fix *= 0.98;
+        self.last = self.a * x + self.amt * (self.b - self.a) * self.lp + self.fix;
+        self.last
     }
 }

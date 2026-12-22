@@ -30,10 +30,10 @@
   "noise": 2.529
  },
  "bass_tuba": {
-  "harm": 0.72,
-  "harm_ho": 0.863,
-  "spec": 2.508,
-  "noise": 3.426
+  "harm": 0.759,
+  "harm_ho": 0.864,
+  "spec": 2.745,
+  "noise": 1.237
  },
  "bassoon": {
   "harm": 0.592,
@@ -48,28 +48,28 @@
   "noise": 2.94
  },
  "bb_flugelhorn": {
-  "harm": 3.278,
-  "harm_ho": 4.507,
-  "spec": 5.154,
-  "noise": 5.865
+  "harm": 3.32,
+  "harm_ho": 4.59,
+  "spec": 4.984,
+  "noise": 5.392
  },
  "bb_trumpet": {
-  "harm": 2.563,
-  "harm_ho": 2.672,
-  "spec": 6.098,
-  "noise": 1.889
+  "harm": 2.734,
+  "harm_ho": 2.044,
+  "spec": 5.89,
+  "noise": 2.398
  },
  "c_trumpet": {
-  "harm": 3.693,
-  "harm_ho": 4.838,
-  "spec": 5.776,
-  "noise": 4.468
+  "harm": 3.517,
+  "harm_ho": 4.648,
+  "spec": 5.279,
+  "noise": 4.491
  },
  "contrabass_tuba": {
-  "harm": 0.414,
-  "harm_ho": 0.335,
-  "spec": 2.907,
-  "noise": 1.873
+  "harm": 0.499,
+  "harm_ho": 0.415,
+  "spec": 2.589,
+  "noise": 0.728
  },
  "contrabassoon": {
   "harm": 1.157,
@@ -78,10 +78,10 @@
   "noise": 4.034
  },
  "eb_flugelhorn": {
-  "harm": 0.83,
-  "harm_ho": 1.316,
-  "spec": 2.769,
-  "noise": 4.805
+  "harm": 0.926,
+  "harm_ho": 1.427,
+  "spec": 2.851,
+  "noise": 1.31
  },
  "english_horn": {
   "harm": 1.003,
@@ -90,10 +90,10 @@
   "noise": 2.483
  },
  "euphonium": {
-  "harm": 0.609,
-  "harm_ho": 0.7,
-  "spec": 2.537,
-  "noise": 3.261
+  "harm": 0.685,
+  "harm_ho": 0.876,
+  "spec": 2.237,
+  "noise": 1.361
  },
  "flute": {
   "harm": 1.395,
@@ -102,16 +102,16 @@
   "noise": 1.122
  },
  "french_horn_bb": {
-  "harm": 0.68,
-  "harm_ho": 0.977,
-  "spec": 2.701,
-  "noise": 5.537
+  "harm": 0.683,
+  "harm_ho": 1.01,
+  "spec": 2.671,
+  "noise": 1.57
  },
  "french_horn_f": {
-  "harm": 0.642,
-  "harm_ho": 0.671,
-  "spec": 3.513,
-  "noise": 6.304
+  "harm": 0.795,
+  "harm_ho": 0.664,
+  "spec": 2.58,
+  "noise": 2.177
  },
  "oboe": {
   "harm": 1.343,
@@ -126,10 +126,10 @@
   "noise": 4.42
  },
  "piccolo_trumpet": {
-  "harm": 2.782,
-  "harm_ho": 3.558,
-  "spec": 5.588,
-  "noise": 6.537
+  "harm": 2.796,
+  "harm_ho": 3.892,
+  "spec": 5.574,
+  "noise": 6.654
  },
  "soprano_sax": {
   "harm": 0.672,
