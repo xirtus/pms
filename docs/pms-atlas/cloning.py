@@ -18,6 +18,12 @@ EARS = [
     ("Guitar or harp too clean", "ripple of each partial around its own decay", "guitar h2 4.2 / 0.1 dB", "One vibration per partial. Real strings move in two planes that beat.", "Second polarization with its own level, decay, detune and phase", "plucked/partials.py"),
     ("No wood in the pluck", "energy between partials in the first 170 ms", "guitar E4 -13 / -28 dB", "The body was only heard through the string.", "Body modes struck by the release itself", "plucked/partials.py"),
     ("Pluck too spiky", "10% to 70% rise time", "5-9 ms in every reference", "The string was let go within a sample.", "Fingertip slip of about 12 ms; every partial in its measured phase", "plucked/partials.py"),
+    ("Violin filtered, no rosin", "frequency below which half the non-note residual lies", "violin 3.4 kHz / 1.1 kHz (Dec 16), 2.9-3.1 kHz (Dec 19)", "The bow hiss path sat 5-10 dB low at 4-8 kHz and stopped at 7.2 kHz.", "Solo violin hiss_scale 0.29 -> 2.0, hiss corner 7.2 -> 11 kHz; HNR 27.4-27.8 against 27.6-27.8 (RESIDUE_FIXES.md)", "residue.py"),
+    ("Bowing too smooth", "kurtosis of the 1-10 kHz residual in the sustain", "violin f 62 / 3.3", "Real bowing has about ten 20 ms scrape bursts per held note; the model has only steady hiss.", "Not fixed yet: rare, pressure-dependent slip events", "residue.py"),
+    ("Piano has no hammer", "attack burst of the residual over the sustained tone", "upright 7.8-14.3 dB / grand 0.4 dB", "Knock grows 1.4 dB per dB of tone in the reference, but its level in the model is too low.", "Direct keybed/hammer knock (piano.rs Knock): upright 8.0-13.8 dB, grand 4.6-8.6 dB. Sustain noise still missing (RESIDUE_FIXES.md)", "residue.py"),
+    ("Trumpet gets hissy when loud", "dB of residual per dB of harmonics between p and f", "1.05 / 2.48", "Turbulence grows too fast with flow and sits too high (half power 1.3-1.6 / 3.0 kHz).", "Measured again Dec 19 with DC removed: the forte was too clean, not too hissy. bb_trumpet X_NOISE 0.55, X_NOISE_Q 0.8, X_NOISE_LP 1000; HNR 32.6-35.4 against 33.6-34.0 (RESIDUE_FIXES.md)", "residue.py"),
+    ("Sub-audio drift", "share of energy under 20 Hz in the sustain", "none / violin -13 to -20 dB, trumpet -22 to -32 dB re total", "Mean bore flow and slow bow drift reached the output; it inflated every noise measure by up to 16 dB.", "Two cascaded 12 Hz DC blockers on the violin-family and brass outputs (RESIDUE_FIXES.md)", "residue.py"),
+    ("Winds too pure", "harmonics over everything else in the sustain", "flute 32-38 / 41-48 dB", "Breath sits about 10 dB low at 2-4 kHz.", "Not fixed yet: air_gain, air_fc, breath_noise, clarinet noise_sync", "residue.py"),
 ]
 
 EDGE = [
@@ -111,6 +117,7 @@ def section():
         ("Struck or plucked.", "<code>drums/modal.py</code> or <code>plucked/partials.py analyse</code>, then <code>step</code> until the level error stops falling."),
         ("Blown or bowed.", "<code>clone.py auto &lt;id&gt;</code> runs regions, harmonics, player search, pruning, onset and release, and rolls back an instrument that did not improve."),
         ("Prove it.", "<code>clone.py harm --hold</code> for unseen notes, <code>gate.py</code> for every note, control and wear level, <code>cargo test</code>."),
+        ("Noise.", "<code>residue.py split</code> takes the notes out and measures what is left: breath, bow, tonguing, knock and room. Method and findings: <code>docs/pms-atlas/RESIDUE.md</code>."),
         ("Listen.", "<code>listen.py</code> builds the page. One sentence from a listener is worth more than another decimal: turn it into a metric and start again.")])
     return rooms(f"""
 <section id="sec-clone">

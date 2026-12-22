@@ -1,0 +1,4004 @@
+[
+ {
+  "pms": "flute",
+  "app": "REF Flute 3",
+  "range": [
+   62,
+   93
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     71,
+     73,
+     75,
+     76,
+     78,
+     80,
+     82,
+     83
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     71,
+     75,
+     78,
+     80,
+     83
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     71,
+     75,
+     78,
+     83
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     71,
+     75,
+     78,
+     83,
+     87,
+     90
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     71,
+     73,
+     75,
+     76,
+     78,
+     80,
+     82,
+     83,
+     85,
+     87
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     78
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     75,
+     78,
+     80,
+     83,
+     87
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     71,
+     75,
+     78,
+     80
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     71,
+     75,
+     78,
+     80
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     78
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "piccolo",
+  "app": "REF Piccolo 3",
+  "range": [
+   76,
+   103
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     84,
+     86,
+     88,
+     89,
+     91,
+     93,
+     95,
+     96
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     84,
+     88,
+     91,
+     93,
+     96
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     84,
+     88,
+     91,
+     96
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     84,
+     88,
+     91,
+     96,
+     100,
+     103
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     84,
+     86,
+     88,
+     89,
+     91,
+     93,
+     95,
+     96,
+     98,
+     100
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     91
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     88,
+     91,
+     93,
+     96,
+     100
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     84,
+     88,
+     91,
+     93
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     84,
+     88,
+     91,
+     93
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     91
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "alto_flute",
+  "app": "REF Alto Flute 3",
+  "range": [
+   57,
+   86
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     66,
+     68,
+     70,
+     71,
+     73,
+     75,
+     77,
+     78
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     66,
+     70,
+     73,
+     75,
+     78
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     66,
+     70,
+     73,
+     78
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     66,
+     70,
+     73,
+     78,
+     82,
+     85
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     66,
+     68,
+     70,
+     71,
+     73,
+     75,
+     77,
+     78,
+     80,
+     82
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     73
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     70,
+     73,
+     75,
+     78,
+     82
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     66,
+     70,
+     73,
+     75
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     66,
+     70,
+     73,
+     75
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     73
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "bass_flute",
+  "app": "REF Bass Flute 3",
+  "range": [
+   50,
+   79
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     59,
+     61,
+     63,
+     64,
+     66,
+     68,
+     70,
+     71
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     59,
+     63,
+     66,
+     68,
+     71
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     59,
+     63,
+     66,
+     71
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     59,
+     63,
+     66,
+     71,
+     75,
+     78
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     59,
+     61,
+     63,
+     64,
+     66,
+     68,
+     70,
+     71,
+     73,
+     75
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     66
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     63,
+     66,
+     68,
+     71,
+     75
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     59,
+     63,
+     66,
+     68
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     59,
+     63,
+     66,
+     68
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     66
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "bb_clarinet",
+  "app": "REF Clarinet 3",
+  "range": [
+   52,
+   88
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     63,
+     65,
+     67,
+     68,
+     70,
+     72,
+     74,
+     75
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     63,
+     67,
+     70,
+     72,
+     75
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     63,
+     67,
+     70,
+     75
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     63,
+     67,
+     70,
+     75,
+     79,
+     82
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     63,
+     65,
+     67,
+     68,
+     70,
+     72,
+     74,
+     75,
+     77,
+     79
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     70
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     67,
+     70,
+     72,
+     75,
+     79
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     63,
+     67,
+     70,
+     72
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     63,
+     67,
+     70,
+     72
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     70
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "bass_clarinet",
+  "app": "REF Bass Clarinet 3",
+  "range": [
+   38,
+   72
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     48,
+     50,
+     52,
+     53,
+     55,
+     57,
+     59,
+     60
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     48,
+     52,
+     55,
+     57,
+     60
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     48,
+     52,
+     55,
+     60
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     48,
+     52,
+     55,
+     60,
+     64,
+     67
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     48,
+     50,
+     52,
+     53,
+     55,
+     57,
+     59,
+     60,
+     62,
+     64
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     55
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     52,
+     55,
+     57,
+     60,
+     64
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     48,
+     52,
+     55,
+     57
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     48,
+     52,
+     55,
+     57
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     55
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "oboe",
+  "app": "REF Oboe 3",
+  "range": [
+   60,
+   88
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     68,
+     70,
+     72,
+     73,
+     75,
+     77,
+     79,
+     80
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     68,
+     72,
+     75,
+     77,
+     80
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     68,
+     72,
+     75,
+     80
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     68,
+     72,
+     75,
+     80,
+     84,
+     87
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     68,
+     70,
+     72,
+     73,
+     75,
+     77,
+     79,
+     80,
+     82,
+     84
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     75
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     72,
+     75,
+     77,
+     80,
+     84
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     68,
+     72,
+     75,
+     77
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     68,
+     72,
+     75,
+     77
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     75
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "english_horn",
+  "app": "REF English Horn 3",
+  "range": [
+   54,
+   81
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     62,
+     64,
+     66,
+     67,
+     69,
+     71,
+     73,
+     74
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     62,
+     66,
+     69,
+     71,
+     74
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     62,
+     66,
+     69,
+     74
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     62,
+     66,
+     69,
+     74,
+     78,
+     81
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     62,
+     64,
+     66,
+     67,
+     69,
+     71,
+     73,
+     74,
+     76,
+     78
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     69
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     66,
+     69,
+     71,
+     74,
+     78
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     62,
+     66,
+     69,
+     71
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     62,
+     66,
+     69,
+     71
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     69
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "bassoon",
+  "app": "REF Bassoon 3",
+  "range": [
+   36,
+   70
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     46,
+     48,
+     50,
+     51,
+     53,
+     55,
+     57,
+     58
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     46,
+     50,
+     53,
+     55,
+     58
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     46,
+     50,
+     53,
+     58
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     46,
+     50,
+     53,
+     58,
+     62,
+     65
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     46,
+     48,
+     50,
+     51,
+     53,
+     55,
+     57,
+     58,
+     60,
+     62
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     53
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     50,
+     53,
+     55,
+     58,
+     62
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     46,
+     50,
+     53,
+     55
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     46,
+     50,
+     53,
+     55
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     53
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "contrabassoon",
+  "app": "REF Contrabassoon 3",
+  "range": [
+   24,
+   52
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     32,
+     34,
+     36,
+     37,
+     39,
+     41,
+     43,
+     44
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     32,
+     36,
+     39,
+     41,
+     44
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     32,
+     36,
+     39,
+     44
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     32,
+     36,
+     39,
+     44,
+     48,
+     51
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     32,
+     34,
+     36,
+     37,
+     39,
+     41,
+     43,
+     44,
+     46,
+     48
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     39
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     36,
+     39,
+     41,
+     44,
+     48
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     32,
+     36,
+     39,
+     41
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     32,
+     36,
+     39,
+     41
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     39
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "soprano_sax",
+  "app": "REF Soprano Sax 3",
+  "range": [
+   58,
+   85
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     66,
+     68,
+     70,
+     71,
+     73,
+     75,
+     77,
+     78
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     66,
+     70,
+     73,
+     75,
+     78
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     66,
+     70,
+     73,
+     78
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     66,
+     70,
+     73,
+     78,
+     82,
+     85
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     66,
+     68,
+     70,
+     71,
+     73,
+     75,
+     77,
+     78,
+     80,
+     82
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     73
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     70,
+     73,
+     75,
+     78,
+     82
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     66,
+     70,
+     73,
+     75
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     66,
+     70,
+     73,
+     75
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     73
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "alto_sax",
+  "app": "REF Alto Sax 3",
+  "range": [
+   51,
+   79
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     59,
+     61,
+     63,
+     64,
+     66,
+     68,
+     70,
+     71
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     59,
+     63,
+     66,
+     68,
+     71
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     59,
+     63,
+     66,
+     71
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     59,
+     63,
+     66,
+     71,
+     75,
+     78
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     59,
+     61,
+     63,
+     64,
+     66,
+     68,
+     70,
+     71,
+     73,
+     75
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     66
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     63,
+     66,
+     68,
+     71,
+     75
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     59,
+     63,
+     66,
+     68
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     59,
+     63,
+     66,
+     68
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     66
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "tenor_sax",
+  "app": "REF Tenor Sax 3",
+  "range": [
+   46,
+   74
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     54,
+     56,
+     58,
+     59,
+     61,
+     63,
+     65,
+     66
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     54,
+     58,
+     61,
+     63,
+     66
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     54,
+     58,
+     61,
+     66
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     54,
+     58,
+     61,
+     66,
+     70,
+     73
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     54,
+     56,
+     58,
+     59,
+     61,
+     63,
+     65,
+     66,
+     68,
+     70
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     61
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     58,
+     61,
+     63,
+     66,
+     70
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     54,
+     58,
+     61,
+     63
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     54,
+     58,
+     61,
+     63
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     61
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "baritone_sax",
+  "app": "REF Baritone Sax 3",
+  "range": [
+   38,
+   66
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     46,
+     48,
+     50,
+     51,
+     53,
+     55,
+     57,
+     58
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     46,
+     50,
+     53,
+     55,
+     58
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     46,
+     50,
+     53,
+     58
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     46,
+     50,
+     53,
+     58,
+     62,
+     65
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     46,
+     48,
+     50,
+     51,
+     53,
+     55,
+     57,
+     58,
+     60,
+     62
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     53
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     50,
+     53,
+     55,
+     58,
+     62
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     46,
+     50,
+     53,
+     55
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     46,
+     50,
+     53,
+     55
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     53
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "french_horn_f",
+  "app": "REF French Horn F",
+  "range": [
+   41,
+   74
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     51,
+     53,
+     55,
+     56,
+     58,
+     60,
+     62,
+     63
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     51,
+     55,
+     58,
+     60,
+     63
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     51,
+     55,
+     58,
+     63
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     51,
+     55,
+     58,
+     63,
+     67,
+     70
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     51,
+     53,
+     55,
+     56,
+     58,
+     60,
+     62,
+     63,
+     65,
+     67
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     58
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     55,
+     58,
+     60,
+     63,
+     67
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     51,
+     55,
+     58,
+     60
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     51,
+     55,
+     58,
+     60
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     58
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "french_horn_bb",
+  "app": "REF French Horn Bb",
+  "range": [
+   43,
+   76
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     53,
+     55,
+     57,
+     58,
+     60,
+     62,
+     64,
+     65
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     53,
+     57,
+     60,
+     62,
+     65
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     53,
+     57,
+     60,
+     65
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     53,
+     57,
+     60,
+     65,
+     69,
+     72
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     53,
+     55,
+     57,
+     58,
+     60,
+     62,
+     64,
+     65,
+     67,
+     69
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     60
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     57,
+     60,
+     62,
+     65,
+     69
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     53,
+     57,
+     60,
+     62
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     53,
+     57,
+     60,
+     62
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     60
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "euphonium",
+  "app": "REF Euphonium",
+  "range": [
+   38,
+   70
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     48,
+     50,
+     52,
+     53,
+     55,
+     57,
+     59,
+     60
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     48,
+     52,
+     55,
+     57,
+     60
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     48,
+     52,
+     55,
+     60
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     48,
+     52,
+     55,
+     60,
+     64,
+     67
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     48,
+     50,
+     52,
+     53,
+     55,
+     57,
+     59,
+     60,
+     62,
+     64
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     55
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     52,
+     55,
+     57,
+     60,
+     64
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     48,
+     52,
+     55,
+     57
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     48,
+     52,
+     55,
+     57
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     55
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "bass_tuba",
+  "app": "REF Tuba Eb",
+  "range": [
+   29,
+   58
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     38,
+     40,
+     42,
+     43,
+     45,
+     47,
+     49,
+     50
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     38,
+     42,
+     45,
+     47,
+     50
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     38,
+     42,
+     45,
+     50
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     38,
+     42,
+     45,
+     50,
+     54,
+     57
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     38,
+     40,
+     42,
+     43,
+     45,
+     47,
+     49,
+     50,
+     52,
+     54
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     45
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     42,
+     45,
+     47,
+     50,
+     54
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     38,
+     42,
+     45,
+     47
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     38,
+     42,
+     45,
+     47
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     45
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "contrabass_tuba",
+  "app": "REF Bass Tuba",
+  "range": [
+   26,
+   55
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     35,
+     37,
+     39,
+     40,
+     42,
+     44,
+     46,
+     47
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     35,
+     39,
+     42,
+     44,
+     47
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     35,
+     39,
+     42,
+     47
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     35,
+     39,
+     42,
+     47,
+     51,
+     54
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     35,
+     37,
+     39,
+     40,
+     42,
+     44,
+     46,
+     47,
+     49,
+     51
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     42
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     39,
+     42,
+     44,
+     47,
+     51
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     35,
+     39,
+     42,
+     44
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     35,
+     39,
+     42,
+     44
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     42
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "alto_trombone",
+  "app": "REF Alto Trombone",
+  "range": [
+   48,
+   74
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     56,
+     58,
+     60,
+     61,
+     63,
+     65,
+     67,
+     68
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     56,
+     60,
+     63,
+     65,
+     68
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     56,
+     60,
+     63,
+     68
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     56,
+     60,
+     63,
+     68,
+     72,
+     74
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     56,
+     58,
+     60,
+     61,
+     63,
+     65,
+     67,
+     68,
+     70,
+     72
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     63
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     60,
+     63,
+     65,
+     68,
+     72
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     56,
+     60,
+     63,
+     65
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     56,
+     60,
+     63,
+     65
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     63
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "tenor_trombone",
+  "app": "REF Tenor Trombone",
+  "range": [
+   40,
+   70
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     49,
+     51,
+     53,
+     54,
+     56,
+     58,
+     60,
+     61
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     49,
+     53,
+     56,
+     58,
+     61
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     49,
+     53,
+     56,
+     61
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     49,
+     53,
+     56,
+     61,
+     65,
+     68
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     49,
+     51,
+     53,
+     54,
+     56,
+     58,
+     60,
+     61,
+     63,
+     65
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     56
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     53,
+     56,
+     58,
+     61,
+     65
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     49,
+     53,
+     56,
+     58
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     49,
+     53,
+     56,
+     58
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     56
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "tenor_bass_trombone",
+  "app": "REF Tenor Bass Trombone",
+  "range": [
+   38,
+   68
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     47,
+     49,
+     51,
+     52,
+     54,
+     56,
+     58,
+     59
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     47,
+     51,
+     54,
+     56,
+     59
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     47,
+     51,
+     54,
+     59
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     47,
+     51,
+     54,
+     59,
+     63,
+     66
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     47,
+     49,
+     51,
+     52,
+     54,
+     56,
+     58,
+     59,
+     61,
+     63
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     54
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     51,
+     54,
+     56,
+     59,
+     63
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     47,
+     51,
+     54,
+     56
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     47,
+     51,
+     54,
+     56
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     54
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "bass_trombone",
+  "app": "REF Bass Trombone",
+  "range": [
+   33,
+   63
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     42,
+     44,
+     46,
+     47,
+     49,
+     51,
+     53,
+     54
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     42,
+     46,
+     49,
+     51,
+     54
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     42,
+     46,
+     49,
+     54
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     42,
+     46,
+     49,
+     54,
+     58,
+     61
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     42,
+     44,
+     46,
+     47,
+     49,
+     51,
+     53,
+     54,
+     56,
+     58
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     49
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     46,
+     49,
+     51,
+     54,
+     58
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     42,
+     46,
+     49,
+     51
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     42,
+     46,
+     49,
+     51
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     49
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "double_bass_trombone",
+  "app": "REF Double Bass Trombone",
+  "range": [
+   28,
+   58
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     37,
+     39,
+     41,
+     42,
+     44,
+     46,
+     48,
+     49
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     37,
+     41,
+     44,
+     46,
+     49
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     37,
+     41,
+     44,
+     49
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     37,
+     41,
+     44,
+     49,
+     53,
+     56
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     37,
+     39,
+     41,
+     42,
+     44,
+     46,
+     48,
+     49,
+     51,
+     53
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     44
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     41,
+     44,
+     46,
+     49,
+     53
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     37,
+     41,
+     44,
+     46
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     37,
+     41,
+     44,
+     46
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     44
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "bb_trumpet",
+  "app": "REF Trumpet Bb",
+  "range": [
+   55,
+   82
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     63,
+     65,
+     67,
+     68,
+     70,
+     72,
+     74,
+     75
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     63,
+     67,
+     70,
+     72,
+     75
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     63,
+     67,
+     70,
+     75
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     63,
+     67,
+     70,
+     75,
+     79,
+     82
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     63,
+     65,
+     67,
+     68,
+     70,
+     72,
+     74,
+     75,
+     77,
+     79
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     70
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     67,
+     70,
+     72,
+     75,
+     79
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     63,
+     67,
+     70,
+     72
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     63,
+     67,
+     70,
+     72
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     70
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "c_trumpet",
+  "app": "REF Trumpet C",
+  "range": [
+   57,
+   84
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     65,
+     67,
+     69,
+     70,
+     72,
+     74,
+     76,
+     77
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     65,
+     69,
+     72,
+     74,
+     77
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     65,
+     69,
+     72,
+     77
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     65,
+     69,
+     72,
+     77,
+     81,
+     84
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     65,
+     67,
+     69,
+     70,
+     72,
+     74,
+     76,
+     77,
+     79,
+     81
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     72
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     69,
+     72,
+     74,
+     77,
+     81
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     65,
+     69,
+     72,
+     74
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     65,
+     69,
+     72,
+     74
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     72
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "piccolo_trumpet",
+  "app": "REF Piccolo Trumpet",
+  "range": [
+   65,
+   90
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     73,
+     75,
+     77,
+     78,
+     80,
+     82,
+     84,
+     85
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     73,
+     77,
+     80,
+     82,
+     85
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     73,
+     77,
+     80,
+     85
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     73,
+     77,
+     80,
+     85,
+     89,
+     90
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     73,
+     75,
+     77,
+     78,
+     80,
+     82,
+     84,
+     85,
+     87,
+     89
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     80
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     77,
+     80,
+     82,
+     85,
+     89
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     73,
+     77,
+     80,
+     82
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     73,
+     77,
+     80,
+     82
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "bb_flugelhorn",
+  "app": "REF Flugelhorn Bb",
+  "range": [
+   55,
+   80
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     63,
+     65,
+     67,
+     68,
+     70,
+     72,
+     74,
+     75
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     63,
+     67,
+     70,
+     72,
+     75
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     63,
+     67,
+     70,
+     75
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     63,
+     67,
+     70,
+     75,
+     79,
+     80
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     63,
+     65,
+     67,
+     68,
+     70,
+     72,
+     74,
+     75,
+     77,
+     79
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     70
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     67,
+     70,
+     72,
+     75,
+     79
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     63,
+     67,
+     70,
+     72
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     63,
+     67,
+     70,
+     72
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     70
+    ]
+   }
+  ]
+ },
+ {
+  "pms": "eb_flugelhorn",
+  "app": "REF Flugelhorn Eb",
+  "range": [
+   58,
+   84
+  ],
+  "phrases": [
+   {
+    "phrase": "slur_line",
+    "what": "stepwise slurred line up an octave and back, swelling in the middle",
+    "seconds": 6.9,
+    "notes": 15,
+    "pitches": [
+     66,
+     68,
+     70,
+     71,
+     73,
+     75,
+     77,
+     78
+    ]
+   },
+   {
+    "phrase": "tongued",
+    "what": "detached notes, alternating soft and strong attacks",
+    "seconds": 5.78,
+    "notes": 10,
+    "pitches": [
+     66,
+     70,
+     73,
+     75,
+     78
+    ]
+   },
+   {
+    "phrase": "staccato",
+    "what": "short repeated and moving staccato notes",
+    "seconds": 4.39,
+    "notes": 12,
+    "pitches": [
+     66,
+     70,
+     73,
+     78
+    ]
+   },
+   {
+    "phrase": "leaps",
+    "what": "slurred leaps across registers",
+    "seconds": 6.3,
+    "notes": 10,
+    "pitches": [
+     66,
+     70,
+     73,
+     78,
+     82,
+     84
+    ]
+   },
+   {
+    "phrase": "fast_run",
+    "what": "fast slurred run up and down",
+    "seconds": 4.79,
+    "notes": 20,
+    "pitches": [
+     66,
+     68,
+     70,
+     71,
+     73,
+     75,
+     77,
+     78,
+     80,
+     82
+    ]
+   },
+   {
+    "phrase": "long_swell",
+    "what": "one long note from almost nothing to full and back, vibrato coming in",
+    "seconds": 7.1,
+    "notes": 1,
+    "pitches": [
+     73
+    ]
+   },
+   {
+    "phrase": "melody",
+    "what": "an expressive tune: scoop into the first note, slurs, tongued notes, a fall at the end",
+    "seconds": 7.42,
+    "notes": 12,
+    "pitches": [
+     70,
+     73,
+     75,
+     78,
+     82
+    ]
+   },
+   {
+    "phrase": "soft",
+    "what": "the same short tune very soft, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     66,
+     70,
+     73,
+     75
+    ]
+   },
+   {
+    "phrase": "loud",
+    "what": "the same short tune very loud, slurs then tongued notes",
+    "seconds": 5.04,
+    "notes": 8,
+    "pitches": [
+     66,
+     70,
+     73,
+     75
+    ]
+   },
+   {
+    "phrase": "bend_probe",
+    "what": "one held note bent to full up and full down, to measure the bend range",
+    "seconds": 6.3,
+    "notes": 1,
+    "pitches": [
+     73
+    ]
+   }
+  ]
+ }
+]

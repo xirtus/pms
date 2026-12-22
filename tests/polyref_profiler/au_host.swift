@@ -107,7 +107,7 @@ func instantiatePolyRef(outOfProcess: Bool = false) throws -> AUAudioUnit {
     let desc = AudioComponentDescription(
         componentType: fourCC("aumu"),
         componentSubType: fourCC("Poly"),
-        componentManufacturer: fourCC("AuMo"),
+        componentManufacturer: fourCC("RfVn"),
         componentFlags: 0,
         componentFlagsMask: 0
     )

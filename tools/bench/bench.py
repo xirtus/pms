@@ -167,7 +167,7 @@ def align_notes(m, notes, gap_db=-28):
     return res
 
 
-REF = {  # ref dir -> (suite id, default cc11)
+REF_DIRS = {  # ref dir -> (suite id, default cc11)
     **{f"strings_clean/{a}": a for a in "solo_violin solo_viola solo_cello solo_bass sec_violin sec_viola sec_cello sec_bass".split()},
     "trumpet/bb": "bb_trumpet", "trumpet/c": "c_trumpet", "trumpet/piccolo": "piccolo_trumpet",
     "trumpet/flugelhorn": "bb_flugelhorn", "trumpet/flugelhorn_eb/clean_study": "eb_flugelhorn",
@@ -270,7 +270,7 @@ def build_ref(args):
         kind, ev = "todo", None
     elif note is None or not (20 < note < 110): kind, ev = "todo", None
     elif fx := re.fullmatch(r"(flutter|growl|breath|mute-cc\d\d)-(\d+)", f):
-        # REF brass factory map: 20 flutter, 22 growl, 27 breath noise
+        # reference brass factory map: 20 flutter, 22 growl, 27 breath noise
         n = {"flutter": 20, "growl": 22, "breath": 27}.get(fx[1]) or int(fx[1][-2:])
         kind = "cc"; ev += [[0.0, "cc", n, round(int(fx[2]) * 1.27)], [on, "on", note, vel], [off or clip["dur"] - 1.4, "off", note]]
     else:
@@ -320,7 +320,7 @@ def build_named(args):
 
 def cmd_manifest(a):
     meta = report_meta(); jobs, named = [], []
-    for d, i in REF.items():
+    for d, i in REF_DIRS.items():
         for p in sorted(glob.glob(f"{REF}/{d}/*.wav")):
             f = os.path.basename(p); md = {}
             for (b, n), v in meta.items():

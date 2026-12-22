@@ -13,7 +13,7 @@ for i in 0..<nDest {
     print("  [\(i)] \(name?.takeRetainedValue() ?? "unknown" as CFString)")
 }
 
-// 2. Query public AU parameter tree for REF Violin Section (VnSc / AuMo)
+// 2. Query public AU parameter tree for REF Violin Section (VnSc / RfVn)
 func fourCC(_ s: String) -> UInt32 {
     var r: UInt32 = 0
     for c in s.utf8 { r = (r << 8) | UInt32(c) }
@@ -23,7 +23,7 @@ func fourCC(_ s: String) -> UInt32 {
 let desc = AudioComponentDescription(
     componentType: kAudioUnitType_MusicDevice,
     componentSubType: fourCC("VnSc"),
-    componentManufacturer: fourCC("AuMo"),
+    componentManufacturer: fourCC("RfVn"),
     componentFlags: 0,
     componentFlagsMask: 0
 )

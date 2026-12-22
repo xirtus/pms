@@ -1,6 +1,6 @@
 # PolyRef Black-Box Behavioral Specification & Clean-Room Ensemble Architecture
 
-> **Methodology**: Strictly clean-room black-box stimulus-response profiling of `RefVendor: PolyRef` (`aumu / Poly / AuMo`) using Apple's public CoreAudio / `AUAudioUnit` APIs (`tests/polyref_profiler/au_host.swift`), 99-parameter public `AUParameterTree` inspection (`tests/polyref_profiler/polyref_params.json`), and an 80-scenario 48 kHz offline audio test suite (`tests/polyref_profiler/run_experiments.py` → `results.json`).
+> **Methodology**: Strictly clean-room black-box stimulus-response profiling of `RefVendor: PolyRef` (`aumu / Poly / RfVn`) using Apple's public CoreAudio / `AUAudioUnit` APIs (`tests/polyref_profiler/au_host.swift`), 99-parameter public `AUParameterTree` inspection (`tests/polyref_profiler/polyref_params.json`), and an 80-scenario 48 kHz offline audio test suite (`tests/polyref_profiler/run_experiments.py` → `results.json`).
 
 ---
 

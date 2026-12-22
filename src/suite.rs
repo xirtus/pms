@@ -189,11 +189,14 @@ pub static CATALOG: &[InstrumentDef] = &[
     d("chimera_vocal", "Chimera V2 Vocal Synth", "vocals", 36, 91, Make::Vocal(VocalVoiceKind::ChimeraHybrid)),
 ];
 
-/// Brass that keeps the Dec 10 engine, voicing and room: the closest to their REF captures.
-/// The trumpets stay on today's engine (it sounded right to the ear); trombones have no capture.
+/// Brass that keeps the Dec 10 engine, voicing and room: the closest to their reference captures.
+/// Trombones have no reference capture and stay on today's engine.
 fn classic_brass(k: BrassKind) -> Option<crate::trumpet_classic::BrassKind> {
     use crate::trumpet_classic::BrassKind as C;
     Some(match k {
+        BrassKind::BbTrumpet => C::BbTrumpet,
+        BrassKind::CTrumpet => C::CTrumpet,
+        BrassKind::PiccoloTrumpet => C::PiccoloTrumpet,
         BrassKind::BbFlugelhorn => C::BbFlugelhorn,
         BrassKind::EbFlugelhorn => C::EbFlugelhorn,
         BrassKind::FrenchHornF => C::FrenchHornF,
