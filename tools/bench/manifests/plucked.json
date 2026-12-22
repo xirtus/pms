@@ -5331,7 +5331,7 @@
      3.776,
      "on",
      64,
-     83
+     75
     ],
     [
      3.941,
@@ -5342,7 +5342,7 @@
      3.946,
      "on",
      59,
-     83
+     68
     ],
     [
      4.101,
@@ -5353,7 +5353,7 @@
      4.106,
      "on",
      55,
-     83
+     61
     ],
     [
      4.261,
@@ -5364,7 +5364,7 @@
      4.266,
      "on",
      54,
-     83
+     55
     ],
     [
      4.436,
@@ -5375,7 +5375,7 @@
      4.441,
      "on",
      52,
-     83
+     48
     ],
     [
      4.621,
@@ -5386,7 +5386,7 @@
      4.626,
      "on",
      47,
-     83
+     41
     ],
     [
      4.991,
@@ -5397,7 +5397,7 @@
      4.996,
      "on",
      40,
-     83
+     34
     ],
     [
      5.52,
@@ -5441,7 +5441,8 @@
     ]
    ],
    "by": "hand",
-   "transcription": "Em(add9) up-down arpeggio in steady 0.163 s steps, velocities fitted to the envelope swell; let ring, damped at 5.5 s"
+   "transcription": "Em(add9) up-down arpeggio in steady 0.163 s steps, velocities fitted to the envelope swell; let ring, damped at 5.5 s",
+   "note_vel": "fade-out velocities estimated from the reference levels (the capture logged 83 for the whole pp descent)"
   },
   "13_arp_damped_vs_open_ring": {
    "ref": "piano/guitar_arpeggios/13_arp_damped_vs_open_ring.wav",
