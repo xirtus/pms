@@ -54,16 +54,16 @@
   "noise": 8.15
  },
  "bb_trumpet": {
-  "harm": 8.691,
-  "harm_ho": 7.424,
-  "spec": 9.128,
-  "noise": 15.037
+  "harm": 2.563,
+  "harm_ho": 2.672,
+  "spec": 6.098,
+  "noise": 1.889
  },
  "c_trumpet": {
-  "harm": 6.111,
-  "harm_ho": 5.136,
-  "spec": 7.413,
-  "noise": 11.601
+  "harm": 3.693,
+  "harm_ho": 4.838,
+  "spec": 5.776,
+  "noise": 4.468
  },
  "contrabass_tuba": {
   "harm": 0.414,
@@ -126,10 +126,10 @@
   "noise": 4.42
  },
  "piccolo_trumpet": {
-  "harm": 5.725,
-  "harm_ho": 6.427,
-  "spec": 8.674,
-  "noise": 15.469
+  "harm": 2.782,
+  "harm_ho": 3.558,
+  "spec": 5.588,
+  "noise": 6.537
  },
  "soprano_sax": {
   "harm": 0.672,

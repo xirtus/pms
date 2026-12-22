@@ -1322,7 +1322,7 @@ mod calibration_tests {
         };
 
         // reeds, flutes and most brass now voice through voicing_classic; test the instruments on this stage
-        for id in ["bb_trumpet", "c_trumpet", "tenor_trombone"] {
+        for id in ["alto_trombone", "tenor_trombone", "bass_trombone"] {
             let def = crate::suite::InstrumentDef::find(id).unwrap();
             let mut v = Voiced::wrap(def.engine(fs, 7), table(id).unwrap(), fs, 7);
 
