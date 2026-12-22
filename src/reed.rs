@@ -427,6 +427,7 @@ pub struct ReedVoice {
     noise: PinkNoise,
     wander: SustainWander,
     wander_amt: (f64, f64),
+    smear: HfSmear,
     breath_bp: Biquad,
     pad_bp: Biquad,
     rod_bp: Biquad,
@@ -570,6 +571,7 @@ impl ReedVoice {
             noise: PinkNoise::new(seed),
             wander: SustainWander::new(seed, fs_os),
             wander_amt: wander_amounts(kind),
+            smear: HfSmear::new(fs_out),
             breath_bp: Biquad::bandpass_peak(fs_os, 2400.0, 0.80),
             pad_bp: Biquad::bandpass_peak(fs_os, spec.pad_click_hz, 2.4),
             rod_bp: Biquad::bandpass_peak(fs_os, 2800.0, 3.2),
@@ -850,6 +852,7 @@ impl ReedVoice {
             0.0
         };
 
+        mono = self.smear.process(mono);
         let comp = p.compression.clamp(0.0, 1.0);
         if comp > 1e-4 && mono != 0.0 {
             self.comp_env = self.comp_env * 0.996 + mono.abs() * 0.004;
@@ -2053,7 +2056,6 @@ impl SustainWander {
 
 /// (cents RMS, pressure fraction RMS) of the sustain wander, per instrument.
 fn wander_amounts(kind: ReedKind) -> (f64, f64) {
-    let env = |k: &str, d: f64| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
     // fitted on held notes (c4/a4, dyn-mf) of the REF captures
     let (c, p) = match kind {
         ReedKind::SopranoSax | ReedKind::AltoSax | ReedKind::TenorSax | ReedKind::BaritoneSax => (2.0, 0.11),
@@ -2061,7 +2063,7 @@ fn wander_amounts(kind: ReedKind) -> (f64, f64) {
         ReedKind::Oboe | ReedKind::Bassoon | ReedKind::Contrabassoon => (0.9, 0.11),
         ReedKind::BbClarinet | ReedKind::EbClarinet | ReedKind::BassClarinet => (0.8, 0.09),
     };
-    (env("PMS_WC", c), env("PMS_WP", p))
+    (c, p)
 }
 
 /// 0 for a dry spot mic (room at or below 0.01), 1 from room 0.05 up: no lateral field
@@ -2069,4 +2071,37 @@ fn wander_amounts(kind: ReedKind) -> (f64, f64) {
 #[inline]
 fn dry_gate(room: f64) -> f64 {
     smoothstep((room - 0.01) / 0.04)
+}
+
+
+/// A few short Schroeder all-passes: the same spectrum, but the upper partials no longer
+/// line up into one spike per period. Phase-locked spikes above ~8 kHz read as crackle;
+/// in a real horn the bore and the room scatter them.
+pub(crate) struct HfSmear {
+    lines: [Vec<f64>; 4],
+    at: [usize; 4],
+    g: f64,
+}
+
+impl HfSmear {
+    pub(crate) fn new(fs: f64) -> Self {
+        let n = |ms: f64| ((ms * 1e-3 * fs) as usize).max(1);
+        let g = 0.55;
+        Self { lines: [vec![0.0; n(0.11)], vec![0.0; n(0.19)], vec![0.0; n(0.29)], vec![0.0; n(0.43)]], at: [0; 4], g }
+    }
+
+    #[inline]
+    pub(crate) fn process(&mut self, mut x: f64) -> f64 {
+        if self.g == 0.0 {
+            return x;
+        }
+        for (l, at) in self.lines.iter_mut().zip(self.at.iter_mut()) {
+            let z = l[*at];
+            let w = x + self.g * z;
+            l[*at] = w;
+            x = z - self.g * w;
+            *at = if *at + 1 == l.len() { 0 } else { *at + 1 };
+        }
+        x
+    }
 }

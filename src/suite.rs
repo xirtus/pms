@@ -22,7 +22,7 @@ use crate::bass::{BassKind, BassSynth};
 use crate::bowed_string::{InstrumentKind, MicroTuningPreset};
 use crate::didgeridoo::{DidgeridooKind, DidgeridooSynth};
 use crate::drums::{DrumKitPreset, DrumKitSynth};
-use crate::flute::{FluteKind, FluteSynth};
+use crate::flute::FluteKind;
 use crate::freereed::{FreeReedKind, FreeReedSynth};
 use crate::historic_keys::{HistoricKeyKind, HistoricKeySynth};
 use crate::instrument::PmsInstrument;
@@ -189,6 +189,22 @@ pub static CATALOG: &[InstrumentDef] = &[
     d("chimera_vocal", "Chimera V2 Vocal Synth", "vocals", 36, 91, Make::Vocal(VocalVoiceKind::ChimeraHybrid)),
 ];
 
+/// Brass that keeps the Dec 10 engine, voicing and room: the closest to their REF captures.
+/// The trumpets stay on today's engine (it sounded right to the ear); trombones have no capture.
+fn classic_brass(k: BrassKind) -> Option<crate::trumpet_classic::BrassKind> {
+    use crate::trumpet_classic::BrassKind as C;
+    Some(match k {
+        BrassKind::BbFlugelhorn => C::BbFlugelhorn,
+        BrassKind::EbFlugelhorn => C::EbFlugelhorn,
+        BrassKind::FrenchHornF => C::FrenchHornF,
+        BrassKind::FrenchHornBb => C::FrenchHornBb,
+        BrassKind::Euphonium => C::Euphonium,
+        BrassKind::BassTuba => C::BassTuba,
+        BrassKind::ContrabassTuba => C::ContrabassTuba,
+        _ => return None,
+    })
+}
+
 impl InstrumentDef {
     pub fn find(id: &str) -> Option<&'static InstrumentDef> {
         CATALOG.iter().find(|x| x.id == id)
@@ -198,7 +214,13 @@ impl InstrumentDef {
         let engine = self.engine(fs, seed);
         // The reeds keep the Dec 10 voicing they were calibrated with against the REF captures
         // (later voicing work drifted them 2-8 dB off; see tools/bench/ref_guard.py).
-        if matches!(self.make, Make::Reed(_)) {
+        let classic = match self.make {
+            Make::Reed(_) => true,
+            Make::Flute(_) => true,
+            Make::Brass(k) => classic_brass(k).is_some(),
+            _ => false,
+        };
+        if classic {
             if let Some(v) = crate::voicing_classic::table(self.id) {
                 return Box::new(crate::voicing_classic::Voiced::wrap(engine, v, fs, seed));
             }
@@ -216,9 +238,17 @@ impl InstrumentDef {
                 let n = if section { k.default_section_players() } else { 1 };
                 Box::new(StringsSynth::new(k, fs, n, seed))
             }
+            Make::Brass(k) if classic_brass(k).is_some() => {
+                Box::new(crate::trumpet_classic::TrumpetSynth::new(classic_brass(k).unwrap(), fs, seed))
+            }
             Make::Brass(k) => Box::new(TrumpetSynth::new(k, fs, seed)),
             Make::Reed(k) => Box::new(ReedSynth::new(k, fs, seed)),
-            Make::Flute(k) => Box::new(FluteSynth::with_kind(k, fs, seed)),
+            Make::Flute(k) => {
+                // the Dec 10 flute and its voicing sit closest to the REF flute captures
+                use crate::flute_classic::FluteKind as C;
+                let c = match k { FluteKind::Concert => C::Concert, FluteKind::Piccolo => C::Piccolo, FluteKind::Alto => C::Alto, FluteKind::Bass => C::Bass, FluteKind::VariFlute => C::VariFlute };
+                Box::new(crate::flute_classic::FluteSynth::with_kind(c, fs, seed))
+            }
             Make::Bass(k) => Box::new(BassSynth::new(k, fs, seed)),
             Make::Plucked(k) => Box::new(PluckedSynth::new(fs, k, seed)),
             Make::Piano(k) => Box::new(PianoSynth::new(k, fs, 32, seed)),
