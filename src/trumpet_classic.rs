@@ -581,6 +581,11 @@ pub struct TrumpetVoice {
     dd_f: f64,
     dd_b: f64,
     d_f2: f64,
+    xf_to: f64,
+    adv2: f64,
+    dxf: f64,
+    steep_to: f64,
+    dsteep: f64,
     d_b2: f64,
     xf: f64,
     n_tube: f64,
@@ -636,6 +641,7 @@ pub struct TrumpetVoice {
     wander: crate::reed::SustainWander,
     wander_c: f64,
     smear: crate::reed::HfSmear,
+    air_shelf: Biquad,
     pink: PinkNoise,
     nz: f64,
     nz_a: f64,
@@ -746,7 +752,8 @@ impl TrumpetVoice {
         let mut v = Self {
             wander: crate::reed::SustainWander::new(seed, fs_out),
             wander_c: 0.0,
-            smear: crate::reed::HfSmear::new(fs_out),
+            smear: crate::reed::HfSmear::sized(fs_out, smear_size(kind), 0.55),
+            air_shelf: Biquad::high_shelf(fs_out, 7000.0, 0.7, air_db(kind)),
             kind,
             spec,
             fs_out,
@@ -759,6 +766,11 @@ impl TrumpetVoice {
             dd_f: 0.0,
             dd_b: 0.0,
             d_f2: 100.0,
+            xf_to: 0.0,
+            adv2: 0.0,
+            dxf: 0.0,
+            steep_to: 0.0,
+            dsteep: 0.0,
             d_b2: 100.0,
             xf: 0.0,
             n_tube: 2.0,
@@ -941,6 +953,8 @@ impl TrumpetVoice {
             self.tr = 0.0;
             self.tr_kind = 0;
             self.xf = 0.0;
+            self.xf_to = 0.0;
+            self.dxf = 0.0;
             self.tube = note - 12.0 * (f.partial as f64).log2();
             self.n_act = f.partial as f64;
             self.n_tube = self.n_act;
@@ -1037,6 +1051,7 @@ impl TrumpetVoice {
             self.tr_rate = self.ctl_dt / (ms * 0.001);
             if kind == 1 {
                 self.d_f2 = self.d_f;
+                self.adv2 = self.adv;
                 self.d_b2 = self.d_b;
                 self.tube = tube_new;
                 self.n_tube = self.n_new;
@@ -1049,6 +1064,7 @@ impl TrumpetVoice {
                 self.click_env = 0.35 * p.valve_noise * (1.0 + 2.0 * self.wear.level(WearDomain::Noise));
             } else if kind == 3 {
                 self.d_f2 = self.d_f;
+                self.adv2 = self.adv;
                 self.d_b2 = self.d_b;
                 self.tube = tube_new;
                 self.n_old = 2f64.powf((self.note - tube_new) / 12.0).round().max(1.0);
@@ -1126,13 +1142,20 @@ impl TrumpetVoice {
         // tube is a lip break, bridged by a short crossfade.
         if self.spec.x[X_TUBE] < 0.5 && self.n_tube != self.n_act && !(self.tr_kind == 1 && self.tr > 0.0) {
             self.d_f2 = self.d_f;
+            self.adv2 = self.adv;
             self.d_b2 = self.d_b;
             self.n_tube = self.n_act;
             self.px = 1.0;
         }
         self.px = (self.px - dt / 0.008).max(0.0);
         let vx = if matches!(self.tr_kind, 1 | 3) && self.tr > 0.0 { smooth(if self.tr_kind == 3 { (self.tr * 6.0 - 5.0).max(0.0) } else { self.tr }) } else { 0.0 };
-        self.xf = vx.max(smooth(self.px));
+        // The crossfade between the old and the new tube moves per sample, not in control-rate steps.
+        self.xf = self.xf_to;
+        self.xf_to = vx.max(smooth(self.px));
+        if self.xf_to > self.xf {
+            self.xf = self.xf_to;
+        }
+        self.dxf = (self.xf_to - self.xf) / CTL as f64;
         let aim = if self.tr_kind == 1 && self.tr > 0.5 {
             self.tube_old + 12.0 * self.n_old.log2()
         } else {
@@ -1316,7 +1339,9 @@ impl TrumpetVoice {
         self.hv_a = 1.0 - (-TWO_PI * (12000.0 * 0.03f64.powf(hv)).max(2.5 * f0) / self.fs_os).exp();
         let br = p.brassiness.clamp(0.0, 1.0);
         // Below the default the bore is "widened"; above it the player also pushes harder into the shock regime.
-        self.steep = (x[X_STEEP] * 2f64.powf(x[X_STEEP_REG] * reg) * (br / 0.55).min(1.0) + 14.0 * (br - 0.55).max(0.0)) * (1.0 + 1.2 * stop);
+        self.steep = self.steep_to;
+        self.steep_to = (x[X_STEEP] * 2f64.powf(x[X_STEEP_REG] * reg) * (br / 0.55).min(1.0) + 14.0 * (br - 0.55).max(0.0)) * (1.0 + 1.2 * stop);
+        self.dsteep = (self.steep_to - self.steep) / CTL as f64;
         self.dent_g = if w_struct > 0.0 { 0.10 * w_struct * self.wear.part(902, 4) } else { 0.0 };
 
         // --- turbulence ------------------------------------------------------
@@ -1362,6 +1387,8 @@ impl TrumpetVoice {
         self.gam += self.gam_c * (self.gam_tgt - self.gam);
         self.d_f += self.dd_f;
         self.d_b += self.dd_b;
+        self.xf += self.dxf;
+        self.steep += self.dsteep;
         if self.ap < self.ap_tgt {
             self.ap = (self.ap + self.ap_rate).min(self.ap_tgt);
         }
@@ -1424,7 +1451,10 @@ impl TrumpetVoice {
         let mut pf = self.fwd.lin(self.d_f + 1.0 - adv);
         if self.xf > 0.0 {
             let vb = self.fwd.lin(self.d_f2 + 1.0);
-            let advb = (self.steep * vb).clamp(-0.3 * self.d_f2, 0.6 * self.d_f2);
+            // same shock limiter as the main read, carried on from it: without it the switch to
+            // the old tube at the start of a slur is a one-sample step (an audible click)
+            let advb = (self.steep * vb).clamp(-0.3 * self.d_f2, 0.6 * self.d_f2).min(self.adv2 + 0.85);
+            self.adv2 = advb;
             pf += self.xf * (self.fwd.lin(self.d_f2 + 1.0 - advb) - pf);
         }
 
@@ -1570,7 +1600,7 @@ impl TrumpetVoice {
             // a player's breath and lip never hold still (fitted on held REF notes)
             let (wc, wp) = self.wander.tick();
             self.wander_c = wc;
-            m = self.smear.process(m) * (1.0 + WANDER_LEVEL * wp);
+            m = self.air_shelf.process(self.smear.process(m)) * (1.0 + WANDER_LEVEL * wp);
             if !self.gate && self.gam < 1e-5 && self.energy < 1e-6 {
                 self.active = false;
             }
@@ -2200,5 +2230,27 @@ mod tests {
             }
             assert!(clicks < 3, "{}: {clicks} clicks", kind.name());
         }
+    }
+}
+
+/// Top-octave lift (dB above ~7 kHz): the recorded bells carry more of their upper
+/// harmonics than this bore radiates. Fitted on the bench (spectrum and noise).
+fn air_db(kind: BrassKind) -> f64 {
+    match kind {
+        BrassKind::FrenchHornF | BrassKind::BassTuba => 12.0,
+        BrassKind::ContrabassTuba => 10.0,
+        BrassKind::Euphonium | BrassKind::BbFlugelhorn => 6.0,
+        BrassKind::FrenchHornBb => 3.0,
+        _ => 0.0,
+    }
+}
+
+/// How far the bell and bore scatter the upper partials in time, fitted to how spiky the
+/// recorded highs are inside each cycle (4-16 kHz, peak over mean on held notes).
+fn smear_size(kind: BrassKind) -> f64 {
+    match kind {
+        BrassKind::FrenchHornBb => 2.5,
+        BrassKind::FrenchHornF | BrassKind::BassTuba | BrassKind::EbFlugelhorn => 2.0,
+        _ => 1.0,
     }
 }

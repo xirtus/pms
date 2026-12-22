@@ -2085,8 +2085,12 @@ pub(crate) struct HfSmear {
 
 impl HfSmear {
     pub(crate) fn new(fs: f64) -> Self {
-        let n = |ms: f64| ((ms * 1e-3 * fs) as usize).max(1);
-        let g = 0.55;
+        Self::sized(fs, 1.0, 0.55)
+    }
+
+    /// `size` stretches the four delays; `g` sets how strongly each one scatters.
+    pub(crate) fn sized(fs: f64, size: f64, g: f64) -> Self {
+        let n = |ms: f64| ((ms * size * 1e-3 * fs) as usize).max(1);
         Self { lines: [vec![0.0; n(0.11)], vec![0.0; n(0.19)], vec![0.0; n(0.29)], vec![0.0; n(0.43)]], at: [0; 4], g }
     }
 
