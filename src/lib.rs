@@ -33,7 +33,6 @@ pub mod presets;
 pub mod recorded;
 pub mod breath_motion;
 pub mod reed;
-pub mod reed_main;
 pub mod resonator_fx;
 pub mod reverb;
 pub mod reverb12;
