@@ -73,6 +73,23 @@ def smooth(x, k):
     return np.convolve(np.pad(x, k // 2, mode="edge"), w, "valid")[:len(x)]
 
 
+def hold_attacks(d_cmd, starts, frames=8, glide=()):
+    """A player's breath is already up when the tongue lets the reed or lips go: the level's rise at a
+    note's start is the air column building up its oscillation, not the breath. So through each attack
+    the breath holds at the value it has just after, and through a slur it glides straight across
+    (the dip between two slurred notes is the bore changing, not the player letting go)."""
+    d = d_cmd.copy()
+    n = len(d)
+    for a in starts:
+        b = min(n - 1, a + frames)
+        d[a:b] = d[b]
+    for a, b in glide:
+        a, b = max(0, a), min(n - 1, b)
+        if b > a + 1:
+            d[a:b + 1] = np.linspace(d[a], d[b], b - a + 1)
+    return d
+
+
 def render(binary, inst, midi, vel, t_on, t_off, total, expr, bend, sets, out):
     lines = [f"clip {inst} {total:.3f} {out}", "0.0 set room 0"]
     for k, v in sets.items():
@@ -204,15 +221,20 @@ def match(args, ref_path, role, expr=None):
     rest_c = float(np.median(c0[sel]))
 
     # 3. initial curves
-    tgt = db_mid + (L_ref - r["held_db"])
+    # the player's breath moves the level slowly; what flickers faster than about 12 Hz in the
+    # recording is its own noise, not the breath, so the target is the level smoothed over ~70 ms
+    L_tgt = smooth(L_ref, 7)
+    tgt = db_mid + (L_tgt - r["held_db"])
     note = (np.arange(n) * HOP / FS >= t_on) & (np.arange(n) * HOP / FS <= t_off)
     d_cmd = np.where(note, tgt, db_mid)
-    c_cmd = np.where(note, C_ref - rest_c, 0.0)
+    c_cmd = np.where(note, smooth(C_ref, 5) - rest_c, 0.0)
     vel = int(np.clip(30 + 97 * e_mid, 1, 127))
     held = (np.arange(n) * HOP / FS >= hs) & (np.arange(n) * HOP / FS <= he)
     fit_zone = (np.arange(n) * HOP / FS >= t_on + 0.06) & (np.arange(n) * HOP / FS <= t_off - 0.02)
+    i_on = int(np.argmax(note))
     hist = []
     for it in range(args.iters + 1):
+        d_cmd = hold_attacks(d_cmd, [i_on])
         expr = np.where(note, e_of_db(d_cmd), e_of_db(d_cmd[note][0] if note.any() else db_mid))
         bend = 8192 + c_cmd / per_unit
         x = render(args.binary, args.instrument, midi, vel, t_on, t_off, total, expr, bend, sets, tmp)
@@ -230,11 +252,11 @@ def match(args, ref_path, role, expr=None):
             # how long the output level takes to follow the breath command, in frames
             a = np.diff(np.where(fit_zone, d_cmd, 0.0)); b = np.diff(np.where(fit_zone, L, 0.0))
             lag = int(np.argmax([np.dot(a[:len(a) - k], b[k:]) for k in range(12)]))
-        de = smooth(np.where(fit_zone, (L_ref - g) - L, 0.0), 5)
+        de = smooth(np.where(fit_zone, (L_tgt - g) - smooth(L, 7), 0.0), 7)
         de = np.concatenate([de[lag:], np.zeros(lag)])
         d_cmd = d_cmd + 0.6 * np.clip(de, -6, 6)
         d_cmd = np.clip(d_cmd, cal[0, 1] - 6, cal[-1, 1])
-        dc = smooth(np.where(fit_zone & C_ok & okp, C_ref - C, 0.0), 5)
+        dc = smooth(np.where(fit_zone & C_ok & okp, C_ref - C, 0.0), 7)
         c_cmd = c_cmd + 0.8 * np.clip(dc, -50, 50)
     if os.path.exists(tmp):
         os.unlink(tmp)

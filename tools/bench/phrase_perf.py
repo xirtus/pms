@@ -186,18 +186,27 @@ def phrase(args, ref_path, sets=None):
     sounding = cur > 0
     # the target level: the phrase's loudness against its loudest moment, placed on PMS's scale
     top = cal[-1, 1] - args.headroom
-    tgt = top + (L_ref - np.percentile(L_ref[sounding], 98))
+    L_tgt = P.smooth(L_ref, 7)          # the breath moves slowly; faster flicker is the recording's own noise
+    tgt = top + (L_tgt - np.percentile(L_ref[sounding], 98))
     d_cmd = np.where(sounding, tgt, cal[0, 1])
     f_cur = np.where(cur > 0, 440 * 2 ** ((cur - 69) / 12), 1.0)
     c_ref = np.where(sounding & ~np.isnan(mid), 100 * (np.nan_to_num(mid) - cur), 0.0)
     ok_ref = sounding & (st > 0.55) & ~np.isnan(mid)
     # bend holds through each note; outside notes it stays where it was
-    c_cmd = c_ref.copy()
+    c_cmd = P.smooth(c_ref, 5)
     fit_zone = sounding.copy()
     for a, b, k in notes:
         fit_zone[a:min(n, a + 4)] = False                  # the first 40 ms are the attack's
+    starts, glide = [], []
+    for idx, (a, b, k) in enumerate(notes):
+        prev = notes[idx - 1] if idx else None
+        if prev is not None and (a - prev[1]) * HOP / FS < 0.06:
+            glide.append((prev[1] - 2, a + 4))        # slurred into: the breath carries across
+        else:
+            starts.append(a)
     hist = []
     for it in range(args.iters + 1):
+        d_cmd = P.hold_attacks(d_cmd, starts, glide=glide)
         expr = e_of_db(d_cmd)
         bend = 8192 + np.clip(c_cmd, -150, 150) / per_unit
         x = render_events(args.binary, args.instrument, total, events, expr, bend, sets, tmp)
@@ -215,10 +224,10 @@ def phrase(args, ref_path, sets=None):
         if it == 0:
             a_ = np.diff(np.where(fit_zone, d_cmd, 0.0)); b_ = np.diff(np.where(fit_zone, L, 0.0))
             lag = int(np.argmax([np.dot(a_[:len(a_) - k], b_[k:]) for k in range(12)]))
-        de = P.smooth(np.where(fit_zone, (L_ref - g) - L, 0.0), 5)
+        de = P.smooth(np.where(fit_zone, (L_tgt - g) - P.smooth(L, 7), 0.0), 7)
         de = np.concatenate([de[lag:], np.zeros(lag)])
         d_cmd = np.clip(d_cmd + 0.6 * np.clip(de, -6, 6), cal[0, 1] - 6, cal[-1, 1])
-        dc = P.smooth(np.where(okp & fit_zone, c_ref - c_p, 0.0), 5)
+        dc = P.smooth(np.where(okp & fit_zone, c_ref - c_p, 0.0), 7)
         c_cmd = c_cmd + 0.7 * np.clip(dc, -50, 50)
     if os.path.exists(tmp):
         os.unlink(tmp)
