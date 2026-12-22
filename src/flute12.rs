@@ -155,18 +155,15 @@ impl FluteKind {
 
     pub fn spec(self) -> FluteAcoustics {
         match self {
-            // Dec 22: fitted to the Iowa and VSCO flute recordings (4 notes; 5 held out). Was f1 gain 10.64,
-            // f2 gain 17.88, drive_lo 3.0, asym_lo 0.1587, emb_even_lo 1.382, air_gain 0.06668:
-            // H2 and H3 came out about 10 dB too strong and the breath about 8 dB too weak.
             Self::Concert => FluteAcoustics {
                 note_min: 60.0, note_max: 91.0, break_note: 75.63, break_width: 1.228, rad_hp_hz: 531.0,
                 bore_lp_base_hz: 13151.130304187442, bore_lp_reg_mult: 2.305, tone_lp_mult_lo: 2.847,
-                tone_lp_mult_hi: 1.287, f1: (260.7, 0.8214, 5.0), f2: (1420.0, 0.732, 7.9),
-                f3: (2909.0, 1.063, -3.13), refl_lo: 0.9811, refl_hi: 0.9732, drive_lo: 3.88, drive_hi: 0.7636,
-                asym_lo: 0.0, asym_hi: -0.2036, emb_even_lo: 1.17, emb_even_hi: 0.6928,
+                tone_lp_mult_hi: 1.287, f1: (260.7, 0.8214, 10.64), f2: (1420.0, 0.732, 17.88),
+                f3: (2909.0, 1.063, -3.13), refl_lo: 0.9811, refl_hi: 0.9732, drive_lo: 3.0, drive_hi: 0.7636,
+                asym_lo: 0.1587, asym_hi: -0.2036, emb_even_lo: 1.382, emb_even_hi: 0.6928,
                 expr_drive_span: 1.045, expr_asym_span: 2.222, expr_gain_exp: 0.504, jet_gain: 0.3879,
                 c_vortex: 0.01273, breath_base: 0.199, growl_hz: 175.0, out_trim: 0.02492, kick: 1.985,
-                speak_ms: 9.805, atk_ms: 30.77, rel_ms: 5.279, air_gain: 0.207, air_fc: 5285.0, res_gain: 0.119,
+                speak_ms: 9.805, atk_ms: 30.77, rel_ms: 5.279, air_gain: 0.06668, air_fc: 5285.0, res_gain: 0.119,
                 noise_exp: 1.114, noise_sync: 0.5423, inj: 0.004, air_reg_db: -0.6065, jet_rad: -0.05171,
                 even_expr: 0.6971, tune_lo: 2.911, tune_hi: -2.126, tune_dyn_lo: 0.0, tune_dyn_hi: 0.0,
                 tone_expr: 0.4821, kick_bright: 1.173, chiff: 9.133, chiff_ms: 50.71, rel_damp: 0.02762,
