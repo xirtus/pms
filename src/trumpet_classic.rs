@@ -25,6 +25,10 @@ use crate::reverb_classic::StageAmbience;
 use crate::wear::{Wear, WearDomain};
 use std::f64::consts::PI;
 
+/// The B flat trumpet's air is loud in its low notes and thins out to this by F4, and its ring
+/// after the note gets shorter: with the same air all the way up, the overtones of the middle
+/// and high notes flicker twice as much as the refs'.
+const BB_TRUMPET_AIR: f64 = 0.38;
 /// Slow sustain wander of the lip (cents RMS) and breath (level fraction RMS).
 const WANDER_CENTS: f64 = 2.0;
 const WANDER_LEVEL: f64 = 0.08;
@@ -670,8 +674,10 @@ pub struct TrumpetVoice {
     /// The vibrato's brightness: a one-pole split, its gain now, and where the gain is going.
     glow: [f64; 3],
     glow_k: f64,
-    /// The same again for the alto's top, which its vibrato opens twice as far.
+    /// The same again for the top, which a trombone's vibrato opens twice as far.
     glow_top: f64,
+    /// The big trombones' tone follows the slide some 20 ms late.
+    glow_lag: f64,
     glows: bool,
     glow_on: f64,
     puff: BreathPuff,
@@ -809,6 +815,7 @@ impl TrumpetVoice {
             dark: dark_hz(kind).map(|f| [Biquad::lowpass(fs_out, f, 0.541), Biquad::lowpass(fs_out, f, 1.307)]),
             glow: [0.0, 1.0, 1.0],
             glow_top: 0.0,
+            glow_lag: if kind.is_trombone() && kind != BrassKind::AltoTrombone { 1.0 - (-1.0 / (0.025 * fs_out)).exp() } else { 0.004 },
             glows: glow_db(kind) != 0.0,
             glow_on: 1.0,
             glow_k: 1.0 - (-TWO_PI * GLOW_HZ / fs_out).exp(),
@@ -1320,13 +1327,15 @@ impl TrumpetVoice {
         let e_now = (p.expression + p.pressure).clamp(0.0, 1.0);
         let stat = p.micro_tuning_cents[pc_idx] + anti + (1.0 - p.ear.clamp(0.0, 1.0)) * 100.0 * self.fing.nat_err + wear_cents;
         self.static_cents += (dt / 0.006).min(1.0) * (stat - self.static_cents);
+        // the B flat trumpet refs hold their pitch: more drift than this is heard as a vibrato
+        let calm = if self.kind == BrassKind::BbTrumpet { 0.5 } else { 1.0 };
         let cents = self.static_cents
             + p.dynamic_pitch.clamp(0.0, 1.0) * 30.0 * (self.expr - 0.7)
             + p.vibrato_depth * self.vib_env * vib
             + 70.0 * shake_st
             + (1.0 - support) * 14.0 * self.drift
-            + 1.2 * self.drift * (p.vibrato_rate / 5.3)
-            + WANDER_CENTS * self.wander_c
+            + calm * 1.2 * self.drift * (p.vibrato_rate / 5.3)
+            + calm * WANDER_CENTS * self.wander_c
             + stop_pull
             + plunger_pull
             + scoop
@@ -1471,6 +1480,14 @@ impl TrumpetVoice {
 // the reference instruments move only a few dB over the whole breath-noise travel
         let bn_gain = (0.6 + 0.8 * bn) * (1.0 + 5.0 * w_exc + 3.0 * hv + 1.5 * fl + 1.0 * growl);
         self.noise_amp = x[X_NOISE] * bn_gain + 0.3 * leak;
+        if self.kind == BrassKind::BbTrumpet {
+            // soft notes keep more of their air
+            let up = ((self.note - 56.0) / 8.0).clamp(0.0, 1.0);
+            let top = ((self.note - 74.0) / 5.0).clamp(0.0, 1.0);
+            self.air_in = air_split(self.kind).0 * (1.0 - 0.8 * top);
+            self.air_out = air_split(self.kind).1 * BB_TRUMPET_AIR.powf(up * (0.4 + e).min(1.0) + top);
+            self.rel.amt = 0.2 - 0.12 * up;
+        }
         self.jit_amp = (x[X_JIT] * bn_gain).min(0.9);
         self.jit_a = 1.0 - (-TWO_PI * x[X_JIT_BW] / self.fs_os).exp();
         // (the ref euphonium's air grows less with loudness than its table says)
@@ -1754,9 +1771,9 @@ impl TrumpetVoice {
             }
             if self.glows {
                 self.glow[0] += self.glow_k * (m - self.glow[0]);
-                self.glow[1] += 0.004 * (self.glow[2] - self.glow[1]);
+                self.glow[1] += self.glow_lag * (self.glow[2] - self.glow[1]);
                 m = self.glow[0] + self.glow[1] * (m - self.glow[0]);
-                if self.kind == BrassKind::AltoTrombone {
+                if self.kind.is_trombone() {
                     self.glow_top += 0.48 * (m - self.glow_top);
                     m = self.glow_top + self.glow[1] * (m - self.glow_top);
                 }
@@ -2430,9 +2447,10 @@ fn lean(kind: BrassKind) -> f64 {
 /// opposite: louder and brighter as the pitch rises.
 fn glow_db(kind: BrassKind) -> f64 {
     match kind {
-        BrassKind::AltoTrombone | BrassKind::TenorBassTrombone => 0.45,
-        BrassKind::TenorTrombone | BrassKind::DoubleBassTrombone => 0.55,
-        BrassKind::BassTrombone => 0.2,
+        BrassKind::AltoTrombone => 0.45,
+        BrassKind::TenorBassTrombone => 0.6,
+        BrassKind::TenorTrombone | BrassKind::DoubleBassTrombone => 0.65,
+        BrassKind::BassTrombone => 0.25,
         BrassKind::EbFlugelhorn | BrassKind::FrenchHornF => 0.25,
         BrassKind::BbTrumpet | BrassKind::CTrumpet | BrassKind::PiccoloTrumpet | BrassKind::BbFlugelhorn => -0.2,
         _ => 0.0,
@@ -2516,7 +2534,7 @@ impl BreathPuff {
 /// Fitted to how much one cycle differs from the next in the refs (four bands, held notes).
 fn air_split(kind: BrassKind) -> (f64, f64) {
     match kind {
-        BrassKind::BbTrumpet => (0.1, 0.03),
+        BrassKind::BbTrumpet => (0.035, 0.03),
         BrassKind::CTrumpet => (0.25, 0.06),
         BrassKind::BbFlugelhorn => (0.25, 0.02),
         BrassKind::EbFlugelhorn => (0.5, 0.008),

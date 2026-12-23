@@ -66,10 +66,10 @@
   "noise": 1.379
  },
  "bb_trumpet": {
-  "harm": 1.187,
-  "harm_ho": 0.91,
-  "spec": 3.16,
-  "noise": 4.655
+  "harm": 0.911,
+  "harm_ho": 0.626,
+  "spec": 3.323,
+  "noise": 3.033
  },
  "c_trumpet": {
   "harm": 0.279,
