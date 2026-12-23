@@ -144,10 +144,10 @@
   "noise": 2.984
  },
  "piccolo_trumpet": {
-  "harm": 1.134,
-  "harm_ho": 1.272,
-  "spec": 4.067,
-  "noise": 2.007
+  "harm": 1.164,
+  "harm_ho": 1.127,
+  "spec": 3.816,
+  "noise": 1.863
  },
  "soprano_sax": {
   "harm": 0.918,

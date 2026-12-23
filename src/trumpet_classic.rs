@@ -1327,8 +1327,8 @@ impl TrumpetVoice {
         let e_now = (p.expression + p.pressure).clamp(0.0, 1.0);
         let stat = p.micro_tuning_cents[pc_idx] + anti + (1.0 - p.ear.clamp(0.0, 1.0)) * 100.0 * self.fing.nat_err + wear_cents;
         self.static_cents += (dt / 0.006).min(1.0) * (stat - self.static_cents);
-        // the B flat trumpet refs hold their pitch: more drift than this is heard as a vibrato
-        let calm = if self.kind == BrassKind::BbTrumpet { 0.5 } else { 1.0 };
+        // the B flat and piccolo trumpet refs hold their pitch: more drift than this is heard as a vibrato
+        let calm = if matches!(self.kind, BrassKind::BbTrumpet | BrassKind::PiccoloTrumpet) { 0.5 } else { 1.0 };
         let cents = self.static_cents
             + p.dynamic_pitch.clamp(0.0, 1.0) * 30.0 * (self.expr - 0.7)
             + p.vibrato_depth * self.vib_env * vib
@@ -1487,6 +1487,9 @@ impl TrumpetVoice {
             self.air_in = air_split(self.kind).0 * (1.0 - 0.8 * top);
             self.air_out = air_split(self.kind).1 * BB_TRUMPET_AIR.powf(up * (0.4 + e).min(1.0) + top);
             self.rel.amt = 0.2 - 0.12 * up;
+        } else if self.kind == BrassKind::PiccoloTrumpet {
+            // the other way round here: G4 is clean and the air comes in with the octave above
+            self.air_in = air_split(self.kind).0 * 3f64.powf(((self.note - 67.0) / 12.0).clamp(0.0, 1.0));
         }
         self.jit_amp = (x[X_JIT] * bn_gain).min(0.9);
         self.jit_a = 1.0 - (-TWO_PI * x[X_JIT_BW] / self.fs_os).exp();
@@ -2536,6 +2539,7 @@ fn air_split(kind: BrassKind) -> (f64, f64) {
     match kind {
         BrassKind::BbTrumpet => (0.035, 0.03),
         BrassKind::CTrumpet => (0.25, 0.06),
+        BrassKind::PiccoloTrumpet => (0.25, 0.05),
         BrassKind::BbFlugelhorn => (0.25, 0.02),
         BrassKind::EbFlugelhorn => (0.5, 0.008),
         BrassKind::FrenchHornF => (0.42, 0.0),
