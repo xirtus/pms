@@ -666,6 +666,13 @@ pub struct TrumpetVoice {
     buzz_inc: f64,
     buzz_k: f64,
     air_shelf: Biquad,
+    dark: Option<[Biquad; 2]>,
+    /// The vibrato's brightness: a one-pole split, its gain now, and where the gain is going.
+    glow: [f64; 3],
+    glow_k: f64,
+    /// The same again for the alto's top, which its vibrato opens twice as far.
+    glow_top: f64,
+    glow_on: f64,
     puff: BreathPuff,
     pink: PinkNoise,
     nz: f64,
@@ -798,6 +805,11 @@ impl TrumpetVoice {
             buzz_k: 1.0,
             smear: crate::reed::HfSmear::sized(fs_out, smear_size(kind), 0.55),
             air_shelf: Biquad::high_shelf(fs_out, 7000.0, 0.7, air_db(kind)),
+            dark: dark_hz(kind).map(|f| [Biquad::lowpass(fs_out, f, 0.541), Biquad::lowpass(fs_out, f, 1.307)]),
+            glow: [0.0, 1.0, 1.0],
+            glow_top: 0.0,
+            glow_on: 1.0,
+            glow_k: 1.0 - (-TWO_PI * GLOW_HZ / fs_out).exp(),
             puff: BreathPuff::new(kind, fs_out, seed),
             kind,
             spec,
@@ -1269,6 +1281,10 @@ impl TrumpetVoice {
         // (a shake is a few tenths of a semitone; anything larger is a bend, and is left alone)
         let mv = self.bend[1] - self.bend_slow;
         let shake_st = mv / (1.0 + (mv / 0.4).powi(4));
+        // (the tail of a bend passes through the same few cents: that is not a vibrato)
+        self.glow_on = if mv.abs() > 0.5 { 0.0 } else { self.glow_on + (dt / 0.15).min(1.0) * (1.0 - self.glow_on) };
+        let swing = 100.0 * shake_st * self.glow_on.powi(3) + p.vibrato_depth * self.vib_env * vib;
+        self.glow[2] = 10f64.powf((-glow_db(self.kind) * swing).clamp(-7.0, 7.0) / 20.0);
         let vtype = p.vibrato_type.clamp(0.0, 1.0);
         self.drift += dt * 2.0 * (self.w_rng_free() - self.drift);
         let support = p.air_support.clamp(0.0, 1.0);
@@ -1325,6 +1341,10 @@ impl TrumpetVoice {
         self.vel_mix *= (-dt / (x[X_VEL_T] * 0.001)).exp();
         let e = (self.expr + (self.e_att - self.expr) * self.vel_mix).clamp(0.0, 1.0);
         let gam_full = (x[X_GAM_MIN] + (x[X_GAM_MAX] - x[X_GAM_MIN]) * e.powf(x[X_GAM_POW])) * 2f64.powf(x[X_GAM_REG] * reg);
+        // From C sharp 3 to F3 the tenor trombone's lips, blown past this, flip to a second way of
+        // swinging, 8 dB up between one step of breath and the next: there the last part of the
+        // dynamics is squeezed in below it.
+        let gam_full = if self.kind == BrassKind::TenorTrombone && gam_full > FLIP && (47.5..54.5).contains(&self.note) { FLIP + 0.6 * (gam_full - FLIP) } else { gam_full };
         // Growl: the player sings into the instrument; the sung tone modulates the breath.
         let growl = p.growl.clamp(0.0, 1.0);
         let mut gmod = 1.0 + 0.35 * vtype * vib * self.vib_env + (1.0 - support) * 0.25 * self.drift;
@@ -1725,6 +1745,18 @@ impl TrumpetVoice {
             let (wc, wp) = self.wander.tick();
             self.wander_c = wc;
             m = self.air_shelf.process(self.smear.process(m)) * (1.0 + WANDER_LEVEL * wp);
+            if let Some([a, b]) = &mut self.dark {
+                m = b.process(a.process(m));
+            }
+            if self.kind.is_trombone() {
+                self.glow[0] += self.glow_k * (m - self.glow[0]);
+                self.glow[1] += 0.004 * (self.glow[2] - self.glow[1]);
+                m = self.glow[0] + self.glow[1] * (m - self.glow[0]);
+                if self.kind == BrassKind::AltoTrombone {
+                    self.glow_top += 0.48 * (m - self.glow_top);
+                    m = self.glow_top + self.glow[1] * (m - self.glow_top);
+                }
+            }
             m += self.puff.tick(m, self.u_abs) * (0.5 + p.breath_noise.clamp(0.0, 1.0));
             if !self.gate && (self.rel.level() < 1e-4 || (self.gam < 1e-5 && self.energy < 1e-6)) {
                 self.active = false;
@@ -2371,6 +2403,29 @@ fn air_db(kind: BrassKind) -> f64 {
     }
 }
 
+/// Where the small bells roll off: tone and breath fall some 20 dB an octave above this.
+/// (Fitted to the refs once the clicks in those recordings were mended.)
+fn dark_hz(kind: BrassKind) -> Option<f64> {
+    match kind {
+        BrassKind::BbTrumpet | BrassKind::CTrumpet | BrassKind::PiccoloTrumpet | BrassKind::BbFlugelhorn => Some(9500.0),
+        _ => None,
+    }
+}
+
+/// Trombone vibrato is heard more in the tone than in the pitch: each swing opens the sound as
+/// it dips and closes it as it rises, 3-4 dB above 2 kHz where the level moves only 1 dB.
+/// dB of brightness per cent of swing, on top of what the lips already do.
+fn glow_db(kind: BrassKind) -> f64 {
+    match kind {
+        BrassKind::AltoTrombone | BrassKind::TenorBassTrombone | BrassKind::DoubleBassTrombone => 0.45,
+        BrassKind::TenorTrombone => 0.4,
+        BrassKind::BassTrombone => 0.2,
+        _ => 0.0,
+    }
+}
+const FLIP: f64 = 4.4;
+const GLOW_HZ: f64 = 1500.0;
+
 /// Breath heard on top of the tone: level under the note (dB) and how sharply it follows the
 /// flow through the lips. In the recordings it is not a steady hiss: it puffs once per lip
 /// cycle, 14-20 dB deep on a loud note and almost flat on a soft one, and keeps its distance
@@ -2389,6 +2444,7 @@ fn breath_puff(kind: BrassKind) -> Option<(f64, f64)> {
 /// Mean flow through the lips where the puffs start to deepen, and over how much more they do.
 const PUFF_SOFT: f64 = 0.12;
 const PUFF_RISE: f64 = 0.25;
+const PUFF_PEAK: f64 = 2.2;
 
 struct BreathPuff {
     rng: Rng,
@@ -2435,7 +2491,9 @@ impl BreathPuff {
         let s = 1.0 - deep + deep * (self.q * (u / (r + 1e-6)).clamp(1e-3, 2.0).ln()).exp();
         self.shape += self.k * (s * s - self.shape);
         let w = self.lp2.process(self.lp.process(self.hp.process(self.rng.next_bipolar())));
-        self.gain * (self.tone / (self.shape + 1e-9)).sqrt() * s * w
+        // Between two notes the lips gape for one cycle: that gust must not stand out as a tick.
+        let puff = (s / (self.shape + 1e-9).sqrt()).min(PUFF_PEAK);
+        self.gain * self.tone.sqrt() * puff * w
     }
 }
 

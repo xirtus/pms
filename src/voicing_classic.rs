@@ -71,6 +71,40 @@ fn between<const N: usize>(t: &[(u8, [f32; N])], note: f64, k: usize) -> f64 {
     (lo.1[k] as f64 * (1.0 - x) + hi.1[k] as f64 * x) * far
 }
 
+/// The note a brass instrument's soft and loud clips were played on (see `shared`).
+fn loud_soft_note(id: &str) -> Option<f64> {
+    Some(match id {
+        "bass_trombone" => 34.0,
+        "contrabass_tuba" => 36.0,
+        "bass_tuba" => 39.0,
+        "tenor_trombone" | "tenor_bass_trombone" | "double_bass_trombone" | "euphonium" => 46.0,
+        "alto_trombone" => 51.0,
+        "french_horn_f" => 53.0,
+        "french_horn_bb" => 58.0,
+        "eb_flugelhorn" => 70.0,
+        _ => return None,
+    })
+}
+
+/// What loud or soft playing does to harmonic `k` of `note`, from a table measured on note `at`.
+/// Up to a semitone away it is the table. Its peaks and dips belong to that one note, though: put on
+/// another, a single harmonic swells out of the chord by 10 dB as the player leans in. So by a
+/// fourth away only the trend is left, read at the same frequency.
+fn shared(t: &[f32; HARMONICS], note: f64, at: f64, k: usize) -> f32 {
+    let near = (1.0 - ((note - at).abs() - 1.0) / 4.0).clamp(0.0, 1.0) as f32;
+    if near == 1.0 {
+        return t[k];
+    }
+    let h = (k + 1) as f64 * 2f64.powf((note - at) / 12.0) - 1.0;
+    let (mut sum, mut weight) = (0.0, 0.0);
+    for (j, v) in t.iter().enumerate() {
+        let w = (-((j as f64 - h.min(HARMONICS as f64 - 1.0)) / 2.5).powi(2)).exp() as f32;
+        sum += w * v;
+        weight += w;
+    }
+    near * t[k] + (1.0 - near) * sum / weight.max(1e-6)
+}
+
 impl Voicing {
     fn dynamic(&self, expr: f64, soft: f32, loud: f32) -> f64 {
         let mid = self.mid as f64;
@@ -84,7 +118,11 @@ impl Voicing {
         (self.gain[k] as f64 + between(self.notes, note, k) + self.dynamic(expr, self.soft[k], self.loud[k])).clamp(-15.0, 15.0)
     }
     fn harmonic(&self, note: f64, expr: f64, k: usize) -> f64 {
-        (between(self.harm, note, k) + self.dynamic(expr, self.harm_soft[k], self.harm_loud[k])).clamp(-18.0, 15.0)
+        let (soft, loud) = match loud_soft_note(self.id) {
+            Some(at) => (shared(&self.harm_soft, note, at, k), shared(&self.harm_loud, note, at, k)),
+            None => (self.harm_soft[k], self.harm_loud[k]),
+        };
+        (between(self.harm, note, k) + self.dynamic(expr, soft, loud)).clamp(-18.0, 15.0)
     }
 }
 
@@ -653,6 +691,26 @@ impl PmsInstrument for Voiced {
             let a = y.abs();
             if a > 0.85 {
                 *y = y.signum() * (0.85 + 0.14 * ((a - 0.85) / 0.14).tanh());
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// Leaning into a note must not pull one harmonic out of the chord.
+    #[test]
+    fn loud_playing_lifts_the_harmonics_together() {
+        for id in ["bass_trombone", "tenor_trombone", "alto_trombone", "euphonium", "french_horn_f", "french_horn_bb", "bass_tuba", "eb_flugelhorn"] {
+            let v = table(id).unwrap();
+            let at = loud_soft_note(id).unwrap();
+            assert_eq!(shared(&v.harm_loud, at, at, 5), v.harm_loud[5]);
+            let spikes = |g: &[f32; HARMONICS]| g.windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0f32, f32::max);
+            for step in [-12.0, -7.0, 5.0, 7.0, 12.0] {
+                let g: [f32; HARMONICS] = std::array::from_fn(|k| shared(&v.harm_loud, at + step, at, k));
+                let (here, there) = (spikes(&g), spikes(&v.harm_loud));
+                assert!(here < 0.5 * there, "{id} {step:+}: neighbours {here:.1} dB apart, {there:.1} on the measured note");
             }
         }
     }
