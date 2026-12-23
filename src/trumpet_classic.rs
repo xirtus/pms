@@ -672,6 +672,7 @@ pub struct TrumpetVoice {
     glow_k: f64,
     /// The same again for the alto's top, which its vibrato opens twice as far.
     glow_top: f64,
+    glows: bool,
     glow_on: f64,
     puff: BreathPuff,
     pink: PinkNoise,
@@ -808,6 +809,7 @@ impl TrumpetVoice {
             dark: dark_hz(kind).map(|f| [Biquad::lowpass(fs_out, f, 0.541), Biquad::lowpass(fs_out, f, 1.307)]),
             glow: [0.0, 1.0, 1.0],
             glow_top: 0.0,
+            glows: glow_db(kind) != 0.0,
             glow_on: 1.0,
             glow_k: 1.0 - (-TWO_PI * GLOW_HZ / fs_out).exp(),
             puff: BreathPuff::new(kind, fs_out, seed),
@@ -1082,6 +1084,7 @@ impl TrumpetVoice {
         self.scoop = p.scoop.clamp(0.0, 1.0);
         self.fall = 0.0;
         self.vib_env = 0.0;
+        self.glow_on = 0.0;
         if p.valve_noise > 0.0 && f.combo & 0xFF != 0 && fresh {
             self.click_env = 0.25 * p.valve_noise;
         }
@@ -1282,7 +1285,7 @@ impl TrumpetVoice {
         let mv = self.bend[1] - self.bend_slow;
         let shake_st = mv / (1.0 + (mv / 0.4).powi(4));
         // (the tail of a bend passes through the same few cents: that is not a vibrato)
-        self.glow_on = if mv.abs() > 0.5 { 0.0 } else { self.glow_on + (dt / 0.15).min(1.0) * (1.0 - self.glow_on) };
+        self.glow_on = if mv.abs() > 0.5 || (p.pitch_bend - self.bend_slow).abs() > 0.6 { 0.0 } else { self.glow_on + (dt / 0.15).min(1.0) * (1.0 - self.glow_on) };
         let swing = 100.0 * shake_st * self.glow_on.powi(3) + p.vibrato_depth * self.vib_env * vib;
         self.glow[2] = 10f64.powf((-glow_db(self.kind) * swing).clamp(-7.0, 7.0) / 20.0);
         let vtype = p.vibrato_type.clamp(0.0, 1.0);
@@ -1349,7 +1352,8 @@ impl TrumpetVoice {
         let growl = p.growl.clamp(0.0, 1.0);
         let mut gmod = 1.0 + 0.35 * vtype * vib * self.vib_env + (1.0 - support) * 0.25 * self.drift;
         // the note is blown harder as it dips and eases off as it rises, as in the refs
-        gmod *= 1.0 - 0.9 * (shake_st + 0.01 * p.vibrato_depth * self.vib_env * vib);
+        // (the trumpets the other way round)
+        gmod *= 1.0 - lean(self.kind) * (shake_st + 0.01 * p.vibrato_depth * self.vib_env * vib);
         if growl > 0.0 {
             let fg = if p.growl_freq > 20.0 { p.growl_freq } else { self.spec.growl_hz };
             self.growl_lp += 0.02 * (self.w_rng.next_bipolar() - self.growl_lp);
@@ -1748,7 +1752,7 @@ impl TrumpetVoice {
             if let Some([a, b]) = &mut self.dark {
                 m = b.process(a.process(m));
             }
-            if self.kind.is_trombone() {
+            if self.glows {
                 self.glow[0] += self.glow_k * (m - self.glow[0]);
                 self.glow[1] += 0.004 * (self.glow[2] - self.glow[1]);
                 m = self.glow[0] + self.glow[1] * (m - self.glow[0]);
@@ -2412,14 +2416,25 @@ fn dark_hz(kind: BrassKind) -> Option<f64> {
     }
 }
 
+/// How much harder the note is blown as it dips, per semitone of swing.
+fn lean(kind: BrassKind) -> f64 {
+    match kind {
+        BrassKind::BbTrumpet | BrassKind::CTrumpet | BrassKind::PiccoloTrumpet | BrassKind::BbFlugelhorn => -0.4,
+        _ => 0.9,
+    }
+}
+
 /// Trombone vibrato is heard more in the tone than in the pitch: each swing opens the sound as
 /// it dips and closes it as it rises, 3-4 dB above 2 kHz where the level moves only 1 dB.
-/// dB of brightness per cent of swing, on top of what the lips already do.
+/// dB of brightness per cent of swing, on top of what the lips already do. A trumpet does the
+/// opposite: louder and brighter as the pitch rises.
 fn glow_db(kind: BrassKind) -> f64 {
     match kind {
-        BrassKind::AltoTrombone | BrassKind::TenorBassTrombone | BrassKind::DoubleBassTrombone => 0.45,
-        BrassKind::TenorTrombone => 0.4,
+        BrassKind::AltoTrombone | BrassKind::TenorBassTrombone => 0.45,
+        BrassKind::TenorTrombone | BrassKind::DoubleBassTrombone => 0.55,
         BrassKind::BassTrombone => 0.2,
+        BrassKind::EbFlugelhorn | BrassKind::FrenchHornF => 0.25,
+        BrassKind::BbTrumpet | BrassKind::CTrumpet | BrassKind::PiccoloTrumpet | BrassKind::BbFlugelhorn => -0.2,
         _ => 0.0,
     }
 }
