@@ -36,10 +36,10 @@
   "noise": 2.705
  },
  "bass_trombone": {
-  "harm": 0.629,
-  "harm_ho": 0.823,
-  "spec": 2.502,
-  "noise": 1.478
+  "harm": 0.869,
+  "harm_ho": 1.189,
+  "spec": 2.538,
+  "noise": 0.919
  },
  "bass_tuba": {
   "harm": 0.759,
@@ -60,10 +60,10 @@
   "noise": 3.007
  },
  "bb_flugelhorn": {
-  "harm": 0.446,
-  "harm_ho": 0.579,
-  "spec": 2.339,
-  "noise": 1.379
+  "harm": 0.542,
+  "harm_ho": 0.844,
+  "spec": 2.396,
+  "noise": 1.247
  },
  "bb_trumpet": {
   "harm": 0.911,
@@ -72,10 +72,10 @@
   "noise": 3.033
  },
  "c_trumpet": {
-  "harm": 0.279,
-  "harm_ho": 0.23,
-  "spec": 3.235,
-  "noise": 2.394
+  "harm": 0.363,
+  "harm_ho": 0.25,
+  "spec": 3.08,
+  "noise": 2.327
  },
  "contrabass_tuba": {
   "harm": 0.499,

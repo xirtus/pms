@@ -254,7 +254,7 @@ impl BrassKind {
 
 // Fitted constants per instrument (everything not listed keeps the family default).
 const X_BB_TRUMPET: &[(usize, f64)] = &[(X_BELL_FC, 1065.0), (X_LOOP_G, 0.995), (X_VISC_FC, 5200.0), (X_MP_F, 613.1), (X_MP_Z, 1.452), (X_LIP_Q, 2.0), (X_LIP_TH, 1.404), (X_LIP_G, 0.2883), (X_LIP_G_REG, -0.3244), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 1.334), (X_GAM_POW, 0.8262), (X_GAM_MIN, 0.005306), (X_STEEP, 5.746), (X_NOISE, 3.183), (X_NOISE_Q, 1.158), (X_DIR_F, 1171.0), (X_DIR_DB, -1.611), (X_OUT, 0.4758), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.008186), (X_ATT, 1.3), (X_VEL, 0.5496), (X_REL, 3.639), (X_ROOM, 0.4998), (X_SPREAD, 0.7476), (X_H0_REG, 2.5), (X_GAM_REG, -0.4633), (X_VEL_T, 75.59), (X_STEEP_REG, -1.423), (X_BELL_Q, 0.774), (X_NOISE_LP, 5198.0), (X_KICK, 0.0), (X_KICK_T, 11.81), (X_ER_T, 1.369), (X_ER_G, -0.1631), (X_JIT, 0.0), (X_JIT_BW, 398.1)];
-const X_C_TRUMPET: &[(usize, f64)] = &[(X_BELL_FC, 890.2), (X_LOOP_G, 0.995), (X_VISC_FC, 7049.0), (X_MP_F, 809.1), (X_MP_Z, 1.452), (X_LIP_Q, 2.0), (X_LIP_TH, 1.404), (X_LIP_G, 0.2883), (X_LIP_G_REG, 2.5), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 2.605), (X_GAM_POW, 0.7067), (X_GAM_MIN, 0.02184), (X_STEEP, 5.42), (X_NOISE, 1.142), (X_NOISE_Q, 1.158), (X_DIR_F, 436.6), (X_DIR_DB, -2.382), (X_OUT, 0.1589), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.008186), (X_ATT, 0.3), (X_VEL, 0.383), (X_REL, 6.175), (X_ROOM, 0.5772), (X_SPREAD, 1.502), (X_H0_REG, 1.835), (X_GAM_REG, -1.226), (X_VEL_T, 219.8), (X_STEEP_REG, 0.1119), (X_BELL_Q, 0.774), (X_NOISE_LP, 5635.0), (X_KICK, 1.085), (X_KICK_T, 4.0), (X_ER_T, 8.852), (X_ER_G, -0.3329), (X_JIT, 0.0), (X_JIT_BW, 431.7)];
+const X_C_TRUMPET: &[(usize, f64)] = &[(X_BELL_FC, 890.2), (X_LOOP_G, 0.995), (X_VISC_FC, 7049.0), (X_MP_F, 809.1), (X_MP_Z, 1.452), (X_LIP_Q, 2.0), (X_LIP_TH, 1.404), (X_LIP_G, 0.2883), (X_LIP_G_REG, 2.5), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 2.605), (X_GAM_POW, 0.7067), (X_GAM_MIN, 0.02184), (X_STEEP, 5.42), (X_NOISE, 1.142), (X_NOISE_Q, 1.158), (X_DIR_F, 436.6), (X_DIR_DB, -2.382), (X_OUT, 0.1589), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.008186), (X_ATT, 0.3), (X_VEL, 0.74), (X_REL, 6.175), (X_ROOM, 0.5772), (X_SPREAD, 1.502), (X_H0_REG, 1.835), (X_GAM_REG, -1.226), (X_VEL_T, 90.0), (X_STEEP_REG, 0.1119), (X_BELL_Q, 0.774), (X_NOISE_LP, 5635.0), (X_KICK, 1.085), (X_KICK_T, 4.0), (X_ER_T, 8.852), (X_ER_G, -0.3329), (X_JIT, 0.0), (X_JIT_BW, 431.7)];
 const X_PICCOLO: &[(usize, f64)] = &[(X_BELL_FC, 985.8), (X_LOOP_G, 0.995), (X_VISC_FC, 20000.0), (X_MP_F, 1369.0), (X_MP_Z, 1.452), (X_LIP_Q, 2.0), (X_LIP_TH, 1.404), (X_LIP_G, 0.2883), (X_LIP_G_REG, 1.545), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 3.742), (X_GAM_POW, 1.039), (X_GAM_MIN, 0.003612), (X_STEEP, 11.97), (X_NOISE, 1.134), (X_NOISE_Q, 1.158), (X_DIR_F, 1115.0), (X_DIR_DB, -8.0), (X_OUT, 0.1339), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.008186), (X_ATT, 1.276), (X_VEL, 0.5497), (X_REL, 4.74), (X_ROOM, 0.9982), (X_SPREAD, 1.697), (X_H0_REG, 1.508), (X_GAM_REG, -1.038), (X_VEL_T, 67.0), (X_STEEP_REG, -1.662), (X_BELL_Q, 0.774), (X_NOISE_LP, 8443.0), (X_KICK, 0.1759), (X_KICK_T, 10.74), (X_ER_T, 2.456), (X_ER_G, 0.2229), (X_JIT, 0.0), (X_JIT_BW, 646.8)];
 const X_BB_FLUGEL: &[(usize, f64)] = &[(X_BELL_FC, 808.1), (X_LOOP_G, 0.9848), (X_VISC_FC, 19050.0), (X_MP_F, 404.7), (X_MP_Z, 1.77), (X_LIP_Q, 3.247), (X_LIP_TH, 1.222), (X_LIP_G, 0.3296), (X_LIP_G_REG, 1.549), (X_H0A, 0.03824), (X_H0B, 0.132), (X_GAM_MAX, 5.105), (X_GAM_POW, 1.805), (X_GAM_MIN, 0.0178), (X_STEEP, 5.288), (X_NOISE, 1.412), (X_NOISE_Q, 1.289), (X_DIR_F, 750.8), (X_DIR_DB, -3.038), (X_OUT, 0.1043), (X_COLL, 6.761), (X_DC, 0.5688), (X_SOFT, 0.02725), (X_ATT, 1.353), (X_VEL, 0.6609), (X_REL, 32.2), (X_ROOM, 0.5073), (X_SPREAD, 1.207), (X_H0_REG, 1.862), (X_GAM_REG, -1.323), (X_VEL_T, 24.48), (X_STEEP_REG, -0.00172), (X_BELL_Q, 0.7444), (X_NOISE_LP, 3525.0), (X_KICK, 0.0), (X_KICK_T, 7.0), (X_ER_T, 2.578), (X_ER_G, 0.2718), (X_JIT, 0.0), (X_JIT_BW, 398.5)];
 const X_EB_FLUGEL: &[(usize, f64)] = &[(X_BELL_FC, 1175.0), (X_LOOP_G, 0.9848), (X_VISC_FC, 10460.0), (X_MP_F, 1118.0), (X_MP_Z, 1.77), (X_LIP_Q, 3.247), (X_LIP_TH, 1.222), (X_LIP_G, 0.3296), (X_LIP_G_REG, 1.146), (X_H0A, 0.03824), (X_H0B, 0.132), (X_GAM_MAX, 5.985), (X_GAM_POW, 1.3), (X_GAM_MIN, 0.02379), (X_STEEP, 4.426), (X_NOISE, 0.4846), (X_NOISE_Q, 1.289), (X_DIR_F, 1068.0), (X_DIR_DB, -1.391), (X_OUT, 0.09679), (X_COLL, 6.761), (X_DC, 0.5688), (X_SOFT, 0.02725), (X_ATT, 0.8916), (X_VEL, 0.6795), (X_REL, 5.253), (X_ROOM, 0.7381), (X_SPREAD, 1.064), (X_H0_REG, 1.758), (X_GAM_REG, -1.82), (X_VEL_T, 31.11), (X_STEEP_REG, 2.619), (X_BELL_Q, 0.7444), (X_NOISE_LP, 4315.0), (X_KICK, 0.8284), (X_KICK_T, 6.678), (X_ER_T, 1.776), (X_ER_G, 0.04863), (X_JIT, 0.0), (X_JIT_BW, 487.8)];
@@ -1327,8 +1327,8 @@ impl TrumpetVoice {
         let e_now = (p.expression + p.pressure).clamp(0.0, 1.0);
         let stat = p.micro_tuning_cents[pc_idx] + anti + (1.0 - p.ear.clamp(0.0, 1.0)) * 100.0 * self.fing.nat_err + wear_cents;
         self.static_cents += (dt / 0.006).min(1.0) * (stat - self.static_cents);
-        // the B flat and piccolo trumpet refs hold their pitch: more drift than this is heard as a vibrato
-        let calm = if matches!(self.kind, BrassKind::BbTrumpet | BrassKind::PiccoloTrumpet) { 0.5 } else { 1.0 };
+        // these refs hold their pitch: more drift than this is heard as a vibrato
+        let calm = if calmer(self.kind) { 0.5 } else { 1.0 };
         let cents = self.static_cents
             + p.dynamic_pitch.clamp(0.0, 1.0) * 30.0 * (self.expr - 0.7)
             + p.vibrato_depth * self.vib_env * vib
@@ -1428,7 +1428,10 @@ impl TrumpetVoice {
         // Resonance gain of the band output is Q: keep the aperture swing per unit pressure fixed.
         self.lip_gs = comp * th.sin() / q;
         self.lip_gc = comp * th.cos() / q;
-        self.h0 = (x[X_H0A] + x[X_H0B] * gam_full) * 2f64.powf(x[X_H0_REG] * reg) * (1.0 + 0.6 * w_exc);
+        // Below F2 the bass trombone's open lips ring with the mouthpiece until the next pulse, and
+        // the shaken aperture blurs what is left: a rumble where the refs give separate pulses.
+        let low = if self.kind == BrassKind::BassTrombone { ((40.0 - self.note) / 11.0).clamp(0.0, 1.0) } else { 0.0 };
+        self.h0 = (x[X_H0A] + x[X_H0B] * gam_full) * 2f64.powf(x[X_H0_REG] * reg) * (1.0 + 0.6 * w_exc) * (1.0 + 0.5 * low);
         let soft = x[X_SOFT] * (1.0 + 2.0 * w_exc);
         self.soft2 = soft * soft;
         self.coll = x[X_COLL];
@@ -1437,7 +1440,7 @@ impl TrumpetVoice {
         let depth = 2f64.powf(1.2 * (p.mouthpiece_depth.clamp(0.0, 1.0) - 0.5));
         // In the top register the lips fill part of the cup, so its resonance stays above the note.
         let w_mp = TWO_PI * (x[X_MP_F] / depth.sqrt()).max(1.25 * f0) / self.fs_os;
-        let z = x[X_MP_Z] / depth.sqrt();
+        let z = x[X_MP_Z] / depth.sqrt() * (1.0 - 0.5 * low);
         self.mp_a = w_mp * z;
         self.mp_b = w_mp / z;
 
@@ -1490,8 +1493,11 @@ impl TrumpetVoice {
         } else if self.kind == BrassKind::PiccoloTrumpet {
             // the other way round here: G4 is clean and the air comes in with the octave above
             self.air_in = air_split(self.kind).0 * 3f64.powf(((self.note - 67.0) / 12.0).clamp(0.0, 1.0));
+        } else if matches!(self.kind, BrassKind::CTrumpet | BrassKind::BbFlugelhorn) {
+            // clean low notes, rougher ones from C5 up
+            self.air_in = air_split(self.kind).0 * 2.5f64.powf(((self.note - 64.0) / 8.0).clamp(0.0, 1.0));
         }
-        self.jit_amp = (x[X_JIT] * bn_gain).min(0.9);
+        self.jit_amp = (x[X_JIT] * bn_gain).min(0.9) * (1.0 - 0.6 * low);
         self.jit_a = 1.0 - (-TWO_PI * x[X_JIT_BW] / self.fs_os).exp();
         // (the ref euphonium's air grows less with loudness than its table says)
         self.noise_q = x[X_NOISE_Q] - if self.kind == BrassKind::Euphonium { 1.2 } else { 0.0 };
@@ -1768,7 +1774,7 @@ impl TrumpetVoice {
             // a player's breath and lip never hold still (fitted on held REF notes)
             let (wc, wp) = self.wander.tick();
             self.wander_c = wc;
-            m = self.air_shelf.process(self.smear.process(m)) * (1.0 + WANDER_LEVEL * wp);
+            m = self.air_shelf.process(self.smear.process(m)) * (1.0 + if matches!(self.kind, BrassKind::CTrumpet | BrassKind::BbFlugelhorn) { 0.5 } else { 1.0 } * WANDER_LEVEL * wp);
             if let Some([a, b]) = &mut self.dark {
                 m = b.process(a.process(m));
             }
@@ -2533,14 +2539,19 @@ impl BreathPuff {
     }
 }
 
+/// Instruments whose refs hold a note's pitch twice as steadily as the rest.
+fn calmer(kind: BrassKind) -> bool {
+    matches!(kind, BrassKind::BbTrumpet | BrassKind::CTrumpet | BrassKind::PiccoloTrumpet | BrassKind::BbFlugelhorn | BrassKind::BassTrombone)
+}
+
 /// Turbulence that reaches the lips and turbulence heard as air, as shares of the engine's own.
 /// Fitted to how much one cycle differs from the next in the refs (four bands, held notes).
 fn air_split(kind: BrassKind) -> (f64, f64) {
     match kind {
         BrassKind::BbTrumpet => (0.035, 0.03),
-        BrassKind::CTrumpet => (0.25, 0.06),
+        BrassKind::CTrumpet => (0.14, 0.06),
         BrassKind::PiccoloTrumpet => (0.25, 0.05),
-        BrassKind::BbFlugelhorn => (0.25, 0.02),
+        BrassKind::BbFlugelhorn => (0.08, 0.025),
         BrassKind::EbFlugelhorn => (0.5, 0.008),
         BrassKind::FrenchHornF => (0.42, 0.0),
         BrassKind::FrenchHornBb => (0.4, 0.0),
