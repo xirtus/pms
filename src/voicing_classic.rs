@@ -167,8 +167,8 @@ impl Region {
     }
 }
 
-/// Radix-2 FFT, in place.
-fn fft(re: &mut [f64], im: &mut [f64], inverse: bool) {
+/// Radix-2 FFT, in place. `turn` holds cos and sin of the first half turn in n / 2 steps.
+fn fft(re: &mut [f64], im: &mut [f64], turn: &[(f64, f64)], inverse: bool) {
     let n = re.len();
     let mut j = 0;
     for i in 1..n {
@@ -183,17 +183,19 @@ fn fft(re: &mut [f64], im: &mut [f64], inverse: bool) {
             im.swap(i, j);
         }
     }
+    let sign = if inverse { 1.0 } else { -1.0 };
     let mut len = 2;
     while len <= n {
-        let a = TAU / len as f64 * if inverse { 1.0 } else { -1.0 };
-        for k in 0..len / 2 {
-            let (s, c) = (a * k as f64).sin_cos();
-            for i in (k..n).step_by(len) {
-                let h = i + len / 2;
-                let (x, y) = (re[h] * c - im[h] * s, re[h] * s + im[h] * c);
-                (re[h], im[h]) = (re[i] - x, im[i] - y);
-                re[i] += x;
-                im[i] += y;
+        let half = len / 2;
+        for (re, im) in re.chunks_exact_mut(len).zip(im.chunks_exact_mut(len)) {
+            let ((r0, r1), (i0, i1)) = (re.split_at_mut(half), im.split_at_mut(half));
+            for k in 0..half {
+                let (c, s) = turn[k * (n / len)];
+                let s = s * sign;
+                let (x, y) = (r1[k] * c - i1[k] * s, r1[k] * s + i1[k] * c);
+                (r1[k], i1[k]) = (r0[k] - x, i0[k] - y);
+                r0[k] += x;
+                i0[k] += y;
             }
         }
         len <<= 1;
@@ -206,45 +208,129 @@ fn fft(re: &mut [f64], im: &mut [f64], inverse: bool) {
 const TAPS: usize = 1024;
 const NFFT: usize = 4096;
 
-/// Minimum-phase filter with the given levels (dB) at multiples of f0, flat below the first; time-reversed.
-fn harmonic_filter(db: &[f64; HARMONICS], f0: f64, fs: f64) -> Vec<f32> {
-    let (mut re, mut im) = (vec![0.0; NFFT], vec![0.0; NFFT]);
-    for i in 0..=NFFT / 2 {
-        let h = i as f64 * fs / NFFT as f64 / f0 - 1.0;
-        let k = h.floor().max(0.0) as usize;
-        let l = if h <= 0.0 {
-            db[0]
-        } else if k + 1 < HARMONICS {
-            let x = h - k as f64;
-            let x = x * x * (3.0 - 2.0 * x);
-            db[k] * (1.0 - x) + db[k + 1] * x
-        } else {
-            db[HARMONICS - 1] * (1.0 - (h - HARMONICS as f64 + 1.0) / 16.0).clamp(0.0, 1.0)
+/// Workspace of one filter design. Each of its three stages is one FFT, so that a design made while
+/// a note sounds can be spread over several steps.
+struct Design {
+    re: Vec<f64>,
+    im: Vec<f64>,
+    turn: Vec<(f64, f64)>,
+}
+
+impl Design {
+    fn new() -> Self {
+        let turn = (0..NFFT / 2).map(|k| (TAU * k as f64 / NFFT as f64).cos()).zip((0..NFFT / 2).map(|k| (TAU * k as f64 / NFFT as f64).sin())).collect();
+        Self { re: vec![0.0; NFFT], im: vec![0.0; NFFT], turn }
+    }
+
+    /// Minimum-phase filter with the given levels (dB) at multiples of f0, flat below the first; time-reversed.
+    fn stage(&mut self, stage: usize, db: &[f64; HARMONICS], f0: f64, fs: f64, out: &mut [f32]) {
+        let (re, im, turn) = (&mut self.re[..], &mut self.im[..], &self.turn[..]);
+        match stage {
+            0 => {
+                im.fill(0.0);
+                for i in 0..=NFFT / 2 {
+                    let h = i as f64 * fs / NFFT as f64 / f0 - 1.0;
+                    let k = h.floor().max(0.0) as usize;
+                    let l = if h <= 0.0 {
+                        db[0]
+                    } else if k + 1 < HARMONICS {
+                        let x = h - k as f64;
+                        let x = x * x * (3.0 - 2.0 * x);
+                        db[k] * (1.0 - x) + db[k + 1] * x
+                    } else {
+                        db[HARMONICS - 1] * (1.0 - (h - HARMONICS as f64 + 1.0) / 16.0).clamp(0.0, 1.0)
+                    };
+                    re[i] = l * LN_10 / 20.0;
+                    re[(NFFT - i) % NFFT] = re[i];
+                }
+                // folding the cepstrum turns the log magnitude into its minimum-phase response
+                fft(re, im, turn, true);
+            }
+            1 => {
+                for i in 1..NFFT / 2 {
+                    re[i] *= 2.0;
+                    re[NFFT - i] = 0.0;
+                }
+                im.fill(0.0);
+                fft(re, im, turn, false);
+            }
+            _ => {
+                for (r, i) in re.iter_mut().zip(im.iter_mut()) {
+                    let m = r.exp();
+                    (*r, *i) = (m * i.cos(), m * i.sin());
+                }
+                fft(re, im, turn, true);
+                let from = TAPS * 3 / 4;
+                for (i, y) in out.iter_mut().rev().enumerate() {
+                    *y = (re[i] * if i < from { 1.0 } else { 0.5 + 0.5 * (PI * (i - from) as f64 / (TAPS / 4) as f64).cos() }) as f32;
+                }
+            }
+        }
+    }
+}
+
+/// How far one overtone's level drifts by itself while a note is held, dB, and how fast, Hz. In the
+/// refs every overtone does, each on its own and mostly differently left and right: the player and
+/// the room are never still. Overtones that stand in fixed proportion sound like a machine.
+const LIVE_DB: f64 = 1.3;
+const LIVE_HZ: f64 = 2.0;
+/// Share of that drift both ears hear alike.
+const LIVE_BOTH: f64 = 0.5;
+/// Time one set of levels takes to turn into the next, s.
+const LIVE_S: f64 = 0.05;
+
+/// Slow drift of every harmonic, left and right.
+struct Live {
+    w: [[[f64; 2]; HARMONICS]; 3],
+    db: [[f64; HARMONICS]; 2],
+    next: [Vec<f32>; 2],
+    design: Design,
+    stage: usize,
+    rng: u64,
+}
+
+impl Live {
+    fn new(seed: u64) -> Self {
+        let mut live = Self {
+            w: [[[0.0; 2]; HARMONICS]; 3],
+            db: [[0.0; HARMONICS]; 2],
+            next: [vec![0.0; TAPS], vec![0.0; TAPS]],
+            design: Design::new(),
+            stage: 0,
+            rng: seed.wrapping_mul(0xD134_2543_DE82_EF95) | 1,
         };
-        re[i] = l * LN_10 / 20.0;
-        re[(NFFT - i) % NFFT] = re[i];
+        (0..40).for_each(|_| live.drift());
+        live
     }
-    // folding the cepstrum turns the log magnitude into its minimum-phase response
-    fft(&mut re, &mut im, true);
-    for i in 1..NFFT / 2 {
-        re[i] *= 2.0;
-        re[NFFT - i] = 0.0;
+
+    fn drift(&mut self) {
+        let p = (-TAU * LIVE_HZ * LIVE_S).exp();
+        let norm = ((1.0 - p * p).powi(3) / (1.0 + p * p)).sqrt() / (1.0 - p).powi(2);
+        for w in self.w.iter_mut().flatten() {
+            let mut z = self.rng;
+            z ^= z << 13;
+            z ^= z >> 7;
+            z ^= z << 17;
+            self.rng = z;
+            let x = ((z >> 11) as f64 / (1u64 << 53) as f64 - 0.5) * 12f64.sqrt();
+            w[0] = p * w[0] + (1.0 - p) * x;
+            w[1] = p * w[1] + (1.0 - p) * w[0];
+        }
+        for c in 0..2 {
+            for k in 0..HARMONICS {
+                let x = LIVE_BOTH.sqrt() * self.w[2][k][1] + (1.0 - LIVE_BOTH).sqrt() * self.w[c][k][1];
+                // the upper ones move more: the same step of the player is more of their wavelength
+                let more = 1.0 + 0.5 * (k as f64 / 6.0).min(1.0);
+                self.db[c][k] = LIVE_DB * more * (x * norm).clamp(-2.5, 2.5);
+            }
+        }
     }
-    im.fill(0.0);
-    fft(&mut re, &mut im, false);
-    for (r, i) in re.iter_mut().zip(&mut im) {
-        let m = r.exp();
-        (*r, *i) = (m * i.cos(), m * i.sin());
-    }
-    fft(&mut re, &mut im, true);
-    let from = TAPS * 3 / 4;
-    (0..TAPS).map(|i| (re[i] * if i < from { 1.0 } else { 0.5 + 0.5 * (PI * (i - from) as f64 / (TAPS / 4) as f64).cos() }) as f32).rev().collect()
 }
 
 /// The harmonic filter in use and the one fading out.
 struct Comb {
-    now: Vec<f32>,
-    old: Vec<f32>,
+    now: [Vec<f32>; 2],
+    old: [Vec<f32>; 2],
     mix: f32,
     step: f32,
     hist: [Vec<f32>; 2],
@@ -270,9 +356,9 @@ impl Comb {
             }
             let s = self.at + 1;
             let (a, b) = (&self.hist[0][s..s + TAPS], &self.hist[1][s..s + TAPS]);
-            (*x, *y) = (Self::dot(&self.now, a), Self::dot(&self.now, b));
+            (*x, *y) = (Self::dot(&self.now[0], a), Self::dot(&self.now[1], b));
             if self.mix < 1.0 {
-                let (p, q) = (Self::dot(&self.old, a), Self::dot(&self.old, b));
+                let (p, q) = (Self::dot(&self.old[0], a), Self::dot(&self.old[1], b));
                 *x = p + (*x - p) * self.mix;
                 *y = q + (*y - q) * self.mix;
                 self.mix = (self.mix + self.step).min(1.0);
@@ -405,6 +491,11 @@ pub struct Voiced {
     solve: [[f64; REGIONS]; REGIONS],
     r: Vec<Region>,
     comb: Option<Comb>,
+    live: Option<Box<Live>>,
+    /// Levels of the harmonic filter in use, before their drift.
+    harm_db: [f64; HARMONICS],
+    /// How far the drift is let in: not at all on a dry spot mic.
+    spatial: f32,
     air: Air,
     note: f64,
     expr: f64,
@@ -451,7 +542,7 @@ impl Voiced {
             }
         }
         let expr = inner.get_control("expression").map_or(v.mid as f64, |x| 127.0 * x);
-        let mut s = Self { v, inner, fs, solve: inv, r, comb: None, air: Air::new(v, fs, seed), note: 60.0, expr, fitted: expr, held: 0, since: 1.0, let_go: 9.0, gain: 1.0, left: 0 };
+        let mut s = Self { v, inner, fs, solve: inv, r, comb: None, live: (loud_soft_note(v.id).is_some() || v.id.ends_with("trumpet") || v.id == "bb_flugelhorn").then(|| Box::new(Live::new(seed))), harm_db: [0.0; HARMONICS], spatial: 1.0, air: Air::new(v, fs, seed), note: 60.0, expr, fitted: expr, held: 0, since: 1.0, let_go: 9.0, gain: 1.0, left: 0 };
         s.aim();
         for x in &mut s.r {
             x.db = x.goal;
@@ -475,21 +566,60 @@ impl Voiced {
             return;
         }
         self.fitted = self.expr;
-        let db: [f64; HARMONICS] = std::array::from_fn(|k| self.v.harmonic(self.note, self.expr, k));
-        let h = harmonic_filter(&db, 440.0 * 2f64.powf((self.note - 69.0) / 12.0), self.fs);
+        self.harm_db = std::array::from_fn(|k| self.v.harmonic(self.note, self.expr, k));
+        let f0 = self.hz();
+        let mut design = Design::new();
+        let mut h = [vec![0.0; TAPS], vec![0.0; TAPS]];
+        for (c, h) in h.iter_mut().enumerate() {
+            let db = self.drifted(c);
+            (0..3).for_each(|stage| design.stage(stage, &db, f0, self.fs, h));
+        }
+        if let Some(l) = &mut self.live {
+            l.stage = 0;
+        }
+        let step = (1.0 / (0.02 * self.fs)) as f32;
         match &mut self.comb {
             Some(c) => {
                 // caught in mid-fade, the new fade starts from what is sounding now
-                for (o, n) in c.old.iter_mut().zip(&c.now) {
+                for (o, n) in c.old.iter_mut().flatten().zip(c.now.iter().flatten()) {
                     *o += (n - *o) * c.mix;
                 }
                 c.now = h;
                 c.mix = 0.0;
+                c.step = step;
             }
             None => {
                 let hist = [vec![0.0; 2 * TAPS], vec![0.0; 2 * TAPS]];
-                self.comb = Some(Comb { old: h.clone(), now: h, mix: 1.0, step: (1.0 / (0.02 * self.fs)) as f32, hist, at: 0 });
+                self.comb = Some(Comb { old: h.clone(), now: h, mix: 1.0, step, hist, at: 0 });
             }
+        }
+    }
+
+    fn hz(&self) -> f64 {
+        440.0 * 2f64.powf((self.note - 69.0) / 12.0)
+    }
+
+    fn drifted(&self, c: usize) -> [f64; HARMONICS] {
+        std::array::from_fn(|k| self.harm_db[k] + self.live.as_ref().map_or(0.0, |l| self.spatial as f64 * l.db[c][k]))
+    }
+
+    /// One step of the overtones' own drift: six for the next pair of filters, then wait for the
+    /// fade to the last pair to end.
+    fn live(&mut self) {
+        let f0 = self.hz();
+        let stage = self.live.as_ref().map_or(0, |l| l.stage);
+        let db = self.drifted(stage / 3 % 2);
+        let (Some(l), Some(c)) = (&mut self.live, &mut self.comb) else { return };
+        if stage < 6 {
+            l.design.stage(stage % 3, &db, f0, self.fs, &mut l.next[stage / 3]);
+            l.stage += 1;
+        } else if c.mix >= 1.0 {
+            std::mem::swap(&mut c.old, &mut c.now);
+            std::mem::swap(&mut c.now, &mut l.next);
+            c.mix = 0.0;
+            c.step = (1.0 / (LIVE_S * self.fs)) as f32;
+            l.drift();
+            l.stage = 0;
         }
     }
 
@@ -504,7 +634,10 @@ impl Voiced {
     fn swell(&mut self, expr: f64) {
         self.expr = expr;
         self.aim();
-        if (self.expr - self.fitted).abs() > 6.0 && self.comb.as_ref().is_some_and(|c| c.mix >= 1.0) {
+        if self.live.is_some() {
+            // the next drift step takes it along
+            self.harm_db = std::array::from_fn(|k| self.v.harmonic(self.note, self.expr, k));
+        } else if (self.expr - self.fitted).abs() > 6.0 && self.comb.as_ref().is_some_and(|c| c.mix >= 1.0) {
             self.refit();
         }
     }
@@ -529,6 +662,9 @@ impl Voiced {
         }
         if self.air.level > 0.0 {
             self.air.drift();
+        }
+        if self.let_go < 4.0 {
+            self.live();
         }
     }
 }
@@ -668,6 +804,7 @@ impl PmsInstrument for Voiced {
             }
             _ => 1.0,
         };
+        self.spatial = spatial;
         self.air.run(&mut out_l[..len], &mut out_r[..len], spatial);
         if self.v.stop.iter().any(|&x| x != 0.0) {
             let t = self.let_go;

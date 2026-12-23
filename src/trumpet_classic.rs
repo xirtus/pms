@@ -681,6 +681,7 @@ pub struct TrumpetVoice {
     glows: bool,
     glow_on: f64,
     puff: BreathPuff,
+    grain: Grain,
     pink: PinkNoise,
     nz: f64,
     nz_a: f64,
@@ -820,6 +821,7 @@ impl TrumpetVoice {
             glow_on: 1.0,
             glow_k: 1.0 - (-TWO_PI * GLOW_HZ / fs_out).exp(),
             puff: BreathPuff::new(kind, fs_out, seed),
+            grain: Grain::new(kind, fs_out, seed),
             kind,
             spec,
             fs_out,
@@ -1346,6 +1348,7 @@ impl TrumpetVoice {
         let f_hi = hz(self.spec.note_max + 1.0);
         let f0 = (tune * hz(self.lip_note + semis)).clamp(f_lo, f_hi);
         self.f0 = f0;
+        self.grain.follow(f0);
         let reg = self.reg();
 
         // --- breath ----------------------------------------------------------
@@ -1510,6 +1513,7 @@ impl TrumpetVoice {
             let up = ((self.note - 55.0) / 9.0).clamp(0.0, 1.0);
             let loud = ((e - 0.75) / 0.2).clamp(0.0, 1.0);
             self.air_in = air_split(self.kind).0 * (1.0 - 0.5 * up) * (1.0 - 0.5 * loud);
+            self.grain.lean = 1.0 - 0.6 * loud;
         } else if self.kind == BrassKind::Euphonium {
             self.air_in = air_split(self.kind).0 * (1.0 - 0.4 * ((self.note - 53.0) / 5.0).clamp(0.0, 1.0)) * (1.0 - 0.6 * deep_note(self.note));
         } else if self.kind == BrassKind::BassTuba {
@@ -1806,6 +1810,7 @@ impl TrumpetVoice {
                 }
             }
             m += self.puff.tick(m, self.u_abs) * (0.5 + p.breath_noise.clamp(0.0, 1.0));
+            m += self.grain.tick(m) * (0.5 + p.breath_noise.clamp(0.0, 1.0));
             if !self.gate && (self.rel.level() < 1e-4 || (self.gam < 1e-5 && self.energy < 1e-6)) {
                 self.active = false;
             }
@@ -2501,6 +2506,91 @@ fn breath_puff(kind: BrassKind) -> Option<(f64, f64)> {
     })
 }
 
+/// No two pulses of real lips are alike. In the refs, what is left of a held note once its overtones
+/// are taken out is not an even hiss: it comes with every pulse, 10 dB stronger there than between
+/// pulses, from 150 Hz up, and its strength wanders. This is how much each instrument has, as a
+/// share of the pulse.
+fn grain_share(kind: BrassKind) -> f64 {
+    match kind {
+        BrassKind::EbFlugelhorn => 0.015,
+        BrassKind::FrenchHornF => 0.014,
+        BrassKind::FrenchHornBb => 0.02,
+        BrassKind::Euphonium => 0.026,
+        BrassKind::BassTuba => 0.02,
+        BrassKind::ContrabassTuba => 0.011,
+        BrassKind::DoubleBassTrombone => 0.02,
+        k if k.is_trombone() => 0.026,
+        _ => 0.0,
+    }
+}
+
+/// Noise that rides on the pulses of the tone: outside the loop, so it cannot shake the pitch.
+struct Grain {
+    rng: Rng,
+    share: f64,
+    hp: Biquad,
+    lp: Biquad,
+    k: f64,
+    tone: f64,
+    /// the pulse without its fizz, and nothing below the note
+    body: Biquad,
+    floor: Biquad,
+    fs: f64,
+    f0: f64,
+    /// less of it when the player leans in
+    lean: f64,
+    /// slow wander of its strength
+    gust: [f64; 2],
+    gust_a: f64,
+}
+
+impl Grain {
+    fn new(kind: BrassKind, fs: f64, seed: u64) -> Self {
+        Self {
+            rng: Rng::new(seed ^ 0x6A41_0007),
+            share: grain_share(kind) * (fs / 48_000.0).sqrt(),
+            hp: Biquad::highpass(fs, 100.0, 0.5),
+            lp: Biquad::lowpass(fs, 700.0, 0.5),
+            k: 1.0 - (-1.0 / (0.03 * fs)).exp(),
+            tone: 0.0,
+            body: Biquad::lowpass(fs, if kind == BrassKind::FrenchHornF { 1200.0 } else { 3000.0 }, 0.6),
+            floor: Biquad::highpass(fs, 100.0, 0.7),
+            fs,
+            f0: 0.0,
+            lean: 1.0,
+            gust: [0.0; 2],
+            gust_a: 1.0 - (-TWO_PI * 5.0 / fs).exp(),
+        }
+    }
+
+    #[inline]
+    fn tick(&mut self, m: f64) -> f64 {
+        if self.share == 0.0 {
+            return 0.0;
+        }
+        self.tone += self.k * (m * m - self.tone);
+        let x = self.rng.next_bipolar();
+        self.gust[0] += self.gust_a * (self.rng.next_bipolar() - self.gust[0]);
+        self.gust[1] += self.gust_a * (self.gust[0] - self.gust[1]);
+        // unit variance: uniform noise has 1/3, the filters keep about the share of band they pass
+        let gust = (self.gust[1] * GRAIN_GUST / self.gust_a.sqrt()).clamp(-1.2, 1.2).exp();
+        let n = self.lp.process(self.hp.process(x)) * GRAIN_UNIT;
+        let peak = (m * m / (self.tone + 1e-12)).powf(0.25).min(1.7);
+        let m = self.body.process(m);
+        self.floor.process(self.share * self.lean * gust * peak * n * m)
+    }
+
+    fn follow(&mut self, f0: f64) {
+        if (f0 / self.f0.max(1.0) - 1.0).abs() > 0.02 {
+            self.f0 = f0;
+            self.floor.set_coeffs_from(Biquad::highpass(self.fs, 0.85 * f0, 0.8));
+        }
+    }
+}
+/// Makes the filtered noise unit variance at 48 kHz.
+const GRAIN_UNIT: f64 = 13.9;
+const GRAIN_GUST: f64 = 0.45;
+
 /// Mean flow through the lips where the puffs start to deepen, and over how much more they do.
 const PUFF_SOFT: f64 = 0.12;
 const PUFF_RISE: f64 = 0.25;
@@ -2579,9 +2669,10 @@ fn air_split(kind: BrassKind) -> (f64, f64) {
         BrassKind::FrenchHornF => (0.24, 0.0),
         BrassKind::FrenchHornBb => (0.4, 0.0),
         BrassKind::Euphonium => (0.55, 0.005),
-        BrassKind::BassTuba => (0.55, 0.008),
+        BrassKind::BassTuba => (0.4, 0.008),
         BrassKind::ContrabassTuba => (0.45, 0.0),
         BrassKind::AltoTrombone | BrassKind::TenorTrombone => (0.3, 0.0),
+        BrassKind::DoubleBassTrombone => (0.2, 0.0),
         k if k.is_trombone() => (0.4, 0.0),
         _ => (1.0, 0.0),
     }
