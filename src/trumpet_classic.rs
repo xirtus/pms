@@ -1415,7 +1415,14 @@ impl TrumpetVoice {
         let lip_cents = 60.0 * p.lip_tension.clamp(-1.0, 1.0) + shake + w_exc * (220.0 * self.lip_jit * (0.4 + reg.max(0.0)) - 12.0);
         let f_lip = (f0 * self.lip_trim * 2f64.powf(lip_cents / 1200.0)).min(0.2 * self.fs_os);
         self.lip_g = (PI * f_lip / self.fs_os).tan();
-        let q = (x[X_LIP_Q] * 2f64.powf(x[X_LIPQ_REG] * reg) * (1.0 - 0.5 * w_exc)).max(0.7);
+        // Lips driven too hard fall in and out of step with a long tube: the first half second of
+        // the horn's, euphonium's and tuba's lowest notes swung by 20 cents, where the refs stand.
+        let deep = if matches!(self.kind, BrassKind::FrenchHornF | BrassKind::Euphonium | BrassKind::BassTuba) {
+            deep_note(self.note)
+        } else {
+            0.0
+        };
+        let q = (x[X_LIP_Q] * 2f64.powf(x[X_LIPQ_REG] * reg) * (1.0 - 0.5 * w_exc) * (1.0 + 0.6 * deep)).max(0.7);
         self.lip_k = 1.0 / q;
         let th = x[X_LIP_TH] + x[X_TH_REG] * reg;
         // A note that does not take (extreme register at pp) is coaxed: the player firms the
@@ -1424,13 +1431,13 @@ impl TrumpetVoice {
         if self.gate && self.age > 0.04 + 6.0 / f0 {
             self.assist = (self.assist + dt * f0 * if ratio < 1.6 { 0.06 } else { -0.02 }).clamp(0.0, 2.5);
         }
-        let comp = x[X_LIP_G] * 2f64.powf(x[X_LIP_G_REG] * reg) * (1.0 - 0.35 * w_exc) * (1.0 + self.assist);
+        let comp = x[X_LIP_G] * 2f64.powf(x[X_LIP_G_REG] * reg) * (1.0 - 0.35 * w_exc) * (1.0 - 0.6 * deep * ((self.expr - 0.1) / 0.4).clamp(0.0, 1.0)) * (1.0 + self.assist);
         // Resonance gain of the band output is Q: keep the aperture swing per unit pressure fixed.
         self.lip_gs = comp * th.sin() / q;
         self.lip_gc = comp * th.cos() / q;
         // Below F2 the bass trombone's open lips ring with the mouthpiece until the next pulse, and
         // the shaken aperture blurs what is left: a rumble where the refs give separate pulses.
-        let low = if self.kind == BrassKind::BassTrombone { ((40.0 - self.note) / 11.0).clamp(0.0, 1.0) } else { 0.0 };
+        let low = if self.kind == BrassKind::BassTrombone { ((40.0 - self.note) / 11.0).clamp(0.0, 1.0) } else { deep };
         self.h0 = (x[X_H0A] + x[X_H0B] * gam_full) * 2f64.powf(x[X_H0_REG] * reg) * (1.0 + 0.6 * w_exc) * (1.0 + 0.5 * low);
         let soft = x[X_SOFT] * (1.0 + 2.0 * w_exc);
         self.soft2 = soft * soft;
@@ -1496,6 +1503,17 @@ impl TrumpetVoice {
         } else if matches!(self.kind, BrassKind::CTrumpet | BrassKind::BbFlugelhorn) {
             // clean low notes, rougher ones from C5 up
             self.air_in = air_split(self.kind).0 * 2.5f64.powf(((self.note - 64.0) / 8.0).clamp(0.0, 1.0));
+        } else if self.kind == BrassKind::EbFlugelhorn {
+            self.air_in = air_split(self.kind).0 * (0.42 + 0.58 * ((self.note - 58.0) / 5.0).clamp(0.0, 1.0));
+        } else if self.kind == BrassKind::FrenchHornF {
+            // clean from C4 up and when loud
+            let up = ((self.note - 55.0) / 9.0).clamp(0.0, 1.0);
+            let loud = ((e - 0.75) / 0.2).clamp(0.0, 1.0);
+            self.air_in = air_split(self.kind).0 * (1.0 - 0.5 * up) * (1.0 - 0.5 * loud);
+        } else if self.kind == BrassKind::Euphonium {
+            self.air_in = air_split(self.kind).0 * (1.0 - 0.4 * ((self.note - 53.0) / 5.0).clamp(0.0, 1.0)) * (1.0 - 0.6 * deep_note(self.note));
+        } else if self.kind == BrassKind::BassTuba {
+            self.air_in = air_split(self.kind).0 * (0.35 + 0.65 * ((self.note - 40.0) / 15.0).clamp(0.0, 1.0));
         }
         self.jit_amp = (x[X_JIT] * bn_gain).min(0.9) * (1.0 - 0.6 * low);
         self.jit_a = 1.0 - (-TWO_PI * x[X_JIT_BW] / self.fs_os).exp();
@@ -2539,6 +2557,11 @@ impl BreathPuff {
     }
 }
 
+/// 1 on the lowest notes of the horns and tubas (up to D2), 0 from G sharp 2 up.
+fn deep_note(note: f64) -> f64 {
+    ((44.0 - note) / 6.0).clamp(0.0, 1.0)
+}
+
 /// Instruments whose refs hold a note's pitch twice as steadily as the rest.
 fn calmer(kind: BrassKind) -> bool {
     matches!(kind, BrassKind::BbTrumpet | BrassKind::CTrumpet | BrassKind::PiccoloTrumpet | BrassKind::BbFlugelhorn | BrassKind::BassTrombone)
@@ -2553,10 +2576,10 @@ fn air_split(kind: BrassKind) -> (f64, f64) {
         BrassKind::PiccoloTrumpet => (0.25, 0.05),
         BrassKind::BbFlugelhorn => (0.08, 0.025),
         BrassKind::EbFlugelhorn => (0.5, 0.008),
-        BrassKind::FrenchHornF => (0.42, 0.0),
+        BrassKind::FrenchHornF => (0.24, 0.0),
         BrassKind::FrenchHornBb => (0.4, 0.0),
-        BrassKind::Euphonium => (0.2, 0.01),
-        BrassKind::BassTuba => (0.35, 0.015),
+        BrassKind::Euphonium => (0.55, 0.005),
+        BrassKind::BassTuba => (0.55, 0.008),
         BrassKind::ContrabassTuba => (0.45, 0.0),
         BrassKind::AltoTrombone | BrassKind::TenorTrombone => (0.3, 0.0),
         k if k.is_trombone() => (0.4, 0.0),

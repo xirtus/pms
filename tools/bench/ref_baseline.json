@@ -42,10 +42,10 @@
   "noise": 0.919
  },
  "bass_tuba": {
-  "harm": 0.759,
-  "harm_ho": 0.864,
-  "spec": 2.745,
-  "noise": 1.237
+  "harm": 0.811,
+  "harm_ho": 0.777,
+  "spec": 2.944,
+  "noise": 1.838
  },
  "bassoon": {
   "harm": 0.656,
@@ -96,10 +96,10 @@
   "noise": 2.245
  },
  "eb_flugelhorn": {
-  "harm": 0.926,
-  "harm_ho": 1.427,
-  "spec": 2.851,
-  "noise": 1.31
+  "harm": 1.016,
+  "harm_ho": 1.31,
+  "spec": 3.012,
+  "noise": 1.959
  },
  "english_horn": {
   "harm": 0.986,
@@ -108,10 +108,10 @@
   "noise": 2.874
  },
  "euphonium": {
-  "harm": 0.685,
-  "harm_ho": 0.876,
-  "spec": 2.237,
-  "noise": 1.361
+  "harm": 0.7,
+  "harm_ho": 1.027,
+  "spec": 2.42,
+  "noise": 1.471
  },
  "flute": {
   "harm": 1.409,
@@ -126,10 +126,10 @@
   "noise": 1.57
  },
  "french_horn_f": {
-  "harm": 0.795,
-  "harm_ho": 0.664,
-  "spec": 2.58,
-  "noise": 2.177
+  "harm": 0.913,
+  "harm_ho": 0.892,
+  "spec": 2.643,
+  "noise": 2.343
  },
  "oboe": {
   "harm": 1.428,
