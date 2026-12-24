@@ -1,0 +1,1024 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Listening to the Emptiness — All-Family ECHOGRAM Research Atlas (PMS &amp; VOX)</title>
+<style>
+  :root {
+    --bg: #05050b;
+    --panel: #0b0a16;
+    --panel2: #110f22;
+    --border: #2a2442;
+    --gold: #f4cc6c;
+    --amber: #f4a24c;
+    --cyan: #5ce0f0;
+    --crimson: #ff4d64;
+    --mint: #7ce6c4;
+    --ink: #ece7f5;
+    --muted: #9a93b3;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px clamp(16px, 4vw, 48px) 72px;
+    background: radial-gradient(circle at 15% 0%, #1a103a 0%, var(--bg) 48%);
+    color: var(--ink);
+    font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: #17142b; padding: 2px 6px; border-radius: 4px; color: var(--gold);
+  }
+  header.hero {
+    border-bottom: 1px solid rgba(244,204,108,0.45);
+    padding-bottom: 24px; margin-bottom: 28px;
+  }
+  .eyebrow {
+    font: 11px ui-monospace, monospace; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--cyan); margin-bottom: 8px;
+  }
+  h1 {
+    margin: 0; font-size: clamp(26px, 3.6vw, 40px); line-height: 1.15;
+    letter-spacing: 0.02em; color: var(--gold);
+  }
+  .subtitle {
+    max-width: 860px; color: #cbc4dc; font-size: 16px; margin: 12px 0 18px;
+  }
+  .kpi-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px;
+    margin-top: 16px;
+  }
+  .kpi {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+  }
+  .kpi .k-val { font: 700 22px ui-monospace, monospace; color: var(--gold); }
+  .kpi .k-lbl { font: 11px ui-monospace, monospace; color: var(--muted); text-transform: uppercase; }
+  h2 {
+    color: var(--gold); font-size: 18px; letter-spacing: 0.08em; text-transform: uppercase;
+    margin: 38px 0 14px; padding-bottom: 6px; border-bottom: 1px solid #1e1a33;
+  }
+  .explainer-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;
+  }
+  .ch-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px;
+  }
+  .ch-card h4 { margin: 0 0 6px; color: var(--cyan); font: 700 14px ui-monospace, monospace; }
+  .ch-card p { margin: 0; font-size: 13.5px; color: #cbc4dc; }
+  .hero-strip {
+    border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+    background: #06060c; box-shadow: 0 18px 50px rgba(0,0,0,0.6);
+  }
+  .hero-strip img { display: block; width: 100%; height: auto; }
+  .charts-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px;
+  }
+  .chart-svg {
+    width: 100%; height: auto; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 10px; padding: 8px;
+  }
+  .filter-bar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px 0 14px;
+  }
+  .flt {
+    cursor: pointer; border: 1px solid var(--border); background: var(--panel);
+    color: var(--ink); padding: 6px 12px; border-radius: 999px;
+    font: 12px ui-monospace, monospace; transition: all 0.15s ease;
+  }
+  .flt:hover { border-color: var(--cyan); color: var(--cyan); }
+  .flt.active { background: rgba(92,224,240,0.16); border-color: var(--cyan); color: var(--cyan); font-weight: 700; }
+  .table-wrap {
+    overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--panel);
+  }
+  table { width: 100%; border-collapse: collapse; font: 12px ui-monospace, monospace; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid #1c1930; text-align: left; white-space: nowrap; }
+  th { color: var(--gold); background: #100e20; }
+  td.num { text-align: right; }
+  .fam-pill {
+    display: inline-block; font: 700 10px ui-monospace, monospace; text-transform: uppercase;
+    padding: 2px 7px; border-radius: 4px; background: rgba(92,224,240,0.14);
+    color: var(--cyan); border: 1px solid rgba(92,224,240,0.35); margin-right: 6px;
+  }
+  .rust-pill {
+    display: inline-block; font: 10.5px ui-monospace, monospace;
+    padding: 2px 7px; border-radius: 4px; background: #18152c; color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .badge {
+    display: inline-block; font: 700 10px ui-monospace, monospace; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 4px;
+  }
+  .badge-clean { background: rgba(124,230,196,0.16); color: var(--mint); border: 1px solid rgba(124,230,196,0.45); }
+  .badge-vac { background: rgba(244,162,76,0.16); color: var(--amber); border: 1px solid rgba(244,162,76,0.45); }
+  .badge-hiss { background: rgba(255,77,100,0.18); color: var(--crimson); border: 1px solid rgba(255,77,100,0.48); }
+  .pair-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px; margin-bottom: 22px; box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+  }
+  .card-head {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .card-head h3 { margin: 6px 0 0; font-size: 18px; color: var(--gold); }
+  .score-box { text-align: right; }
+  .score-num { font: 700 24px ui-monospace, monospace; color: var(--ink); line-height: 1.1; }
+  .score-num span { font-size: 12px; color: var(--muted); }
+  .plates-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px;
+  }
+  .plate-col {
+    background: #07070f; border: 1px solid #221d38; border-radius: 8px; padding: 10px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .plate-label {
+    font: 700 11px ui-monospace, monospace; letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .plate-label.real { color: var(--cyan); }
+  .plate-label.pms { color: var(--gold); }
+  .plate-col img { width: 100%; height: auto; border-radius: 6px; display: block; border: 1px solid #1d1930; }
+  audio { width: 100%; height: 34px; filter: invert(0.92) hue-rotate(190deg); }
+  .metrics-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px;
+    margin-top: 12px; padding: 10px 12px; background: var(--panel2); border-radius: 8px;
+    border: 1px solid #221d38; font: 11.5px ui-monospace, monospace;
+  }
+  .metrics-strip span { display: block; color: var(--muted); font-size: 10px; text-transform: uppercase; }
+  .metrics-strip b { color: var(--ink); }
+  .rx-box {
+    margin-top: 12px; padding: 11px 14px; border-left: 3px solid var(--gold);
+    background: rgba(244,204,108,0.06); border-radius: 0 8px 8px 0; font-size: 13.5px; color: #e2dcf2;
+  }
+  .kit-box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px;
+    font-size: 14px;
+  }
+  pre {
+    background: #07070f; border: 1px solid #241f3a; border-radius: 8px; padding: 12px 14px;
+    overflow-x: auto; font: 12px ui-monospace, monospace; color: var(--mint);
+  }
+  footer {
+    margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--border);
+    color: var(--muted); font: 11.5px ui-monospace, monospace;
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="eyebrow">PMS × SOMA-AUDIO-JEPA × URSULA ECHOGRAM · OPEN ACOUSTIC RESEARCH ATLAS</div>
+  <h1>Listening to the Emptiness: Negative-Space X-Rays Across Every Acoustic Instrument Family</h1>
+  <p class="subtitle">
+    Standard spectral metrics (Mel-L1, STFT, HNR) are dominated by the loud harmonic skeleton (<code>k·f0</code>).
+    Two instruments can score nearly identically on harmonics while one sounds alive and the other sounds hollow,
+    scratchy, or synthetic. <b>ECHOGRAM</b> erases the textbook harmonics and reveals the four negative-space
+    channels where real acoustic physics lives — turning invisible uncanny-valley gaps into surgical pure-Rust DSP fixes.
+  </p>
+  <div class="kpi-row">
+    <div class="kpi"><div class="k-val">12</div><div class="k-lbl">Real vs PMS Pairs</div></div>
+    <div class="kpi"><div class="k-val">25</div><div class="k-lbl">4-Channel PNG Plates</div></div>
+    <div class="kpi"><div class="k-val">66.1</div><div class="k-lbl">Mean Void Score / 100</div></div>
+    <div class="kpi"><div class="k-val">3 / 12</div><div class="k-lbl">Currently CLEAN</div></div>
+    <div class="kpi"><div class="k-val">13.2s</div><div class="k-lbl">Full Auto-Run Time</div></div>
+  </div>
+</header>
+
+<h2>1. Why Negative-Space Acoustics? (The 4 ECHOGRAM Channels)</h2>
+<div class="explainer-grid">
+  <div class="ch-card">
+    <h4>1. E_ih(t, f) — Inter-Harmonic Void</h4>
+    <p>Masks out every harmonic tooth (<code>k·f0 ± 0.18·f0</code>) and measures the dark valleys between partials.
+    Separates silky real breath/rosin/mouthpiece air (<code>-4</code> to <code>-9 dB/oct</code>) from both
+    <b>VACUUM_VOID</b> tombs (flatness &lt; 0.015) and <b>WHITE_HISS_OVERSHOOT</b> static fizz (tilt &gt; +1 dB/oct, flatness &gt; 0.30).</p>
+  </div>
+  <div class="ch-card">
+    <h4>2. E_cp(τ, f) — Closed-Phase Acoustic X-Ray</h4>
+    <p>Stacks pitch-synchronous cycles aligned to the glottal/lip/stick-slip closure impulse (GCI). Exposes
+    unmasked bore/body ringing decay, the 4.3–5.2 kHz piriform/cavity shadow, waveform transient sharpness
+    (<code>dx_kurtosis</code>), and living cycle-to-cycle micro-variation vs frozen digital loops.</p>
+  </div>
+  <div class="ch-card">
+    <h4>3. E_gap(t) — Silence, Click &amp; Room-Tail Void</h4>
+    <p>Tracks 2.67 ms RMS energy and sample-level 0.25 ms flank-cliff ratios to quarantine hard-cut splice pops
+    (zero false positives on real consonants), detect dead-black <code>-∞ dB</code> dropouts, and verify whether
+    inter-note studio room tails &amp; catch-breaths stay alive.</p>
+  </div>
+  <div class="ch-card">
+    <h4>4. E_res(t, f) — Ein-Sof Predictive Residual</h4>
+    <p>Predicts the full 48-band spectrum strictly from the harmonic skeleton (<code>H1..H16, f0, RMS</code>) via
+    5-fold CV ridge regression and plots <code>Z_full − P(X_harm)</code>. Exposes living acoustic micro-surprise
+    (gold) vs missing body/air energy (cyan) that no harmonic-only loss can see.</p>
+  </div>
+</div>
+
+<h2>2. Multi-Family Rosetta Stone Strip (Real vs PMS Across 5 Flagship Instruments)</h2>
+<div class="hero-strip">
+  <a href="assets/echogram_all_families_hero.png" target="_blank">
+    <img src="assets/echogram_all_families_hero.png" alt="All-Families ECHOGRAM Rosetta Stone Comparison">
+  </a>
+</div>
+
+<h2>3. Quantitative Atlas: Leaderboard, Phase Diagram &amp; High-Frequency Air Budget</h2>
+<div class="charts-grid">
+  <svg viewBox="0 0 720 370" class="chart-svg" role="img" aria-label="Master Living Emptiness Leaderboard">
+<text x="12" y="20" fill="#f4cc6c" font-size="12" font-family="ui-monospace,monospace" font-weight="700">MASTER LIVING-EMPTINESS SCORE (0-100, HIGHER = CLOSER TO REAL INSTRUMENT)</text>
+<line x1="530.0" y1="28" x2="530.0" y2="352" stroke="#3a4c4e" stroke-dasharray="3,3" stroke-width="1"/>
+<text x="534.0" y="26" fill="#7ce6c4" font-size="9" font-family="ui-monospace,monospace">CLEAN >= 75</text>
+<text x="12" y="48" fill="#dcd6ec" font-size="10.5" font-family="ui-monospace,monospace">VOX · VOX Soprano Pop vs Real Synt</text>
+<rect x="230" y="37" width="400" height="15" rx="3" fill="#131124"/>
+<rect x="230" y="37" width="152.5" height="15" rx="3" fill="#ff4d64"/>
+<text x="638" y="48" fill="#f5f2fc" font-size="10.5" font-family="ui-monospace,monospace"> 38.1  WHITE_HISS_OVERS</text>
+<text x="12" y="74" fill="#dcd6ec" font-size="10.5" font-family="ui-monospace,monospace">VOX · VOX Opera Diva vs Real Synth</text>
+<rect x="230" y="63" width="400" height="15" rx="3" fill="#131124"/>
+<rect x="230" y="63" width="162.4" height="15" rx="3" fill="#ff4d64"/>
+<text x="638" y="74" fill="#f5f2fc" font-size="10.5" font-family="ui-monospace,monospace"> 40.6  WHITE_HISS_OVERS</text>
+<text x="12" y="100" fill="#dcd6ec" font-size="10.5" font-family="ui-monospace,monospace">BRA · Bb Flugelhorn — Sustained F4</text>
+<rect x="230" y="89" width="400" height="15" rx="3" fill="#131124"/>
+<rect x="230" y="89" width="229.8" height="15" rx="3" fill="#f4a24c"/>
+<text x="638" y="100" fill="#f5f2fc" font-size="10.5" font-family="ui-monospace,monospace"> 57.4  VACUUM_VOID</text>
+<text x="12" y="126" fill="#dcd6ec" font-size="10.5" font-family="ui-monospace,monospace">BRA · Bb Trumpet — Sustained F4</text>
+<rect x="230" y="115" width="400" height="15" rx="3" fill="#131124"/>
+<rect x="230" y="115" width="253.5" height="15" rx="3" fill="#f4a24c"/>
+<text x="638" y="126" fill="#f5f2fc" font-size="10.5" font-family="ui-monospace,monospace"> 63.4  VACUUM_VOID</text>
+<text x="12" y="152" fill="#dcd6ec" font-size="10.5" font-family="ui-monospace,monospace">PLU · Classical Guitar — Plucked G</text>
+<rect x="230" y="141" width="400" height="15" rx="3" fill="#131124"/>
+<rect x="230" y="141" width="267.0" height="15" rx="3" fill="#f4a24c"/>
+<text x="638" y="152" fill="#f5f2fc" font-size="10.5" font-family="ui-monospace,monospace"> 66.8  VACUUM_VOID</text>
+<text x="12" y="178" fill="#dcd6ec" font-size="10.5" font-family="ui-monospace,monospace">STR · Solo Violin — Sustained G4</text>
+<rect x="230" y="167" width="400" height="15" rx="3" fill="#131124"/>
+<rect x="230" y="167" width="267.4" height="15" rx="3" fill="#f4a24c"/>
+<text x="638" y="178" fill="#f5f2fc" font-size="10.5" font-family="ui-monospace,monospace"> 66.9  DEAD_SILENCE</text>
+<text x="12" y="204" fill="#dcd6ec" font-size="10.5" font-family="ui-monospace,monospace">REE · Bb Clarinet — Sustained C4</text>
+<rect x="230" y="193" width="400" height="15" rx="3" fill="#131124"/>
+<rect x="230" y="193" width="269.6" height="15" rx="3" fill="#f4a24c"/>
+<text x="638" y="204" fill="#f5f2fc" font-size="10.5" font-family="ui-monospace,monospace"> 67.4  VACUUM_VOID</text>
+<text x="12" y="230" fill="#dcd6ec" font-size="10.5" font-family="ui-monospace,monospace">REE · Alto Saxophone — Sustained G</text>
+<rect x="230" y="219" width="400" height="15" rx="3" fill="#131124"/>
+<rect x="230" y="219" width="275.9" height="15" rx="3" fill="#f4a24c"/>
+<text x="638" y="230" fill="#f5f2fc" font-size="10.5" font-family="ui-monospace,monospace"> 69.0  VACUUM_VOID</text>
+<text x="12" y="256" fill="#dcd6ec" font-size="10.5" font-family="ui-monospace,monospace">BRA · Bb Flugelhorn — Feels So Goo</text>
+<rect x="230" y="245" width="400" height="15" rx="3" fill="#131124"/>
+<rect x="230" y="245" width="289.5" height="15" rx="3" fill="#f4a24c"/>
+<text x="638" y="256" fill="#f5f2fc" font-size="10.5" font-family="ui-monospace,monospace"> 72.4  VACUUM_VOID</text>
+<text x="12" y="282" fill="#dcd6ec" font-size="10.5" font-family="ui-monospace,monospace">STR · Solo Cello — Sustained A3</text>
+<rect x="230" y="271" width="400" height="15" rx="3" fill="#131124"/>
+<rect x="230" y="271" width="305.6" height="15" rx="3" fill="#5ce0f0"/>
+<text x="638" y="282" fill="#f5f2fc" font-size="10.5" font-family="ui-monospace,monospace"> 76.4  CLEAN</text>
+<text x="12" y="308" fill="#dcd6ec" font-size="10.5" font-family="ui-monospace,monospace">BRA · Tenor Trombone — Sustained F</text>
+<rect x="230" y="297" width="400" height="15" rx="3" fill="#131124"/>
+<rect x="230" y="297" width="347.4" height="15" rx="3" fill="#5ce0f0"/>
+<text x="638" y="308" fill="#f5f2fc" font-size="10.5" font-family="ui-monospace,monospace"> 86.8  CLEAN</text>
+<text x="12" y="334" fill="#dcd6ec" font-size="10.5" font-family="ui-monospace,monospace">REE · Tenor Saxophone — Sustained </text>
+<rect x="230" y="323" width="400" height="15" rx="3" fill="#131124"/>
+<rect x="230" y="323" width="352.8" height="15" rx="3" fill="#5ce0f0"/>
+<text x="638" y="334" fill="#f5f2fc" font-size="10.5" font-family="ui-monospace,monospace"> 88.2  CLEAN</text>
+</svg>
+  <svg viewBox="0 0 720 380" class="chart-svg" role="img" aria-label="Negative Space Phase Diagram: Tilt vs Flatness">
+<text x="12" y="20" fill="#f4cc6c" font-size="12" font-family="ui-monospace,monospace" font-weight="700">NEGATIVE-SPACE PHASE DIAGRAM: REAL (CYAN) -> PMS (GOLD/RED) ACROSS ALL FAMILIES</text>
+<rect x="64" y="34" width="632" height="298" fill="#0c0b18" stroke="#2c2644"/>
+<rect x="64" y="34" width="302.7" height="298" fill="rgba(244,162,76,0.10)"/>
+<text x="70" y="50" fill="#f4a24c" font-size="9.5" font-family="ui-monospace,monospace" font-weight="700">VACUUM_VOID TOMB</text>
+<text x="70" y="62" fill="#b3885c" font-size="8.5" font-family="ui-monospace,monospace">(flat &lt; 0.015)</text>
+<rect x="601.6" y="34" width="94.4" height="94.8" fill="rgba(255,77,100,0.16)"/>
+<text x="606.6" y="50" fill="#ff4d64" font-size="9.5" font-family="ui-monospace,monospace" font-weight="700">WHITE_HISS</text>
+<text x="606.6" y="62" fill="#ff8a99" font-size="8.5" font-family="ui-monospace,monospace">OVERSHOOT</text>
+<rect x="366.7" y="183.0" width="203.1" height="115.1" fill="rgba(92,224,240,0.08)" stroke="rgba(92,224,240,0.35)" stroke-dasharray="4,3"/>
+<text x="374.7" y="290.1" fill="#5ce0f0" font-size="9.5" font-family="ui-monospace,monospace" font-weight="700">LIVING ACOUSTIC SWEET SPOT (REAL INSTRUMENTS)</text>
+<line x1="64" y1="304.9" x2="696" y2="304.9" stroke="#1c1930" stroke-width="1"/>
+<text x="56" y="307.9" text-anchor="end" fill="#9a93b3" font-size="9.5" font-family="ui-monospace,monospace">-12</text>
+<line x1="64" y1="250.7" x2="696" y2="250.7" stroke="#1c1930" stroke-width="1"/>
+<text x="56" y="253.7" text-anchor="end" fill="#9a93b3" font-size="9.5" font-family="ui-monospace,monospace">-8</text>
+<line x1="64" y1="196.5" x2="696" y2="196.5" stroke="#1c1930" stroke-width="1"/>
+<text x="56" y="199.5" text-anchor="end" fill="#9a93b3" font-size="9.5" font-family="ui-monospace,monospace">-4</text>
+<line x1="64" y1="142.4" x2="696" y2="142.4" stroke="#1c1930" stroke-width="1"/>
+<text x="56" y="145.4" text-anchor="end" fill="#9a93b3" font-size="9.5" font-family="ui-monospace,monospace">+0</text>
+<line x1="64" y1="88.2" x2="696" y2="88.2" stroke="#1c1930" stroke-width="1"/>
+<text x="56" y="91.2" text-anchor="end" fill="#9a93b3" font-size="9.5" font-family="ui-monospace,monospace">+4</text>
+<line x1="154.3" y1="34" x2="154.3" y2="332" stroke="#1c1930" stroke-width="1"/>
+<text x="154.3" y="348" text-anchor="middle" fill="#9a93b3" font-size="9.5" font-family="ui-monospace,monospace">0.001</text>
+<line x1="334.9" y1="34" x2="334.9" y2="332" stroke="#1c1930" stroke-width="1"/>
+<text x="334.9" y="348" text-anchor="middle" fill="#9a93b3" font-size="9.5" font-family="ui-monospace,monospace">0.01</text>
+<line x1="461.1" y1="34" x2="461.1" y2="332" stroke="#1c1930" stroke-width="1"/>
+<text x="461.1" y="348" text-anchor="middle" fill="#9a93b3" font-size="9.5" font-family="ui-monospace,monospace">0.05</text>
+<line x1="515.4" y1="34" x2="515.4" y2="332" stroke="#1c1930" stroke-width="1"/>
+<text x="515.4" y="348" text-anchor="middle" fill="#9a93b3" font-size="9.5" font-family="ui-monospace,monospace">0.1</text>
+<line x1="601.6" y1="34" x2="601.6" y2="332" stroke="#1c1930" stroke-width="1"/>
+<text x="601.6" y="348" text-anchor="middle" fill="#9a93b3" font-size="9.5" font-family="ui-monospace,monospace">0.3</text>
+<line x1="696.0" y1="34" x2="696.0" y2="332" stroke="#1c1930" stroke-width="1"/>
+<text x="696.0" y="348" text-anchor="middle" fill="#9a93b3" font-size="9.5" font-family="ui-monospace,monospace">1.0</text>
+<text x="380.0" y="370" text-anchor="middle" fill="#cbc4dc" font-size="10" font-family="ui-monospace,monospace">Inter-Harmonic Void Flatness (1-12 kHz, log scale)</text>
+<text x="16" y="183.0" text-anchor="middle" fill="#cbc4dc" font-size="10" font-family="ui-monospace,monospace" transform="rotate(-90 16 183.0)">Void Spectral Tilt (dB/oct)</text>
+<line x1="431.5" y1="248.3" x2="186.1" y2="301.8" stroke="#f4a24c" stroke-opacity="0.55" stroke-width="1.5"/>
+<circle cx="431.5" cy="248.3" r="4.2" fill="#5ce0f0" stroke="#05050b" stroke-width="1"/>
+<rect x="182.1" y="297.8" width="8" height="8" rx="1.5" fill="#f4a24c" stroke="#05050b" stroke-width="1"/>
+<text x="192.1" y="304.8" fill="#ece7f5" font-size="8.5" font-family="ui-monospace,monospace">flugelhorn_FS</text>
+<line x1="543.3" y1="263.9" x2="126.3" y2="289.5" stroke="#f4a24c" stroke-opacity="0.55" stroke-width="1.5"/>
+<circle cx="543.3" cy="263.9" r="4.2" fill="#5ce0f0" stroke="#05050b" stroke-width="1"/>
+<rect x="122.3" y="285.5" width="8" height="8" rx="1.5" fill="#f4a24c" stroke="#05050b" stroke-width="1"/>
+<text x="132.3" y="292.5" fill="#ece7f5" font-size="8.5" font-family="ui-monospace,monospace">bb_flugelhorn</text>
+<line x1="561.9" y1="264.4" x2="584.6" y2="199.4" stroke="#f4a24c" stroke-opacity="0.55" stroke-width="1.5"/>
+<circle cx="561.9" cy="264.4" r="4.2" fill="#5ce0f0" stroke="#05050b" stroke-width="1"/>
+<rect x="580.6" y="195.4" width="8" height="8" rx="1.5" fill="#f4a24c" stroke="#05050b" stroke-width="1"/>
+<text x="590.6" y="202.4" fill="#ece7f5" font-size="8.5" font-family="ui-monospace,monospace">bb_trumpet_f4</text>
+<line x1="349.2" y1="291.0" x2="514.5" y2="235.6" stroke="#5ce0f0" stroke-opacity="0.55" stroke-width="1.5"/>
+<circle cx="349.2" cy="291.0" r="4.2" fill="#5ce0f0" stroke="#05050b" stroke-width="1"/>
+<rect x="510.5" y="231.6" width="8" height="8" rx="1.5" fill="#5ce0f0" stroke="#05050b" stroke-width="1"/>
+<text x="520.5" y="238.6" fill="#ece7f5" font-size="8.5" font-family="ui-monospace,monospace">tenor_trombon</text>
+<line x1="365.1" y1="206.0" x2="409.2" y2="218.8" stroke="#5ce0f0" stroke-opacity="0.55" stroke-width="1.5"/>
+<circle cx="365.1" cy="206.0" r="4.2" fill="#5ce0f0" stroke="#05050b" stroke-width="1"/>
+<rect x="405.2" y="214.8" width="8" height="8" rx="1.5" fill="#5ce0f0" stroke="#05050b" stroke-width="1"/>
+<text x="415.2" y="221.8" fill="#ece7f5" font-size="8.5" font-family="ui-monospace,monospace">tenor_sax_c4</text>
+<line x1="436.4" y1="206.6" x2="446.1" y2="191.9" stroke="#f4a24c" stroke-opacity="0.55" stroke-width="1.5"/>
+<circle cx="436.4" cy="206.6" r="4.2" fill="#5ce0f0" stroke="#05050b" stroke-width="1"/>
+<rect x="442.1" y="187.9" width="8" height="8" rx="1.5" fill="#f4a24c" stroke="#05050b" stroke-width="1"/>
+<text x="452.1" y="194.9" fill="#ece7f5" font-size="8.5" font-family="ui-monospace,monospace">alto_sax_g4</text>
+<line x1="464.1" y1="193.0" x2="397.0" y2="202.2" stroke="#f4a24c" stroke-opacity="0.55" stroke-width="1.5"/>
+<circle cx="464.1" cy="193.0" r="4.2" fill="#5ce0f0" stroke="#05050b" stroke-width="1"/>
+<rect x="393.0" y="198.2" width="8" height="8" rx="1.5" fill="#f4a24c" stroke="#05050b" stroke-width="1"/>
+<text x="403.0" y="205.2" fill="#ece7f5" font-size="8.5" font-family="ui-monospace,monospace">bb_clarinet_c</text>
+<line x1="497.5" y1="250.9" x2="535.3" y2="171.5" stroke="#f4a24c" stroke-opacity="0.55" stroke-width="1.5"/>
+<circle cx="497.5" cy="250.9" r="4.2" fill="#5ce0f0" stroke="#05050b" stroke-width="1"/>
+<rect x="531.3" y="167.5" width="8" height="8" rx="1.5" fill="#f4a24c" stroke="#05050b" stroke-width="1"/>
+<text x="541.3" y="174.5" fill="#ece7f5" font-size="8.5" font-family="ui-monospace,monospace">solo_violin_g</text>
+<line x1="490.1" y1="251.8" x2="426.8" y2="220.9" stroke="#5ce0f0" stroke-opacity="0.55" stroke-width="1.5"/>
+<circle cx="490.1" cy="251.8" r="4.2" fill="#5ce0f0" stroke="#05050b" stroke-width="1"/>
+<rect x="422.8" y="216.9" width="8" height="8" rx="1.5" fill="#5ce0f0" stroke="#05050b" stroke-width="1"/>
+<text x="432.8" y="223.9" fill="#ece7f5" font-size="8.5" font-family="ui-monospace,monospace">solo_cello_a3</text>
+<line x1="481.3" y1="270.0" x2="537.6" y2="220.9" stroke="#f4a24c" stroke-opacity="0.55" stroke-width="1.5"/>
+<circle cx="481.3" cy="270.0" r="4.2" fill="#5ce0f0" stroke="#05050b" stroke-width="1"/>
+<rect x="533.6" y="216.9" width="8" height="8" rx="1.5" fill="#f4a24c" stroke="#05050b" stroke-width="1"/>
+<text x="543.6" y="223.9" fill="#ece7f5" font-size="8.5" font-family="ui-monospace,monospace">classical_gui</text>
+<line x1="448.1" y1="202.4" x2="624.8" y2="58.2" stroke="#ff4d64" stroke-opacity="0.55" stroke-width="1.5"/>
+<circle cx="448.1" cy="202.4" r="4.2" fill="#5ce0f0" stroke="#05050b" stroke-width="1"/>
+<rect x="620.8" y="54.2" width="8" height="8" rx="1.5" fill="#ff4d64" stroke="#05050b" stroke-width="1"/>
+<text x="630.8" y="61.2" fill="#ece7f5" font-size="8.5" font-family="ui-monospace,monospace">opera_diva_so</text>
+<line x1="451.4" y1="199.4" x2="637.1" y2="99.6" stroke="#ff4d64" stroke-opacity="0.55" stroke-width="1.5"/>
+<circle cx="451.4" cy="199.4" r="4.2" fill="#5ce0f0" stroke="#05050b" stroke-width="1"/>
+<rect x="633.1" y="95.6" width="8" height="8" rx="1.5" fill="#ff4d64" stroke="#05050b" stroke-width="1"/>
+<text x="643.1" y="102.6" fill="#ece7f5" font-size="8.5" font-family="ui-monospace,monospace">soprano_pop_n</text>
+</svg>
+</div>
+<div style="margin-top:16px;">
+  <svg viewBox="0 0 720 372" class="chart-svg" role="img" aria-label="6-12 kHz Inter-Harmonic Air Budget">
+<text x="12" y="20" fill="#f4cc6c" font-size="12" font-family="ui-monospace,monospace" font-weight="700">6-12 kHz INTER-HARMONIC AIR FLOOR (dBFS): REAL (CYAN) vs PMS (GOLD)</text>
+<text x="12" y="48" fill="#dcd6ec" font-size="10" font-family="ui-monospace,monospace">Bb Flugelhorn — Feels So Goo</text>
+<rect x="220" y="36" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="36" width="180.5" height="8" rx="2" fill="#5ce0f0"/>
+<rect x="220" y="46" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="46" width="106.7" height="8" rx="2" fill="#f4a24c"/>
+<text x="648" y="49" fill="#ece7f5" font-size="9.5" font-family="ui-monospace,monospace">-12.3 dB</text>
+<text x="12" y="74" fill="#dcd6ec" font-size="10" font-family="ui-monospace,monospace">Bb Flugelhorn — Sustained F4</text>
+<rect x="220" y="62" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="62" width="208.1" height="8" rx="2" fill="#5ce0f0"/>
+<rect x="220" y="72" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="72" width="234.1" height="8" rx="2" fill="#f4cc6c"/>
+<text x="648" y="75" fill="#ece7f5" font-size="9.5" font-family="ui-monospace,monospace"> +4.3 dB</text>
+<text x="12" y="100" fill="#dcd6ec" font-size="10" font-family="ui-monospace,monospace">Bb Trumpet — Sustained F4</text>
+<rect x="220" y="88" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="88" width="212.3" height="8" rx="2" fill="#5ce0f0"/>
+<rect x="220" y="98" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="98" width="119.7" height="8" rx="2" fill="#f4a24c"/>
+<text x="648" y="101" fill="#ece7f5" font-size="9.5" font-family="ui-monospace,monospace">-15.4 dB</text>
+<text x="12" y="126" fill="#dcd6ec" font-size="10" font-family="ui-monospace,monospace">Tenor Trombone — Sustained F</text>
+<rect x="220" y="114" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="114" width="168.5" height="8" rx="2" fill="#5ce0f0"/>
+<rect x="220" y="124" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="124" width="210.8" height="8" rx="2" fill="#f4cc6c"/>
+<text x="648" y="127" fill="#ece7f5" font-size="9.5" font-family="ui-monospace,monospace"> +7.0 dB</text>
+<text x="12" y="152" fill="#dcd6ec" font-size="10" font-family="ui-monospace,monospace">Tenor Saxophone — Sustained </text>
+<rect x="220" y="140" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="140" width="183.4" height="8" rx="2" fill="#5ce0f0"/>
+<rect x="220" y="150" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="150" width="267.2" height="8" rx="2" fill="#ff4d64"/>
+<text x="648" y="153" fill="#ece7f5" font-size="9.5" font-family="ui-monospace,monospace">+14.0 dB</text>
+<text x="12" y="178" fill="#dcd6ec" font-size="10" font-family="ui-monospace,monospace">Alto Saxophone — Sustained G</text>
+<rect x="220" y="166" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="166" width="158.5" height="8" rx="2" fill="#5ce0f0"/>
+<rect x="220" y="176" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="176" width="196.4" height="8" rx="2" fill="#f4cc6c"/>
+<text x="648" y="179" fill="#ece7f5" font-size="9.5" font-family="ui-monospace,monospace"> +6.3 dB</text>
+<text x="12" y="204" fill="#dcd6ec" font-size="10" font-family="ui-monospace,monospace">Bb Clarinet — Sustained C4</text>
+<rect x="220" y="192" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="192" width="119.8" height="8" rx="2" fill="#5ce0f0"/>
+<rect x="220" y="202" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="202" width="139.9" height="8" rx="2" fill="#f4cc6c"/>
+<text x="648" y="205" fill="#ece7f5" font-size="9.5" font-family="ui-monospace,monospace"> +3.4 dB</text>
+<text x="12" y="230" fill="#dcd6ec" font-size="10" font-family="ui-monospace,monospace">Solo Violin — Sustained G4</text>
+<rect x="220" y="218" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="218" width="150.8" height="8" rx="2" fill="#5ce0f0"/>
+<rect x="220" y="228" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="228" width="169.3" height="8" rx="2" fill="#f4cc6c"/>
+<text x="648" y="231" fill="#ece7f5" font-size="9.5" font-family="ui-monospace,monospace"> +3.1 dB</text>
+<text x="12" y="256" fill="#dcd6ec" font-size="10" font-family="ui-monospace,monospace">Solo Cello — Sustained A3</text>
+<rect x="220" y="244" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="244" width="176.1" height="8" rx="2" fill="#5ce0f0"/>
+<rect x="220" y="254" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="254" width="157.7" height="8" rx="2" fill="#f4cc6c"/>
+<text x="648" y="257" fill="#ece7f5" font-size="9.5" font-family="ui-monospace,monospace"> -3.1 dB</text>
+<text x="12" y="282" fill="#dcd6ec" font-size="10" font-family="ui-monospace,monospace">Classical Guitar — Plucked G</text>
+<rect x="220" y="270" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="270" width="94.0" height="8" rx="2" fill="#5ce0f0"/>
+<rect x="220" y="280" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="280" width="161.9" height="8" rx="2" fill="#ff4d64"/>
+<text x="648" y="283" fill="#ece7f5" font-size="9.5" font-family="ui-monospace,monospace">+11.3 dB</text>
+<text x="12" y="308" fill="#dcd6ec" font-size="10" font-family="ui-monospace,monospace">VOX Opera Diva vs Real Synth</text>
+<rect x="220" y="296" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="296" width="268.0" height="8" rx="2" fill="#5ce0f0"/>
+<rect x="220" y="306" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="306" width="377.5" height="8" rx="2" fill="#ff4d64"/>
+<text x="648" y="309" fill="#ece7f5" font-size="9.5" font-family="ui-monospace,monospace">+18.3 dB</text>
+<text x="12" y="334" fill="#dcd6ec" font-size="10" font-family="ui-monospace,monospace">VOX Soprano Pop vs Real Synt</text>
+<rect x="220" y="322" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="322" width="374.0" height="8" rx="2" fill="#5ce0f0"/>
+<rect x="220" y="332" width="420" height="8" rx="2" fill="#131124"/>
+<rect x="220" y="332" width="337.9" height="8" rx="2" fill="#f4cc6c"/>
+<text x="648" y="335" fill="#ece7f5" font-size="9.5" font-family="ui-monospace,monospace"> -6.0 dB</text>
+</svg>
+</div>
+
+<h2>4. Master Comparison Table &amp; Interactive Family Filter</h2>
+<div class="filter-bar">
+  <button class="flt active" data-fam="ALL">All Families</button><button class="flt" data-fam="Brass">Brass</button><button class="flt" data-fam="Plucked">Plucked</button><button class="flt" data-fam="Reeds">Reeds</button><button class="flt" data-fam="Strings">Strings</button><button class="flt" data-fam="VOX">VOX</button>
+  <span style="margin-left:auto;font:11.5px ui-monospace,monospace;color:var(--muted);">
+    Click any row to jump directly to its side-by-side ECHOGRAM plates + A/B audio players
+  </span>
+</div>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Family</th><th>Instrument Pair</th><th>Void Score</th><th>Verdict</th>
+        <th>E_ih Tilt (R&rarr;P)</th><th>Flatness (R&rarr;P)</th><th>6-12 kHz Air (R&rarr;P)</th>
+        <th>dx Kurtosis</th><th>E_res MAE</th><th>Rust DSP File</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr data-fam="VOX" data-verdict="QUARANTINE"><td><span class="fam-pill">VOX</span></td><td><a href="#vox_soprano_pop_natalie2">VOX Soprano Pop vs Real SynthV Natalie 2 (F4)</a></td><td class="num"><b>38.1</b></td><td><span class="badge badge-hiss">WHITE_HISS_OVERSHOOT</span></td><td class="num">-4.2 &rarr; +3.2</td><td class="num">0.0442 &rarr; 0.4716</td><td class="num">-67.7 &rarr; -73.7 dB</td><td class="num">1.1 &rarr; -0.6</td><td class="num">10.7 dB</td><td><code>src/vocal.rs</code></td></tr><tr data-fam="VOX" data-verdict="QUARANTINE"><td><span class="fam-pill">VOX</span></td><td><a href="#vox_opera_diva_solaria">VOX Opera Diva vs Real SynthV Solaria (G4)</a></td><td class="num"><b>40.6</b></td><td><span class="badge badge-hiss">WHITE_HISS_OVERSHOOT</span></td><td class="num">-4.4 &rarr; +6.2</td><td class="num">0.0424 &rarr; 0.4033</td><td class="num">-85.3 &rarr; -67.1 dB</td><td class="num">2.6 &rarr; 0.4</td><td class="num">9.6 dB</td><td><code>src/vocal.rs</code></td></tr><tr data-fam="Brass" data-verdict="QUARANTINE"><td><span class="fam-pill">Brass</span></td><td><a href="#bb_flugelhorn_f4">Bb Flugelhorn — Sustained F4</a></td><td class="num"><b>57.4</b></td><td><span class="badge badge-vac">VACUUM_VOID</span></td><td class="num">-9.0 &rarr; -10.9</td><td class="num">0.1426 &rarr; 0.0007</td><td class="num">-95.3 &rarr; -91.0 dB</td><td class="num">302.9 &rarr; 0.4</td><td class="num">12.0 dB</td><td><code>src/trumpet.rs</code></td></tr><tr data-fam="Brass" data-verdict="QUARANTINE"><td><span class="fam-pill">Brass</span></td><td><a href="#bb_trumpet_f4">Bb Trumpet — Sustained F4</a></td><td class="num"><b>63.4</b></td><td><span class="badge badge-vac">VACUUM_VOID</span></td><td class="num">-9.0 &rarr; -4.2</td><td class="num">0.1809 &rarr; 0.2417</td><td class="num">-94.6 &rarr; -110.0 dB</td><td class="num">377.2 &rarr; 0.3</td><td class="num">8.0 dB</td><td><code>src/trumpet_classic.rs</code></td></tr><tr data-fam="Plucked" data-verdict="QUARANTINE"><td><span class="fam-pill">Plucked</span></td><td><a href="#classical_guitar_g3">Classical Guitar — Plucked G3</a></td><td class="num"><b>66.8</b></td><td><span class="badge badge-vac">VACUUM_VOID</span></td><td class="num">-9.4 &rarr; -5.8</td><td class="num">0.0647 &rarr; 0.1326</td><td class="num">-114.3 &rarr; -103.0 dB</td><td class="num">20.2 &rarr; 12.8</td><td class="num">5.3 dB</td><td><code>src/plucked.rs</code></td></tr><tr data-fam="Strings" data-verdict="QUARANTINE"><td><span class="fam-pill">Strings</span></td><td><a href="#solo_violin_g4">Solo Violin — Sustained G4</a></td><td class="num"><b>66.9</b></td><td><span class="badge badge-vac">DEAD_SILENCE</span></td><td class="num">-8.0 &rarr; -2.1</td><td class="num">0.0796 &rarr; 0.1289</td><td class="num">-104.9 &rarr; -101.8 dB</td><td class="num">13.6 &rarr; 2.0</td><td class="num">14.4 dB</td><td><code>src/violin.rs</code></td></tr><tr data-fam="Reeds" data-verdict="QUARANTINE"><td><span class="fam-pill">Reeds</span></td><td><a href="#bb_clarinet_c4">Bb Clarinet — Sustained C4</a></td><td class="num"><b>67.4</b></td><td><span class="badge badge-vac">VACUUM_VOID</span></td><td class="num">-3.7 &rarr; -4.4</td><td class="num">0.0520 &rarr; 0.0221</td><td class="num">-110.0 &rarr; -106.7 dB</td><td class="num">4.3 &rarr; 2.0</td><td class="num">4.8 dB</td><td><code>src/reed.rs</code></td></tr><tr data-fam="Reeds" data-verdict="QUARANTINE"><td><span class="fam-pill">Reeds</span></td><td><a href="#alto_sax_g4">Alto Saxophone — Sustained G4</a></td><td class="num"><b>69.0</b></td><td><span class="badge badge-vac">VACUUM_VOID</span></td><td class="num">-4.7 &rarr; -3.7</td><td class="num">0.0365 &rarr; 0.0413</td><td class="num">-103.6 &rarr; -97.3 dB</td><td class="num">4.8 &rarr; 0.5</td><td class="num">5.9 dB</td><td><code>src/reed.rs</code></td></tr><tr data-fam="Brass" data-verdict="QUARANTINE"><td><span class="fam-pill">Brass</span></td><td><a href="#flugelhorn_feels_so_good_15s">Bb Flugelhorn — Feels So Good (15 s Phrase)</a></td><td class="num"><b>72.4</b></td><td><span class="badge badge-vac">VACUUM_VOID</span></td><td class="num">-7.8 &rarr; -11.8</td><td class="num">0.0343 &rarr; 0.0015</td><td class="num">-99.9 &rarr; -112.2 dB</td><td class="num">4.8 &rarr; 1.6</td><td class="num">8.9 dB</td><td><code>src/trumpet.rs</code></td></tr><tr data-fam="Strings" data-verdict="CLEAN"><td><span class="fam-pill">Strings</span></td><td><a href="#solo_cello_a3">Solo Cello — Sustained A3</a></td><td class="num"><b>76.4</b></td><td><span class="badge badge-clean">CLEAN</span></td><td class="num">-8.1 &rarr; -5.8</td><td class="num">0.0724 &rarr; 0.0323</td><td class="num">-100.7 &rarr; -103.7 dB</td><td class="num">987.4 &rarr; 2.4</td><td class="num">15.2 dB</td><td><code>src/bowed_string.rs</code></td></tr><tr data-fam="Brass" data-verdict="CLEAN"><td><span class="fam-pill">Brass</span></td><td><a href="#tenor_trombone_f3">Tenor Trombone — Sustained F3</a></td><td class="num"><b>86.8</b></td><td><span class="badge badge-clean">CLEAN</span></td><td class="num">-11.0 &rarr; -6.9</td><td class="num">0.0120 &rarr; 0.0988</td><td class="num">-101.9 &rarr; -94.9 dB</td><td class="num">5.5 &rarr; 4.3</td><td class="num">4.2 dB</td><td><code>src/trumpet_classic.rs</code></td></tr><tr data-fam="Reeds" data-verdict="CLEAN"><td><span class="fam-pill">Reeds</span></td><td><a href="#tenor_sax_c4">Tenor Saxophone — Sustained C4</a></td><td class="num"><b>88.2</b></td><td><span class="badge badge-clean">CLEAN</span></td><td class="num">-4.7 &rarr; -5.6</td><td class="num">0.0147 &rarr; 0.0258</td><td class="num">-99.4 &rarr; -85.5 dB</td><td class="num">3.6 &rarr; 5.2</td><td class="num">6.7 dB</td><td><code>src/reed.rs</code></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>5. Side-by-Side ECHOGRAM Plates, A/B Audio &amp; Rust Physics Prescriptions</h2>
+<div id="cards-container">
+  
+<article class="pair-card" id="vox_soprano_pop_natalie2" data-fam="VOX" data-verdict="QUARANTINE">
+  <div class="card-head">
+    <div>
+      <span class="fam-pill">VOX</span>
+      <span class="rust-pill">src/vocal.rs</span>
+      <h3>VOX Soprano Pop vs Real SynthV Natalie 2 (F4)</h3>
+    </div>
+    <div class="score-box">
+      <div class="score-num">38.1<span>/100</span></div>
+      <span class="badge badge-hiss">WHITE_HISS_OVERSHOOT</span>
+    </div>
+  </div>
+
+  <div class="plates-grid">
+    <div class="plate-col">
+      <div class="plate-label real">REAL REFERENCE · Real SynthV Natalie 2 (F4)</div>
+      <a href="assets/vox_soprano_pop_natalie2_real.png" target="_blank" title="Open full-resolution Real ECHOGRAM plate">
+        <img src="assets/vox_soprano_pop_natalie2_real.png" loading="lazy" alt="Real ECHOGRAM VOX Soprano Pop vs Real SynthV Natalie 2 (F4)">
+      </a>
+      <audio controls preload="none" src="../../../../ursula/studio/renders/note_natalie_2_m65_dba46802f756b012.wav"></audio>
+    </div>
+    <div class="plate-col">
+      <div class="plate-label pms">PMS SYNTHESIS · <code>soprano_pop</code></div>
+      <a href="assets/vox_soprano_pop_natalie2_pms.png" target="_blank" title="Open full-resolution PMS ECHOGRAM plate">
+        <img src="assets/vox_soprano_pop_natalie2_pms.png" loading="lazy" alt="PMS ECHOGRAM VOX Soprano Pop vs Real SynthV Natalie 2 (F4)">
+      </a>
+      <audio controls preload="none" src="../../../out/echogram_audit/soprano_pop_pms.wav"></audio>
+    </div>
+  </div>
+
+  <div class="metrics-strip">
+    <div><span>E_ih Tilt</span><b>-4.2 &rarr; +3.2 dB/oct</b></div>
+    <div><span>E_ih Flatness</span><b>0.0442 &rarr; 0.4716</b></div>
+    <div><span>6-12 kHz Air</span><b>-67.7 &rarr; -73.7 dBFS</b></div>
+    <div><span>dx Kurtosis</span><b>1.1 &rarr; -0.6</b></div>
+    <div><span>Cycle Var</span><b>0.380 &rarr; 0.081</b></div>
+    <div><span>E_res MAE</span><b>10.66 dB</b></div>
+  </div>
+
+  <div class="rx-box">
+    <b>DSP Physics Prescription:</b> WHITE_HISS_OVERSHOOT! Tilt +3.2 vs -4.2 dB/oct (+7.4 dB/oct static fizz, flatness 0.472 vs 0.044). Replace flat white aspiration with formant-shaped -4.2 dB/oct silk air in src/vocal.rs.
+  </div>
+</article>
+<article class="pair-card" id="vox_opera_diva_solaria" data-fam="VOX" data-verdict="QUARANTINE">
+  <div class="card-head">
+    <div>
+      <span class="fam-pill">VOX</span>
+      <span class="rust-pill">src/vocal.rs</span>
+      <h3>VOX Opera Diva vs Real SynthV Solaria (G4)</h3>
+    </div>
+    <div class="score-box">
+      <div class="score-num">40.6<span>/100</span></div>
+      <span class="badge badge-hiss">WHITE_HISS_OVERSHOOT</span>
+    </div>
+  </div>
+
+  <div class="plates-grid">
+    <div class="plate-col">
+      <div class="plate-label real">REAL REFERENCE · Real SynthV Solaria (G4)</div>
+      <a href="assets/vox_opera_diva_solaria_real.png" target="_blank" title="Open full-resolution Real ECHOGRAM plate">
+        <img src="assets/vox_opera_diva_solaria_real.png" loading="lazy" alt="Real ECHOGRAM VOX Opera Diva vs Real SynthV Solaria (G4)">
+      </a>
+      <audio controls preload="none" src="../../../../ursula/studio/renders/note_solaria_m67_3803863043efea49.wav"></audio>
+    </div>
+    <div class="plate-col">
+      <div class="plate-label pms">PMS SYNTHESIS · <code>opera_diva</code></div>
+      <a href="assets/vox_opera_diva_solaria_pms.png" target="_blank" title="Open full-resolution PMS ECHOGRAM plate">
+        <img src="assets/vox_opera_diva_solaria_pms.png" loading="lazy" alt="PMS ECHOGRAM VOX Opera Diva vs Real SynthV Solaria (G4)">
+      </a>
+      <audio controls preload="none" src="../../../out/echogram_audit/opera_diva_pms.wav"></audio>
+    </div>
+  </div>
+
+  <div class="metrics-strip">
+    <div><span>E_ih Tilt</span><b>-4.4 &rarr; +6.2 dB/oct</b></div>
+    <div><span>E_ih Flatness</span><b>0.0424 &rarr; 0.4033</b></div>
+    <div><span>6-12 kHz Air</span><b>-85.3 &rarr; -67.1 dBFS</b></div>
+    <div><span>dx Kurtosis</span><b>2.6 &rarr; 0.4</b></div>
+    <div><span>Cycle Var</span><b>0.458 &rarr; 1.249</b></div>
+    <div><span>E_res MAE</span><b>9.55 dB</b></div>
+  </div>
+
+  <div class="rx-box">
+    <b>DSP Physics Prescription:</b> WHITE_HISS_OVERSHOOT! Aspiration noise is inverted at +6.2 dB/oct (flatness 0.403 vs Solaria&#x27;s silky -4.4 dB/oct, flatness 0.042). Filter post-tract aspiration through a -4.5 dB/oct glottal silk shelf in src/vocal.rs.
+  </div>
+</article>
+<article class="pair-card" id="bb_flugelhorn_f4" data-fam="Brass" data-verdict="QUARANTINE">
+  <div class="card-head">
+    <div>
+      <span class="fam-pill">Brass</span>
+      <span class="rust-pill">src/trumpet.rs</span>
+      <h3>Bb Flugelhorn — Sustained F4</h3>
+    </div>
+    <div class="score-box">
+      <div class="score-num">57.4<span>/100</span></div>
+      <span class="badge badge-vac">VACUUM_VOID</span>
+    </div>
+  </div>
+
+  <div class="plates-grid">
+    <div class="plate-col">
+      <div class="plate-label real">REAL REFERENCE · Real Flugelhorn F4</div>
+      <a href="assets/bb_flugelhorn_f4_real.png" target="_blank" title="Open full-resolution Real ECHOGRAM plate">
+        <img src="assets/bb_flugelhorn_f4_real.png" loading="lazy" alt="Real ECHOGRAM Bb Flugelhorn — Sustained F4">
+      </a>
+      <audio controls preload="none" src="../../../ref/trumpet/flugelhorn/f4.wav"></audio>
+    </div>
+    <div class="plate-col">
+      <div class="plate-label pms">PMS SYNTHESIS · <code>bb_flugelhorn</code></div>
+      <a href="assets/bb_flugelhorn_f4_pms.png" target="_blank" title="Open full-resolution PMS ECHOGRAM plate">
+        <img src="assets/bb_flugelhorn_f4_pms.png" loading="lazy" alt="PMS ECHOGRAM Bb Flugelhorn — Sustained F4">
+      </a>
+      <audio controls preload="none" src="../../../out/echogram_audit/bb_flugelhorn_pms.wav"></audio>
+    </div>
+  </div>
+
+  <div class="metrics-strip">
+    <div><span>E_ih Tilt</span><b>-9.0 &rarr; -10.9 dB/oct</b></div>
+    <div><span>E_ih Flatness</span><b>0.1426 &rarr; 0.0007</b></div>
+    <div><span>6-12 kHz Air</span><b>-95.3 &rarr; -91.0 dBFS</b></div>
+    <div><span>dx Kurtosis</span><b>302.9 &rarr; 0.4</b></div>
+    <div><span>Cycle Var</span><b>0.525 &rarr; 0.426</b></div>
+    <div><span>E_res MAE</span><b>12.03 dB</b></div>
+  </div>
+
+  <div class="rx-box">
+    <b>DSP Physics Prescription:</b> VACUUM_VOID (flatness 0.0007 vs 0.1426). Inject shaped -8.5 dB/oct mouthpiece turbulence and subtle embouchure micro-jitter in src/trumpet.rs.
+  </div>
+</article>
+<article class="pair-card" id="bb_trumpet_f4" data-fam="Brass" data-verdict="QUARANTINE">
+  <div class="card-head">
+    <div>
+      <span class="fam-pill">Brass</span>
+      <span class="rust-pill">src/trumpet_classic.rs</span>
+      <h3>Bb Trumpet — Sustained F4</h3>
+    </div>
+    <div class="score-box">
+      <div class="score-num">63.4<span>/100</span></div>
+      <span class="badge badge-vac">VACUUM_VOID</span>
+    </div>
+  </div>
+
+  <div class="plates-grid">
+    <div class="plate-col">
+      <div class="plate-label real">REAL REFERENCE · Real Bb Trumpet F4</div>
+      <a href="assets/bb_trumpet_f4_real.png" target="_blank" title="Open full-resolution Real ECHOGRAM plate">
+        <img src="assets/bb_trumpet_f4_real.png" loading="lazy" alt="Real ECHOGRAM Bb Trumpet — Sustained F4">
+      </a>
+      <audio controls preload="none" src="../../../ref/trumpet/bb/f4.wav"></audio>
+    </div>
+    <div class="plate-col">
+      <div class="plate-label pms">PMS SYNTHESIS · <code>bb_trumpet</code></div>
+      <a href="assets/bb_trumpet_f4_pms.png" target="_blank" title="Open full-resolution PMS ECHOGRAM plate">
+        <img src="assets/bb_trumpet_f4_pms.png" loading="lazy" alt="PMS ECHOGRAM Bb Trumpet — Sustained F4">
+      </a>
+      <audio controls preload="none" src="../../../out/echogram_audit/bb_trumpet_pms.wav"></audio>
+    </div>
+  </div>
+
+  <div class="metrics-strip">
+    <div><span>E_ih Tilt</span><b>-9.0 &rarr; -4.2 dB/oct</b></div>
+    <div><span>E_ih Flatness</span><b>0.1809 &rarr; 0.2417</b></div>
+    <div><span>6-12 kHz Air</span><b>-94.6 &rarr; -110.0 dBFS</b></div>
+    <div><span>dx Kurtosis</span><b>377.2 &rarr; 0.3</b></div>
+    <div><span>Cycle Var</span><b>0.610 &rarr; 0.048</b></div>
+    <div><span>E_res MAE</span><b>7.95 dB</b></div>
+  </div>
+
+  <div class="rx-box">
+    <b>DSP Physics Prescription:</b> VACUUM_VOID above 6 kHz (-15.4 dB HF air tomb). Shape bore-exit turbulence and nonlinear wave-steepening shock in src/trumpet_classic.rs.
+  </div>
+</article>
+<article class="pair-card" id="classical_guitar_g3" data-fam="Plucked" data-verdict="QUARANTINE">
+  <div class="card-head">
+    <div>
+      <span class="fam-pill">Plucked</span>
+      <span class="rust-pill">src/plucked.rs</span>
+      <h3>Classical Guitar — Plucked G3</h3>
+    </div>
+    <div class="score-box">
+      <div class="score-num">66.8<span>/100</span></div>
+      <span class="badge badge-vac">VACUUM_VOID</span>
+    </div>
+  </div>
+
+  <div class="plates-grid">
+    <div class="plate-col">
+      <div class="plate-label real">REAL REFERENCE · Real Classical Guitar G3</div>
+      <a href="assets/classical_guitar_g3_real.png" target="_blank" title="Open full-resolution Real ECHOGRAM plate">
+        <img src="assets/classical_guitar_g3_real.png" loading="lazy" alt="Real ECHOGRAM Classical Guitar — Plucked G3">
+      </a>
+      <audio controls preload="none" src="../../../ref/piano/guitar_arpeggios/03_note_G3_m55_v90.wav"></audio>
+    </div>
+    <div class="plate-col">
+      <div class="plate-label pms">PMS SYNTHESIS · <code>classical_guitar</code></div>
+      <a href="assets/classical_guitar_g3_pms.png" target="_blank" title="Open full-resolution PMS ECHOGRAM plate">
+        <img src="assets/classical_guitar_g3_pms.png" loading="lazy" alt="PMS ECHOGRAM Classical Guitar — Plucked G3">
+      </a>
+      <audio controls preload="none" src="../../../out/echogram_audit/classical_guitar_pms.wav"></audio>
+    </div>
+  </div>
+
+  <div class="metrics-strip">
+    <div><span>E_ih Tilt</span><b>-9.4 &rarr; -5.8 dB/oct</b></div>
+    <div><span>E_ih Flatness</span><b>0.0647 &rarr; 0.1326</b></div>
+    <div><span>6-12 kHz Air</span><b>-114.3 &rarr; -103.0 dBFS</b></div>
+    <div><span>dx Kurtosis</span><b>20.2 &rarr; 12.8</b></div>
+    <div><span>Cycle Var</span><b>0.121 &rarr; 0.129</b></div>
+    <div><span>E_res MAE</span><b>5.30 dB</b></div>
+  </div>
+
+  <div class="rx-box">
+    <b>DSP Physics Prescription:</b> VACUUM_VOID + noise floor +3.6 dB/oct too bright. Warm nylon-nail release air to -9.4 dB/oct and sustain sympathetic open-string tail in src/plucked.rs.
+  </div>
+</article>
+<article class="pair-card" id="solo_violin_g4" data-fam="Strings" data-verdict="QUARANTINE">
+  <div class="card-head">
+    <div>
+      <span class="fam-pill">Strings</span>
+      <span class="rust-pill">src/violin.rs</span>
+      <h3>Solo Violin — Sustained G4</h3>
+    </div>
+    <div class="score-box">
+      <div class="score-num">66.9<span>/100</span></div>
+      <span class="badge badge-vac">DEAD_SILENCE</span>
+    </div>
+  </div>
+
+  <div class="plates-grid">
+    <div class="plate-col">
+      <div class="plate-label real">REAL REFERENCE · Real Solo Violin G4</div>
+      <a href="assets/solo_violin_g4_real.png" target="_blank" title="Open full-resolution Real ECHOGRAM plate">
+        <img src="assets/solo_violin_g4_real.png" loading="lazy" alt="Real ECHOGRAM Solo Violin — Sustained G4">
+      </a>
+      <audio controls preload="none" src="../../../ref/violin/g4.wav"></audio>
+    </div>
+    <div class="plate-col">
+      <div class="plate-label pms">PMS SYNTHESIS · <code>solo_violin</code></div>
+      <a href="assets/solo_violin_g4_pms.png" target="_blank" title="Open full-resolution PMS ECHOGRAM plate">
+        <img src="assets/solo_violin_g4_pms.png" loading="lazy" alt="PMS ECHOGRAM Solo Violin — Sustained G4">
+      </a>
+      <audio controls preload="none" src="../../../out/echogram_audit/solo_violin_pms.wav"></audio>
+    </div>
+  </div>
+
+  <div class="metrics-strip">
+    <div><span>E_ih Tilt</span><b>-8.0 &rarr; -2.1 dB/oct</b></div>
+    <div><span>E_ih Flatness</span><b>0.0796 &rarr; 0.1289</b></div>
+    <div><span>6-12 kHz Air</span><b>-104.9 &rarr; -101.8 dBFS</b></div>
+    <div><span>dx Kurtosis</span><b>13.6 &rarr; 2.0</b></div>
+    <div><span>Cycle Var</span><b>0.314 &rarr; 0.000</b></div>
+    <div><span>E_res MAE</span><b>14.37 dB</b></div>
+  </div>
+
+  <div class="rx-box">
+    <b>DSP Physics Prescription:</b> Rosin void tilted +5.9 dB/oct too bright (-2.1 vs -8.0 dB/oct) — directly explains perceived scratchiness — plus E_res MAE = 14.4 dB. Low-pass bow-hair rosin noise to -8.0 dB/oct and sharpen Helmholtz stick-slip corner in src/violin.rs.
+  </div>
+</article>
+<article class="pair-card" id="bb_clarinet_c4" data-fam="Reeds" data-verdict="QUARANTINE">
+  <div class="card-head">
+    <div>
+      <span class="fam-pill">Reeds</span>
+      <span class="rust-pill">src/reed.rs</span>
+      <h3>Bb Clarinet — Sustained C4</h3>
+    </div>
+    <div class="score-box">
+      <div class="score-num">67.4<span>/100</span></div>
+      <span class="badge badge-vac">VACUUM_VOID</span>
+    </div>
+  </div>
+
+  <div class="plates-grid">
+    <div class="plate-col">
+      <div class="plate-label real">REAL REFERENCE · Real Bb Clarinet C4</div>
+      <a href="assets/bb_clarinet_c4_real.png" target="_blank" title="Open full-resolution Real ECHOGRAM plate">
+        <img src="assets/bb_clarinet_c4_real.png" loading="lazy" alt="Real ECHOGRAM Bb Clarinet — Sustained C4">
+      </a>
+      <audio controls preload="none" src="../../../ref/woodwinds/clarinet/c4.wav"></audio>
+    </div>
+    <div class="plate-col">
+      <div class="plate-label pms">PMS SYNTHESIS · <code>bb_clarinet</code></div>
+      <a href="assets/bb_clarinet_c4_pms.png" target="_blank" title="Open full-resolution PMS ECHOGRAM plate">
+        <img src="assets/bb_clarinet_c4_pms.png" loading="lazy" alt="PMS ECHOGRAM Bb Clarinet — Sustained C4">
+      </a>
+      <audio controls preload="none" src="../../../out/echogram_audit/bb_clarinet_pms.wav"></audio>
+    </div>
+  </div>
+
+  <div class="metrics-strip">
+    <div><span>E_ih Tilt</span><b>-3.7 &rarr; -4.4 dB/oct</b></div>
+    <div><span>E_ih Flatness</span><b>0.0520 &rarr; 0.0221</b></div>
+    <div><span>6-12 kHz Air</span><b>-110.0 &rarr; -106.7 dBFS</b></div>
+    <div><span>dx Kurtosis</span><b>4.3 &rarr; 2.0</b></div>
+    <div><span>Cycle Var</span><b>0.100 &rarr; 0.214</b></div>
+    <div><span>E_res MAE</span><b>4.81 dB</b></div>
+  </div>
+
+  <div class="rx-box">
+    <b>DSP Physics Prescription:</b> VACUUM_VOID (flatness 0.022 vs 0.052). Lift subtle cylindrical-bore reed air at -3.7 dB/oct in src/reed.rs without disturbing odd-harmonic balance.
+  </div>
+</article>
+<article class="pair-card" id="alto_sax_g4" data-fam="Reeds" data-verdict="QUARANTINE">
+  <div class="card-head">
+    <div>
+      <span class="fam-pill">Reeds</span>
+      <span class="rust-pill">src/reed.rs</span>
+      <h3>Alto Saxophone — Sustained G4</h3>
+    </div>
+    <div class="score-box">
+      <div class="score-num">69.0<span>/100</span></div>
+      <span class="badge badge-vac">VACUUM_VOID</span>
+    </div>
+  </div>
+
+  <div class="plates-grid">
+    <div class="plate-col">
+      <div class="plate-label real">REAL REFERENCE · Real Alto Sax G4</div>
+      <a href="assets/alto_sax_g4_real.png" target="_blank" title="Open full-resolution Real ECHOGRAM plate">
+        <img src="assets/alto_sax_g4_real.png" loading="lazy" alt="Real ECHOGRAM Alto Saxophone — Sustained G4">
+      </a>
+      <audio controls preload="none" src="../../../ref/woodwinds/alto_sax/g4.wav"></audio>
+    </div>
+    <div class="plate-col">
+      <div class="plate-label pms">PMS SYNTHESIS · <code>alto_sax</code></div>
+      <a href="assets/alto_sax_g4_pms.png" target="_blank" title="Open full-resolution PMS ECHOGRAM plate">
+        <img src="assets/alto_sax_g4_pms.png" loading="lazy" alt="PMS ECHOGRAM Alto Saxophone — Sustained G4">
+      </a>
+      <audio controls preload="none" src="../../../out/echogram_audit/alto_sax_pms.wav"></audio>
+    </div>
+  </div>
+
+  <div class="metrics-strip">
+    <div><span>E_ih Tilt</span><b>-4.7 &rarr; -3.7 dB/oct</b></div>
+    <div><span>E_ih Flatness</span><b>0.0365 &rarr; 0.0413</b></div>
+    <div><span>6-12 kHz Air</span><b>-103.6 &rarr; -97.3 dBFS</b></div>
+    <div><span>dx Kurtosis</span><b>4.8 &rarr; 0.5</b></div>
+    <div><span>Cycle Var</span><b>0.211 &rarr; 0.396</b></div>
+    <div><span>E_res MAE</span><b>5.86 dB</b></div>
+  </div>
+
+  <div class="rx-box">
+    <b>DSP Physics Prescription:</b> VACUUM_VOID + overly rounded reed closure (dx_kurtosis 0.5 vs 4.8). Add -4.5 dB/oct reed-tip air turbulence, crisper reed-lay beating, and pre-note breath onset in src/reed.rs.
+  </div>
+</article>
+<article class="pair-card" id="flugelhorn_feels_so_good_15s" data-fam="Brass" data-verdict="QUARANTINE">
+  <div class="card-head">
+    <div>
+      <span class="fam-pill">Brass</span>
+      <span class="rust-pill">src/trumpet.rs</span>
+      <h3>Bb Flugelhorn — Feels So Good (15 s Phrase)</h3>
+    </div>
+    <div class="score-box">
+      <div class="score-num">72.4<span>/100</span></div>
+      <span class="badge badge-vac">VACUUM_VOID</span>
+    </div>
+  </div>
+
+  <div class="plates-grid">
+    <div class="plate-col">
+      <div class="plate-label real">REAL REFERENCE · Real Chuck Mangione (15 s)</div>
+      <a href="assets/flugelhorn_feels_so_good_15s_real.png" target="_blank" title="Open full-resolution Real ECHOGRAM plate">
+        <img src="assets/flugelhorn_feels_so_good_15s_real.png" loading="lazy" alt="Real ECHOGRAM Bb Flugelhorn — Feels So Good (15 s Phrase)">
+      </a>
+      <audio controls preload="none" src="../../../out/pms_demos/flugelhorn_feels_so_good/01_real_ref_15s.wav"></audio>
+    </div>
+    <div class="plate-col">
+      <div class="plate-label pms">PMS SYNTHESIS · <code>bb_flugelhorn</code></div>
+      <a href="assets/flugelhorn_feels_so_good_15s_pms.png" target="_blank" title="Open full-resolution PMS ECHOGRAM plate">
+        <img src="assets/flugelhorn_feels_so_good_15s_pms.png" loading="lazy" alt="PMS ECHOGRAM Bb Flugelhorn — Feels So Good (15 s Phrase)">
+      </a>
+      <audio controls preload="none" src="../../../out/pms_demos/flugelhorn_feels_so_good/02_pms_duplicate.wav"></audio>
+    </div>
+  </div>
+
+  <div class="metrics-strip">
+    <div><span>E_ih Tilt</span><b>-7.8 &rarr; -11.8 dB/oct</b></div>
+    <div><span>E_ih Flatness</span><b>0.0343 &rarr; 0.0015</b></div>
+    <div><span>6-12 kHz Air</span><b>-99.9 &rarr; -112.2 dBFS</b></div>
+    <div><span>dx Kurtosis</span><b>4.8 &rarr; 1.6</b></div>
+    <div><span>Cycle Var</span><b>0.315 &rarr; 0.243</b></div>
+    <div><span>E_res MAE</span><b>8.91 dB</b></div>
+  </div>
+
+  <div class="rx-box">
+    <b>DSP Physics Prescription:</b> Harmonics are already near-exact (2.09 dB Mel, -0.10 dB bias), but E_ih exposes a -12 to -19 dB air tomb above 6 kHz (tilt -11.8 vs -7.8 dB/oct), E_cp shows 3x softer lip closure (dx_kurtosis 1.6 vs 4.8), and E_gap room tails drop -11.6 dB in phrase gaps. Fix: add -7.8 dB/oct cycle-synchronous mouthpiece air silk, sharpen lip-closure shock, and lift studio room tail in src/trumpet.rs.
+  </div>
+</article>
+<article class="pair-card" id="solo_cello_a3" data-fam="Strings" data-verdict="CLEAN">
+  <div class="card-head">
+    <div>
+      <span class="fam-pill">Strings</span>
+      <span class="rust-pill">src/bowed_string.rs</span>
+      <h3>Solo Cello — Sustained A3</h3>
+    </div>
+    <div class="score-box">
+      <div class="score-num">76.4<span>/100</span></div>
+      <span class="badge badge-clean">CLEAN</span>
+    </div>
+  </div>
+
+  <div class="plates-grid">
+    <div class="plate-col">
+      <div class="plate-label real">REAL REFERENCE · Real Solo Cello A3</div>
+      <a href="assets/solo_cello_a3_real.png" target="_blank" title="Open full-resolution Real ECHOGRAM plate">
+        <img src="assets/solo_cello_a3_real.png" loading="lazy" alt="Real ECHOGRAM Solo Cello — Sustained A3">
+      </a>
+      <audio controls preload="none" src="../../../ref/cello/a3.wav"></audio>
+    </div>
+    <div class="plate-col">
+      <div class="plate-label pms">PMS SYNTHESIS · <code>solo_cello</code></div>
+      <a href="assets/solo_cello_a3_pms.png" target="_blank" title="Open full-resolution PMS ECHOGRAM plate">
+        <img src="assets/solo_cello_a3_pms.png" loading="lazy" alt="PMS ECHOGRAM Solo Cello — Sustained A3">
+      </a>
+      <audio controls preload="none" src="../../../out/echogram_audit/solo_cello_pms.wav"></audio>
+    </div>
+  </div>
+
+  <div class="metrics-strip">
+    <div><span>E_ih Tilt</span><b>-8.1 &rarr; -5.8 dB/oct</b></div>
+    <div><span>E_ih Flatness</span><b>0.0724 &rarr; 0.0323</b></div>
+    <div><span>6-12 kHz Air</span><b>-100.7 &rarr; -103.7 dBFS</b></div>
+    <div><span>dx Kurtosis</span><b>987.4 &rarr; 2.4</b></div>
+    <div><span>Cycle Var</span><b>0.000 &rarr; 1.341</b></div>
+    <div><span>E_res MAE</span><b>15.16 dB</b></div>
+  </div>
+
+  <div class="rx-box">
+    <b>DSP Physics Prescription:</b> CLEAN (76.4/100) after M1 multi-pitch body deconvolution. Next gain: lower E_res MAE (15.2 dB) via subtle bow-pressure micro-variation &amp; sympathetic body decay in src/bowed_string.rs.
+  </div>
+</article>
+<article class="pair-card" id="tenor_trombone_f3" data-fam="Brass" data-verdict="CLEAN">
+  <div class="card-head">
+    <div>
+      <span class="fam-pill">Brass</span>
+      <span class="rust-pill">src/trumpet_classic.rs</span>
+      <h3>Tenor Trombone — Sustained F3</h3>
+    </div>
+    <div class="score-box">
+      <div class="score-num">86.8<span>/100</span></div>
+      <span class="badge badge-clean">CLEAN</span>
+    </div>
+  </div>
+
+  <div class="plates-grid">
+    <div class="plate-col">
+      <div class="plate-label real">REAL REFERENCE · Real Tenor Trombone F3</div>
+      <a href="assets/tenor_trombone_f3_real.png" target="_blank" title="Open full-resolution Real ECHOGRAM plate">
+        <img src="assets/tenor_trombone_f3_real.png" loading="lazy" alt="Real ECHOGRAM Tenor Trombone — Sustained F3">
+      </a>
+      <audio controls preload="none" src="../../../ref/trombone/tenor_bass/f3.wav"></audio>
+    </div>
+    <div class="plate-col">
+      <div class="plate-label pms">PMS SYNTHESIS · <code>tenor_trombone</code></div>
+      <a href="assets/tenor_trombone_f3_pms.png" target="_blank" title="Open full-resolution PMS ECHOGRAM plate">
+        <img src="assets/tenor_trombone_f3_pms.png" loading="lazy" alt="PMS ECHOGRAM Tenor Trombone — Sustained F3">
+      </a>
+      <audio controls preload="none" src="../../../out/echogram_audit/tenor_trombone_pms.wav"></audio>
+    </div>
+  </div>
+
+  <div class="metrics-strip">
+    <div><span>E_ih Tilt</span><b>-11.0 &rarr; -6.9 dB/oct</b></div>
+    <div><span>E_ih Flatness</span><b>0.0120 &rarr; 0.0988</b></div>
+    <div><span>6-12 kHz Air</span><b>-101.9 &rarr; -94.9 dBFS</b></div>
+    <div><span>dx Kurtosis</span><b>5.5 &rarr; 4.3</b></div>
+    <div><span>Cycle Var</span><b>0.104 &rarr; 0.193</b></div>
+    <div><span>E_res MAE</span><b>4.17 dB</b></div>
+  </div>
+
+  <div class="rx-box">
+    <b>DSP Physics Prescription:</b> Already CLEAN (86.9/100)! Minor +4.1 dB/oct void tilt warming in src/trumpet_classic.rs will push it past 92+.
+  </div>
+</article>
+<article class="pair-card" id="tenor_sax_c4" data-fam="Reeds" data-verdict="CLEAN">
+  <div class="card-head">
+    <div>
+      <span class="fam-pill">Reeds</span>
+      <span class="rust-pill">src/reed.rs</span>
+      <h3>Tenor Saxophone — Sustained C4</h3>
+    </div>
+    <div class="score-box">
+      <div class="score-num">88.2<span>/100</span></div>
+      <span class="badge badge-clean">CLEAN</span>
+    </div>
+  </div>
+
+  <div class="plates-grid">
+    <div class="plate-col">
+      <div class="plate-label real">REAL REFERENCE · Real Tenor Sax C4</div>
+      <a href="assets/tenor_sax_c4_real.png" target="_blank" title="Open full-resolution Real ECHOGRAM plate">
+        <img src="assets/tenor_sax_c4_real.png" loading="lazy" alt="Real ECHOGRAM Tenor Saxophone — Sustained C4">
+      </a>
+      <audio controls preload="none" src="../../../ref/woodwinds/tenor_sax/c4.wav"></audio>
+    </div>
+    <div class="plate-col">
+      <div class="plate-label pms">PMS SYNTHESIS · <code>tenor_sax</code></div>
+      <a href="assets/tenor_sax_c4_pms.png" target="_blank" title="Open full-resolution PMS ECHOGRAM plate">
+        <img src="assets/tenor_sax_c4_pms.png" loading="lazy" alt="PMS ECHOGRAM Tenor Saxophone — Sustained C4">
+      </a>
+      <audio controls preload="none" src="../../../out/echogram_audit/tenor_sax_pms.wav"></audio>
+    </div>
+  </div>
+
+  <div class="metrics-strip">
+    <div><span>E_ih Tilt</span><b>-4.7 &rarr; -5.6 dB/oct</b></div>
+    <div><span>E_ih Flatness</span><b>0.0147 &rarr; 0.0258</b></div>
+    <div><span>6-12 kHz Air</span><b>-99.4 &rarr; -85.5 dBFS</b></div>
+    <div><span>dx Kurtosis</span><b>3.6 &rarr; 5.2</b></div>
+    <div><span>Cycle Var</span><b>0.121 &rarr; 0.207</b></div>
+    <div><span>E_res MAE</span><b>6.72 dB</b></div>
+  </div>
+
+  <div class="rx-box">
+    <b>DSP Physics Prescription:</b> Highest score on the board (CLEAN 88.2/100) after S3 conical-polarity SysID fix. Trim 6-12 kHz breath shelf slightly (-6 dB) to match real reed air silk.
+  </div>
+</article>
+</div>
+
+<h2>6. Automated Research &amp; Content-Creator Toolkit</h2>
+<div class="kit-box">
+  <p>This entire research article — all 25 PNG plates, inline SVG charts, quarantine checks,
+  and machine-readable JSON (<a href="echogram_all_families_data.json"><code>echogram_all_families_data.json</code></a>) —
+  is regenerated automatically from live Rust renders in ~13 seconds with zero external web dependencies:</p>
+  <pre># Regenerate full all-family ECHOGRAM research article + plates + JSON
+uv run --with numpy --with scipy python3 -m tools.jepa_opt.cli echogram-report
+
+# Quarantine-check any new reference WAV directory before calibration
+uv run --with numpy --with scipy python3 -m tools.jepa_opt.cli quarantine ref/trumpet/ --strict-exit
+
+# Score a single candidate render against its real reference
+uv run --with numpy --with scipy python3 -m tools.jepa_opt.cli echogram cand.wav --ref real.wav --json</pre>
+  <p style="margin-bottom:0;color:var(--muted);font-size:13px;">
+    For educator/content agents: parse <code>echogram_all_families_data.json</code> for exact verified metrics,
+    verdicts, and Rust file prescriptions, and embed any PNG from <code>assets/</code> directly in explainers,
+    videos, or regression reports.
+  </p>
+</div>
+
+<footer>
+  <div>Generated 2026-12-24T06:12:47Z · Schema <code>pms.echogram_research_report/1.0</code></div>
+  <div>ZERO CDN · ZERO COPIED WAVS · PURE-STDLIB PNG · SYNTHV-ONLY VOX REFS</div>
+</footer>
+
+<script>
+document.querySelectorAll('.flt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.flt').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const fam = btn.dataset.fam;
+    document.querySelectorAll('tbody tr, .pair-card').forEach(el => {
+      const show = fam === 'ALL' || el.dataset.fam === fam;
+      el.classList.toggle('hidden', !show);
+    });
+  });
+});
+</script>
+</body>
+</html>

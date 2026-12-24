@@ -11,6 +11,9 @@ Commands:
     optimize    SPSA physical-control optimizer with strict KEEP/KILL gate
     oracle      Run docs/amok/soma-audio-jepa-pms-vox/oracle_suite/run_oracle.py
     voices      List native PMS vocal voices and moan_vox detection status
+    echogram        Run 4-channel ECHOGRAM negative-space analysis (+ optional --ref void score)
+    echogram-report Generate full all-family ECHOGRAM research HTML atlas, PNG plates, and JSON
+    quarantine  Gate WAV files through ECHOGRAM negative-space quarantine
 """
 from __future__ import annotations
 
@@ -459,6 +462,109 @@ def _cmd_voices(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_echogram(args: argparse.Namespace) -> int:
+    from .echogram import analyze_echogram, analyze_with_void_score
+
+    if args.ref:
+        metrics, vs = analyze_with_void_score(args.wav, args.ref)
+        payload = dict(metrics)
+        payload["void_score"] = vs
+    else:
+        metrics = analyze_echogram(args.wav)
+        vs = None
+        payload = metrics
+
+    if args.json:
+        print(json.dumps(payload, indent=2))
+    else:
+        e_ih = metrics["e_ih"]
+        e_cp = metrics["e_cp"]
+        e_gap = metrics["e_gap"]
+        e_res = metrics["e_res"]
+        reasons = ",".join(metrics["reasons"]) if metrics["reasons"] else "NONE"
+        print(
+            f"[{metrics['verdict']}] {metrics['file']} "
+            f"(dur={metrics['duration_s']:.2f}s sr={metrics['sr']}Hz f0={metrics['f0_median_hz']:.1f}Hz "
+            f"reasons={reasons} {metrics['compute_ms']:.1f}ms)"
+        )
+        print(
+            f"  E_ih:  share={e_ih['void_share_db']:+.2f}dB flat={e_ih['void_flatness_1_12k']:.4f} "
+            f"tilt={e_ih['void_tilt_db_per_oct']:+.2f}dB/oct ent={e_ih['void_entropy_norm']:.4f}"
+        )
+        print(
+            f"  E_cp:  n={e_cp['n_cycles']} decay={e_cp['ringing_decay_db_per_ms']:+.2f}dB/ms "
+            f"piriform={e_cp['piriform_dip_4p3_5p2k_db']:+.2f}dB var={e_cp['cycle_void_var_db']:.2f}dB"
+        )
+        print(
+            f"  E_gap: dead={e_gap['dead_black_frac_m80db']*100:.1f}% pops={e_gap['pop_event_count']} "
+            f"iso_max={e_gap['iso_dx_ratio_max']:.1f}x breaths={e_gap['catch_breath_events']} "
+            f"clipped={e_gap['clipped_samples']}"
+        )
+        ref_txt = (
+            f" ref_mae={e_res['ref_mae_db']:.2f}dB ref_hf_bias={e_res['ref_hf_4_12k_bias_db']:+.2f}dB"
+            if "ref_mae_db" in e_res
+            else ""
+        )
+        print(f"  E_res: cv_mae={e_res['cv_mae_db']:.2f}dB spike={e_res['cv_spike_ratio_p99_med']:.2f}x{ref_txt}")
+        if vs is not None:
+            print(f"  VoidScore: {vs['score']:.2f}/100 (penalty={vs['total_penalty']:.2f}, higher=better)")
+    return 0
+
+
+def _cmd_echogram_report(args: argparse.Namespace) -> int:
+    from .echogram_report import generate_all_family_report
+
+    res = generate_all_family_report(
+        out_dir=Path(args.out_dir),
+        pms_bin=Path(args.pms_bin) if args.pms_bin else None,
+        force_render=bool(args.force_render),
+    )
+    if args.json:
+        print(json.dumps(res, indent=2))
+    else:
+        print(
+            f"[echogram-report] pairs={res['n_pairs']} plates={res['n_plates']} "
+            f"mean_void={res['mean_void_score']:.2f}/100 time={res['compute_s']:.1f}s -> {res['html_path']}"
+        )
+    return 0
+
+
+def _cmd_quarantine(args: argparse.Namespace) -> int:
+    from .echogram import expand_wav_paths, quarantine_check
+
+    targets = expand_wav_paths(args.paths)
+    if not targets:
+        print("ERROR: No WAV files found in provided paths.", file=sys.stderr)
+        return 1
+
+    results = []
+    for p in targets:
+        if not p.is_file():
+            print(f"ERROR: WAV file not found: {p}", file=sys.stderr)
+            return 1
+        results.append(quarantine_check(p))
+
+    quarantined = sum(1 for r in results if r["verdict"] == "QUARANTINE")
+    payload = {
+        "total": len(results),
+        "clean": len(results) - quarantined,
+        "quarantined": quarantined,
+        "results": results,
+    }
+    if args.json:
+        print(json.dumps(payload, indent=2))
+    else:
+        for r in results:
+            tag = ",".join(r["reasons"]) if r["reasons"] else "NONE"
+            print(
+                f"{r['verdict']:10s} {r['file']} | reasons={tag} | "
+                f"pops={r['pop_event_count']} dead={r['dead_black_frac_m80db']*100:.1f}% "
+                f"flat={r['void_flatness_1_12k']:.3f} tilt={r['void_tilt_db_per_oct']:+.1f}dB/o"
+            )
+        print(f"Summary: {payload['clean']}/{payload['total']} CLEAN, {quarantined} QUARANTINE")
+    return 0 if quarantined == 0 or not args.strict_exit else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python3 -m tools.jepa_opt.cli",
@@ -590,6 +696,38 @@ def build_parser() -> argparse.ArgumentParser:
     p_vox.add_argument("--project-dir", default=None, help="Optional moan_vox project directory.")
     p_vox.add_argument("--json", action="store_true", help="Emit JSON output.")
 
+    # echogram
+    p_echo = sub.add_parser(
+        "echogram",
+        help="Run 4-channel ECHOGRAM negative-space analysis (+ optional --ref void score).",
+    )
+    p_echo.add_argument("wav", help="Input WAV path.")
+    p_echo.add_argument("--ref", default=None, help="Optional human reference WAV for E_res and Living Emptiness Score.")
+    p_echo.add_argument("--json", action="store_true", help="Emit JSON output.")
+
+    # echogram-report
+    p_erep = sub.add_parser(
+        "echogram-report",
+        help="Generate full all-family ECHOGRAM research HTML article, PNG plates, and JSON.",
+    )
+    p_erep.add_argument(
+        "--out-dir",
+        default="docs/research/echogram",
+        help="Output directory for HTML article, JSON data, and assets/ PNG plates.",
+    )
+    p_erep.add_argument("--pms-bin", default=None, help="Optional path to pms_bench binary.")
+    p_erep.add_argument("--force-render", action="store_true", help="Re-render all single-note PMS WAVs.")
+    p_erep.add_argument("--json", action="store_true", help="Emit JSON summary.")
+
+    # quarantine
+    p_quar = sub.add_parser(
+        "quarantine",
+        help="Run ECHOGRAM negative-space quarantine check on one or more WAV files or directories.",
+    )
+    p_quar.add_argument("paths", nargs="+", help="WAV file paths or directories to scan.")
+    p_quar.add_argument("--strict-exit", action="store_true", help="Return exit code 1 if any file is QUARANTINE.")
+    p_quar.add_argument("--json", action="store_true", help="Emit JSON output.")
+
     return parser
 
 
@@ -614,6 +752,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return _cmd_oracle(args, extra)
     if args.command == "voices":
         return _cmd_voices(args)
+    if args.command == "echogram":
+        return _cmd_echogram(args)
+    if args.command == "echogram-report":
+        return _cmd_echogram_report(args)
+    if args.command == "quarantine":
+        return _cmd_quarantine(args)
     parser.error(f"Unknown command: {args.command}")
     return 2
 
