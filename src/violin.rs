@@ -633,6 +633,10 @@ struct ViolinPlateAcoustics {
     air_rng: Rng,
     air_hp: Biquad,
     air_lp: OnePole,
+    air_lo_hp: Biquad,
+    air_lo_lp1: OnePole,
+    air_lo_lp2: OnePole,
+    a_rms_air: f64,
     sig_sq: f64,
 }
 
@@ -712,8 +716,8 @@ impl ViolinPlateAcoustics {
             ]
         } else {
             [
-                Biquad::peaking(fs, 4800.0_f64.min(0.42 * fs), 2.20, -3.60),
-                Biquad::peaking(fs, 4800.0_f64.min(0.42 * fs), 2.20, -3.60),
+                Biquad::peaking(fs, 4750.0_f64.min(0.42 * fs), 1.90, -3.95),
+                Biquad::peaking(fs, 4750.0_f64.min(0.42 * fs), 1.90, -3.95),
             ]
         };
         let bh_bp = if is_cello {
@@ -780,12 +784,24 @@ impl ViolinPlateAcoustics {
                 Biquad::lowpass(fs, (if is_cello { 4_800.0_f64 } else { 3_900.0_f64 }).min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2),
             ],
             air_rng: Rng::new(if is_cello { 0xC311_0A12_5EED } else { 0xB041_0A12_5EED }),
-            air_hp: Biquad::highpass(fs, (if is_cello { 4_800.0_f64 } else { 4_000.0_f64 }).min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2),
+            air_hp: Biquad::highpass(fs, (if is_cello { 5_600.0_f64 } else { 5_800.0_f64 }).min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2),
             air_lp: {
                 let mut lp = OnePole::new();
-                lp.set_cutoff(fs, (if is_cello { 10_500.0_f64 } else { 11_000.0_f64 }).min(0.44 * fs));
+                lp.set_cutoff(fs, 16_000.0_f64.min(0.44 * fs));
                 lp
             },
+            air_lo_hp: Biquad::highpass(fs, (if is_cello { 200.0_f64 } else { 360.0_f64 }).min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2),
+            air_lo_lp1: {
+                let mut lp = OnePole::new();
+                lp.set_cutoff(fs, (if is_cello { 460.0_f64 } else { 650.0_f64 }).min(0.44 * fs));
+                lp
+            },
+            air_lo_lp2: {
+                let mut lp = OnePole::new();
+                lp.set_cutoff(fs, (if is_cello { 800.0_f64 } else { 1_100.0_f64 }).min(0.44 * fs));
+                lp
+            },
+            a_rms_air: 1.0 - (-1.0 / (0.0040 * fs)).exp(),
             sig_sq: 0.0,
         }
     }
@@ -825,6 +841,9 @@ impl ViolinPlateAcoustics {
         self.bright_mod_s = 0.0;
         self.air_hp.reset();
         self.air_lp.reset();
+        self.air_lo_hp.reset();
+        self.air_lo_lp1.reset();
+        self.air_lo_lp2.reset();
         self.sig_sq = 0.0;
     }
 
@@ -931,20 +950,21 @@ impl ViolinPlateAcoustics {
         let w2 = y1 + G * v2;
         self.cloud_ap2.write(w2);
         let y2 = v2 - G * w2;
-        let cloud_lo_gain = if self.is_cello { 0.300 } else { 0.125 };
+        let cloud_lo_gain = if self.is_cello { 0.240 } else { 0.045 };
         let cloud_hi_gain = if self.is_cello { 0.004 } else { 0.004 };
         let cloud_lo = self.cloud_lp.process(y2 - self.cloud_hp.process(y2)) * cloud_lo_gain;
         let cloud_hi = self.cloud_hi_lp.process(y2 - self.cloud_hi_hp.process(y2)) * (cloud_hi_gain * (1.0 + 0.55 * bm));
         let cloud = cloud_lo + cloud_hi;
 
-        // 4b. Passive direct bow-hair-in-air radiation whisper (strictly zero when silent):
-        //     radiated directly from horsehair into air above the wooden plate's HF rolloff.
-        self.sig_sq += self.a_rms * (mono * mono - self.sig_sq);
+        // 4b. Passive 2-band bow-hair + wooden-body rosin air radiation (strictly zero when silent):
+        //     fast 4 ms envelope tracks tremolo cleanly while filling the -8 dB/oct inter-harmonic void.
+        self.sig_sq += self.a_rms_air * (mono * mono - self.sig_sq);
         let sig_rms = self.sig_sq.max(0.0).sqrt();
         let air_whisper = if sig_rms > 1.0e-6 {
-            let air_gain = if self.is_cello { 0.0095 } else { 0.0085 };
-            let raw_air = self.air_lp.process(self.air_hp.process(self.air_rng.next_bipolar()));
-            raw_air * sig_rms * air_gain
+            let (lo_gain, hi_gain) = if self.is_cello { (1.85, 0.034) } else { (0.78, 0.020) };
+            let raw_lo = self.air_lo_lp2.process(self.air_lo_lp1.process(self.air_lo_hp.process(self.air_rng.next_bipolar())));
+            let raw_hi = self.air_lp.process(self.air_hp.process(self.air_rng.next_bipolar()));
+            (raw_lo * lo_gain + raw_hi * hi_gain) * sig_rms
         } else {
             0.0
         };
@@ -1506,7 +1526,7 @@ impl ViolinEnsemble {
         let contact_rate = if arco && balance { 1.0 - (-1.0 / (0.085 * self.fs)).exp() } else { bridge_rate };
         let dt_chunk = n as f64 / self.fs;
         let bow_speed_norm = if arco && !p.manual_bowing && p.tremolo_depth <= 0.02 {
-            0.22 + 0.14 * expression_to_speed(p.expression)
+            0.15 + 0.10 * expression_to_speed(p.expression)
         } else {
             0.0
         };
@@ -1594,7 +1614,16 @@ impl ViolinEnsemble {
                 (0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0)
             };
 
-        let solo_makeup = if !section && self.kind == InstrumentKind::Violin { 2.35 } else { 1.0 };
+        let solo_makeup = if !section {
+            match self.kind {
+                InstrumentKind::Violin => 2.55,
+                InstrumentKind::Cello => 1.40,
+                InstrumentKind::Viola => 1.35,
+                InstrumentKind::Bass => 1.0,
+            }
+        } else {
+            1.0
+        };
         let vol = p.volume * if raw { 1.0 } else { MAKEUP * solo_makeup };
         if raw {
             for i in 0..n {
@@ -1749,7 +1778,7 @@ impl ViolinEnsemble {
         // Wave 7/9A M3+M4: Solo violin & cello top-plate flexural dispersion, passive HF impulsive
         // micro-click smoother, close-mic A0 warmth, inter-harmonic body cloud, and polarity.
         if !section && matches!(self.kind, InstrumentKind::Violin | InstrumentKind::Cello) {
-            let pont_open = ((p.bow_position - 0.5) * 2.0).clamp(0.0, 1.0);
+            let pont_open = ((0.11 - p.bow_position) / (0.11 - 0.044)).clamp(0.0, 1.0);
             for i in 0..n {
                 let (pl, pr) = self.plate_acoustics.process_stereo(out_l[i] as f64, out_r[i] as f64, breath_bright, pont_open);
                 out_l[i] = pl as f32;

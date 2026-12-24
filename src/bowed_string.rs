@@ -1899,7 +1899,7 @@ impl BowedString {
             if self.is_held() && self.age > 0.025 && prev_dir * self.bow_dir < 0.0 {
                 // Smooth cosine zero-crossing reversal instead of instantaneous +V -> -V slam.
                 self.rebow_from_dir = prev_dir;
-                self.rebow_dur = 0.028;
+                self.rebow_dur = 0.014;
                 self.rebow_timer = self.rebow_dur;
                 self.trigger_bow_reversal_impulse(p);
             }
@@ -1951,12 +1951,17 @@ impl BowedString {
         self.ext_bend_env += (bend_activity - self.ext_bend_env) * (dt / env_tau).min(1.0);
         let auto_vib_scale = (1.0 - self.ext_bend_env).clamp(0.0, 1.0);
 
-        let pos_vib_scale = if self.kind == InstrumentKind::Cello {
-            // High thumb-position cello (above A4 / MIDI 69): tighter finger spacing
-            // naturally narrows autonomous vibrato so the pitch center stays focused.
-            1.0 / (1.0 + 0.14 * (self.note - 69.0).max(0.0))
-        } else {
-            1.0
+        let pos_vib_scale = match self.kind {
+            InstrumentKind::Cello => {
+                // High thumb-position cello (above A4 / MIDI 69): tighter finger spacing
+                // naturally narrows autonomous vibrato so the pitch center stays focused.
+                1.0 / (1.0 + 0.14 * (self.note - 69.0).max(0.0))
+            }
+            InstrumentKind::Violin => {
+                // Low G-string first position: calmer autonomous vibrato keeps ff pitch center focused.
+                1.0 - 0.18 * ((62.0 - self.note) / 7.0).clamp(0.0, 1.0)
+            }
+            _ => 1.0,
         };
         let vib_sin = self.vib_phase.sin();
         let pc = ((self.note.round() as i32).rem_euclid(12)) as usize;
@@ -2075,7 +2080,8 @@ impl BowedString {
         // the softened release launches the corner late by the filter's delay
         let soft_lag = 0.2 * self.fs_os * (1.0 / self.kc.max(1.0)).atan() / (TWO_PI * f0);
         // Kirchhoff-Carrier geometric tension modulation: hard attacks/plucks raise tension briefly
-        let tension_factor = 1.0 - (self.energy * 0.0018).min(0.0022);
+        let max_kc_shift = if self.plucked { 0.0022 } else { 0.0010 };
+        let tension_factor = 1.0 - (self.energy * 0.0018).min(max_kc_shift);
         self.d_t = ((self.fs_os / f0) * tension_factor - d_filt - JUNCTION_LAG - soft_lag - self.lag_trim).max(8.0);
         // Exact vertical polarization delay (+0.18% bridge-slot detuning = +3.1c) matched to
         // disp_v + disp_v2 + lp_v without horizontal junction lag offset.
@@ -2168,7 +2174,8 @@ impl BowedString {
             self.rebow_from_dir * (std::f64::consts::PI * (1.0 - self.rebow_timer / self.rebow_dur)).cos()
         } else if p.tremolo_depth > 0.02 {
             let td = p.tremolo_depth.clamp(0.0, 1.0);
-            self.bow_dir * ((1.0 - td) + (self.trem_phase.sin() * 2.4).tanh() * td)
+            let s = self.trem_phase.sin();
+            self.bow_dir * ((1.0 - td) + s * s.abs().powf(0.5) * td)
         } else {
             self.bow_dir
         };
@@ -2278,8 +2285,12 @@ impl BowedString {
                 // ... and the left hand: the stick-slip cycle runs a fraction of a sample
                 // longer than the string's round trip, more so under a heavy bow (the
                 // flattening effect). Listen to the period and correct the finger.
-                let max_jitter = if self.kind == InstrumentKind::Violin && self.note >= 82.0 { 0.05 } else { 0.02 };
-                let max_trim = if self.kind == InstrumentKind::Violin && self.note >= 82.0 { 0.018 } else { 0.012 };
+                let max_jitter = if self.kind == InstrumentKind::Violin {
+                    if self.note >= 82.0 { 0.05 } else { 0.035 }
+                } else {
+                    0.02
+                };
+                let max_trim = 0.018;
                 if (measured / wanted - 1.0).abs() < 0.03 && jitter < max_jitter {
                     self.lag_trim = (self.lag_trim + 0.7 * (measured - wanted)).clamp(-max_trim * wanted - 2.0, max_trim * wanted + 2.0);
                 }
