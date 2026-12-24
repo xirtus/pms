@@ -510,6 +510,8 @@ pub struct ReedVoice {
     q_rad: f64,
     tenor_disp2: Allpass1,
     tenor_oct_shelf: Biquad,
+    reed_air_hp: DcBlocker,
+    reed_air_lp: OnePole,
 }
 
 impl ReedVoice {
@@ -578,7 +580,10 @@ impl ReedVoice {
             noise: PinkNoise::new(seed),
             wander: SustainWander::new(seed, fs_os),
             wander_amt: wander_amounts(kind),
-            smear: HfSmear::new(fs_out),
+            smear: match kind {
+                ReedKind::BbClarinet => HfSmear::sized(fs_out, 1.0, 0.35),
+                _ => HfSmear::new(fs_out),
+            },
             breath_bp: if kind == ReedKind::TenorSax {
                 Biquad::bandpass_peak(fs_os, 2800.0, 0.50)
             } else {
@@ -657,6 +662,24 @@ impl ReedVoice {
             q_rad: 0.0,
             tenor_disp2: Allpass1::new(spec.cone_ap_a),
             tenor_oct_shelf: Biquad::bypass(),
+            reed_air_hp: DcBlocker::new(
+                fs_os,
+                match kind {
+                    ReedKind::AltoSax => 750.0,
+                    ReedKind::BbClarinet => 1150.0,
+                    _ => 320.0,
+                },
+            ),
+            reed_air_lp: {
+                let mut lp = OnePole::new();
+                let fc = match kind {
+                    ReedKind::AltoSax => 2800.0,
+                    ReedKind::BbClarinet => 6000.0,
+                    _ => 2000.0,
+                };
+                lp.set_cutoff(fs_os, fc);
+                lp
+            },
         }
         .init()
     }
@@ -744,6 +767,8 @@ impl ReedVoice {
             self.cone_ap.reset();
             self.tenor_disp2.reset();
             self.tenor_oct_shelf.reset();
+            self.reed_air_hp.reset();
+            self.reed_air_lp.reset();
             self.cone_hp.reset();
             self.dc_loop.reset();
             self.vent_hp.reset();
@@ -1293,7 +1318,13 @@ impl ReedVoice {
         let w_r = TWO_PI * f_r_eff;
         let w_r2 = w_r * w_r;
         let alpha = 0.5 * w_r / reed_q;
-        let k_wall = if spec.reed == ReedType::DoubleReed { 55.0 } else { 26.0 };
+        let k_wall = if spec.reed == ReedType::DoubleReed {
+            55.0
+        } else if self.kind == ReedKind::BbClarinet {
+            44.0
+        } else {
+            26.0
+        };
         let s_r = 0.007 / w_r;
         let h_leak = sub_tone * 0.045 * (1.0 - e) * (1.0 - e);
         let lay2 = (spec.lay_eps * self.x[51]).powi(2);
@@ -1410,6 +1441,16 @@ impl ReedVoice {
             rad_in += beta_fb * self.asym_dc.process(asym_raw)
                 + beta_hi * self.asym_hp.process(asym_raw);
         }
+        // Single-reed cane-on-lay closure transient (abrupt flow arrest as reed tip seals lay)
+        if matches!(self.kind, ReedKind::AltoSax | ReedKind::BbClarinet)
+            && h_new < 0.22
+            && v_new < 0.0
+        {
+            let v_norm = (-v_new / (w_r * 0.50)).min(1.2);
+            let prox = 1.0 - (h_new.max(0.0) / 0.22);
+            let beat_gain = if self.kind == ReedKind::AltoSax { 0.28 } else { 0.14 };
+            rad_in -= beat_gain * (v_norm * v_norm) * (prox * prox * prox) * self.env * (0.35 + 0.65 * e);
+        }
 
         let pad_n = self.pad_bp.process(n_raw);
         let rod_n = self.rod_bp.process(n_raw);
@@ -1483,6 +1524,21 @@ impl ReedVoice {
             out = self.hole_lp.process(out);
         }
         out = self.rad_shelf.process(out) * self.lvl_gain;
+        if matches!(self.kind, ReedKind::AltoSax | ReedKind::BbClarinet) {
+            // Cycle-synchronous reed-tip vena-contracta air silk (-4.2 to -4.7 dB/oct)
+            // plus subtle natural onset breath puff (guarded against WHITE_HISS_OVERSHOOT)
+            let air_raw = self.reed_air_lp.process(self.reed_air_hp.process(n_raw));
+            let jet_gain = match self.kind {
+                ReedKind::AltoSax => 0.054,
+                ReedKind::BbClarinet => 0.044,
+                _ => 0.0,
+            };
+            let jet_mod = (0.38 + 0.62 * gap + 0.35 * u_bern.abs().min(1.5)) * self.env
+                + 0.45 * self.ov * self.env;
+            let breath_scale = p.breath_noise.clamp(0.0, 4.0) * (0.08 + 0.92 * e * e)
+                * (1.0 + 1.8 * fl_amt * fl_wave + 1.2 * gr_amt);
+            out += air_raw * jet_gain * jet_mod * breath_scale;
+        }
         if self.kind == ReedKind::TenorSax {
             out = self.tenor_oct_shelf.process(out);
             // 2-stage conical bell/tone-hole lattice phase dispersion + acoustic radiation polarity
