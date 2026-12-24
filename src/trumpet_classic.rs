@@ -2572,9 +2572,9 @@ const GLOW_HZ: f64 = 1500.0;
 /// to the note whatever the loudness.
 fn breath_puff(kind: BrassKind) -> Option<(f64, f64)> {
     Some(match kind {
-        BrassKind::BbTrumpet => (-22.2, 2.5),
+        BrassKind::BbTrumpet => (-10.5, 2.5),
         BrassKind::AltoTrombone => (-43.0, 4.0),
-        BrassKind::TenorTrombone => (-39.0, 3.0),
+        BrassKind::TenorTrombone => (-29.0, 3.0),
         BrassKind::TenorBassTrombone => (-34.0, 3.0),
         BrassKind::BassTrombone => (-32.0, 4.0),
         BrassKind::DoubleBassTrombone => (-33.0, 3.0),
@@ -2682,10 +2682,12 @@ struct BreathPuff {
     rng: Rng,
     pink: PinkNoise,
     is_bb_trp: bool,
+    is_tenor_tbn: bool,
     gain: f64,
     q: f64,
     hp: Biquad,
     lp: Biquad,
+    hi_hp: Biquad,
     lp_silk: OnePole,
     lp2: Biquad,
     k: f64,
@@ -2698,18 +2700,30 @@ impl BreathPuff {
     fn new(kind: BrassKind, fs: f64, seed: u64) -> Self {
         let (db, q) = breath_puff(kind).unwrap_or((-200.0, 1.0));
         let is_bb_trp = kind == BrassKind::BbTrumpet;
+        let is_tenor_tbn = kind == BrassKind::TenorTrombone;
+        let use_pink = is_bb_trp || is_tenor_tbn;
         let mut lp_silk = OnePole::new();
-        lp_silk.set_cutoff(fs, 1650.0);
+        lp_silk.set_cutoff(fs, if is_tenor_tbn { 540.0 } else { 1050.0 });
         Self {
             rng: Rng::new(seed ^ 0x50FF_0003),
             pink: PinkNoise::new(seed ^ 0x50FF_91AA),
             is_bb_trp,
+            is_tenor_tbn,
             gain: if db > -150.0 { 10f64.powf(db / 20.0) } else { 0.0 },
             q,
-            hp: Biquad::highpass(fs, if is_bb_trp { 480.0 } else { 3500.0 }, if is_bb_trp { 0.7071 } else { 0.6 }),
-            lp: Biquad::lowpass(fs, 14800.0, 0.54),
+            hp: Biquad::highpass(
+                fs,
+                if is_bb_trp { 260.0 } else if is_tenor_tbn { 240.0 } else { 3500.0 },
+                if use_pink { 0.7071 } else { 0.6 },
+            ),
+            lp: Biquad::lowpass(fs, if is_bb_trp { 1050.0 } else { 14800.0 }, if is_bb_trp { 0.7071 } else { 0.54 }),
+            hi_hp: Biquad::highpass(fs, 3200.0, 0.7071),
             lp_silk,
-            lp2: Biquad::lowpass(fs, if is_bb_trp { 12500.0 } else { 14800.0 }, if is_bb_trp { 0.70 } else { 1.31 }),
+            lp2: Biquad::lowpass(
+                fs,
+                if is_bb_trp { (17500.0_f64).min(0.44 * fs) } else if is_tenor_tbn { 4200.0 } else { 14800.0 },
+                if is_bb_trp { 0.7071 } else if is_tenor_tbn { 0.68 } else { 1.31 },
+            ),
             k: 1.0 - (-1.0 / (0.025 * fs)).exp(),
             tone: 0.0,
             flow: 0.0,
@@ -2733,6 +2747,11 @@ impl BreathPuff {
         self.shape += self.k * (s * s - self.shape);
         let w = if self.is_bb_trp {
             let src = self.pink.next() * 2.4;
+            let lo = self.lp.process(self.hp.process(src));
+            let hi = self.lp2.process(self.hi_hp.process(src));
+            0.95 * lo + 0.16 * hi
+        } else if self.is_tenor_tbn {
+            let src = self.pink.next() * 2.0;
             self.lp2.process(self.lp_silk.process(self.hp.process(src)))
         } else {
             self.lp2.process(self.lp.process(self.hp.process(self.rng.next_bipolar())))

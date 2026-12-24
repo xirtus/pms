@@ -2126,10 +2126,11 @@ pub struct TrumpetVoice {
     rest_low_seen: bool,
     pre_breath_env: f64,
     // Cycle-synchronous mouthpiece air-turbulence silk (BbFlugelhorn):
-    // (1) warm cup/bore wake (240-1000 Hz) + (2) lip-edge HF air shimmer (7.2-15.5 kHz)
+    // (1) warm conical-cup wake (240-920 Hz, 4th-order LP) + (2) lip-edge jet shimmer (7.2-20 kHz)
     mp_silk_noise: PinkNoise,
     mp_silk_hp: Biquad,
     mp_silk_lp1: Biquad,
+    mp_silk_lp1b: Biquad,
     mp_silk_hi_hp: Biquad,
     mp_silk_lp2: Biquad,
     mp_silk_tone: f64,
@@ -2448,8 +2449,9 @@ impl TrumpetVoice {
             mp_silk_noise: PinkNoise::new(seed ^ 0x511C_0042),
             mp_silk_hp: Biquad::highpass(fs_out, 240.0, 0.7071),
             mp_silk_lp1: Biquad::lowpass(fs_out, 1050.0, 0.7071),
-            mp_silk_hi_hp: Biquad::highpass(fs_out, 7200.0, 0.7071),
-            mp_silk_lp2: Biquad::lowpass(fs_out, (15_500.0_f64).min(0.44 * fs_out), 0.7071),
+            mp_silk_lp1b: Biquad::lowpass(fs_out, 1050.0, 0.7071),
+            mp_silk_hi_hp: Biquad::highpass(fs_out, 6200.0, 0.7071),
+            mp_silk_lp2: Biquad::lowpass(fs_out, (20_500.0_f64).min(0.45 * fs_out), 0.7071),
             mp_silk_tone: 0.0,
             mp_silk_flow: 0.0,
             mp_silk_shape: 1.0,
@@ -3379,7 +3381,7 @@ impl TrumpetVoice {
             // conical flare 1950 Hz) with broad Q and 42 ms gain slewing:
             // preserves full Bb4/C5 H4 brass buzz (0:03-04) while preventing resonant filter-sweep
             // / knob-twist artifacts on wide leaps & rapid phrases (0:35-36).
-            let velvet_tgt = (-1.7 + 0.38 * self.flare_db_smooth + 0.45 * flare_vib_db + 1.2 * w_top).clamp(-2.8, 0.2);
+            let velvet_tgt = (-13.5 + 0.38 * self.flare_db_smooth + 0.45 * flare_vib_db + 1.2 * w_top).clamp(-15.0, -8.5);
             let cup_tgt = (1.6 + 1.4 * br_scale) * w_mid_hi * (1.0 - 0.35 * w_hi) - 0.8 * w_lo;
             let throat_tgt = (1.6 * w_f4_pocket + 0.3 * w_mid_hi * (1.0 - 0.55 * w_hi))
                 - 1.2 * w_hi * (1.0 - 0.85 * w_top)
@@ -3393,8 +3395,8 @@ impl TrumpetVoice {
             for k in 0..4 {
                 self.fl_eq_db[k] += eq_slew * (eq_tgts[k] - self.fl_eq_db[k]);
             }
-            self.bell_rad_eq[0].set_coeffs_from(Biquad::high_shelf(self.fs_out, 4400.0_f64.min(top), 0.68, self.fl_eq_db[0]));
-            self.bell_rad_eq[1].set_coeffs_from(Biquad::lowpass(self.fs_out, 8400.0_f64.min(top), 0.7071));
+            self.bell_rad_eq[0].set_coeffs_from(Biquad::high_shelf(self.fs_out, 1150.0_f64.min(top), 0.50, self.fl_eq_db[0]));
+            self.bell_rad_eq[1].set_coeffs_from(Biquad::lowpass(self.fs_out, 5500.0_f64.min(top), 0.7071));
             self.bell_rad_eq[2].set_coeffs_from(Biquad::peaking(self.fs_out, 920.0_f64.min(top), 1.25, self.fl_eq_db[1]));
             self.bell_rad_eq[3].set_coeffs_from(Biquad::peaking(self.fs_out, 1460.0_f64.min(top), 1.35, self.fl_eq_db[2]));
             self.bell_rad_eq[4].set_coeffs_from(Biquad::peaking(self.fs_out, 1950.0_f64.min(top), 1.45, self.fl_eq_db[3]));
@@ -4247,10 +4249,14 @@ impl TrumpetVoice {
                 self.mp_silk_shape += k_silk * (s_cyc * s_cyc - self.mp_silk_shape);
                 let puff = (s_cyc / (self.mp_silk_shape + 1e-9).sqrt()).min(2.4);
                 let raw_silk = self.mp_silk_noise.next() * puff;
-                let silk_lo = self.mp_silk_lp1.process(self.mp_silk_hp.process(raw_silk));
+                let silk_lo = self.mp_silk_lp1b.process(self.mp_silk_lp1.process(self.mp_silk_hp.process(raw_silk)));
                 let silk_hi = self.mp_silk_lp2.process(self.mp_silk_hi_hp.process(raw_silk));
                 let bn_w = (0.25 + 1.15 * bn_sm.clamp(0.0, 1.0)) * (1.0 + 0.35 * self.wear.level(WearDomain::Noise));
-                m += self.mp_silk_tone.sqrt() * bn_w * (0.20 * silk_lo + 0.072 * silk_hi);
+                // Direct-to-reverberant close-mic mouthpiece air coupling.
+                let dry_w = ((1.0 - p.ambience.clamp(0.0, 1.0)) / 0.50).clamp(0.08, 1.4);
+                let lo_g = 0.14 + 1.55 * dry_w;
+                let hi_g = 0.095 + 0.025 * dry_w;
+                m += self.mp_silk_tone.sqrt() * bn_w * (lo_g * silk_lo + hi_g * silk_hi);
             }
 
             // mute, or a hand / plunger over the open bell
