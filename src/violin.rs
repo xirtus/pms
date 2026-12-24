@@ -711,8 +711,8 @@ impl ViolinPlateAcoustics {
         };
         let body_bh = if is_cello {
             [
-                Biquad::peaking(fs, 1400.0_f64.min(0.42 * fs), 1.45, 1.20),
-                Biquad::peaking(fs, 1400.0_f64.min(0.42 * fs), 1.45, 1.20),
+                Biquad::peaking(fs, 1850.0_f64.min(0.42 * fs), 1.35, -1.80),
+                Biquad::peaking(fs, 1850.0_f64.min(0.42 * fs), 1.35, -1.80),
             ]
         } else {
             [
@@ -780,8 +780,8 @@ impl ViolinPlateAcoustics {
             warm_mix: if is_cello { 0.0 } else { 0.06 },
             is_cello,
             cello_hf_lp: [
-                Biquad::lowpass(fs, (if is_cello { 4_800.0_f64 } else { 3_900.0_f64 }).min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2),
-                Biquad::lowpass(fs, (if is_cello { 4_800.0_f64 } else { 3_900.0_f64 }).min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2),
+                Biquad::lowpass(fs, (if is_cello { 3_900.0_f64 } else { 3_900.0_f64 }).min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2),
+                Biquad::lowpass(fs, (if is_cello { 3_900.0_f64 } else { 3_900.0_f64 }).min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2),
             ],
             air_rng: Rng::new(if is_cello { 0xC311_0A12_5EED } else { 0xB041_0A12_5EED }),
             air_hp: Biquad::highpass(fs, (if is_cello { 5_600.0_f64 } else { 5_800.0_f64 }).min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2),
@@ -950,8 +950,8 @@ impl ViolinPlateAcoustics {
         let w2 = y1 + G * v2;
         self.cloud_ap2.write(w2);
         let y2 = v2 - G * w2;
-        let cloud_lo_gain = if self.is_cello { 0.240 } else { 0.045 };
-        let cloud_hi_gain = if self.is_cello { 0.004 } else { 0.004 };
+        let cloud_lo_gain = if self.is_cello { 0.165 } else { 0.045 };
+        let cloud_hi_gain = if self.is_cello { 0.0032 } else { 0.004 };
         let cloud_lo = self.cloud_lp.process(y2 - self.cloud_hp.process(y2)) * cloud_lo_gain;
         let cloud_hi = self.cloud_hi_lp.process(y2 - self.cloud_hi_hp.process(y2)) * (cloud_hi_gain * (1.0 + 0.55 * bm));
         let cloud = cloud_lo + cloud_hi;
@@ -961,7 +961,7 @@ impl ViolinPlateAcoustics {
         self.sig_sq += self.a_rms_air * (mono * mono - self.sig_sq);
         let sig_rms = self.sig_sq.max(0.0).sqrt();
         let air_whisper = if sig_rms > 1.0e-6 {
-            let (lo_gain, hi_gain) = if self.is_cello { (1.85, 0.034) } else { (0.78, 0.020) };
+            let (lo_gain, hi_gain) = if self.is_cello { (1.18, 0.020) } else { (0.78, 0.020) };
             let raw_lo = self.air_lo_lp2.process(self.air_lo_lp1.process(self.air_lo_hp.process(self.air_rng.next_bipolar())));
             let raw_hi = self.air_lp.process(self.air_hp.process(self.air_rng.next_bipolar()));
             (raw_lo * lo_gain + raw_hi * hi_gain) * sig_rms

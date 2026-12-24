@@ -1095,10 +1095,10 @@ impl BowedString {
         let (voicing_a0, voicing_box, voicing_air) = match kind {
             InstrumentKind::Cello => (
                 // M1 Multi-Pitch Deconvolution cello bridge voicing (all stages strictly within ±4.0 dB):
-                // tame excess sub-125 Hz A0 boom, clear 575 Hz boxiness, and keep warm wooden rosin air.
-                Biquad::peaking(fs_out, 95.0, 1.50, -3.60),
-                Biquad::peaking(fs_out, 575.0, 1.40, -3.00),
-                Biquad::high_shelf(fs_out, 4200.0, 0.85, 0.50),
+                // restore warm cello A0 air resonance, clear 575 Hz boxiness, and roll off excess HF glare.
+                Biquad::peaking(fs_out, 102.0, 1.35, 2.80),
+                Biquad::peaking(fs_out, 575.0, 1.40, -2.60),
+                Biquad::high_shelf(fs_out, 3200.0, 0.707, -1.60),
             ),
             _ => (
                 Biquad::peaking(fs_out, 270.0, 1.5, 3.2),
