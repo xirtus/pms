@@ -89,10 +89,10 @@ impl InstrumentKind {
                 _ => (0.28, 0.48, 0.62, 0.78, 0.84), // E5: plain steel singing top with tamed HF glare
             },
             Self::Cello => match idx {
-                0 => (0.54, 1.65, 1.08, 1.45, 1.22), // C2: heavy tungsten-wound, rich dispersion & bass-bar pumping
-                1 => (0.48, 1.85, 1.16, 1.22, 1.12), // G2: tungsten/silver-wound warm low-mid
-                2 => (0.42, 2.05, 1.22, 1.00, 0.98), // D3: chrome/alloy-wound core, crisp Helmholtz upper partials
-                _ => (0.32, 1.80, 1.15, 0.85, 0.88), // A3: steel-core singing top through cello bridge hill
+                0 => (0.54, 1.55, 1.05, 1.45, 1.22), // C2: heavy tungsten-wound, rich dispersion & bass-bar pumping
+                1 => (0.48, 1.65, 1.08, 1.22, 1.12), // G2: tungsten/silver-wound warm low-mid
+                2 => (0.42, 1.45, 1.00, 1.00, 0.98), // D3: chrome/alloy-wound core, smooth Helmholtz upper partials
+                _ => (0.32, 1.25, 0.92, 0.85, 0.88), // A3: steel-core singing top with warm cello bridge hill
             },
             _ => (TORSION, 1.0, 1.0, 1.0, 1.0),
         }
@@ -370,9 +370,9 @@ pub struct StringWear {
 /// reference clips; see `Voicing` for the meaning and units of each column).
 // VOICING-TABLE-BEGIN
 const VOICINGS: [[f64; 14]; 8] = [
-    [0.025, 0.06, 0.85, 3.4, 0.02, 14.0, 0.052, 3.0, 0.7, 2.6, 0.7, 0.25, 0.004, 0.0], // solo_violin
+    [0.025, 0.06, 0.85, 3.4, 0.02, 10.5, 0.052, 3.0, 0.7, 2.6, 0.7, 0.25, 0.004, 0.0], // solo_violin
     [0.04, 0.03, 0.5, 2.5, 0.03, 14.0, 0.15, 1.0, 0.7, 2.2, 0.7, 0.35, 0.004, 1.0], // solo_viola
-    [0.04, 0.04, 0.8, 3.0, 0.03, 14.0, 0.03, 0.3, 0.7, 1.25, 0.7, 0.35, 0.004, 0.0], // solo_cello
+    [0.04, 0.04, 0.8, 3.0, 0.03, 9.5, 0.03, 0.3, 0.7, 1.25, 0.7, 0.35, 0.004, 0.0], // solo_cello
     [0.025, 0.07, 0.5, 4.0, 0.03, 14.0, 0.012, 0.3, 0.3, 1.25, 0.7, 0.35, 0.004, 8.0], // solo_bass
     [0.04, 0.07, 0.8, 2.5, 0.03, 14.0, 0.15, 0.0, 1.5, 2.2, 0.7, 0.2, 0.004, 0.0], // sec_violin
     [0.04, 0.07, 0.8, 3.4, 0.03, 14.0, 0.15, 0.0, 1.5, 2.2, 0.7, 0.35, 0.004, 0.0], // sec_viola
@@ -1059,18 +1059,27 @@ impl BowedString {
         let max_delay = (fs_os / 22.0) as usize + 32;
         let mut hiss_lp = OnePole::new();
         let hiss_lp_hz: f64 = match kind {
-            InstrumentKind::Violin => 7_200.0,
+            InstrumentKind::Violin => 920.0,
             InstrumentKind::Viola => 4_800.0,
-            InstrumentKind::Cello => 8_800.0,
+            InstrumentKind::Cello => 640.0,
             InstrumentKind::Bass => 2_000.0,
         };
         hiss_lp.set_cutoff(fs_os, hiss_lp_hz.min(0.42 * fs_os));
         let mut hiss_lp2 = OnePole::new();
-        hiss_lp2.set_cutoff(fs_os, (hiss_lp_hz * 1.15).min(0.42 * fs_os));
+        let hiss_lp2_mul = match kind {
+            InstrumentKind::Violin => 1.38,
+            InstrumentKind::Cello => 1.38,
+            _ => 1.15,
+        };
+        hiss_lp2.set_cutoff(fs_os, (hiss_lp_hz * hiss_lp2_mul).min(0.42 * fs_os));
         let fam_scale = (kind.string_family_physics().2 / 2400.0).clamp(0.45, 1.0);
         let init_f0 = midi_to_hz(kind.open_midi()[2]);
         let bw_q = std::f64::consts::FRAC_1_SQRT_2;
-        let hiss_hp = Biquad::highpass(fs_os, (0.85 * init_f0).max(1400.0 * fam_scale).clamp(100.0, 4500.0), bw_q);
+        let hiss_hp_floor = match kind {
+            InstrumentKind::Violin | InstrumentKind::Cello => 380.0 * fam_scale,
+            _ => 1400.0 * fam_scale,
+        };
+        let hiss_hp = Biquad::highpass(fs_os, (0.85 * init_f0).max(hiss_hp_floor).clamp(100.0, 4500.0), bw_q);
         let mut noise_lp = OnePole::new();
         noise_lp.set_cutoff(fs_os, 2400.0);
         let friction_hp = Biquad::highpass(fs_os, (0.85 * init_f0).max(750.0 * fam_scale).clamp(60.0, 3500.0), bw_q);
@@ -1086,10 +1095,10 @@ impl BowedString {
         let (voicing_a0, voicing_box, voicing_air) = match kind {
             InstrumentKind::Cello => (
                 // M1 Multi-Pitch Deconvolution cello bridge voicing (all stages strictly within ±4.0 dB):
-                // tame excess sub-125 Hz A0 boom, clear 575 Hz boxiness, and restore natural bow-hair air.
+                // tame excess sub-125 Hz A0 boom, clear 575 Hz boxiness, and keep warm wooden rosin air.
                 Biquad::peaking(fs_out, 95.0, 1.50, -3.60),
                 Biquad::peaking(fs_out, 575.0, 1.40, -3.00),
-                Biquad::high_shelf(fs_out, 4200.0, 0.85, 3.80),
+                Biquad::high_shelf(fs_out, 4200.0, 0.85, 0.50),
             ),
             _ => (
                 Biquad::peaking(fs_out, 270.0, 1.5, 3.2),
@@ -1762,8 +1771,8 @@ impl BowedString {
         // and mechanical scrape in the bridge-hill/air bands without dumping sub-f0 mud.
         let air_gain = if !self.section {
             match self.kind {
-                InstrumentKind::Violin => 0.0074,
-                InstrumentKind::Cello => 0.0062,
+                InstrumentKind::Violin => 0.0040,
+                InstrumentKind::Cello => 0.0042,
                 _ => 0.0045,
             }
         } else {
@@ -1985,9 +1994,13 @@ impl BowedString {
                 (0.85 * f0).max(750.0 * fam_scale).clamp(60.0, 3500.0),
                 bw_q,
             ));
+            let hiss_hp_floor = match self.kind {
+                InstrumentKind::Violin | InstrumentKind::Cello => 380.0 * fam_scale,
+                _ => 1400.0 * fam_scale,
+            };
             self.hiss_hp.set_coeffs_from(Biquad::highpass(
                 self.fs_os,
-                (0.85 * f0).max(1400.0 * fam_scale).clamp(100.0, 4500.0),
+                (0.85 * f0).max(hiss_hp_floor).clamp(100.0, 4500.0),
                 bw_q,
             ));
         }
@@ -2166,8 +2179,12 @@ impl BowedString {
         let aw = 0.5 + 0.5 * (std::f64::consts::PI * ((self.age - 0.04) / 0.08).clamp(0.0, 1.0)).cos();
         let e_eff = p.expression + 0.45 * p.accent.clamp(0.0, 1.0) * (self.velocity - p.expression).max(0.0) * aw;
         let v_full = V_MAX * expression_to_speed(e_eff);
-        let pres_dance = if self.kind == InstrumentKind::Violin && !self.section {
-            0.025 * dance_tilt
+        let pres_dance = if !self.section {
+            match self.kind {
+                InstrumentKind::Violin => 0.032 * dance_tilt,
+                InstrumentKind::Cello => 0.028 * dance_tilt,
+                _ => 0.0,
+            }
         } else {
             0.0
         };
@@ -2261,8 +2278,9 @@ impl BowedString {
                 // ... and the left hand: the stick-slip cycle runs a fraction of a sample
                 // longer than the string's round trip, more so under a heavy bow (the
                 // flattening effect). Listen to the period and correct the finger.
-                if (measured / wanted - 1.0).abs() < 0.03 && jitter < 0.02 {
-                    self.lag_trim = (self.lag_trim + 0.7 * (measured - wanted)).clamp(-0.012 * wanted - 2.0, 0.012 * wanted + 2.0);
+                let max_jitter = if self.kind == InstrumentKind::Violin && self.note >= 82.0 { 0.05 } else { 0.02 };
+                if (measured / wanted - 1.0).abs() < 0.03 && jitter < max_jitter {
+                    self.lag_trim = (self.lag_trim + 0.7 * (measured - wanted)).clamp(-0.018 * wanted - 2.0, 0.018 * wanted + 2.0);
                 }
             }
             if steady && pres <= 0.92 {
@@ -2359,8 +2377,8 @@ impl BowedString {
         let slide = (self.vb.abs() / (0.7 * V_MAX)).powf(1.05);
         let hiss_scale = if !self.section {
             match self.kind {
-                InstrumentKind::Violin => 0.29,
-                InstrumentKind::Cello => 0.25,
+                InstrumentKind::Violin => 2.15,
+                InstrumentKind::Cello => 5.40,
                 _ => 0.22,
             }
         } else {
