@@ -1442,6 +1442,100 @@ fn pedal(pc: u8, k: i32) -> i32 {
     }
 }
 
+/// Warm body-cavity and nylon-nail wood-air floor for classical guitars.
+/// Two cascaded lowpass stages shape bipolar noise toward ~-9.4 dB/oct across
+/// 0.5-10 kHz, while a 3-stage 360 Hz highpass keeps bass fundamentals (E2=82 Hz)
+/// untouched. Strictly follows live string energy (fast decay on hand-mute).
+struct WoodAir {
+    a1: f64,
+    a2: f64,
+    hp_k: f64,
+    atk_k: f64,
+    rel_hold_k: f64,
+    rel_damp_k: f64,
+    env: f64,
+    lp1_b: f64,
+    lp2_b: f64,
+    hp_xb: [f64; 3],
+    hp_yb: [f64; 3],
+    lp1_s: f64,
+    lp2_s: f64,
+    hp_xs: [f64; 2],
+    hp_ys: [f64; 2],
+}
+
+impl WoodAir {
+    fn new(fs: f64) -> Self {
+        Self {
+            a1: 1.0 - (-TWO_PI * 290.0 / fs).exp(),
+            a2: 1.0 - (-TWO_PI * 1500.0 / fs).exp(),
+            hp_k: (-TWO_PI * 360.0 / fs).exp(),
+            atk_k: 1.0 - (-1.0 / (0.008 * fs)).exp(),
+            rel_hold_k: 1.0 - (-1.0 / (0.55 * fs)).exp(),
+            rel_damp_k: 1.0 - (-1.0 / (0.055 * fs)).exp(),
+            env: 0.0,
+            lp1_b: 0.0,
+            lp2_b: 0.0,
+            hp_xb: [0.0; 3],
+            hp_yb: [0.0; 3],
+            lp1_s: 0.0,
+            lp2_s: 0.0,
+            hp_xs: [0.0; 2],
+            hp_ys: [0.0; 2],
+        }
+    }
+
+    fn reset(&mut self) {
+        self.env = 0.0;
+        self.lp1_b = 0.0;
+        self.lp2_b = 0.0;
+        self.hp_xb = [0.0; 3];
+        self.hp_yb = [0.0; 3];
+        self.lp1_s = 0.0;
+        self.lp2_s = 0.0;
+        self.hp_xs = [0.0; 2];
+        self.hp_ys = [0.0; 2];
+    }
+
+    /// Returns `(body_in, cavity_stereo)` scaled by live string vibration.
+    #[inline]
+    fn process(&mut self, nz_a: f64, nz_b: f64, target_env: f64, sustained: bool) -> (f64, f64) {
+        let k = if target_env > self.env {
+            self.atk_k
+        } else if sustained {
+            self.rel_hold_k
+        } else {
+            self.rel_damp_k
+        };
+        self.env += k * (target_env - self.env);
+        if self.env < 1e-7 {
+            return (0.0, 0.0);
+        }
+        // Body-injected warm wood-air (~-9.4 dB/oct, 3-stage HPF @ 360 Hz)
+        self.lp1_b += self.a1 * (nz_a - self.lp1_b);
+        self.lp2_b += self.a2 * (self.lp1_b - self.lp2_b);
+        let mut xb = self.lp2_b;
+        for s in 0..3 {
+            let y = self.hp_k * (self.hp_yb[s] + xb - self.hp_xb[s]);
+            self.hp_xb[s] = xb;
+            self.hp_yb[s] = y;
+            xb = y;
+        }
+        // Subtle decorrelated soundhole cavity air (2-stage HPF @ 360 Hz)
+        self.lp1_s += self.a1 * (nz_b - self.lp1_s);
+        self.lp2_s += self.a2 * (self.lp1_s - self.lp2_s);
+        let mut xs = self.lp2_s;
+        for s in 0..2 {
+            let y = self.hp_k * (self.hp_ys[s] + xs - self.hp_xs[s]);
+            self.hp_xs[s] = xs;
+            self.hp_ys[s] = y;
+            xs = y;
+        }
+        let e = self.env;
+        (xb * e, xs * e)
+    }
+}
+
 pub struct PluckedSynth {
     fs: f64,
     kind: PluckedKind,
@@ -1484,6 +1578,7 @@ pub struct PluckedSynth {
     non_note: NonNoteEngine,
     non_note_phase: f64,
     non_note_f0: f64,
+    wood_air: WoodAir,
     last_note: Option<u8>,
 }
 
@@ -1528,6 +1623,7 @@ impl PluckedSynth {
             non_note: NonNoteEngine::new(NonNoteProfile::PluckedString, fs, seed ^ 0x4E6F_6E4E_6F74_6502),
             non_note_phase: 0.0,
             non_note_f0: 220.0,
+            wood_air: WoodAir::new(fs),
             last_note: None,
         };
         let id = kind as usize;
@@ -2001,6 +2097,7 @@ impl PluckedSynth {
         self.squeak.env = 0.0;
         self.diffuse.reset();
         self.non_note.reset();
+        self.wood_air.reset();
         self.cv[C::Sustain as usize] = 0.0;
         self.sost_down = false;
     }
@@ -2131,6 +2228,9 @@ impl PluckedSynth {
             let w_sym = sp.symp * 1e-3 * (2.0 * self.cs[C::Symp as usize]).powi(2) * self.params.sympathetic;
             let nn_amt = (0.35 + 0.65 * (self.cv[C::Noise as usize] / 0.2)).clamp(0.0, 1.5) * self.params.mechanical_noise.clamp(0.0, 2.0);
             let nn_inc = TWO_PI * self.non_note_f0 / self.fs;
+            let is_guitar = self.kind.is_guitar();
+            let air_body_gain = if is_guitar { 0.64 * (0.5 + 0.5 * self.params.body_resonance.clamp(0.0, 2.0)) } else { 0.0 };
+            let air_cav_gain = if is_guitar { 0.050 * (0.5 + 0.5 * self.params.body_resonance.clamp(0.0, 2.0)) } else { 0.0 };
             for j in i..i + n {
                 let nz = self.rng.next_bipolar();
                 let (mut s0, mut s1, mut imp, mut side) = (self.squeak.process(nz), 0.0, 0.0, 0.0);
@@ -2152,6 +2252,13 @@ impl PluckedSynth {
                 }
                 let nn = self.non_note.tick(self.non_note_phase, (max_env * 8.0).clamp(0.0, 1.0), any_held, nn_amt);
                 s0 += nn.resonator_in * 0.012;
+                let (wa_body, wa_cav) = if is_guitar {
+                    let nz2 = self.rng.next_bipolar();
+                    self.wood_air.process(nz, nz2, max_env + 0.25 * imp.abs(), any_held || ring)
+                } else {
+                    (0.0, 0.0)
+                };
+                s0 += wa_body * air_body_gain;
                 let mut ac = self.body.ac(s0);
                 if w_sym > 0.0 {
                     let (y0, y1) = self.symp.process(ac * w_sym);
@@ -2161,8 +2268,10 @@ impl PluckedSynth {
                 }
                 let (l, r) = self.body.process(s0, s1, ac);
                 let (dl, dr) = self.diffuse.process(imp);
-                let nn_dir = nn.direct_out * 0.008;
-                let (l, r) = self.amb.process_stereo(l + w_dif * dl + side + nn_dir, r + w_dif * dr - side + nn_dir);
+                let nn_dir = nn.direct_out * if is_guitar { 0.0025 } else { 0.008 };
+                let cav_l = wa_cav * air_cav_gain;
+                let cav_r = -0.65 * cav_l;
+                let (l, r) = self.amb.process_stereo(l + w_dif * dl + side + nn_dir + cav_l, r + w_dif * dr - side + nn_dir + cav_r);
                 out_l[j] = soft_limit((self.dc_l.process(l + wood[0][j - i]) * vol) as f32);
                 out_r[j] = soft_limit((self.dc_r.process(r + wood[1][j - i]) * vol) as f32);
             }
