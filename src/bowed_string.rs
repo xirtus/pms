@@ -370,7 +370,7 @@ pub struct StringWear {
 /// reference clips; see `Voicing` for the meaning and units of each column).
 // VOICING-TABLE-BEGIN
 const VOICINGS: [[f64; 14]; 8] = [
-    [0.025, 0.06, 0.85, 3.4, 0.02, 10.5, 0.052, 3.0, 0.7, 2.6, 0.7, 0.25, 0.004, 0.0], // solo_violin
+    [0.025, 0.06, 0.85, 3.4, 0.02, 14.0, 0.052, 3.0, 0.7, 2.6, 0.7, 0.25, 0.004, 0.0], // solo_violin
     [0.04, 0.03, 0.5, 2.5, 0.03, 14.0, 0.15, 1.0, 0.7, 2.2, 0.7, 0.35, 0.004, 1.0], // solo_viola
     [0.04, 0.04, 0.8, 3.0, 0.03, 9.5, 0.03, 0.3, 0.7, 1.25, 0.7, 0.35, 0.004, 0.0], // solo_cello
     [0.025, 0.07, 0.5, 4.0, 0.03, 14.0, 0.012, 0.3, 0.3, 1.25, 0.7, 0.35, 0.004, 8.0], // solo_bass
@@ -2279,8 +2279,9 @@ impl BowedString {
                 // longer than the string's round trip, more so under a heavy bow (the
                 // flattening effect). Listen to the period and correct the finger.
                 let max_jitter = if self.kind == InstrumentKind::Violin && self.note >= 82.0 { 0.05 } else { 0.02 };
+                let max_trim = if self.kind == InstrumentKind::Violin && self.note >= 82.0 { 0.018 } else { 0.012 };
                 if (measured / wanted - 1.0).abs() < 0.03 && jitter < max_jitter {
-                    self.lag_trim = (self.lag_trim + 0.7 * (measured - wanted)).clamp(-0.018 * wanted - 2.0, 0.018 * wanted + 2.0);
+                    self.lag_trim = (self.lag_trim + 0.7 * (measured - wanted)).clamp(-max_trim * wanted - 2.0, max_trim * wanted + 2.0);
                 }
             }
             if steady && pres <= 0.92 {

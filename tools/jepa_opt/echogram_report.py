@@ -258,10 +258,12 @@ def default_all_family_suite() -> List[Dict[str, Any]]:
 
 def _ensure_pms_render(case: Dict[str, Any], pms_bin: Path, audit_dir: Path, force_render: bool = False) -> Path:
     pms_wav = Path(case["pms_wav"])
+    if case["midi"] is None:
+        if not pms_wav.exists():
+            raise FileNotFoundError(f"Pre-rendered phrase WAV missing: {pms_wav}")
+        return pms_wav
     if pms_wav.exists() and not force_render:
         return pms_wav
-    if case["midi"] is None:
-        raise FileNotFoundError(f"Pre-rendered phrase WAV missing: {pms_wav}")
     audit_dir.mkdir(parents=True, exist_ok=True)
     ev_p = audit_dir / f"{case['instrument']}.events"
     ev_p.write_text(f"clip {case['instrument']} 2.2 {pms_wav} 42\n0.05 on {case['midi']} 100\n1.85 off {case['midi']}\n")
@@ -487,6 +489,23 @@ def generate_all_family_report(
 
         m_ref = res_ref["metrics"]
         m_pms = res_pms["metrics"]
+        score_val = round(float(vs["score"]), 2)
+        verdict_val = str(vs["verdict"])
+        reasons_val = list(vs.get("reasons", []))
+        tilt_d = round(float(vs.get("tilt_delta_db_per_oct", 0.0)), 2)
+        flat_d = round(float(vs.get("flatness_delta", 0.0)), 4)
+        eres_mae = round(float(vs.get("e_res_ref_mae_db", 0.0)), 2)
+        if verdict_val == "CLEAN":
+            live_rx = (
+                f"CLEAN ({score_val:.1f}/100) — Zero negative-space quarantine flags in {case['rust_file']}. "
+                f"E_ih tilt delta {tilt_d:+.2f} dB/oct, flatness delta {flat_d:+.4f}, E_res MAE {eres_mae:.2f} dB."
+            )
+        else:
+            live_rx = (
+                f"QUARANTINE ({', '.join(reasons_val)}) at {score_val:.1f}/100 in {case['rust_file']}: "
+                f"tilt delta {tilt_d:+.2f} dB/oct, flatness delta {flat_d:+.4f}, E_res MAE {eres_mae:.2f} dB. "
+                f"{case['prescription']}"
+            )
         records.append({
             "slug": case["slug"],
             "title": case["title"],
@@ -498,15 +517,15 @@ def generate_all_family_report(
             "pms_wav": str(pms_wav),
             "ref_png": f"assets/{ref_png.name}",
             "pms_png": f"assets/{pms_png.name}",
-            "ref_quarantined": bool(q_ref.get("quarantined", False)),
+            "ref_quarantined": bool(q_ref.get("verdict") == "QUARANTINE"),
             "ref_q_reasons": list(q_ref.get("reasons", [])),
-            "void_score": round(float(vs["score"]), 2),
-            "verdict": str(vs["verdict"]),
-            "reasons": list(vs.get("reasons", [])),
+            "void_score": score_val,
+            "verdict": verdict_val,
+            "reasons": reasons_val,
             "penalties": vs.get("penalties", {}),
-            "e_res_ref_mae_db": round(float(vs.get("e_res_ref_mae_db", 0.0)), 2),
-            "tilt_delta_db_per_oct": round(float(vs.get("tilt_delta_db_per_oct", 0.0)), 2),
-            "flatness_delta": round(float(vs.get("flatness_delta", 0.0)), 4),
+            "e_res_ref_mae_db": eres_mae,
+            "tilt_delta_db_per_oct": tilt_d,
+            "flatness_delta": flat_d,
             "ref_eih": m_ref["e_ih"],
             "pms_eih": m_pms["e_ih"],
             "ref_ecp": m_ref["e_cp"],
@@ -515,7 +534,7 @@ def generate_all_family_report(
             "pms_egap": m_pms["e_gap"],
             "ref_eres": m_ref["e_res"],
             "pms_eres": m_pms["e_res"],
-            "prescription": case["prescription"],
+            "prescription": live_rx,
         })
 
     hero_name = "echogram_all_families_hero.png"

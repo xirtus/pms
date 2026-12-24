@@ -370,22 +370,22 @@ def main(argv: Optional[List[str]] = None) -> int:
     )
 
     tmp_wav: Optional[Path] = None
-    if args.cand_wav is not None:
-        cand_p = args.cand_wav.resolve()
-        dec = loop.evaluate_wav(cand_p)
-    else:
-        if args.out_wav is not None:
-            cand_p = args.out_wav.resolve()
-        else:
-            tf = tempfile.NamedTemporaryFile(prefix="s5_loop_", suffix=".wav", delete=False)
-            tf.close()
-            cand_p = Path(tf.name)
-            tmp_wav = cand_p
-        cand_p, render_ms = loop.render_candidate(cand_p)
-        dec = loop.evaluate_wav(cand_p, render_ms=render_ms)
-
     bench_res: Optional[Dict[str, Any]] = None
     try:
+        if args.cand_wav is not None:
+            cand_p = args.cand_wav.resolve()
+            dec = loop.evaluate_wav(cand_p)
+        else:
+            if args.out_wav is not None:
+                cand_p = args.out_wav.resolve()
+            else:
+                tf = tempfile.NamedTemporaryFile(prefix="s5_loop_", suffix=".wav", delete=False)
+                tf.close()
+                cand_p = Path(tf.name)
+                tmp_wav = cand_p
+            cand_p, render_ms = loop.render_candidate(cand_p)
+            dec = loop.evaluate_wav(cand_p, render_ms=render_ms)
+
         if args.bench:
             bench_res = loop.benchmark(cand_p, repeats=args.repeats)
     finally:

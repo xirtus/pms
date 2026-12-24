@@ -829,7 +829,7 @@ impl ViolinPlateAcoustics {
     }
 
     #[inline]
-    fn process_stereo(&mut self, in_l: f64, in_r: f64, breath_bright: f64) -> (f64, f64) {
+    fn process_stereo(&mut self, in_l: f64, in_r: f64, breath_bright: f64, pont_open: f64) -> (f64, f64) {
         let mut ch_out = [in_l, in_r];
         let rp = self.ring_pos;
         let b_tgt = (breath_bright / 0.065).clamp(-1.0, 1.0);
@@ -891,13 +891,28 @@ impl ViolinPlateAcoustics {
             self.hf15_sq[ch] += self.a_rms * (hi15_clamped * hi15_clamped - self.hf15_sq[ch]);
 
             let x_lp = self.wet_lp2[ch].process(self.wet_lp1[ch].process(x_del));
-            let clean = self.cello_hf_lp[ch].process(x_lp + (x_del - x_lp) * self.hf_gain[ch]);
+            let raw_clean = x_lp + (x_del - x_lp) * self.hf_gain[ch];
+            let lp_clean = self.cello_hf_lp[ch].process(raw_clean);
+            let clean = if self.is_cello {
+                lp_clean
+            } else {
+                // Sul ponticello (CC24 > 64) excites bridge-hill treble past the warm plate rolloff.
+                let po = pont_open.clamp(0.0, 1.0);
+                lp_clean + (raw_clean - lp_clean) * po
+            };
 
             // 3. Close-mic cardioid A0/sub-f0 warmth (zero DC) + passive body/Bridge-Hill contour
             let warm = self.warm_hi[ch].process(clean) - self.warm_lo[ch].process(clean);
-            let shaped = self.body_bh[ch].process(self.body_dip1[ch].process(self.body_b1[ch].process(clean + self.warm_mix * warm)));
+            let pre_bh = self.body_dip1[ch].process(self.body_b1[ch].process(clean + self.warm_mix * warm));
+            let post_bh = self.body_bh[ch].process(pre_bh);
+            let shaped = if self.is_cello {
+                post_bh
+            } else {
+                let po = pont_open.clamp(0.0, 1.0);
+                post_bh + (pre_bh - post_bh) * po
+            };
             let bh = self.bh_bp[ch].process(shaped);
-            ch_out[ch] = shaped + (0.14 * bm) * bh;
+            ch_out[ch] = shaped + (0.14 * bm + if self.is_cello { 0.0 } else { 0.45 * pont_open.clamp(0.0, 1.0) }) * bh;
         }
         self.ring_pos = (rp + 1) % HF_LOOKAHEAD;
 
@@ -1734,8 +1749,9 @@ impl ViolinEnsemble {
         // Wave 7/9A M3+M4: Solo violin & cello top-plate flexural dispersion, passive HF impulsive
         // micro-click smoother, close-mic A0 warmth, inter-harmonic body cloud, and polarity.
         if !section && matches!(self.kind, InstrumentKind::Violin | InstrumentKind::Cello) {
+            let pont_open = ((p.bow_position - 0.5) * 2.0).clamp(0.0, 1.0);
             for i in 0..n {
-                let (pl, pr) = self.plate_acoustics.process_stereo(out_l[i] as f64, out_r[i] as f64, breath_bright);
+                let (pl, pr) = self.plate_acoustics.process_stereo(out_l[i] as f64, out_r[i] as f64, breath_bright, pont_open);
                 out_l[i] = pl as f32;
                 out_r[i] = pr as f32;
             }
