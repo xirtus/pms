@@ -512,6 +512,8 @@ pub struct ReedVoice {
     tenor_oct_shelf: Biquad,
     reed_air_hp: DcBlocker,
     reed_air_lp: OnePole,
+    reed_air_lp2: Biquad,
+    cavity_notch: Biquad,
 }
 
 impl ReedVoice {
@@ -585,7 +587,7 @@ impl ReedVoice {
                 _ => HfSmear::new(fs_out),
             },
             breath_bp: if kind == ReedKind::TenorSax {
-                Biquad::bandpass_peak(fs_os, 2800.0, 0.50)
+                Biquad::bandpass_peak(fs_os, 1600.0, 1.85)
             } else {
                 Biquad::bandpass_peak(fs_os, 2400.0, 0.80)
             },
@@ -666,7 +668,8 @@ impl ReedVoice {
                 fs_os,
                 match kind {
                     ReedKind::AltoSax => 750.0,
-                    ReedKind::BbClarinet => 1150.0,
+                    ReedKind::BbClarinet => 1100.0,
+                    ReedKind::TenorSax => 2200.0,
                     _ => 320.0,
                 },
             ),
@@ -674,11 +677,23 @@ impl ReedVoice {
                 let mut lp = OnePole::new();
                 let fc = match kind {
                     ReedKind::AltoSax => 2800.0,
-                    ReedKind::BbClarinet => 6000.0,
+                    ReedKind::BbClarinet => 5200.0,
+                    ReedKind::TenorSax => 7000.0,
                     _ => 2000.0,
                 };
                 lp.set_cutoff(fs_os, fc);
                 lp
+            },
+            reed_air_lp2: match kind {
+                ReedKind::BbClarinet => Biquad::peaking(fs_os, 2850.0, 1.9, 12.0),
+                ReedKind::TenorSax => Biquad::bandpass_peak(fs_os, 3800.0, 1.6),
+                _ => Biquad::bypass(),
+            },
+            cavity_notch: match kind {
+                ReedKind::BbClarinet => Biquad::peaking(fs_os, 4750.0, 2.0, -24.0),
+                ReedKind::AltoSax => Biquad::peaking(fs_os, 4800.0, 2.4, -14.0),
+                ReedKind::TenorSax => Biquad::peaking(fs_os, 4800.0, 2.2, -6.5),
+                _ => Biquad::bypass(),
             },
         }
         .init()
@@ -769,6 +784,8 @@ impl ReedVoice {
             self.tenor_oct_shelf.reset();
             self.reed_air_hp.reset();
             self.reed_air_lp.reset();
+            self.reed_air_lp2.reset();
+            self.cavity_notch.reset();
             self.cone_hp.reset();
             self.dc_loop.reset();
             self.vent_hp.reset();
@@ -1524,13 +1541,18 @@ impl ReedVoice {
             out = self.hole_lp.process(out);
         }
         out = self.rad_shelf.process(out) * self.lvl_gain;
-        if matches!(self.kind, ReedKind::AltoSax | ReedKind::BbClarinet) {
-            // Cycle-synchronous reed-tip vena-contracta air silk (-4.2 to -4.7 dB/oct)
+        if matches!(self.kind, ReedKind::BbClarinet | ReedKind::AltoSax | ReedKind::TenorSax) {
+            // Upper-bore / mouthpiece-chamber cavity anti-resonance (~4.8 kHz)
+            out = self.cavity_notch.process(out);
+        }
+        if matches!(self.kind, ReedKind::AltoSax | ReedKind::BbClarinet | ReedKind::TenorSax) {
+            // Cycle-synchronous reed-tip vena-contracta air silk shaped by bore/mouthpiece
             // plus subtle natural onset breath puff (guarded against WHITE_HISS_OVERSHOOT)
-            let air_raw = self.reed_air_lp.process(self.reed_air_hp.process(n_raw));
+            let air_raw = self.reed_air_lp2.process(self.reed_air_lp.process(self.reed_air_hp.process(n_raw)));
             let jet_gain = match self.kind {
-                ReedKind::AltoSax => 0.054,
-                ReedKind::BbClarinet => 0.044,
+                ReedKind::AltoSax => 0.048,
+                ReedKind::BbClarinet => 0.028,
+                ReedKind::TenorSax => 0.022,
                 _ => 0.0,
             };
             let jet_mod = (0.38 + 0.62 * gap + 0.35 * u_bern.abs().min(1.5)) * self.env
