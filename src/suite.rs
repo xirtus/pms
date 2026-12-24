@@ -196,7 +196,7 @@ fn classic_brass(k: BrassKind) -> Option<crate::trumpet_classic::BrassKind> {
         BrassKind::BbTrumpet => C::BbTrumpet,
         BrassKind::CTrumpet => C::CTrumpet,
         BrassKind::PiccoloTrumpet => C::PiccoloTrumpet,
-        BrassKind::BbFlugelhorn => C::BbFlugelhorn,
+        BrassKind::BbFlugelhorn => return None,
         BrassKind::EbFlugelhorn => C::EbFlugelhorn,
         BrassKind::FrenchHornF => C::FrenchHornF,
         BrassKind::FrenchHornBb => C::FrenchHornBb,
