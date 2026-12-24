@@ -89,10 +89,10 @@ impl InstrumentKind {
                 _ => (0.28, 0.48, 0.62, 0.78, 0.84), // E5: plain steel singing top with tamed HF glare
             },
             Self::Cello => match idx {
-                0 => (0.54, 0.78, 0.88, 1.45, 1.22), // C2: heavy tungsten-wound, rich dispersion & bass-bar pumping
-                1 => (0.48, 0.90, 0.95, 1.22, 1.12), // G2: tungsten/silver-wound warm low-mid
-                2 => (0.42, 1.00, 1.00, 1.00, 0.98), // D3: chrome/alloy-wound core
-                _ => (0.32, 0.88, 0.96, 0.85, 0.88), // A3: steel-core singing top through 1 kHz cello bridge hill
+                0 => (0.54, 1.65, 1.08, 1.45, 1.22), // C2: heavy tungsten-wound, rich dispersion & bass-bar pumping
+                1 => (0.48, 1.85, 1.16, 1.22, 1.12), // G2: tungsten/silver-wound warm low-mid
+                2 => (0.42, 2.05, 1.22, 1.00, 0.98), // D3: chrome/alloy-wound core, crisp Helmholtz upper partials
+                _ => (0.32, 1.80, 1.15, 0.85, 0.88), // A3: steel-core singing top through cello bridge hill
             },
             _ => (TORSION, 1.0, 1.0, 1.0, 1.0),
         }
@@ -1061,7 +1061,7 @@ impl BowedString {
         let hiss_lp_hz: f64 = match kind {
             InstrumentKind::Violin => 7_200.0,
             InstrumentKind::Viola => 4_800.0,
-            InstrumentKind::Cello => 4_800.0,
+            InstrumentKind::Cello => 8_800.0,
             InstrumentKind::Bass => 2_000.0,
         };
         hiss_lp.set_cutoff(fs_os, hiss_lp_hz.min(0.42 * fs_os));
@@ -1085,11 +1085,11 @@ impl BowedString {
         let bridge_dc_hp = Biquad::highpass(fs_out, 18.0, bw_q);
         let (voicing_a0, voicing_box, voicing_air) = match kind {
             InstrumentKind::Cello => (
-                // Natural solo cello bridge voicing (gentle acoustic wood contour, all gains within ±2 dB):
-                // warm 96 Hz A0 chest bloom, mild 180 Hz lower-mid clarity, and gentle 3.5 kHz bow-hair air.
-                Biquad::peaking(fs_out, 96.0, 1.6, 1.0),
-                Biquad::peaking(fs_out, 180.0, 1.4, -1.5),
-                Biquad::high_shelf(fs_out, 3500.0, 0.707, 1.2),
+                // M1 Multi-Pitch Deconvolution cello bridge voicing (all stages strictly within ±4.0 dB):
+                // tame excess sub-125 Hz A0 boom, clear 575 Hz boxiness, and restore natural bow-hair air.
+                Biquad::peaking(fs_out, 95.0, 1.50, -3.60),
+                Biquad::peaking(fs_out, 575.0, 1.40, -3.00),
+                Biquad::high_shelf(fs_out, 4200.0, 0.85, 3.80),
             ),
             _ => (
                 Biquad::peaking(fs_out, 270.0, 1.5, 3.2),
@@ -2415,7 +2415,7 @@ impl BowedString {
         // 6-FLOP analytic 2x2 bridge admittance scatterer coupling horizontal & vertical waves,
         // with continuous passive two-way wolf/B1+ body resonance and coupled 2-axis Bridge-Foot
         // Rocking Hill admittance (soundpost asymmetry eps_sp).
-        let base_bridge_load = if self.kind == InstrumentKind::Cello && !self.section { 0.095 } else { 0.045 };
+        let base_bridge_load = if self.kind == InstrumentKind::Cello && !self.section { 0.052 } else { 0.045 };
         let bridge_load = base_bridge_load + 0.45 * self.wolf_amt;
         let wolf_vel = bridge_load * self.wolf.process(raw_b);
         let eps_sp = (0.24 + 0.08 * self.rock_tilt_s).clamp(0.14, 0.34);

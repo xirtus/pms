@@ -637,7 +637,7 @@ impl ViolinPlateAcoustics {
         let fs = fs.max(8_000.0);
         let is_cello = kind == InstrumentKind::Cello;
         let freqs: [f64; 4] = if is_cello {
-            [1250.0, 2200.0, 3800.0, 6200.0]
+            [240.0, 460.0, 880.0, 1750.0]
         } else {
             [2600.0, 4400.0, 6900.0, 10_200.0]
         };
@@ -681,8 +681,8 @@ impl ViolinPlateAcoustics {
         }
         let body_b1 = if is_cello {
             [
-                Biquad::peaking(fs, 180.0, 1.6, -1.00),
-                Biquad::peaking(fs, 180.0, 1.6, -1.00),
+                Biquad::peaking(fs, 295.0, 1.30, -2.40),
+                Biquad::peaking(fs, 295.0, 1.30, -2.40),
             ]
         } else {
             [
@@ -692,8 +692,8 @@ impl ViolinPlateAcoustics {
         };
         let body_dip1 = if is_cello {
             [
-                Biquad::peaking(fs, 580.0, 1.6, -1.20),
-                Biquad::peaking(fs, 580.0, 1.6, -1.20),
+                Biquad::peaking(fs, 575.0, 1.45, -2.40),
+                Biquad::peaking(fs, 575.0, 1.45, -2.40),
             ]
         } else {
             [
@@ -703,8 +703,8 @@ impl ViolinPlateAcoustics {
         };
         let body_bh = if is_cello {
             [
-                Biquad::peaking(fs, 1150.0_f64.min(0.42 * fs), 1.15, 2.00),
-                Biquad::peaking(fs, 1150.0_f64.min(0.42 * fs), 1.15, 2.00),
+                Biquad::peaking(fs, 1400.0_f64.min(0.42 * fs), 1.45, 2.60),
+                Biquad::peaking(fs, 1400.0_f64.min(0.42 * fs), 1.45, 2.60),
             ]
         } else {
             [
@@ -714,8 +714,8 @@ impl ViolinPlateAcoustics {
         };
         let bh_bp = if is_cello {
             [
-                Biquad::bandpass_peak(fs, 1150.0_f64.min(0.42 * fs), 1.3),
-                Biquad::bandpass_peak(fs, 1150.0_f64.min(0.42 * fs), 1.3),
+                Biquad::bandpass_peak(fs, 1380.0_f64.min(0.42 * fs), 1.3),
+                Biquad::bandpass_peak(fs, 1380.0_f64.min(0.42 * fs), 1.3),
             ]
         } else {
             [
@@ -769,7 +769,7 @@ impl ViolinPlateAcoustics {
             cloud_hi_hp,
             cloud_hi_lp,
             bright_mod_s: 0.0,
-            warm_mix: if is_cello { 0.02 } else { 0.06 },
+            warm_mix: if is_cello { 0.0 } else { 0.06 },
             is_cello,
             cello_hf_lp: [
                 Biquad::lowpass(fs, 14_000.0_f64.min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2),
