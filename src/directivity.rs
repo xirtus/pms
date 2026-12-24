@@ -5,7 +5,7 @@
 //! (monopole, dipole, quadrupole Legendre `P2`) with a circular-piston `ka = 2πfa/c`
 //! beaming term inspired by TU Berlin / BYU spherical anechoic directivity measurements.
 
-use std::f64::consts::{PI, TAU};
+use std::f64::consts::TAU;
 
 /// Speed of sound in dry air at 20°C (m/s).
 pub const SPEED_OF_SOUND_MPS: f64 = 343.2;
@@ -696,6 +696,7 @@ fn bessel_j1(x: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::f64::consts::PI;
 
     #[test]
     fn brass_bell_beams_at_4khz_and_is_nearly_omni_at_200hz() {

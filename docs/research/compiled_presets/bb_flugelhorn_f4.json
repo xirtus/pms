@@ -1,0 +1,129 @@
+{
+  "schema": "audio_to_pms.v1",
+  "name": "BB_FLUGELHORN_F4",
+  "source": {
+    "wav": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn/f4.wav",
+    "file": "f4.wav",
+    "sr": 48000,
+    "channels": 2,
+    "dtype": "int16",
+    "duration_s": 1.844,
+    "peak_dbfs": -28.31,
+    "rms_dbfs": -36.63
+  },
+  "quarantine": {
+    "file": "f4.wav",
+    "path": "/Users/xmacbookm5/Projects/pms-education/ref/trumpet/flugelhorn/f4.wav",
+    "verdict": "CLEAN",
+    "reasons": [],
+    "non_finite_samples": 0,
+    "pop_event_count": 0,
+    "pop_event_times_s": [],
+    "iso_dx_ratio_max": 23.79,
+    "dead_black_frac_m80db": 0.0,
+    "peak_dbfs": -28.31,
+    "clipped_samples": 0,
+    "void_share_db": -20.07,
+    "void_flatness_1_12k": 0.1426,
+    "void_tilt_db_per_oct": -8.97,
+    "void_entropy_norm": 0.5812,
+    "compute_ms": 956.6
+  },
+  "family_hint": "plucked",
+  "family_confidence": 0.409,
+  "family_scores": {
+    "brass": 2.4,
+    "reed": 2.8,
+    "bowed_string": 0.0,
+    "plucked": 3.6,
+    "vocal": 0.0
+  },
+  "physics": {
+    "f0_median_hz": 349.2,
+    "harmonic_centroid_hz": 456.22,
+    "even_odd_ratio": 0.2436,
+    "even_odd_db": -12.27,
+    "harmonic_count": 24,
+    "dx_kurtosis": 302.9,
+    "even_harmonic_flare": 0.0609,
+    "pitch_jitter_cents": 12.6,
+    "envelope": {
+      "attack_time_ms": 25.0,
+      "decay_slope_db_per_s": -9.59,
+      "crest_factor_db": 6.74
+    }
+  },
+  "modal_poles": [
+    {
+      "freq_hz": 760.75,
+      "q_factor": 1.002,
+      "gain_db": 1.477
+    },
+    {
+      "freq_hz": 4597.41,
+      "q_factor": 1.74,
+      "gain_db": -4.0
+    },
+    {
+      "freq_hz": 6635.99,
+      "q_factor": 2.228,
+      "gain_db": -4.0
+    },
+    {
+      "freq_hz": 16966.62,
+      "q_factor": 5.3,
+      "gain_db": -4.0
+    },
+    {
+      "freq_hz": 18979.3,
+      "q_factor": 5.911,
+      "gain_db": -4.0
+    },
+    {
+      "freq_hz": 20990.66,
+      "q_factor": 6.447,
+      "gain_db": -4.0
+    }
+  ],
+  "body_eq": [
+    {
+      "freq_hz": 760.75,
+      "q_factor": 1.002,
+      "gain_db": 1.477
+    },
+    {
+      "freq_hz": 4597.41,
+      "q_factor": 1.74,
+      "gain_db": -4.0
+    },
+    {
+      "freq_hz": 6635.99,
+      "q_factor": 2.228,
+      "gain_db": -4.0
+    },
+    {
+      "freq_hz": 16966.62,
+      "q_factor": 5.3,
+      "gain_db": -4.0
+    },
+    {
+      "freq_hz": 18979.3,
+      "q_factor": 5.911,
+      "gain_db": -4.0
+    },
+    {
+      "freq_hz": 20990.66,
+      "q_factor": 6.447,
+      "gain_db": -4.0
+    }
+  ],
+  "air_silk": {
+    "lp_cutoff_hz": 9866.5,
+    "gain": 0.002,
+    "void_tilt_db_per_oct": -8.97,
+    "void_flatness_1_12k": 0.1426,
+    "void_6_12k_dbfs": -95.32,
+    "piriform_dip_4p3_5p2k_db": -1.47,
+    "cycle_void_var_ratio": 0.525
+  }
+}

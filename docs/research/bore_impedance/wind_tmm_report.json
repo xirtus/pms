@@ -1,0 +1,470 @@
+{
+  "probe": "openwind_visco_thermal_tmm",
+  "temp_c": 20.0,
+  "openwind_backend": {
+    "available": false,
+    "version": null
+  },
+  "results": {
+    "bb_flugelhorn": {
+      "instrument": "bb_flugelhorn",
+      "family": "brass",
+      "backend": "cleanroom_tmm_zwikker_kosten",
+      "openwind_available": false,
+      "total_length_m": 1.363,
+      "input_radius_m": 0.0085,
+      "bell_radius_m": 0.075,
+      "z0_input_ohm": 1821605.38,
+      "radiation": "unflanged",
+      "freq_min_hz": 50.0,
+      "freq_max_hz": 3500.0,
+      "n_freqs": 3451,
+      "passive": true,
+      "min_re_z_ohm": 264248.963,
+      "has_nan_or_inf": false,
+      "f_cutoff_hz": 1169.53,
+      "f_horn_cutoff_hz": 261.4,
+      "top_peaks": [
+        {
+          "f_hz": 110.0,
+          "z_mag_ohm": 88762381.44,
+          "z_db": 33.76,
+          "q_factor": 25.28
+        },
+        {
+          "f_hz": 252.0,
+          "z_mag_ohm": 82119597.21,
+          "z_db": 33.08,
+          "q_factor": 38.28
+        },
+        {
+          "f_hz": 369.0,
+          "z_mag_ohm": 46986162.77,
+          "z_db": 28.23,
+          "q_factor": 35.69
+        },
+        {
+          "f_hz": 457.0,
+          "z_mag_ohm": 44897783.47,
+          "z_db": 27.84,
+          "q_factor": 29.39
+        },
+        {
+          "f_hz": 579.0,
+          "z_mag_ohm": 66597601.88,
+          "z_db": 31.26,
+          "q_factor": 30.65
+        },
+        {
+          "f_hz": 691.0,
+          "z_mag_ohm": 56906559.85,
+          "z_db": 29.89,
+          "q_factor": 25.17
+        },
+        {
+          "f_hz": 791.0,
+          "z_mag_ohm": 70719508.43,
+          "z_db": 31.78,
+          "q_factor": 25.71
+        },
+        {
+          "f_hz": 901.0,
+          "z_mag_ohm": 66700616.07,
+          "z_db": 31.27,
+          "q_factor": 26.28
+        }
+      ],
+      "harmonicity": {
+        "expected_series": "all",
+        "fundamental_hz": 110.0,
+        "ratios": [
+          1.0,
+          2.2909,
+          3.3545,
+          4.1545
+        ],
+        "target_ratios": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "max_rel_error_pct": 14.55,
+        "mean_rel_error_pct": 7.56
+      },
+      "notes": "Bb flugelhorn (deep conical mouthpiece, wide conical bore, ~150 mm gentle bell)",
+      "extra": {
+        "openwind_version": null,
+        "temp_c": 20.0
+      }
+    },
+    "bb_trumpet": {
+      "instrument": "bb_trumpet",
+      "family": "brass",
+      "backend": "cleanroom_tmm_zwikker_kosten",
+      "openwind_available": false,
+      "total_length_m": 1.4,
+      "input_radius_m": 0.008,
+      "bell_radius_m": 0.0615,
+      "z0_input_ohm": 2056421.7,
+      "radiation": "unflanged",
+      "freq_min_hz": 50.0,
+      "freq_max_hz": 3500.0,
+      "n_freqs": 3451,
+      "passive": true,
+      "min_re_z_ohm": 682708.1248,
+      "has_nan_or_inf": false,
+      "f_cutoff_hz": 1197.56,
+      "f_horn_cutoff_hz": 693.83,
+      "top_peaks": [
+        {
+          "f_hz": 77.0,
+          "z_mag_ohm": 84295490.36,
+          "z_db": 32.25,
+          "q_factor": 15.43
+        },
+        {
+          "f_hz": 227.0,
+          "z_mag_ohm": 74354993.61,
+          "z_db": 31.16,
+          "q_factor": 26.2
+        },
+        {
+          "f_hz": 363.0,
+          "z_mag_ohm": 94088997.66,
+          "z_db": 33.21,
+          "q_factor": 32.35
+        },
+        {
+          "f_hz": 487.0,
+          "z_mag_ohm": 104444384.79,
+          "z_db": 34.12,
+          "q_factor": 37.23
+        },
+        {
+          "f_hz": 602.0,
+          "z_mag_ohm": 106543681.17,
+          "z_db": 34.29,
+          "q_factor": 38.61
+        },
+        {
+          "f_hz": 708.0,
+          "z_mag_ohm": 116422787.23,
+          "z_db": 35.06,
+          "q_factor": 34.9
+        },
+        {
+          "f_hz": 809.0,
+          "z_mag_ohm": 112140866.71,
+          "z_db": 34.73,
+          "q_factor": 30.59
+        },
+        {
+          "f_hz": 909.0,
+          "z_mag_ohm": 73728274.78,
+          "z_db": 31.09,
+          "q_factor": 25.1
+        }
+      ],
+      "harmonicity": {
+        "expected_series": "all",
+        "fundamental_hz": 77.0,
+        "ratios": [
+          1.0,
+          2.9481,
+          2.9481,
+          4.7143
+        ],
+        "target_ratios": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "max_rel_error_pct": 47.4,
+        "mean_rel_error_pct": 16.75
+      },
+      "notes": "Bb trumpet (ML cylindrical tubing, rapid exponential ~123 mm bell flare)",
+      "extra": {
+        "openwind_version": null,
+        "temp_c": 20.0
+      }
+    },
+    "bb_clarinet": {
+      "instrument": "bb_clarinet",
+      "family": "woodwind_cyl",
+      "backend": "cleanroom_tmm_zwikker_kosten",
+      "openwind_available": false,
+      "total_length_m": 0.625,
+      "input_radius_m": 0.0073,
+      "bell_radius_m": 0.022,
+      "z0_input_ohm": 2469712.68,
+      "radiation": "unflanged",
+      "freq_min_hz": 50.0,
+      "freq_max_hz": 3500.0,
+      "n_freqs": 3451,
+      "passive": true,
+      "min_re_z_ohm": 81448.5155,
+      "has_nan_or_inf": false,
+      "f_cutoff_hz": 1530.2,
+      "f_horn_cutoff_hz": 2590.66,
+      "top_peaks": [
+        {
+          "f_hz": 139.0,
+          "z_mag_ohm": 85034927.54,
+          "z_db": 30.74,
+          "q_factor": 26.33
+        },
+        {
+          "f_hz": 421.0,
+          "z_mag_ohm": 48613581.61,
+          "z_db": 25.88,
+          "q_factor": 45.89
+        },
+        {
+          "f_hz": 703.0,
+          "z_mag_ohm": 36819493.3,
+          "z_db": 23.47,
+          "q_factor": 58.16
+        },
+        {
+          "f_hz": 984.0,
+          "z_mag_ohm": 30137439.41,
+          "z_db": 21.73,
+          "q_factor": 66.98
+        },
+        {
+          "f_hz": 1265.0,
+          "z_mag_ohm": 25269051.33,
+          "z_db": 20.2,
+          "q_factor": 72.57
+        },
+        {
+          "f_hz": 1544.0,
+          "z_mag_ohm": 21176344.75,
+          "z_db": 18.66,
+          "q_factor": 74.69
+        },
+        {
+          "f_hz": 1822.0,
+          "z_mag_ohm": 17446138.25,
+          "z_db": 16.98,
+          "q_factor": 73.3
+        },
+        {
+          "f_hz": 2098.0,
+          "z_mag_ohm": 13929581.45,
+          "z_db": 15.03,
+          "q_factor": 68.2
+        }
+      ],
+      "harmonicity": {
+        "expected_series": "odd",
+        "fundamental_hz": 139.0,
+        "ratios": [
+          1.0,
+          3.0288,
+          5.0576,
+          7.0791
+        ],
+        "target_ratios": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "max_rel_error_pct": 1.15,
+        "mean_rel_error_pct": 0.81
+      },
+      "notes": "Bb clarinet (cylindrical ~14.6 mm bore, closed-open 1:3:5:7 odd harmonics)",
+      "extra": {
+        "openwind_version": null,
+        "temp_c": 20.0
+      }
+    },
+    "alto_sax": {
+      "instrument": "alto_sax",
+      "family": "woodwind_cone",
+      "backend": "cleanroom_tmm_zwikker_kosten",
+      "openwind_available": false,
+      "total_length_m": 0.99,
+      "input_radius_m": 0.0068,
+      "bell_radius_m": 0.058,
+      "z0_input_ohm": 2846258.41,
+      "radiation": "unflanged",
+      "freq_min_hz": 50.0,
+      "freq_max_hz": 3500.0,
+      "n_freqs": 3451,
+      "passive": true,
+      "min_re_z_ohm": 17349.2403,
+      "has_nan_or_inf": false,
+      "f_cutoff_hz": 1056.63,
+      "f_horn_cutoff_hz": 557.2,
+      "top_peaks": [
+        {
+          "f_hz": 156.0,
+          "z_mag_ohm": 22581942.42,
+          "z_db": 17.99,
+          "q_factor": 52.45
+        },
+        {
+          "f_hz": 311.0,
+          "z_mag_ohm": 44938239.12,
+          "z_db": 23.97,
+          "q_factor": 58.71
+        },
+        {
+          "f_hz": 465.0,
+          "z_mag_ohm": 49487117.86,
+          "z_db": 24.8,
+          "q_factor": 54.82
+        },
+        {
+          "f_hz": 620.0,
+          "z_mag_ohm": 39330315.64,
+          "z_db": 22.81,
+          "q_factor": 47.56
+        },
+        {
+          "f_hz": 779.0,
+          "z_mag_ohm": 26130368.19,
+          "z_db": 19.26,
+          "q_factor": 40.1
+        },
+        {
+          "f_hz": 941.0,
+          "z_mag_ohm": 16589748.28,
+          "z_db": 15.31,
+          "q_factor": 34.21
+        },
+        {
+          "f_hz": 1108.0,
+          "z_mag_ohm": 10926807.38,
+          "z_db": 11.68,
+          "q_factor": 30.1
+        },
+        {
+          "f_hz": 1276.0,
+          "z_mag_ohm": 7718938.08,
+          "z_db": 8.67,
+          "q_factor": 27.4
+        }
+      ],
+      "harmonicity": {
+        "expected_series": "all",
+        "fundamental_hz": 156.0,
+        "ratios": [
+          1.0,
+          1.9936,
+          2.9808,
+          3.9744
+        ],
+        "target_ratios": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "max_rel_error_pct": 0.64,
+        "mean_rel_error_pct": 0.4
+      },
+      "notes": "Alto saxophone (~4.5 deg conical flare, full 1:2:3:4 harmonic series)",
+      "extra": {
+        "openwind_version": null,
+        "temp_c": 20.0
+      }
+    },
+    "tenor_sax": {
+      "instrument": "tenor_sax",
+      "family": "woodwind_cone",
+      "backend": "cleanroom_tmm_zwikker_kosten",
+      "openwind_available": false,
+      "total_length_m": 1.355,
+      "input_radius_m": 0.008,
+      "bell_radius_m": 0.074,
+      "z0_input_ohm": 2056421.7,
+      "radiation": "unflanged",
+      "freq_min_hz": 50.0,
+      "freq_max_hz": 3500.0,
+      "n_freqs": 3451,
+      "passive": true,
+      "min_re_z_ohm": 12932.6399,
+      "has_nan_or_inf": false,
+      "f_cutoff_hz": 868.32,
+      "f_horn_cutoff_hz": 387.41,
+      "top_peaks": [
+        {
+          "f_hz": 115.0,
+          "z_mag_ohm": 13892702.39,
+          "z_db": 16.59,
+          "q_factor": 60.74
+        },
+        {
+          "f_hz": 229.0,
+          "z_mag_ohm": 27619493.24,
+          "z_db": 22.56,
+          "q_factor": 62.16
+        },
+        {
+          "f_hz": 343.0,
+          "z_mag_ohm": 33117653.08,
+          "z_db": 24.14,
+          "q_factor": 58.56
+        },
+        {
+          "f_hz": 456.0,
+          "z_mag_ohm": 29382337.07,
+          "z_db": 23.1,
+          "q_factor": 51.67
+        },
+        {
+          "f_hz": 571.0,
+          "z_mag_ohm": 21501749.75,
+          "z_db": 20.39,
+          "q_factor": 44.51
+        },
+        {
+          "f_hz": 689.0,
+          "z_mag_ohm": 14542324.68,
+          "z_db": 16.99,
+          "q_factor": 38.89
+        },
+        {
+          "f_hz": 810.0,
+          "z_mag_ohm": 9823629.74,
+          "z_db": 13.58,
+          "q_factor": 34.7
+        },
+        {
+          "f_hz": 933.0,
+          "z_mag_ohm": 6919473.36,
+          "z_db": 10.54,
+          "q_factor": 31.65
+        }
+      ],
+      "harmonicity": {
+        "expected_series": "all",
+        "fundamental_hz": 115.0,
+        "ratios": [
+          1.0,
+          1.9913,
+          2.9826,
+          3.9652
+        ],
+        "target_ratios": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "max_rel_error_pct": 0.87,
+        "mean_rel_error_pct": 0.47
+      },
+      "notes": "Tenor saxophone (larger conical bore, lower pedal/register resonances)",
+      "extra": {
+        "openwind_version": null,
+        "temp_c": 20.0
+      }
+    }
+  }
+}

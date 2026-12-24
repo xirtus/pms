@@ -9,6 +9,7 @@ pub mod body;
 pub mod bowed_string;
 pub mod coupled_resonator;
 pub mod didgeridoo;
+pub mod directivity;
 pub mod drums;
 pub mod dsp;
 pub mod ensemble;
@@ -43,6 +44,7 @@ pub mod trumpet_classic;
 /// Dec 10 flute engine (closest to the REF flute captures).
 pub mod flute_classic;
 pub mod violin;
+pub mod virtuoso;
 pub mod vocal;
 pub mod wav;
 #[cfg(target_arch = "wasm32")]
