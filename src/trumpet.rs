@@ -2125,6 +2125,16 @@ pub struct TrumpetVoice {
     pre_breath_armed: bool,
     rest_low_seen: bool,
     pre_breath_env: f64,
+    // Cycle-synchronous mouthpiece air-turbulence silk (BbFlugelhorn):
+    // (1) warm cup/bore wake (240-1000 Hz) + (2) lip-edge HF air shimmer (7.2-15.5 kHz)
+    mp_silk_noise: PinkNoise,
+    mp_silk_hp: Biquad,
+    mp_silk_lp1: Biquad,
+    mp_silk_hi_hp: Biquad,
+    mp_silk_lp2: Biquad,
+    mp_silk_tone: f64,
+    mp_silk_flow: f64,
+    mp_silk_shape: f64,
     exciter_ssm: ExciterSsm16,
     exciter_feat: ExciterFeatureState,
     exciter_lp: Biquad,
@@ -2435,6 +2445,14 @@ impl TrumpetVoice {
             pre_breath_armed: false,
             rest_low_seen: false,
             pre_breath_env: 0.0,
+            mp_silk_noise: PinkNoise::new(seed ^ 0x511C_0042),
+            mp_silk_hp: Biquad::highpass(fs_out, 240.0, 0.7071),
+            mp_silk_lp1: Biquad::lowpass(fs_out, 1050.0, 0.7071),
+            mp_silk_hi_hp: Biquad::highpass(fs_out, 7200.0, 0.7071),
+            mp_silk_lp2: Biquad::lowpass(fs_out, (15_500.0_f64).min(0.44 * fs_out), 0.7071),
+            mp_silk_tone: 0.0,
+            mp_silk_flow: 0.0,
+            mp_silk_shape: 1.0,
             exciter_ssm: if matches!(kind, BrassKind::BbTrumpet | BrassKind::CTrumpet) {
                 ExciterSsm16::new(fs_out, BB_TRUMPET_EXCITER_SSM16)
             } else {
@@ -4214,6 +4232,25 @@ impl TrumpetVoice {
                 m += (projected - m) * self.phrase_mix;
                 // Align physical Helmholtz radiation polarity (Real Flugelhorn skew -0.72)
                 m = -m;
+                // Cycle-synchronous -8.0 dB/oct mouthpiece air-turbulence silk:
+                // physically coupled to lip-jet flow u_abs and radiated tone energy.
+                let k_silk = 1.0 - (-dt_out / 0.022).exp();
+                let m2 = m * m;
+                let u2 = self.u_abs * self.u_abs;
+                self.mp_silk_tone += if m2 > self.mp_silk_tone { 6.0 * k_silk } else { k_silk } * (m2 - self.mp_silk_tone);
+                self.mp_silk_flow += if u2 > self.mp_silk_flow { 6.0 * k_silk } else { k_silk } * (u2 - self.mp_silk_flow);
+                let u_rms = self.mp_silk_flow.sqrt();
+                let deep = ((u_rms - 0.08) / 0.24).clamp(0.0, 1.0);
+                let mod_d = 0.35 + 0.55 * deep;
+                let u_rel = (self.u_abs / (u_rms + 1e-6)).clamp(0.05, 2.5);
+                let s_cyc = 1.0 - mod_d + mod_d * (u_rel * u_rel);
+                self.mp_silk_shape += k_silk * (s_cyc * s_cyc - self.mp_silk_shape);
+                let puff = (s_cyc / (self.mp_silk_shape + 1e-9).sqrt()).min(2.4);
+                let raw_silk = self.mp_silk_noise.next() * puff;
+                let silk_lo = self.mp_silk_lp1.process(self.mp_silk_hp.process(raw_silk));
+                let silk_hi = self.mp_silk_lp2.process(self.mp_silk_hi_hp.process(raw_silk));
+                let bn_w = (0.25 + 1.15 * bn_sm.clamp(0.0, 1.0)) * (1.0 + 0.35 * self.wear.level(WearDomain::Noise));
+                m += self.mp_silk_tone.sqrt() * bn_w * (0.20 * silk_lo + 0.072 * silk_hi);
             }
 
             // mute, or a hand / plunger over the open bell

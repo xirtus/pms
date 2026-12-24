@@ -19,7 +19,7 @@
 //! - Ear: the player trims the tube until the sounding pitch matches the intended one.
 
 use crate::bowed_string::MicroTuningPreset;
-use crate::dsp::{midi_to_hz, Allpass1, Biquad, Decimator2x, PinkNoise, Rng, TWO_PI};
+use crate::dsp::{midi_to_hz, Allpass1, Biquad, Decimator2x, OnePole, PinkNoise, Rng, TWO_PI};
 use crate::instrument::{ControlGroup, ControlSpec, PmsInstrument};
 use crate::reverb_classic::StageAmbience;
 use crate::wear::{Wear, WearDomain};
@@ -2572,6 +2572,7 @@ const GLOW_HZ: f64 = 1500.0;
 /// to the note whatever the loudness.
 fn breath_puff(kind: BrassKind) -> Option<(f64, f64)> {
     Some(match kind {
+        BrassKind::BbTrumpet => (-22.2, 2.5),
         BrassKind::AltoTrombone => (-43.0, 4.0),
         BrassKind::TenorTrombone => (-39.0, 3.0),
         BrassKind::TenorBassTrombone => (-34.0, 3.0),
@@ -2679,10 +2680,13 @@ const PUFF_PEAK: f64 = 2.2;
 
 struct BreathPuff {
     rng: Rng,
+    pink: PinkNoise,
+    is_bb_trp: bool,
     gain: f64,
     q: f64,
     hp: Biquad,
     lp: Biquad,
+    lp_silk: OnePole,
     lp2: Biquad,
     k: f64,
     tone: f64,
@@ -2693,13 +2697,19 @@ struct BreathPuff {
 impl BreathPuff {
     fn new(kind: BrassKind, fs: f64, seed: u64) -> Self {
         let (db, q) = breath_puff(kind).unwrap_or((-200.0, 1.0));
+        let is_bb_trp = kind == BrassKind::BbTrumpet;
+        let mut lp_silk = OnePole::new();
+        lp_silk.set_cutoff(fs, 1650.0);
         Self {
             rng: Rng::new(seed ^ 0x50FF_0003),
+            pink: PinkNoise::new(seed ^ 0x50FF_91AA),
+            is_bb_trp,
             gain: if db > -150.0 { 10f64.powf(db / 20.0) } else { 0.0 },
             q,
-            hp: Biquad::highpass(fs, 3500.0, 0.6),
+            hp: Biquad::highpass(fs, if is_bb_trp { 480.0 } else { 3500.0 }, if is_bb_trp { 0.7071 } else { 0.6 }),
             lp: Biquad::lowpass(fs, 14800.0, 0.54),
-            lp2: Biquad::lowpass(fs, 14800.0, 1.31),
+            lp_silk,
+            lp2: Biquad::lowpass(fs, if is_bb_trp { 12500.0 } else { 14800.0 }, if is_bb_trp { 0.70 } else { 1.31 }),
             k: 1.0 - (-1.0 / (0.025 * fs)).exp(),
             tone: 0.0,
             flow: 0.0,
@@ -2721,7 +2731,12 @@ impl BreathPuff {
         let deep = 0.35 + 0.6 * deep;
         let s = 1.0 - deep + deep * (self.q * (u / (r + 1e-6)).clamp(1e-3, 2.0).ln()).exp();
         self.shape += self.k * (s * s - self.shape);
-        let w = self.lp2.process(self.lp.process(self.hp.process(self.rng.next_bipolar())));
+        let w = if self.is_bb_trp {
+            let src = self.pink.next() * 2.4;
+            self.lp2.process(self.lp_silk.process(self.hp.process(src)))
+        } else {
+            self.lp2.process(self.lp.process(self.hp.process(self.rng.next_bipolar())))
+        };
         // Between two notes the lips gape for one cycle: that gust must not stand out as a tick.
         let puff = (s / (self.shape + 1e-9).sqrt()).min(PUFF_PEAK);
         self.gain * self.tone.sqrt() * puff * w
@@ -2742,7 +2757,7 @@ fn calmer(kind: BrassKind) -> bool {
 /// Fitted to how much one cycle differs from the next in the refs (four bands, held notes).
 fn air_split(kind: BrassKind) -> (f64, f64) {
     match kind {
-        BrassKind::BbTrumpet => (0.035, 0.03),
+        BrassKind::BbTrumpet => (0.035, 0.008),
         BrassKind::CTrumpet => (0.14, 0.06),
         BrassKind::PiccoloTrumpet => (0.25, 0.05),
         BrassKind::BbFlugelhorn => (0.08, 0.025),
