@@ -93,21 +93,39 @@ def _active_segment(x: np.ndarray, sr: int, max_seconds: float = 10.0) -> np.nda
 
 
 def _envelope_descriptors(x: np.ndarray, sr: int) -> Dict[str, float]:
-    """Compute attack time (ms), decay slope (dB/s), and crest factor (dB)."""
+    """Compute attack, decay, crest, front-loaded energy, and sustain-to-peak ratios."""
     if x.size < 64:
-        return {"attack_time_ms": 0.0, "decay_slope_db_per_s": 0.0, "crest_factor_db": 0.0}
+        return {
+            "attack_time_ms": 0.0,
+            "decay_slope_db_per_s": 0.0,
+            "crest_factor_db": 0.0,
+            "energy_first_35_frac": 0.0,
+            "sustain_to_peak_ratio": 0.0,
+        }
     hop = max(32, int(sr * 0.005))
     n = len(x) // hop
     if n < 6:
         rms_all = math.sqrt(float(np.mean(x * x)) + 1e-18)
         crest = 20.0 * math.log10(max(float(np.max(np.abs(x))), 1e-12) / max(rms_all, 1e-12))
-        return {"attack_time_ms": 0.0, "decay_slope_db_per_s": 0.0, "crest_factor_db": round(crest, 2)}
+        return {
+            "attack_time_ms": 0.0,
+            "decay_slope_db_per_s": 0.0,
+            "crest_factor_db": round(crest, 2),
+            "energy_first_35_frac": 0.35,
+            "sustain_to_peak_ratio": 0.7,
+        }
 
     rms = np.sqrt(np.mean(x[: n * hop].reshape(n, hop) ** 2, axis=1) + 1e-18)
     peak_idx = int(np.argmax(rms))
     peak_val = float(rms[peak_idx])
     if peak_val <= 1e-7:
-        return {"attack_time_ms": 0.0, "decay_slope_db_per_s": 0.0, "crest_factor_db": 0.0}
+        return {
+            "attack_time_ms": 0.0,
+            "decay_slope_db_per_s": 0.0,
+            "crest_factor_db": 0.0,
+            "energy_first_35_frac": 0.0,
+            "sustain_to_peak_ratio": 0.0,
+        }
 
     # 10% -> 90% attack time
     pre = rms[: peak_idx + 1]
@@ -130,12 +148,24 @@ def _envelope_descriptors(x: np.ndarray, sr: int) -> Dict[str, float]:
     else:
         decay_slope = 0.0
 
+    # Fraction of active-note energy concentrated in the first 35%
+    energy_total = float(np.sum(rms * rms)) + 1e-18
+    k35 = max(1, int(0.35 * len(rms)))
+    energy_first_35 = float(np.sum(rms[:k35] * rms[:k35])) / energy_total
+
+    # Sustain-to-peak RMS ratio across the middle 30%..75% of the active note
+    s_lo = max(0, int(0.30 * len(rms)))
+    s_hi = max(s_lo + 1, int(0.75 * len(rms)))
+    sustain_to_peak = float(np.mean(rms[s_lo:s_hi])) / max(peak_val, 1e-9)
+
     rms_all = math.sqrt(float(np.mean(x * x)) + 1e-18)
     crest_db = 20.0 * math.log10(max(float(np.max(np.abs(x))), 1e-12) / max(rms_all, 1e-12))
     return {
         "attack_time_ms": round(max(0.0, attack_ms), 2),
         "decay_slope_db_per_s": round(decay_slope, 2),
         "crest_factor_db": round(crest_db, 2),
+        "energy_first_35_frac": round(float(np.clip(energy_first_35, 0.0, 1.0)), 4),
+        "sustain_to_peak_ratio": round(float(np.clip(sustain_to_peak, 0.0, 1.0)), 4),
     }
 
 
@@ -395,69 +425,127 @@ def classify_family(
     void_tilt_db_per_oct: float,
     piriform_dip_db: float,
     f0_median_hz: float,
+    energy_first_35_frac: float = 0.35,
+    sustain_to_peak_ratio: float = 0.70,
+    crest_factor_db: float = 9.0,
+    harmonic_centroid_hz: float = 0.0,
+    modal_poles: Optional[Sequence[Dict[str, float]]] = None,
 ) -> Tuple[str, float, Dict[str, float]]:
-    """Heuristic physics-feature family classifier hint.
+    """Physics-grounded acoustic family classifier.
+
+    Distinguishes:
+      - ``plucked``: front-loaded energy (first 35% of active note) + low sustain-to-peak
+        + steep exponential decay slope (ignores short sustained-note release tails).
+      - ``brass``: sustained high-pressure tone (high sustain, low crest) + fast attack
+        + warm ``-7..-11 dB/oct`` ``E_ih`` tilt + lip-closure shock kurtosis.
+      - ``reed``: sustained tone + flatter ``-3.5..-5.5 dB/oct`` ``E_ih`` tilt
+        (plus odd-harmonic dominance ``e/o < 0.45`` for cylindrical bores like clarinet).
+      - ``bowed_string``: sustained/gently-decaying tone + gradual bow onset + warm
+        ``-7..-9 dB/oct`` rosin tilt + higher crest / harmonic body richness.
+      - ``vocal``: sustained tone + flatter ``-3.5..-5.5 dB/oct`` glottal air tilt
+        + smooth excitation + clear F1/F2/F3 vocal formants / piriform shadow cue.
 
     Returns ``(family, confidence, raw_scores)``.
     """
     scores: Dict[str, float] = {f: 0.0 for f in FAMILIES}
+    is_sustained = sustain_to_peak_ratio >= 0.65 and energy_first_35_frac < 0.50
+    is_plucked_env = energy_first_35_frac >= 0.55 and sustain_to_peak_ratio < 0.55
+    centroid_ratio = harmonic_centroid_hz / max(f0_median_hz, 1.0) if f0_median_hz > 20.0 else 0.0
 
-    # Decay slope distinguishes plucked (strongly negative) from sustained instruments
-    if decay_slope_db_per_s < -8.0:
-        scores["plucked"] += 2.5
-    elif decay_slope_db_per_s < -3.5:
-        scores["plucked"] += 1.1
-    else:
-        scores["brass"] += 0.6
-        scores["reed"] += 0.6
-        scores["bowed_string"] += 0.7
-        scores["vocal"] += 0.6
+    # 1. Envelope physics: plucked front-loaded decay vs sustained self-oscillators
+    if is_plucked_env:
+        scores["plucked"] += 4.2
+    elif energy_first_35_frac >= 0.50:
+        scores["plucked"] += 1.8
 
-    # Attack transient sharpness
-    if attack_time_ms <= 22.0:
-        scores["plucked"] += 1.4
-        scores["brass"] += 0.6
-    elif attack_time_ms >= 60.0:
-        scores["bowed_string"] += 1.4
-        scores["vocal"] += 0.8
-    else:
-        scores["reed"] += 0.9
-        scores["brass"] += 0.8
-
-    # Even/odd harmonic balance (clarinet/hollow reeds lean odd-dominant)
-    if even_odd_ratio < 0.55:
-        scores["reed"] += 1.9
-    elif even_odd_ratio > 0.95:
-        scores["brass"] += 1.2
-        scores["bowed_string"] += 0.7
-    else:
-        scores["brass"] += 0.7
-        scores["bowed_string"] += 0.8
-        scores["vocal"] += 0.6
-
-    # Exciter shock kurtosis (brass lip-closure shock, plucked transient spike)
-    if dx_kurtosis >= 6.0:
-        scores["plucked"] += 1.1
-        scores["brass"] += 0.8
-    elif dx_kurtosis >= 3.0:
+    if sustain_to_peak_ratio < 0.50:
+        scores["plucked"] += 2.2
+    elif is_sustained:
         scores["brass"] += 1.0
-        scores["reed"] += 0.6
-    else:
-        scores["bowed_string"] += 0.8
-        scores["vocal"] += 0.6
+        scores["reed"] += 1.0
+        scores["vocal"] += 1.0
+        scores["bowed_string"] += 0.6
+    elif 0.50 <= sustain_to_peak_ratio < 0.65:
+        scores["bowed_string"] += 1.3
+        scores["plucked"] += 0.4
 
-    # Void tilt (warm conical brass / vocal roll off steeper than bright bow/reed noise)
+    # Only credit decay slope as plucked when the body is not sustained
+    if decay_slope_db_per_s < -10.0 and sustain_to_peak_ratio < 0.60:
+        scores["plucked"] += 1.8
+    elif -8.0 <= decay_slope_db_per_s <= -1.5 and sustain_to_peak_ratio >= 0.50:
+        scores["bowed_string"] += 0.7
+
+    # 2. Attack transient & crest factor (lip pressure vs bow onset vs pluck vs voice)
+    if attack_time_ms <= 45.0:
+        if sustain_to_peak_ratio >= 0.70:
+            scores["brass"] += 1.8
+        else:
+            scores["plucked"] += 1.2
+            scores["brass"] += 0.6
+    elif 45.0 < attack_time_ms <= 160.0:
+        scores["bowed_string"] += 1.4
+        scores["reed"] += 0.9
+    else:
+        scores["vocal"] += 1.4
+        scores["bowed_string"] += 0.5
+
+    if crest_factor_db <= 8.2 and sustain_to_peak_ratio >= 0.70:
+        scores["brass"] += 1.6
+    elif crest_factor_db >= 10.5 and energy_first_35_frac < 0.50:
+        scores["bowed_string"] += 1.4
+
+    # 3. E_ih void tilt: warm conical/rosin (-11.5..-6.0) vs flatter reed/glottal (-5.8..-2.2)
     if -11.5 <= void_tilt_db_per_oct <= -6.0:
-        scores["brass"] += 0.8
+        scores["brass"] += 1.4
+        scores["bowed_string"] += 1.4
+    elif -5.8 <= void_tilt_db_per_oct <= -2.2:
+        scores["reed"] += 2.2
+        scores["vocal"] += 1.6
     elif void_tilt_db_per_oct < -11.5:
-        scores["vocal"] += 0.7
+        scores["brass"] += 0.6
+        scores["vocal"] += 0.4
+
+    # 4. Harmonic balance & bore geometry
+    if even_odd_ratio < 0.45 and void_tilt_db_per_oct > -6.0:
+        # Cylindrical bore (clarinet) -> strong odd harmonics + flatter reed air tilt
+        scores["reed"] += 2.8
+    elif even_odd_ratio < 0.60 and void_tilt_db_per_oct > -6.0:
+        scores["reed"] += 1.4
+    elif even_odd_ratio >= 1.35 and is_sustained and dx_kurtosis < 3.2:
+        # Smooth vocal glottal source with strong formant-boosted even harmonics
+        scores["vocal"] += 2.2
+    elif 0.85 <= even_odd_ratio <= 1.35 and not is_plucked_env:
+        scores["bowed_string"] += 1.2
+        scores["brass"] += 0.5
+
+    # 5. Harmonic centroid richness (bowed strings & sustained vocal carry bright harmonics)
+    if centroid_ratio >= 2.2 and not is_plucked_env:
+        scores["bowed_string"] += 1.2
+        scores["vocal"] += 0.4
+        scores["reed"] += 0.4
+
+    # 6. Exciter shock kurtosis (brass lip buzz & rosin stick-slip vs smooth reed/glottis)
+    if dx_kurtosis >= 10.0:
+        if crest_factor_db <= 8.5 and sustain_to_peak_ratio >= 0.70:
+            scores["brass"] += 2.0
+        elif energy_first_35_frac < 0.50 and crest_factor_db >= 9.5:
+            scores["bowed_string"] += 1.4
+        else:
+            scores["plucked"] += 0.9
+    elif 3.0 <= dx_kurtosis < 10.0:
+        scores["reed"] += 1.2
         scores["brass"] += 0.4
     else:
-        scores["bowed_string"] += 0.7
-        scores["reed"] += 0.5
+        scores["vocal"] += 1.2
 
-    # Vocal piriform shadow cue (4.3-5.2 kHz dip)
-    if piriform_dip_db <= -2.5 and 120.0 <= f0_median_hz <= 600.0:
+    # 7. Vocal formant cues (F1 in 300-1200 Hz, F2 in 1200-3200 Hz, or piriform shadow dip)
+    if modal_poles and 120.0 <= f0_median_hz <= 700.0:
+        pole_freqs = [float(p.get("freq_hz", 0.0)) for p in modal_poles]
+        has_f1 = any(300.0 <= f <= 1200.0 for f in pole_freqs)
+        has_f2 = any(1200.0 < f <= 3200.0 for f in pole_freqs)
+        if has_f1 and has_f2 and dx_kurtosis < 3.5:
+            scores["vocal"] += 1.4
+    if piriform_dip_db <= -2.5 and 120.0 <= f0_median_hz <= 600.0 and dx_kurtosis < 3.2:
         scores["vocal"] += 1.6
 
     rounded = {k: round(v, 3) for k, v in scores.items()}
@@ -559,6 +647,11 @@ def analyze_wav_to_profile(
         void_tilt_db_per_oct=air_silk["void_tilt_db_per_oct"],
         piriform_dip_db=air_silk["piriform_dip_4p3_5p2k_db"],
         f0_median_hz=f0_med,
+        energy_first_35_frac=env["energy_first_35_frac"],
+        sustain_to_peak_ratio=env["sustain_to_peak_ratio"],
+        crest_factor_db=env["crest_factor_db"],
+        harmonic_centroid_hz=float(harm["harmonic_centroid_hz"]),
+        modal_poles=modal_poles,
     )
 
     return {

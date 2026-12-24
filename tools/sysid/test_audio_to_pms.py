@@ -15,12 +15,16 @@ from scipy.io import wavfile
 from tools.sysid.audio_to_pms import (
     BODY_EQ_MAX_ABS_GAIN_DB,
     MAX_NYQUIST_FRAC,
+    analyze_wav_to_profile,
     compile_audio_to_pms,
 )
 
 
 def _find_ref_wav(rel_path: str) -> Path:
-    """Resolve ref WAV from worktree or main repo checkout."""
+    """Resolve ref WAV from absolute path, worktree, or main repo checkout."""
+    direct = Path(rel_path)
+    if direct.is_absolute() and direct.is_file():
+        return direct
     here = Path(__file__).resolve()
     for parent in here.parents:
         cand = parent / rel_path
@@ -110,6 +114,27 @@ class TestAudioToPmsCompiler(unittest.TestCase):
 
     def test_compile_guitar_g3(self) -> None:
         self._verify_real_wav("ref/piano/guitar_arpeggios/03_note_G3_m55_v90.wav", "guitar_g3")
+
+    def test_classify_family_real_refs(self) -> None:
+        expected = [
+            ("ref/trumpet/flugelhorn/f4.wav", "brass"),
+            ("ref/cello/a3.wav", "bowed_string"),
+            ("ref/piano/guitar_arpeggios/03_note_G3_m55_v90.wav", "plucked"),
+            ("ref/woodwinds/clarinet/c4.wav", "reed"),
+            (
+                "/Users/xmacbookm5/Projects/ursula/studio/renders/note_solaria_m67_3803863043efea49.wav",
+                "vocal",
+            ),
+        ]
+        for ref_path, expected_family in expected:
+            with self.subTest(ref=ref_path, expected=expected_family):
+                wav_path = _find_ref_wav(ref_path)
+                report = analyze_wav_to_profile(wav_path)
+                self.assertEqual(
+                    report["family_hint"],
+                    expected_family,
+                    f"{ref_path}: got {report['family_hint']} scores={report['family_scores']}",
+                )
 
     def test_cli_entrypoint(self) -> None:
         wav_path = _find_ref_wav("ref/trumpet/flugelhorn/f4.wav")
