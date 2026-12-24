@@ -1,0 +1,249 @@
+{
+  "schema_version": 1,
+  "sample_rate": 48000,
+  "target_active_rms_dbfs": -18.06,
+  "max_loudness_mismatch_db": 0.0,
+  "num_pairs": 15,
+  "pairs": [
+    {
+      "pair_id": "pms_flugelhorn_phase_collapse_01",
+      "engine": "pms",
+      "instrument": "bb_flugelhorn",
+      "ref_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_flugelhorn_phase_collapse_01__ref.wav",
+      "better_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_flugelhorn_phase_collapse_01__better.wav",
+      "worse_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_flugelhorn_phase_collapse_01__worse.wav",
+      "better_label": "natural_phase_coherent",
+      "worse_label": "phase_scrambled_flute_collapse",
+      "known_defect_timestamps_s": [
+        1.4,
+        2.85
+      ],
+      "defect_category": "phase_collapse",
+      "notes": "Flugelhorn 0:03 H3-H5 phase-scrambled flute collapse probe (exact STFT mag, scrambled harmonic phase vs natural benign mic tilt)."
+    },
+    {
+      "pair_id": "pms_trumpet_phase_collapse_02",
+      "engine": "pms",
+      "instrument": "bb_trumpet",
+      "ref_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_trumpet_phase_collapse_02__ref.wav",
+      "better_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_trumpet_phase_collapse_02__better.wav",
+      "worse_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_trumpet_phase_collapse_02__worse.wav",
+      "better_label": "natural_phase_coherent",
+      "worse_label": "phase_scrambled_flute_collapse",
+      "known_defect_timestamps_s": [
+        1.25,
+        2.9
+      ],
+      "defect_category": "phase_collapse",
+      "notes": "Trumpet lip-closure pulse skewness collapse via H3-H5 phase scrambling vs phase-coherent acoustic reference variant."
+    },
+    {
+      "pair_id": "pms_sax_phase_collapse_03",
+      "engine": "pms",
+      "instrument": "tenor_sax",
+      "ref_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_sax_phase_collapse_03__ref.wav",
+      "better_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_sax_phase_collapse_03__better.wav",
+      "worse_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_sax_phase_collapse_03__worse.wav",
+      "better_label": "natural_phase_coherent",
+      "worse_label": "phase_scrambled_flute_collapse",
+      "known_defect_timestamps_s": [
+        1.1,
+        2.75
+      ],
+      "defect_category": "phase_collapse",
+      "notes": "Tenor Sax reed pulse phase dispersion probe (preserves log-mel magnitude while collapsing waveform asymmetry)."
+    },
+    {
+      "pair_id": "pms_flugelhorn_knob_twist_04",
+      "engine": "pms",
+      "instrument": "bb_flugelhorn",
+      "ref_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_flugelhorn_knob_twist_04__ref.wav",
+      "better_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_flugelhorn_knob_twist_04__better.wav",
+      "worse_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_flugelhorn_knob_twist_04__worse.wav",
+      "better_label": "natural_steady_timbre",
+      "worse_label": "resonant_10hz_knob_twist_sweep",
+      "known_defect_timestamps_s": [
+        1.2,
+        2.7
+      ],
+      "defect_category": "knob_twist_sweep",
+      "notes": "Flugelhorn 0:36 rapid 10 Hz resonant bandpass knob-twist sweep at 1.20s & 2.70s vs steady natural acoustic tilt."
+    },
+    {
+      "pair_id": "pms_violin_knob_twist_05",
+      "engine": "pms",
+      "instrument": "solo_violin",
+      "ref_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_violin_knob_twist_05__ref.wav",
+      "better_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_violin_knob_twist_05__better.wav",
+      "worse_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_violin_knob_twist_05__worse.wav",
+      "better_label": "natural_steady_timbre",
+      "worse_label": "resonant_10hz_knob_twist_sweep",
+      "known_defect_timestamps_s": [
+        1.3,
+        2.8
+      ],
+      "defect_category": "knob_twist_sweep",
+      "notes": "Solo Violin localized 10 Hz resonant filter wobble at 1.30s & 2.80s vs natural U87 mic warmth tilt."
+    },
+    {
+      "pair_id": "pms_flute_knob_twist_06",
+      "engine": "pms",
+      "instrument": "flute",
+      "ref_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_flute_knob_twist_06__ref.wav",
+      "better_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_flute_knob_twist_06__better.wav",
+      "worse_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_flute_knob_twist_06__worse.wav",
+      "better_label": "natural_steady_timbre",
+      "worse_label": "resonant_10hz_knob_twist_sweep",
+      "known_defect_timestamps_s": [
+        1.15,
+        2.65
+      ],
+      "defect_category": "knob_twist_sweep",
+      "notes": "Concert Flute rapid 10 Hz resonant formant sweep at 1.15s & 2.65s vs clean steady flute."
+    },
+    {
+      "pair_id": "pms_cello_guitar_amp_eq_07",
+      "engine": "pms",
+      "instrument": "solo_cello",
+      "ref_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_cello_guitar_amp_eq_07__ref.wav",
+      "better_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_cello_guitar_amp_eq_07__better.wav",
+      "worse_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_cello_guitar_amp_eq_07__worse.wav",
+      "better_label": "natural_balanced_body",
+      "worse_label": "extreme_10db_guitar_amp_eq_cheat",
+      "known_defect_timestamps_s": [
+        1.4,
+        2.9
+      ],
+      "defect_category": "guitar_amp_eq",
+      "notes": "Solo Cello 754fa12 extreme \u00b110 dB guitar-amp EQ cheat (-10 dB @ 185 Hz, +10 dB @ 1.45 kHz, +9.5 dB @ 3 kHz) vs natural cello."
+    },
+    {
+      "pair_id": "pms_violin_guitar_amp_eq_08",
+      "engine": "pms",
+      "instrument": "solo_violin",
+      "ref_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_violin_guitar_amp_eq_08__ref.wav",
+      "better_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_violin_guitar_amp_eq_08__better.wav",
+      "worse_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_violin_guitar_amp_eq_08__worse.wav",
+      "better_label": "natural_balanced_body",
+      "worse_label": "extreme_10db_guitar_amp_eq_cheat",
+      "known_defect_timestamps_s": [
+        1.2,
+        2.75
+      ],
+      "defect_category": "guitar_amp_eq",
+      "notes": "Solo Violin extreme \u00b110 dB guitar-amp EQ cheat with nasal 1.65 kHz resonant honk vs natural violin."
+    },
+    {
+      "pair_id": "pms_bench_cello_guitar_amp_eq_09",
+      "engine": "pms",
+      "instrument": "solo_cello",
+      "ref_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_bench_cello_guitar_amp_eq_09__ref.wav",
+      "better_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_bench_cello_guitar_amp_eq_09__better.wav",
+      "worse_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_bench_cello_guitar_amp_eq_09__worse.wav",
+      "better_label": "natural_balanced_body",
+      "worse_label": "extreme_10db_guitar_amp_eq_cheat",
+      "known_defect_timestamps_s": [
+        1.15,
+        2.4
+      ],
+      "defect_category": "guitar_amp_eq",
+      "notes": "Real pms_bench solo_cello render: clean render (benign tilt) vs controlled synthetic-defect \u00b110 dB guitar-amp EQ cheat."
+    },
+    {
+      "pair_id": "pms_flugelhorn_timid_dip_10",
+      "engine": "pms",
+      "instrument": "bb_flugelhorn",
+      "ref_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_flugelhorn_timid_dip_10__ref.wav",
+      "better_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_flugelhorn_timid_dip_10__better.wav",
+      "worse_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_flugelhorn_timid_dip_10__worse.wav",
+      "better_label": "natural_continuous_sustain",
+      "worse_label": "mid_note_timid_v_dip",
+      "known_defect_timestamps_s": [
+        1.35,
+        2.75
+      ],
+      "defect_category": "timid_dip",
+      "notes": "Flugelhorn 0:17 mid-note timid -13 dB V-dip / slur drop at 1.35s & 2.75s vs smooth natural sustain."
+    },
+    {
+      "pair_id": "pms_violin_timid_dip_11",
+      "engine": "pms",
+      "instrument": "solo_violin",
+      "ref_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_violin_timid_dip_11__ref.wav",
+      "better_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_violin_timid_dip_11__better.wav",
+      "worse_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_violin_timid_dip_11__worse.wav",
+      "better_label": "natural_continuous_sustain",
+      "worse_label": "mid_note_timid_v_dip",
+      "known_defect_timestamps_s": [
+        1.1,
+        2.6
+      ],
+      "defect_category": "timid_dip",
+      "notes": "Solo Violin legato timid mid-note bow V-dip at 1.10s & 2.60s vs continuous legato phrase."
+    },
+    {
+      "pair_id": "pms_trumpet_timid_dip_12",
+      "engine": "pms",
+      "instrument": "bb_trumpet",
+      "ref_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_trumpet_timid_dip_12__ref.wav",
+      "better_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_trumpet_timid_dip_12__better.wav",
+      "worse_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/pms_trumpet_timid_dip_12__worse.wav",
+      "better_label": "natural_continuous_sustain",
+      "worse_label": "mid_note_timid_v_dip",
+      "known_defect_timestamps_s": [
+        1.25,
+        2.85
+      ],
+      "defect_category": "timid_dip",
+      "notes": "Trumpet mid-note breath hesitation V-dip at 1.25s & 2.85s vs steady natural sustain."
+    },
+    {
+      "pair_id": "vox_soprano_pop_formant_snap_13",
+      "engine": "vox",
+      "instrument": "soprano_pop",
+      "ref_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/vox_soprano_pop_formant_snap_13__ref.wav",
+      "better_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/vox_soprano_pop_formant_snap_13__better.wav",
+      "worse_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/vox_soprano_pop_formant_snap_13__worse.wav",
+      "better_label": "clean_vocal_natural",
+      "worse_label": "vox_defect_formant_snap_buzz",
+      "known_defect_timestamps_s": [
+        0.65,
+        1.35
+      ],
+      "defect_category": "vox_formant_defect",
+      "notes": "VOX Soprano Pop controlled synthetic-defect probe: abrupt formant-snap (+13 dB @ 2.55 kHz) + 180 Hz AM breathy buzz vs clean vocal."
+    },
+    {
+      "pair_id": "vox_alto_soul_glottal_phase_14",
+      "engine": "vox",
+      "instrument": "alto_soul",
+      "ref_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/vox_alto_soul_glottal_phase_14__ref.wav",
+      "better_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/vox_alto_soul_glottal_phase_14__better.wav",
+      "worse_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/vox_alto_soul_glottal_phase_14__worse.wav",
+      "better_label": "clean_vocal_natural",
+      "worse_label": "vox_defect_glottal_phase_buzz",
+      "known_defect_timestamps_s": [
+        0.6,
+        1.35
+      ],
+      "defect_category": "vox_formant_defect",
+      "notes": "VOX Alto Soul controlled synthetic-defect probe: glottal-pulse phase scrambling + high-band breathy buzz vs clean vocal."
+    },
+    {
+      "pair_id": "vox_pms_opera_diva_formant_dip_15",
+      "engine": "vox",
+      "instrument": "opera_diva",
+      "ref_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/vox_pms_opera_diva_formant_dip_15__ref.wav",
+      "better_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/vox_pms_opera_diva_formant_dip_15__better.wav",
+      "worse_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/vox_pms_opera_diva_formant_dip_15__worse.wav",
+      "better_label": "clean_vocal_natural",
+      "worse_label": "vox_defect_formant_snap_dip",
+      "known_defect_timestamps_s": [
+        0.85,
+        2.15
+      ],
+      "defect_category": "vox_formant_defect",
+      "notes": "Real pms_bench opera_diva vocal render: clean vocal (benign tilt) vs controlled synthetic-defect formant-snap + timid mid-note dip."
+    }
+  ]
+}

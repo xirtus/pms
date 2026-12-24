@@ -1,0 +1,2103 @@
+{
+  "integrity": {
+    "wavs_checked": 45,
+    "max_active_rms_mismatch_db": 0.0,
+    "all_valid": true
+  },
+  "scorers": [
+    {
+      "scorer": "incumbent_mel_l1_db",
+      "num_pairs": 15,
+      "correct": 9,
+      "pairwise_accuracy": 0.6,
+      "recall_at_5": 1.0,
+      "recall_hits": 30,
+      "recall_total": 30,
+      "latency_ms_per_clip_mean": 12.986,
+      "latency_ms_per_clip_p95": 19.326,
+      "peak_rss_mb": 124.61,
+      "per_category": {
+        "guitar_amp_eq": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "knob_twist_sweep": {
+          "correct": 0,
+          "total": 3,
+          "accuracy": 0.0
+        },
+        "phase_collapse": {
+          "correct": 0,
+          "total": 3,
+          "accuracy": 0.0
+        },
+        "timid_dip": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "vox_formant_defect": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        }
+      },
+      "per_engine": {
+        "pms": {
+          "correct": 6,
+          "total": 12,
+          "accuracy": 0.5
+        },
+        "vox": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        }
+      },
+      "per_pair": [
+        {
+          "pair_id": "pms_flugelhorn_phase_collapse_01",
+          "engine": "pms",
+          "instrument": "bb_flugelhorn",
+          "defect_category": "phase_collapse",
+          "d_better": 1.1693,
+          "d_worse": 0.8218,
+          "margin": -0.3476,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.4,
+            2.85
+          ],
+          "predicted_top5_s": [
+            1.251,
+            2.701,
+            1.611,
+            3.061,
+            0.821
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_trumpet_phase_collapse_02",
+          "engine": "pms",
+          "instrument": "bb_trumpet",
+          "defect_category": "phase_collapse",
+          "d_better": 0.8665,
+          "d_worse": 0.8142,
+          "margin": -0.0523,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.25,
+            2.9
+          ],
+          "predicted_top5_s": [
+            2.751,
+            1.401,
+            3.111,
+            1.041,
+            2.171
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_sax_phase_collapse_03",
+          "engine": "pms",
+          "instrument": "tenor_sax",
+          "defect_category": "phase_collapse",
+          "d_better": 1.5916,
+          "d_worse": 0.8144,
+          "margin": -0.7772,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.1,
+            2.75
+          ],
+          "predicted_top5_s": [
+            0.951,
+            2.901,
+            2.541,
+            1.311,
+            3.911
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_flugelhorn_knob_twist_04",
+          "engine": "pms",
+          "instrument": "bb_flugelhorn",
+          "defect_category": "knob_twist_sweep",
+          "d_better": 1.1008,
+          "d_worse": 0.7591,
+          "margin": -0.3416,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.2,
+            2.7
+          ],
+          "predicted_top5_s": [
+            2.651,
+            1.091,
+            1.981,
+            3.341,
+            0.581
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_violin_knob_twist_05",
+          "engine": "pms",
+          "instrument": "solo_violin",
+          "defect_category": "knob_twist_sweep",
+          "d_better": 1.4984,
+          "d_worse": 0.3386,
+          "margin": -1.1599,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.3,
+            2.8
+          ],
+          "predicted_top5_s": [
+            2.781,
+            1.281,
+            3.931,
+            2.351,
+            0.061
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_flute_knob_twist_06",
+          "engine": "pms",
+          "instrument": "flute",
+          "defect_category": "knob_twist_sweep",
+          "d_better": 1.1549,
+          "d_worse": 0.4568,
+          "margin": -0.6981,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.15,
+            2.65
+          ],
+          "predicted_top5_s": [
+            1.181,
+            2.681,
+            1.791,
+            0.271,
+            3.041
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_cello_guitar_amp_eq_07",
+          "engine": "pms",
+          "instrument": "solo_cello",
+          "defect_category": "guitar_amp_eq",
+          "d_better": 1.2602,
+          "d_worse": 2.9605,
+          "margin": 1.7003,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.4,
+            2.9
+          ],
+          "predicted_top5_s": [
+            2.951,
+            1.341,
+            0.491,
+            3.431,
+            1.771
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_violin_guitar_amp_eq_08",
+          "engine": "pms",
+          "instrument": "solo_violin",
+          "defect_category": "guitar_amp_eq",
+          "d_better": 0.8179,
+          "d_worse": 3.6678,
+          "margin": 2.8499,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.2,
+            2.75
+          ],
+          "predicted_top5_s": [
+            2.731,
+            1.181,
+            3.311,
+            2.161,
+            3.911
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_bench_cello_guitar_amp_eq_09",
+          "engine": "pms",
+          "instrument": "solo_cello",
+          "defect_category": "guitar_amp_eq",
+          "d_better": 1.0926,
+          "d_worse": 3.6988,
+          "margin": 2.6062,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.15,
+            2.4
+          ],
+          "predicted_top5_s": [
+            1.201,
+            2.361,
+            3.151,
+            2.781,
+            1.571
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_flugelhorn_timid_dip_10",
+          "engine": "pms",
+          "instrument": "bb_flugelhorn",
+          "defect_category": "timid_dip",
+          "d_better": 1.1558,
+          "d_worse": 1.6667,
+          "margin": 0.5109,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.35,
+            2.75
+          ],
+          "predicted_top5_s": [
+            2.751,
+            1.351,
+            3.171,
+            0.201,
+            0.921
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_violin_timid_dip_11",
+          "engine": "pms",
+          "instrument": "solo_violin",
+          "defect_category": "timid_dip",
+          "d_better": 1.2542,
+          "d_worse": 1.5877,
+          "margin": 0.3335,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.1,
+            2.6
+          ],
+          "predicted_top5_s": [
+            2.601,
+            1.101,
+            3.891,
+            0.501,
+            2.001
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_trumpet_timid_dip_12",
+          "engine": "pms",
+          "instrument": "bb_trumpet",
+          "defect_category": "timid_dip",
+          "d_better": 0.888,
+          "d_worse": 1.868,
+          "margin": 0.98,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.25,
+            2.85
+          ],
+          "predicted_top5_s": [
+            1.251,
+            2.851,
+            2.291,
+            1.621,
+            0.031
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "vox_soprano_pop_formant_snap_13",
+          "engine": "vox",
+          "instrument": "soprano_pop",
+          "defect_category": "vox_formant_defect",
+          "d_better": 0.9885,
+          "d_worse": 8.5059,
+          "margin": 7.5174,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            0.65,
+            1.35
+          ],
+          "predicted_top5_s": [
+            0.631,
+            1.361,
+            1.001,
+            1.731,
+            0.041
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "vox_alto_soul_glottal_phase_14",
+          "engine": "vox",
+          "instrument": "alto_soul",
+          "defect_category": "vox_formant_defect",
+          "d_better": 1.0235,
+          "d_worse": 5.6188,
+          "margin": 4.5952,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            0.6,
+            1.35
+          ],
+          "predicted_top5_s": [
+            1.351,
+            0.621,
+            1.971,
+            0.121,
+            0.991
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "vox_pms_opera_diva_formant_dip_15",
+          "engine": "vox",
+          "instrument": "opera_diva",
+          "defect_category": "vox_formant_defect",
+          "d_better": 0.9822,
+          "d_worse": 2.0887,
+          "margin": 1.1065,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            0.85,
+            2.15
+          ],
+          "predicted_top5_s": [
+            2.151,
+            0.851,
+            1.371,
+            2.551,
+            2.911
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        }
+      ]
+    },
+    {
+      "scorer": "incumbent_spectral_centroid_l1_hz",
+      "num_pairs": 15,
+      "correct": 5,
+      "pairwise_accuracy": 0.3333,
+      "recall_at_5": 0.9,
+      "recall_hits": 27,
+      "recall_total": 30,
+      "latency_ms_per_clip_mean": 11.885,
+      "latency_ms_per_clip_p95": 16.643,
+      "peak_rss_mb": 124.64,
+      "per_category": {
+        "guitar_amp_eq": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "knob_twist_sweep": {
+          "correct": 0,
+          "total": 3,
+          "accuracy": 0.0
+        },
+        "phase_collapse": {
+          "correct": 0,
+          "total": 3,
+          "accuracy": 0.0
+        },
+        "timid_dip": {
+          "correct": 0,
+          "total": 3,
+          "accuracy": 0.0
+        },
+        "vox_formant_defect": {
+          "correct": 2,
+          "total": 3,
+          "accuracy": 0.6667
+        }
+      },
+      "per_engine": {
+        "pms": {
+          "correct": 3,
+          "total": 12,
+          "accuracy": 0.25
+        },
+        "vox": {
+          "correct": 2,
+          "total": 3,
+          "accuracy": 0.6667
+        }
+      },
+      "per_pair": [
+        {
+          "pair_id": "pms_flugelhorn_phase_collapse_01",
+          "engine": "pms",
+          "instrument": "bb_flugelhorn",
+          "defect_category": "phase_collapse",
+          "d_better": 66.5705,
+          "d_worse": 17.5078,
+          "margin": -49.0626,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.4,
+            2.85
+          ],
+          "predicted_top5_s": [
+            1.551,
+            2.691,
+            1.191,
+            0.761,
+            3.061
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_trumpet_phase_collapse_02",
+          "engine": "pms",
+          "instrument": "bb_trumpet",
+          "defect_category": "phase_collapse",
+          "d_better": 65.4483,
+          "d_worse": 10.6402,
+          "margin": -54.8081,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.25,
+            2.9
+          ],
+          "predicted_top5_s": [
+            3.031,
+            1.111,
+            1.471,
+            2.671,
+            2.191
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_sax_phase_collapse_03",
+          "engine": "pms",
+          "instrument": "tenor_sax",
+          "defect_category": "phase_collapse",
+          "d_better": 179.8221,
+          "d_worse": 25.6094,
+          "margin": -154.2127,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.1,
+            2.75
+          ],
+          "predicted_top5_s": [
+            1.261,
+            2.611,
+            0.901,
+            1.861,
+            3.921
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_flugelhorn_knob_twist_04",
+          "engine": "pms",
+          "instrument": "bb_flugelhorn",
+          "defect_category": "knob_twist_sweep",
+          "d_better": 78.1977,
+          "d_worse": 17.0792,
+          "margin": -61.1185,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.2,
+            2.7
+          ],
+          "predicted_top5_s": [
+            1.161,
+            2.681,
+            3.471,
+            2.061,
+            0.541
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_violin_knob_twist_05",
+          "engine": "pms",
+          "instrument": "solo_violin",
+          "defect_category": "knob_twist_sweep",
+          "d_better": 157.9099,
+          "d_worse": 26.622,
+          "margin": -131.2879,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.3,
+            2.8
+          ],
+          "predicted_top5_s": [
+            2.841,
+            1.351,
+            0.131,
+            3.661,
+            0.871
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_flute_knob_twist_06",
+          "engine": "pms",
+          "instrument": "flute",
+          "defect_category": "knob_twist_sweep",
+          "d_better": 56.8126,
+          "d_worse": 10.5699,
+          "margin": -46.2427,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.15,
+            2.65
+          ],
+          "predicted_top5_s": [
+            1.191,
+            2.591,
+            0.731,
+            2.141,
+            1.681
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_cello_guitar_amp_eq_07",
+          "engine": "pms",
+          "instrument": "solo_cello",
+          "defect_category": "guitar_amp_eq",
+          "d_better": 92.5228,
+          "d_worse": 326.8179,
+          "margin": 234.2951,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.4,
+            2.9
+          ],
+          "predicted_top5_s": [
+            0.351,
+            3.071,
+            2.021,
+            1.081,
+            3.661
+          ],
+          "recall_hits": 1,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_violin_guitar_amp_eq_08",
+          "engine": "pms",
+          "instrument": "solo_violin",
+          "defect_category": "guitar_amp_eq",
+          "d_better": 152.1627,
+          "d_worse": 177.4954,
+          "margin": 25.3327,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.2,
+            2.75
+          ],
+          "predicted_top5_s": [
+            2.701,
+            2.341,
+            3.351,
+            1.951,
+            0.891
+          ],
+          "recall_hits": 1,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_bench_cello_guitar_amp_eq_09",
+          "engine": "pms",
+          "instrument": "solo_cello",
+          "defect_category": "guitar_amp_eq",
+          "d_better": 57.8704,
+          "d_worse": 368.6878,
+          "margin": 310.8174,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.15,
+            2.4
+          ],
+          "predicted_top5_s": [
+            3.201,
+            2.781,
+            1.691,
+            1.231,
+            2.061
+          ],
+          "recall_hits": 1,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_flugelhorn_timid_dip_10",
+          "engine": "pms",
+          "instrument": "bb_flugelhorn",
+          "defect_category": "timid_dip",
+          "d_better": 68.8231,
+          "d_worse": 21.0315,
+          "margin": -47.7917,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.35,
+            2.75
+          ],
+          "predicted_top5_s": [
+            1.341,
+            2.741,
+            0.891,
+            1.861,
+            2.301
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_violin_timid_dip_11",
+          "engine": "pms",
+          "instrument": "solo_violin",
+          "defect_category": "timid_dip",
+          "d_better": 143.277,
+          "d_worse": 50.4466,
+          "margin": -92.8303,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.1,
+            2.6
+          ],
+          "predicted_top5_s": [
+            2.601,
+            1.101,
+            1.541,
+            3.501,
+            0.491
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_trumpet_timid_dip_12",
+          "engine": "pms",
+          "instrument": "bb_trumpet",
+          "defect_category": "timid_dip",
+          "d_better": 82.0826,
+          "d_worse": 26.0606,
+          "margin": -56.0219,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.25,
+            2.85
+          ],
+          "predicted_top5_s": [
+            1.251,
+            2.841,
+            2.381,
+            0.761,
+            1.891
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "vox_soprano_pop_formant_snap_13",
+          "engine": "vox",
+          "instrument": "soprano_pop",
+          "defect_category": "vox_formant_defect",
+          "d_better": 49.7378,
+          "d_worse": 664.8122,
+          "margin": 615.0744,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            0.65,
+            1.35
+          ],
+          "predicted_top5_s": [
+            0.631,
+            1.361,
+            1.811,
+            0.271,
+            0.991
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "vox_alto_soul_glottal_phase_14",
+          "engine": "vox",
+          "instrument": "alto_soul",
+          "defect_category": "vox_formant_defect",
+          "d_better": 55.8803,
+          "d_worse": 79.3724,
+          "margin": 23.4921,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            0.6,
+            1.35
+          ],
+          "predicted_top5_s": [
+            1.361,
+            0.571,
+            1.971,
+            0.021,
+            0.981
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "vox_pms_opera_diva_formant_dip_15",
+          "engine": "vox",
+          "instrument": "opera_diva",
+          "defect_category": "vox_formant_defect",
+          "d_better": 99.1272,
+          "d_worse": 42.7775,
+          "margin": -56.3497,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            0.85,
+            2.15
+          ],
+          "predicted_top5_s": [
+            0.841,
+            2.161,
+            1.771,
+            2.551,
+            0.151
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        }
+      ]
+    }
+  ],
+  "j0_controls": [
+    {
+      "scorer": "j0:full",
+      "num_pairs": 15,
+      "correct": 15,
+      "pairwise_accuracy": 1.0,
+      "recall_at_5": 0.8,
+      "recall_hits": 24,
+      "recall_total": 30,
+      "latency_ms_per_clip_mean": 18.492,
+      "latency_ms_per_clip_p95": 24.058,
+      "peak_rss_mb": 169.5,
+      "per_category": {
+        "guitar_amp_eq": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "knob_twist_sweep": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "phase_collapse": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "timid_dip": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "vox_formant_defect": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        }
+      },
+      "per_engine": {
+        "pms": {
+          "correct": 12,
+          "total": 12,
+          "accuracy": 1.0
+        },
+        "vox": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        }
+      },
+      "per_pair": [
+        {
+          "pair_id": "pms_flugelhorn_phase_collapse_01",
+          "engine": "pms",
+          "instrument": "bb_flugelhorn",
+          "defect_category": "phase_collapse",
+          "d_better": 0.2322,
+          "d_worse": 3.1617,
+          "margin": 2.9294,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.4,
+            2.85
+          ],
+          "predicted_top5_s": [
+            2.14,
+            3.98,
+            1.2,
+            3.26,
+            0.38
+          ],
+          "recall_hits": 1,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_trumpet_phase_collapse_02",
+          "engine": "pms",
+          "instrument": "bb_trumpet",
+          "defect_category": "phase_collapse",
+          "d_better": 0.1928,
+          "d_worse": 1.5529,
+          "margin": 1.3601,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.25,
+            2.9
+          ],
+          "predicted_top5_s": [
+            2.76,
+            1.2,
+            0.26,
+            3.6,
+            2.08
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_sax_phase_collapse_03",
+          "engine": "pms",
+          "instrument": "tenor_sax",
+          "defect_category": "phase_collapse",
+          "d_better": 0.2669,
+          "d_worse": 1.3339,
+          "margin": 1.067,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.1,
+            2.75
+          ],
+          "predicted_top5_s": [
+            1.02,
+            2.58,
+            0.26,
+            1.74,
+            3.76
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_flugelhorn_knob_twist_04",
+          "engine": "pms",
+          "instrument": "bb_flugelhorn",
+          "defect_category": "knob_twist_sweep",
+          "d_better": 0.2301,
+          "d_worse": 0.604,
+          "margin": 0.3739,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.2,
+            2.7
+          ],
+          "predicted_top5_s": [
+            2.68,
+            1.28
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_violin_knob_twist_05",
+          "engine": "pms",
+          "instrument": "solo_violin",
+          "defect_category": "knob_twist_sweep",
+          "d_better": 0.2925,
+          "d_worse": 0.3397,
+          "margin": 0.0471,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.3,
+            2.8
+          ],
+          "predicted_top5_s": [
+            2.86,
+            1.26
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_flute_knob_twist_06",
+          "engine": "pms",
+          "instrument": "flute",
+          "defect_category": "knob_twist_sweep",
+          "d_better": 0.174,
+          "d_worse": 0.5345,
+          "margin": 0.3606,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.15,
+            2.65
+          ],
+          "predicted_top5_s": [
+            1.16,
+            2.56
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_cello_guitar_amp_eq_07",
+          "engine": "pms",
+          "instrument": "solo_cello",
+          "defect_category": "guitar_amp_eq",
+          "d_better": 0.4252,
+          "d_worse": 2.0029,
+          "margin": 1.5778,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.4,
+            2.9
+          ],
+          "predicted_top5_s": [
+            0.1,
+            3.72,
+            1.04,
+            1.86,
+            2.52
+          ],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_violin_guitar_amp_eq_08",
+          "engine": "pms",
+          "instrument": "solo_violin",
+          "defect_category": "guitar_amp_eq",
+          "d_better": 0.2002,
+          "d_worse": 1.7889,
+          "margin": 1.5887,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.2,
+            2.75
+          ],
+          "predicted_top5_s": [
+            1.5,
+            3.3,
+            0.8,
+            2.48,
+            3.94
+          ],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_bench_cello_guitar_amp_eq_09",
+          "engine": "pms",
+          "instrument": "solo_cello",
+          "defect_category": "guitar_amp_eq",
+          "d_better": 0.289,
+          "d_worse": 1.8097,
+          "margin": 1.5207,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.15,
+            2.4
+          ],
+          "predicted_top5_s": [
+            0.46,
+            2.74,
+            3.48,
+            1.24,
+            2.1
+          ],
+          "recall_hits": 1,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_flugelhorn_timid_dip_10",
+          "engine": "pms",
+          "instrument": "bb_flugelhorn",
+          "defect_category": "timid_dip",
+          "d_better": 0.1994,
+          "d_worse": 0.4779,
+          "margin": 0.2785,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.35,
+            2.75
+          ],
+          "predicted_top5_s": [
+            2.74,
+            1.32
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_violin_timid_dip_11",
+          "engine": "pms",
+          "instrument": "solo_violin",
+          "defect_category": "timid_dip",
+          "d_better": 0.2659,
+          "d_worse": 0.4182,
+          "margin": 0.1523,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.1,
+            2.6
+          ],
+          "predicted_top5_s": [
+            2.6,
+            1.1
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_trumpet_timid_dip_12",
+          "engine": "pms",
+          "instrument": "bb_trumpet",
+          "defect_category": "timid_dip",
+          "d_better": 0.1795,
+          "d_worse": 0.5335,
+          "margin": 0.3539,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.25,
+            2.85
+          ],
+          "predicted_top5_s": [
+            1.24,
+            2.86
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "vox_soprano_pop_formant_snap_13",
+          "engine": "vox",
+          "instrument": "soprano_pop",
+          "defect_category": "vox_formant_defect",
+          "d_better": 0.1765,
+          "d_worse": 2.0867,
+          "margin": 1.9101,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            0.65,
+            1.35
+          ],
+          "predicted_top5_s": [
+            1.22,
+            0.52
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "vox_alto_soul_glottal_phase_14",
+          "engine": "vox",
+          "instrument": "alto_soul",
+          "defect_category": "vox_formant_defect",
+          "d_better": 0.1092,
+          "d_worse": 2.403,
+          "margin": 2.2938,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            0.6,
+            1.35
+          ],
+          "predicted_top5_s": [
+            0.46,
+            1.22,
+            1.98
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "vox_pms_opera_diva_formant_dip_15",
+          "engine": "vox",
+          "instrument": "opera_diva",
+          "defect_category": "vox_formant_defect",
+          "d_better": 0.2695,
+          "d_worse": 0.7046,
+          "margin": 0.4351,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            0.85,
+            2.15
+          ],
+          "predicted_top5_s": [
+            2.14,
+            0.84
+          ],
+          "recall_hits": 2,
+          "recall_total": 2
+        }
+      ]
+    },
+    {
+      "scorer": "j0:mel_only",
+      "num_pairs": 15,
+      "correct": 9,
+      "pairwise_accuracy": 0.6,
+      "recall_at_5": null,
+      "recall_hits": 0,
+      "recall_total": 0,
+      "latency_ms_per_clip_mean": 22.852,
+      "latency_ms_per_clip_p95": 36.551,
+      "peak_rss_mb": 169.5,
+      "per_category": {
+        "guitar_amp_eq": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "knob_twist_sweep": {
+          "correct": 0,
+          "total": 3,
+          "accuracy": 0.0
+        },
+        "phase_collapse": {
+          "correct": 0,
+          "total": 3,
+          "accuracy": 0.0
+        },
+        "timid_dip": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "vox_formant_defect": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        }
+      },
+      "per_engine": {
+        "pms": {
+          "correct": 6,
+          "total": 12,
+          "accuracy": 0.5
+        },
+        "vox": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        }
+      },
+      "per_pair": [
+        {
+          "pair_id": "pms_flugelhorn_phase_collapse_01",
+          "engine": "pms",
+          "instrument": "bb_flugelhorn",
+          "defect_category": "phase_collapse",
+          "d_better": 1.1056,
+          "d_worse": 0.8227,
+          "margin": -0.2828,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.4,
+            2.85
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_trumpet_phase_collapse_02",
+          "engine": "pms",
+          "instrument": "bb_trumpet",
+          "defect_category": "phase_collapse",
+          "d_better": 0.831,
+          "d_worse": 0.7527,
+          "margin": -0.0783,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.25,
+            2.9
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_sax_phase_collapse_03",
+          "engine": "pms",
+          "instrument": "tenor_sax",
+          "defect_category": "phase_collapse",
+          "d_better": 1.4929,
+          "d_worse": 0.89,
+          "margin": -0.6029,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.1,
+            2.75
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_flugelhorn_knob_twist_04",
+          "engine": "pms",
+          "instrument": "bb_flugelhorn",
+          "defect_category": "knob_twist_sweep",
+          "d_better": 1.0402,
+          "d_worse": 0.7886,
+          "margin": -0.2517,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.2,
+            2.7
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_violin_knob_twist_05",
+          "engine": "pms",
+          "instrument": "solo_violin",
+          "defect_category": "knob_twist_sweep",
+          "d_better": 1.4811,
+          "d_worse": 0.1752,
+          "margin": -1.3059,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.3,
+            2.8
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_flute_knob_twist_06",
+          "engine": "pms",
+          "instrument": "flute",
+          "defect_category": "knob_twist_sweep",
+          "d_better": 1.1047,
+          "d_worse": 0.3022,
+          "margin": -0.8025,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.15,
+            2.65
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_cello_guitar_amp_eq_07",
+          "engine": "pms",
+          "instrument": "solo_cello",
+          "defect_category": "guitar_amp_eq",
+          "d_better": 1.2141,
+          "d_worse": 3.066,
+          "margin": 1.8519,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.4,
+            2.9
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_violin_guitar_amp_eq_08",
+          "engine": "pms",
+          "instrument": "solo_violin",
+          "defect_category": "guitar_amp_eq",
+          "d_better": 0.7804,
+          "d_worse": 3.6192,
+          "margin": 2.8388,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.2,
+            2.75
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_bench_cello_guitar_amp_eq_09",
+          "engine": "pms",
+          "instrument": "solo_cello",
+          "defect_category": "guitar_amp_eq",
+          "d_better": 1.0292,
+          "d_worse": 3.9669,
+          "margin": 2.9377,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.15,
+            2.4
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_flugelhorn_timid_dip_10",
+          "engine": "pms",
+          "instrument": "bb_flugelhorn",
+          "defect_category": "timid_dip",
+          "d_better": 1.097,
+          "d_worse": 1.5637,
+          "margin": 0.4668,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.35,
+            2.75
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_violin_timid_dip_11",
+          "engine": "pms",
+          "instrument": "solo_violin",
+          "defect_category": "timid_dip",
+          "d_better": 1.2158,
+          "d_worse": 1.5362,
+          "margin": 0.3204,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.1,
+            2.6
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_trumpet_timid_dip_12",
+          "engine": "pms",
+          "instrument": "bb_trumpet",
+          "defect_category": "timid_dip",
+          "d_better": 0.8498,
+          "d_worse": 1.7944,
+          "margin": 0.9446,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.25,
+            2.85
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "vox_soprano_pop_formant_snap_13",
+          "engine": "vox",
+          "instrument": "soprano_pop",
+          "defect_category": "vox_formant_defect",
+          "d_better": 0.6678,
+          "d_worse": 6.5362,
+          "margin": 5.8684,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            0.65,
+            1.35
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "vox_alto_soul_glottal_phase_14",
+          "engine": "vox",
+          "instrument": "alto_soul",
+          "defect_category": "vox_formant_defect",
+          "d_better": 0.6902,
+          "d_worse": 4.1222,
+          "margin": 3.432,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            0.6,
+            1.35
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "vox_pms_opera_diva_formant_dip_15",
+          "engine": "vox",
+          "instrument": "opera_diva",
+          "defect_category": "vox_formant_defect",
+          "d_better": 0.9393,
+          "d_worse": 2.0088,
+          "margin": 1.0695,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            0.85,
+            2.15
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        }
+      ]
+    },
+    {
+      "scorer": "j0:untrained_random",
+      "num_pairs": 15,
+      "correct": 14,
+      "pairwise_accuracy": 0.9333,
+      "recall_at_5": null,
+      "recall_hits": 0,
+      "recall_total": 0,
+      "latency_ms_per_clip_mean": 19.634,
+      "latency_ms_per_clip_p95": 26.173,
+      "peak_rss_mb": 169.5,
+      "per_category": {
+        "guitar_amp_eq": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "knob_twist_sweep": {
+          "correct": 2,
+          "total": 3,
+          "accuracy": 0.6667
+        },
+        "phase_collapse": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "timid_dip": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "vox_formant_defect": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        }
+      },
+      "per_engine": {
+        "pms": {
+          "correct": 11,
+          "total": 12,
+          "accuracy": 0.9167
+        },
+        "vox": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        }
+      },
+      "per_pair": [
+        {
+          "pair_id": "pms_flugelhorn_phase_collapse_01",
+          "engine": "pms",
+          "instrument": "bb_flugelhorn",
+          "defect_category": "phase_collapse",
+          "d_better": 0.1832,
+          "d_worse": 1.9403,
+          "margin": 1.7571,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.4,
+            2.85
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_trumpet_phase_collapse_02",
+          "engine": "pms",
+          "instrument": "bb_trumpet",
+          "defect_category": "phase_collapse",
+          "d_better": 0.1287,
+          "d_worse": 0.8698,
+          "margin": 0.7411,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.25,
+            2.9
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_sax_phase_collapse_03",
+          "engine": "pms",
+          "instrument": "tenor_sax",
+          "defect_category": "phase_collapse",
+          "d_better": 0.2046,
+          "d_worse": 0.6614,
+          "margin": 0.4568,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.1,
+            2.75
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_flugelhorn_knob_twist_04",
+          "engine": "pms",
+          "instrument": "bb_flugelhorn",
+          "defect_category": "knob_twist_sweep",
+          "d_better": 0.1688,
+          "d_worse": 0.2793,
+          "margin": 0.1105,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.2,
+            2.7
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_violin_knob_twist_05",
+          "engine": "pms",
+          "instrument": "solo_violin",
+          "defect_category": "knob_twist_sweep",
+          "d_better": 0.2066,
+          "d_worse": 0.1926,
+          "margin": -0.014,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.3,
+            2.8
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_flute_knob_twist_06",
+          "engine": "pms",
+          "instrument": "flute",
+          "defect_category": "knob_twist_sweep",
+          "d_better": 0.141,
+          "d_worse": 0.145,
+          "margin": 0.0039,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.15,
+            2.65
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_cello_guitar_amp_eq_07",
+          "engine": "pms",
+          "instrument": "solo_cello",
+          "defect_category": "guitar_amp_eq",
+          "d_better": 0.2291,
+          "d_worse": 1.0207,
+          "margin": 0.7916,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.4,
+            2.9
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_violin_guitar_amp_eq_08",
+          "engine": "pms",
+          "instrument": "solo_violin",
+          "defect_category": "guitar_amp_eq",
+          "d_better": 0.1062,
+          "d_worse": 0.9893,
+          "margin": 0.8831,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.2,
+            2.75
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_bench_cello_guitar_amp_eq_09",
+          "engine": "pms",
+          "instrument": "solo_cello",
+          "defect_category": "guitar_amp_eq",
+          "d_better": 0.1728,
+          "d_worse": 1.0354,
+          "margin": 0.8627,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.15,
+            2.4
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_flugelhorn_timid_dip_10",
+          "engine": "pms",
+          "instrument": "bb_flugelhorn",
+          "defect_category": "timid_dip",
+          "d_better": 0.1715,
+          "d_worse": 0.2574,
+          "margin": 0.0859,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.35,
+            2.75
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_violin_timid_dip_11",
+          "engine": "pms",
+          "instrument": "solo_violin",
+          "defect_category": "timid_dip",
+          "d_better": 0.1971,
+          "d_worse": 0.3088,
+          "margin": 0.1117,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.1,
+            2.6
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_trumpet_timid_dip_12",
+          "engine": "pms",
+          "instrument": "bb_trumpet",
+          "defect_category": "timid_dip",
+          "d_better": 0.1392,
+          "d_worse": 0.3022,
+          "margin": 0.1631,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.25,
+            2.85
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "vox_soprano_pop_formant_snap_13",
+          "engine": "vox",
+          "instrument": "soprano_pop",
+          "defect_category": "vox_formant_defect",
+          "d_better": 0.1132,
+          "d_worse": 1.2511,
+          "margin": 1.1379,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            0.65,
+            1.35
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "vox_alto_soul_glottal_phase_14",
+          "engine": "vox",
+          "instrument": "alto_soul",
+          "defect_category": "vox_formant_defect",
+          "d_better": 0.0894,
+          "d_worse": 1.3464,
+          "margin": 1.257,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            0.6,
+            1.35
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "vox_pms_opera_diva_formant_dip_15",
+          "engine": "vox",
+          "instrument": "opera_diva",
+          "defect_category": "vox_formant_defect",
+          "d_better": 0.1845,
+          "d_worse": 0.4157,
+          "margin": 0.2312,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            0.85,
+            2.15
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        }
+      ]
+    },
+    {
+      "scorer": "j0:shuffled_correspondence",
+      "num_pairs": 15,
+      "correct": 12,
+      "pairwise_accuracy": 0.8,
+      "recall_at_5": null,
+      "recall_hits": 0,
+      "recall_total": 0,
+      "latency_ms_per_clip_mean": 18.976,
+      "latency_ms_per_clip_p95": 29.135,
+      "peak_rss_mb": 169.5,
+      "per_category": {
+        "guitar_amp_eq": {
+          "correct": 2,
+          "total": 3,
+          "accuracy": 0.6667
+        },
+        "knob_twist_sweep": {
+          "correct": 2,
+          "total": 3,
+          "accuracy": 0.6667
+        },
+        "phase_collapse": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "timid_dip": {
+          "correct": 2,
+          "total": 3,
+          "accuracy": 0.6667
+        },
+        "vox_formant_defect": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        }
+      },
+      "per_engine": {
+        "pms": {
+          "correct": 9,
+          "total": 12,
+          "accuracy": 0.75
+        },
+        "vox": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        }
+      },
+      "per_pair": [
+        {
+          "pair_id": "pms_flugelhorn_phase_collapse_01",
+          "engine": "pms",
+          "instrument": "bb_flugelhorn",
+          "defect_category": "phase_collapse",
+          "d_better": 4.2182,
+          "d_worse": 6.1466,
+          "margin": 1.9284,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.4,
+            2.85
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_trumpet_phase_collapse_02",
+          "engine": "pms",
+          "instrument": "bb_trumpet",
+          "defect_category": "phase_collapse",
+          "d_better": 4.595,
+          "d_worse": 5.0671,
+          "margin": 0.4721,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.25,
+            2.9
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_sax_phase_collapse_03",
+          "engine": "pms",
+          "instrument": "tenor_sax",
+          "defect_category": "phase_collapse",
+          "d_better": 4.3692,
+          "d_worse": 4.6576,
+          "margin": 0.2884,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.1,
+            2.75
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_flugelhorn_knob_twist_04",
+          "engine": "pms",
+          "instrument": "bb_flugelhorn",
+          "defect_category": "knob_twist_sweep",
+          "d_better": 5.0753,
+          "d_worse": 5.1463,
+          "margin": 0.071,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.2,
+            2.7
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_violin_knob_twist_05",
+          "engine": "pms",
+          "instrument": "solo_violin",
+          "defect_category": "knob_twist_sweep",
+          "d_better": 5.7544,
+          "d_worse": 5.6509,
+          "margin": -0.1035,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.3,
+            2.8
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_flute_knob_twist_06",
+          "engine": "pms",
+          "instrument": "flute",
+          "defect_category": "knob_twist_sweep",
+          "d_better": 4.3199,
+          "d_worse": 4.4665,
+          "margin": 0.1466,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.15,
+            2.65
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_cello_guitar_amp_eq_07",
+          "engine": "pms",
+          "instrument": "solo_cello",
+          "defect_category": "guitar_amp_eq",
+          "d_better": 3.9393,
+          "d_worse": 4.1548,
+          "margin": 0.2156,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.4,
+            2.9
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_violin_guitar_amp_eq_08",
+          "engine": "pms",
+          "instrument": "solo_violin",
+          "defect_category": "guitar_amp_eq",
+          "d_better": 4.9489,
+          "d_worse": 5.2297,
+          "margin": 0.2807,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.2,
+            2.75
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_bench_cello_guitar_amp_eq_09",
+          "engine": "pms",
+          "instrument": "solo_cello",
+          "defect_category": "guitar_amp_eq",
+          "d_better": 4.4017,
+          "d_worse": 4.3691,
+          "margin": -0.0326,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.15,
+            2.4
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_flugelhorn_timid_dip_10",
+          "engine": "pms",
+          "instrument": "bb_flugelhorn",
+          "defect_category": "timid_dip",
+          "d_better": 5.4663,
+          "d_worse": 5.6931,
+          "margin": 0.2268,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.35,
+            2.75
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_violin_timid_dip_11",
+          "engine": "pms",
+          "instrument": "solo_violin",
+          "defect_category": "timid_dip",
+          "d_better": 4.3988,
+          "d_worse": 4.4632,
+          "margin": 0.0644,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            1.1,
+            2.6
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "pms_trumpet_timid_dip_12",
+          "engine": "pms",
+          "instrument": "bb_trumpet",
+          "defect_category": "timid_dip",
+          "d_better": 6.0386,
+          "d_worse": 5.9534,
+          "margin": -0.0852,
+          "correct": false,
+          "known_defect_timestamps_s": [
+            1.25,
+            2.85
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "vox_soprano_pop_formant_snap_13",
+          "engine": "vox",
+          "instrument": "soprano_pop",
+          "defect_category": "vox_formant_defect",
+          "d_better": 2.4572,
+          "d_worse": 4.8423,
+          "margin": 2.3851,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            0.65,
+            1.35
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "vox_alto_soul_glottal_phase_14",
+          "engine": "vox",
+          "instrument": "alto_soul",
+          "defect_category": "vox_formant_defect",
+          "d_better": 1.6069,
+          "d_worse": 4.0956,
+          "margin": 2.4888,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            0.6,
+            1.35
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        },
+        {
+          "pair_id": "vox_pms_opera_diva_formant_dip_15",
+          "engine": "vox",
+          "instrument": "opera_diva",
+          "defect_category": "vox_formant_defect",
+          "d_better": 2.9129,
+          "d_worse": 3.3644,
+          "margin": 0.4515,
+          "correct": true,
+          "known_defect_timestamps_s": [
+            0.85,
+            2.15
+          ],
+          "predicted_top5_s": [],
+          "recall_hits": 0,
+          "recall_total": 2
+        }
+      ]
+    }
+  ]
+}

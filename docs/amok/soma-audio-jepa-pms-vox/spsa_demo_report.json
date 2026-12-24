@@ -1,0 +1,282 @@
+{
+  "verdict": {
+    "verdict": "KEEP",
+    "engine": "vox",
+    "instrument": "opera_diva",
+    "before_energy": 1.7495468191802501,
+    "after_energy": 1.4340618915855885,
+    "delta_energy": -0.3154849275946616,
+    "before_mel_db": 1.8411880731582642,
+    "after_mel_db": 1.6860625743865967,
+    "gate_passed": true,
+    "reason": "KEEP: energy improved by 0.31548 with 0 crackles and no severe regression",
+    "artifacts": {
+      "baseline_wav": "/tmp/spsa_opera_demo/baseline.wav",
+      "best_wav": "/tmp/spsa_opera_demo/best.wav",
+      "best_events": "/tmp/spsa_opera_demo/best.events",
+      "out_dir": "/tmp/spsa_opera_demo",
+      "report_json": "/tmp/spsa_opera_demo/forge_report.json",
+      "cand_wav": "/tmp/spsa_opera_demo/best.wav"
+    }
+  },
+  "before_score": {
+    "engine": "vox",
+    "instrument": "opera_diva",
+    "ref_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/vox_pms_opera_diva_formant_dip_15__ref.wav",
+    "cand_path": "/tmp/spsa_opera_demo/baseline.wav",
+    "latent_l2": 2.6648354530334473,
+    "transition_surprise_mean": 0.7867537140846252,
+    "transition_surprise_p95": 2.1876916885375977,
+    "phase_coherence_err": 0.11494273692369461,
+    "waveform_skew_err": 0.08565984666347504,
+    "mel_l1_db": 1.8411880731582642,
+    "composite_energy": 1.7495468191802501,
+    "elapsed_ms": 31.213166192173958,
+    "top_anomalies": [
+      {
+        "time_s": 2.14,
+        "window_s": 0.12,
+        "surprise_z": 3.624208450317383,
+        "latent_dist": 4.750131607055664,
+        "skew_err": 0.1398874670267105,
+        "phase_err": 0.3195701539516449,
+        "mel_err_db": 2.1256089210510254,
+        "severity": "breaks_the_illusion",
+        "likely_mechanism": "filter_knob_twist"
+      },
+      {
+        "time_s": 1.16,
+        "window_s": 0.18,
+        "surprise_z": 2.7441625595092773,
+        "latent_dist": 3.9454896450042725,
+        "skew_err": 0.06711183488368988,
+        "phase_err": 0.1467471420764923,
+        "mel_err_db": 2.185964584350586,
+        "severity": "clear",
+        "likely_mechanism": "filter_knob_twist"
+      },
+      {
+        "time_s": 3.08,
+        "window_s": 0.14,
+        "surprise_z": 1.7404037714004517,
+        "latent_dist": 4.415267467498779,
+        "skew_err": 0.10435401648283005,
+        "phase_err": 0.13002505898475647,
+        "mel_err_db": 3.102776050567627,
+        "severity": "clear",
+        "likely_mechanism": "filter_knob_twist"
+      },
+      {
+        "time_s": 0.02,
+        "window_s": 0.06,
+        "surprise_z": 0.0,
+        "latent_dist": 4.297478675842285,
+        "skew_err": 0.1275835484266281,
+        "phase_err": 0.11179214715957642,
+        "mel_err_db": 6.546925067901611,
+        "severity": "clear",
+        "likely_mechanism": "guitar_amp_eq_imbalance"
+      }
+    ],
+    "meta": {
+      "j0_mode": "full",
+      "active_frames": 154,
+      "total_frames": 154,
+      "ref_surprise_mean": 1.5452731847763062,
+      "cand_surprise_mean": 2.2326033115386963,
+      "active_rms_residual_db": 0.0
+    }
+  },
+  "after_score": {
+    "engine": "vox",
+    "instrument": "opera_diva",
+    "ref_path": "docs/amok/soma-audio-jepa-pms-vox/oracle_suite/wavs/vox_pms_opera_diva_formant_dip_15__ref.wav",
+    "cand_path": "/tmp/spsa_opera_demo/cand_03_n.wav",
+    "latent_l2": 2.385265350341797,
+    "transition_surprise_mean": 0.5116164684295654,
+    "transition_surprise_p95": 1.6565383672714233,
+    "phase_coherence_err": 0.08678563684225082,
+    "waveform_skew_err": 0.0746481865644455,
+    "mel_l1_db": 1.6860625743865967,
+    "composite_energy": 1.4340618915855885,
+    "elapsed_ms": 22.117833606898785,
+    "top_anomalies": [
+      {
+        "time_s": 2.14,
+        "window_s": 0.14,
+        "surprise_z": 2.0864365100860596,
+        "latent_dist": 4.578061103820801,
+        "skew_err": 0.121403768658638,
+        "phase_err": 0.2721936106681824,
+        "mel_err_db": 2.2620158195495605,
+        "severity": "clear",
+        "likely_mechanism": "filter_knob_twist"
+      },
+      {
+        "time_s": 1.12,
+        "window_s": 0.18,
+        "surprise_z": 2.4946279525756836,
+        "latent_dist": 3.494474172592163,
+        "skew_err": 0.0862661823630333,
+        "phase_err": 0.09812509268522263,
+        "mel_err_db": 1.8399897813796997,
+        "severity": "clear",
+        "likely_mechanism": "hf_crackle_or_swish"
+      },
+      {
+        "time_s": 3.08,
+        "window_s": 0.12,
+        "surprise_z": 1.4581092596054077,
+        "latent_dist": 4.429098129272461,
+        "skew_err": 0.1307344287633896,
+        "phase_err": 0.028052479028701782,
+        "mel_err_db": 3.2705180644989014,
+        "severity": "clear",
+        "likely_mechanism": "filter_knob_twist"
+      },
+      {
+        "time_s": 0.02,
+        "window_s": 0.06,
+        "surprise_z": 0.0,
+        "latent_dist": 4.227985382080078,
+        "skew_err": 0.13351969420909882,
+        "phase_err": 0.09112828969955444,
+        "mel_err_db": 6.309133052825928,
+        "severity": "clear",
+        "likely_mechanism": "guitar_amp_eq_imbalance"
+      }
+    ],
+    "meta": {
+      "j0_mode": "full",
+      "active_frames": 154,
+      "total_frames": 154,
+      "ref_surprise_mean": 1.5452731847763062,
+      "cand_surprise_mean": 1.9311344623565674,
+      "active_rms_residual_db": 0.0
+    }
+  },
+  "optimized_controls": {
+    "room_size": 0.47046167486879065,
+    "vibrato_env": 0.4585752964963708,
+    "vibrato_rate": 0.29553832513120937,
+    "tension": 0.5914247035036292,
+    "breathiness": 0.09953832513120933,
+    "mouth_opening": 0.6285752964963708,
+    "tone_shift": 0.4085752964963707,
+    "reverb_dry_wet": 0.1885752964963708
+  },
+  "history": [
+    {
+      "iter": 0,
+      "composite_energy": 1.7495468191802501,
+      "mel_l1_db": 1.8411880731582642,
+      "active_rms_residual_db": 0.0,
+      "controls": {
+        "room_size": 0.45,
+        "vibrato_env": 0.55,
+        "vibrato_rate": 0.316,
+        "tension": 0.5,
+        "breathiness": 0.12,
+        "mouth_opening": 0.72,
+        "tone_shift": 0.5,
+        "reverb_dry_wet": 0.28
+      }
+    },
+    {
+      "iter": 1,
+      "composite_energy": 1.511268699914217,
+      "mel_l1_db": 1.6772569417953491,
+      "active_rms_residual_db": 1.928654933106574e-15,
+      "controls": {
+        "room_size": 0.5245909189149466,
+        "vibrato_env": 0.4754090810850534,
+        "vibrato_rate": 0.2414090810850534,
+        "tension": 0.5745909189149466,
+        "breathiness": 0.0454090810850534,
+        "mouth_opening": 0.6454090810850533,
+        "tone_shift": 0.4254090810850534,
+        "reverb_dry_wet": 0.20540908108505343
+      }
+    },
+    {
+      "iter": 2,
+      "composite_energy": 1.511268699914217,
+      "mel_l1_db": 1.6772569417953491,
+      "active_rms_residual_db": 1.928654933106574e-15,
+      "controls": {
+        "room_size": 0.5245909189149466,
+        "vibrato_env": 0.4754090810850534,
+        "vibrato_rate": 0.2414090810850534,
+        "tension": 0.5745909189149466,
+        "breathiness": 0.0454090810850534,
+        "mouth_opening": 0.6454090810850533,
+        "tone_shift": 0.4254090810850534,
+        "reverb_dry_wet": 0.20540908108505343
+      }
+    },
+    {
+      "iter": 3,
+      "composite_energy": 1.4340618915855885,
+      "mel_l1_db": 1.6860625743865967,
+      "active_rms_residual_db": 1.928654933106574e-15,
+      "controls": {
+        "room_size": 0.47046167486879065,
+        "vibrato_env": 0.4585752964963708,
+        "vibrato_rate": 0.29553832513120937,
+        "tension": 0.5914247035036292,
+        "breathiness": 0.09953832513120933,
+        "mouth_opening": 0.6285752964963708,
+        "tone_shift": 0.4085752964963707,
+        "reverb_dry_wet": 0.1885752964963708
+      }
+    },
+    {
+      "iter": 4,
+      "composite_energy": 1.4340618915855885,
+      "mel_l1_db": 1.6860625743865967,
+      "active_rms_residual_db": 1.928654933106574e-15,
+      "controls": {
+        "room_size": 0.47046167486879065,
+        "vibrato_env": 0.4585752964963708,
+        "vibrato_rate": 0.29553832513120937,
+        "tension": 0.5914247035036292,
+        "breathiness": 0.09953832513120933,
+        "mouth_opening": 0.6285752964963708,
+        "tone_shift": 0.4085752964963707,
+        "reverb_dry_wet": 0.1885752964963708
+      }
+    },
+    {
+      "iter": 5,
+      "composite_energy": 1.4340618915855885,
+      "mel_l1_db": 1.6860625743865967,
+      "active_rms_residual_db": 1.928654933106574e-15,
+      "controls": {
+        "room_size": 0.47046167486879065,
+        "vibrato_env": 0.4585752964963708,
+        "vibrato_rate": 0.29553832513120937,
+        "tension": 0.5914247035036292,
+        "breathiness": 0.09953832513120933,
+        "mouth_opening": 0.6285752964963708,
+        "tone_shift": 0.4085752964963707,
+        "reverb_dry_wet": 0.1885752964963708
+      }
+    },
+    {
+      "iter": 6,
+      "composite_energy": 1.4340618915855885,
+      "mel_l1_db": 1.6860625743865967,
+      "active_rms_residual_db": 1.928654933106574e-15,
+      "controls": {
+        "room_size": 0.47046167486879065,
+        "vibrato_env": 0.4585752964963708,
+        "vibrato_rate": 0.29553832513120937,
+        "tension": 0.5914247035036292,
+        "breathiness": 0.09953832513120933,
+        "mouth_opening": 0.6285752964963708,
+        "tone_shift": 0.4085752964963707,
+        "reverb_dry_wet": 0.1885752964963708
+      }
+    }
+  ]
+}

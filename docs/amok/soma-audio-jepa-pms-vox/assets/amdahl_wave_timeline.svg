@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 420" width="980" height="420">
+  <rect width="980" height="420" rx="14" fill="#12141c" stroke="#262a3a" stroke-width="1.5"/>
+  <text x="32" y="40" fill="#eef0f6" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif" font-size="20" font-weight="700">AMOK Amdahl Execution Waves &amp; Critical-Path Timeline</text>
+  <text x="32" y="62" fill="#98a0b8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">Serial Spine → 4× Disjoint Parallel Blitz → Fresh Adversarial GAP_AUDITOR → 14/14 Closure → 150% Proof</text>
+  <rect x="30" y="92" width="172" height="264" rx="10" fill="#181b26" stroke="#e5b85b" stroke-opacity="0.55" stroke-width="1.4"/>
+  <rect x="30" y="92" width="172" height="32" rx="10" fill="#e5b85b" fill-opacity="0.16"/>
+  <text x="42" y="113" fill="#e5b85b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700">PHASE 0</text>
+  <text x="192" y="113" text-anchor="end" fill="#98a0b8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9.5">serial (N=1)</text>
+  <text x="42" y="146" fill="#eef0f6" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif" font-size="13.5" font-weight="700">Serial Spine</text>
+  <rect x="40" y="164" width="152" height="34" rx="6" fill="#12141c" stroke="#262a3a"/>
+  <text x="48" y="185" fill="#eef0f6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.2">schema.py + __init__.py</text>
+  <rect x="40" y="208" width="152" height="34" rx="6" fill="#12141c" stroke="#262a3a"/>
+  <text x="48" y="229" fill="#eef0f6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.2">Frozen dataclasses</text>
+  <rect x="40" y="252" width="152" height="34" rx="6" fill="#12141c" stroke="#262a3a"/>
+  <text x="48" y="273" fill="#eef0f6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.2">AMOK state ledgers</text>
+  <line x1="204" y1="224.0" x2="211" y2="224.0" stroke="#e5b85b" stroke-width="2"/>
+  <polygon points="215,224.0 209,220.0 209,228.0" fill="#e5b85b"/>
+  <rect x="217" y="92" width="172" height="264" rx="10" fill="#181b26" stroke="#5ce1e6" stroke-opacity="0.55" stroke-width="1.4"/>
+  <rect x="217" y="92" width="172" height="32" rx="10" fill="#5ce1e6" fill-opacity="0.16"/>
+  <text x="229" y="113" fill="#5ce1e6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700">WAVE 1</text>
+  <text x="379" y="113" text-anchor="end" fill="#98a0b8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9.5">parallel (N=4)</text>
+  <text x="229" y="146" fill="#eef0f6" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif" font-size="13.5" font-weight="700">4× Parallel Blitz</text>
+  <rect x="227" y="164" width="152" height="34" rx="6" fill="#12141c" stroke="#262a3a"/>
+  <text x="235" y="185" fill="#eef0f6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.2">S1: Oracle + BASE_CAMP</text>
+  <rect x="227" y="208" width="152" height="34" rx="6" fill="#12141c" stroke="#262a3a"/>
+  <text x="235" y="229" fill="#eef0f6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.2">S2: JEPA + Microscope</text>
+  <rect x="227" y="252" width="152" height="34" rx="6" fill="#12141c" stroke="#262a3a"/>
+  <text x="235" y="273" fill="#eef0f6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.2">S3: WPE + InvDynamics</text>
+  <rect x="227" y="296" width="152" height="34" rx="6" fill="#12141c" stroke="#262a3a"/>
+  <text x="235" y="317" fill="#eef0f6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.2">S4: Forge CLI + VOX</text>
+  <line x1="391" y1="224.0" x2="398" y2="224.0" stroke="#e5b85b" stroke-width="2"/>
+  <polygon points="402,224.0 396,220.0 396,228.0" fill="#e5b85b"/>
+  <rect x="404" y="92" width="172" height="264" rx="10" fill="#181b26" stroke="#f87171" stroke-opacity="0.55" stroke-width="1.4"/>
+  <rect x="404" y="92" width="172" height="32" rx="10" fill="#f87171" fill-opacity="0.16"/>
+  <text x="416" y="113" fill="#f87171" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700">PHASE 2</text>
+  <text x="566" y="113" text-anchor="end" fill="#98a0b8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9.5">audit → N=2 fix</text>
+  <text x="416" y="146" fill="#eef0f6" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif" font-size="13.5" font-weight="700">GAP_AUDITOR + Fix</text>
+  <rect x="414" y="164" width="152" height="34" rx="6" fill="#12141c" stroke="#262a3a"/>
+  <text x="422" y="185" fill="#eef0f6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.2">Fresh adversarial audit</text>
+  <rect x="414" y="208" width="152" height="34" rx="6" fill="#12141c" stroke="#262a3a"/>
+  <text x="422" y="229" fill="#eef0f6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.2">4 P0 / 6 P1 / 4 P2 found</text>
+  <rect x="414" y="252" width="152" height="34" rx="6" fill="#12141c" stroke="#262a3a"/>
+  <text x="422" y="273" fill="#eef0f6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.2">2× parallel closure</text>
+  <rect x="414" y="296" width="152" height="34" rx="6" fill="#12141c" stroke="#262a3a"/>
+  <text x="422" y="317" fill="#eef0f6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.2">14/14 gaps CLOSED</text>
+  <line x1="578" y1="224.0" x2="585" y2="224.0" stroke="#e5b85b" stroke-width="2"/>
+  <polygon points="589,224.0 583,220.0 583,228.0" fill="#e5b85b"/>
+  <rect x="591" y="92" width="172" height="264" rx="10" fill="#181b26" stroke="#e5b85b" stroke-opacity="0.55" stroke-width="1.4"/>
+  <rect x="591" y="92" width="172" height="32" rx="10" fill="#e5b85b" fill-opacity="0.16"/>
+  <text x="603" y="113" fill="#e5b85b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700">PHASE 3</text>
+  <text x="753" y="113" text-anchor="end" fill="#98a0b8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9.5">parallel (N=2)</text>
+  <text x="603" y="146" fill="#eef0f6" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif" font-size="13.5" font-weight="700">150% Sweep</text>
+  <rect x="601" y="164" width="152" height="34" rx="6" fill="#12141c" stroke="#262a3a"/>
+  <text x="609" y="185" fill="#eef0f6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.2">Disjoint leak-free train</text>
+  <rect x="601" y="208" width="152" height="34" rx="6" fill="#12141c" stroke="#262a3a"/>
+  <text x="609" y="229" fill="#eef0f6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.2">15/15 (100%) J0-Audio</text>
+  <rect x="601" y="252" width="152" height="34" rx="6" fill="#12141c" stroke="#262a3a"/>
+  <text x="609" y="273" fill="#eef0f6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.2">18/18 unittest PASS</text>
+  <line x1="765" y1="224.0" x2="772" y2="224.0" stroke="#e5b85b" stroke-width="2"/>
+  <polygon points="776,224.0 770,220.0 770,228.0" fill="#e5b85b"/>
+  <rect x="778" y="92" width="172" height="264" rx="10" fill="#181b26" stroke="#4ade80" stroke-opacity="0.55" stroke-width="1.4"/>
+  <rect x="778" y="92" width="172" height="32" rx="10" fill="#4ade80" fill-opacity="0.16"/>
+  <text x="790" y="113" fill="#4ade80" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700">PHASE 4</text>
+  <text x="940" y="113" text-anchor="end" fill="#98a0b8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9.5">final delivery</text>
+  <text x="790" y="146" fill="#eef0f6" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif" font-size="13.5" font-weight="700">Visual Review</text>
+  <rect x="788" y="164" width="152" height="34" rx="6" fill="#12141c" stroke="#262a3a"/>
+  <text x="796" y="185" fill="#eef0f6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.2">Live microscope + SPSA</text>
+  <rect x="788" y="208" width="152" height="34" rx="6" fill="#12141c" stroke="#262a3a"/>
+  <text x="796" y="229" fill="#eef0f6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.2">4 real data SVGs</text>
+  <rect x="788" y="252" width="152" height="34" rx="6" fill="#12141c" stroke="#262a3a"/>
+  <text x="796" y="273" fill="#eef0f6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.2">Standalone review.html</text>
+  <rect x="30" y="372" width="920" height="32" rx="8" fill="rgba(229,184,91,0.10)" stroke="#e5b85b" stroke-opacity="0.4"/>
+  <text x="490.0" y="392" text-anchor="middle" fill="#e5b85b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="700">Zero file overlap across Wave 1 (S1–S4) &amp; Phase 2 closure • 14/14 audit gaps verified CLOSED • ZERO_GAP_SIGNOFF</text>
+</svg>
