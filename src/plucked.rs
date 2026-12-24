@@ -1444,8 +1444,10 @@ fn pedal(pc: u8, k: i32) -> i32 {
 
 /// Warm body-cavity and nylon-nail wood-air floor for classical guitars.
 /// Two cascaded lowpass stages shape bipolar noise toward ~-9.4 dB/oct across
-/// 0.5-10 kHz, while a 3-stage 360 Hz highpass keeps bass fundamentals (E2=82 Hz)
-/// untouched. Strictly follows live string energy (fast decay on hand-mute).
+/// 0.5-10 kHz, a 3-stage 360 Hz highpass keeps bass fundamentals (E2=82 Hz)
+/// untouched, and a resonant 435 Hz top-plate/soundhole cavity mode concentrates
+/// the low-mid inter-harmonic warmth like a real fan-braced spruce top.
+/// Strictly follows live string energy (fast decay on hand-mute).
 struct WoodAir {
     a1: f64,
     a2: f64,
@@ -1462,13 +1464,24 @@ struct WoodAir {
     lp2_s: f64,
     hp_xs: [f64; 2],
     hp_ys: [f64; 2],
+    // Resonant ~435 Hz soundboard-cavity dipole mode (omnidirectional soundhole radiation)
+    cav_b0: f64,
+    cav_a1: f64,
+    cav_a2: f64,
+    cav_x1: f64,
+    cav_x2: f64,
+    cav_y1: f64,
+    cav_y2: f64,
 }
 
 impl WoodAir {
     fn new(fs: f64) -> Self {
+        let w = TWO_PI * 435.0 / fs;
+        let q = 28.0;
+        let al = w.sin() / (2.0 * q);
         Self {
             a1: 1.0 - (-TWO_PI * 290.0 / fs).exp(),
-            a2: 1.0 - (-TWO_PI * 1500.0 / fs).exp(),
+            a2: 1.0 - (-TWO_PI * 1850.0 / fs).exp(),
             hp_k: (-TWO_PI * 360.0 / fs).exp(),
             atk_k: 1.0 - (-1.0 / (0.008 * fs)).exp(),
             rel_hold_k: 1.0 - (-1.0 / (0.55 * fs)).exp(),
@@ -1482,6 +1495,13 @@ impl WoodAir {
             lp2_s: 0.0,
             hp_xs: [0.0; 2],
             hp_ys: [0.0; 2],
+            cav_b0: al / (1.0 + al),
+            cav_a1: -2.0 * w.cos() / (1.0 + al),
+            cav_a2: (1.0 - al) / (1.0 + al),
+            cav_x1: 0.0,
+            cav_x2: 0.0,
+            cav_y1: 0.0,
+            cav_y2: 0.0,
         }
     }
 
@@ -1495,11 +1515,15 @@ impl WoodAir {
         self.lp2_s = 0.0;
         self.hp_xs = [0.0; 2];
         self.hp_ys = [0.0; 2];
+        self.cav_x1 = 0.0;
+        self.cav_x2 = 0.0;
+        self.cav_y1 = 0.0;
+        self.cav_y2 = 0.0;
     }
 
-    /// Returns `(body_in, cavity_stereo)` scaled by live string vibration.
+    /// Returns `(body_in, cavity_stereo, cavity_mono_res)` scaled by live string vibration.
     #[inline]
-    fn process(&mut self, nz_a: f64, nz_b: f64, target_env: f64, sustained: bool) -> (f64, f64) {
+    fn process(&mut self, nz_a: f64, nz_b: f64, target_env: f64, sustained: bool) -> (f64, f64, f64) {
         let k = if target_env > self.env {
             self.atk_k
         } else if sustained {
@@ -1509,7 +1533,7 @@ impl WoodAir {
         };
         self.env += k * (target_env - self.env);
         if self.env < 1e-7 {
-            return (0.0, 0.0);
+            return (0.0, 0.0, 0.0);
         }
         // Body-injected warm wood-air (~-9.4 dB/oct, 3-stage HPF @ 360 Hz)
         self.lp1_b += self.a1 * (nz_a - self.lp1_b);
@@ -1531,8 +1555,14 @@ impl WoodAir {
             self.hp_ys[s] = y;
             xs = y;
         }
+        // Resonant 435 Hz soundhole/top-plate cavity mode (driven by warm wood-air)
+        let cy = self.cav_b0 * (xb - self.cav_x2) - self.cav_a1 * self.cav_y1 - self.cav_a2 * self.cav_y2;
+        self.cav_x2 = self.cav_x1;
+        self.cav_x1 = xb;
+        self.cav_y2 = self.cav_y1;
+        self.cav_y1 = cy;
         let e = self.env;
-        (xb * e, xs * e)
+        (xb * e, xs * e, cy * e)
     }
 }
 
@@ -2229,8 +2259,10 @@ impl PluckedSynth {
             let nn_amt = (0.35 + 0.65 * (self.cv[C::Noise as usize] / 0.2)).clamp(0.0, 1.5) * self.params.mechanical_noise.clamp(0.0, 2.0);
             let nn_inc = TWO_PI * self.non_note_f0 / self.fs;
             let is_guitar = self.kind.is_guitar();
-            let air_body_gain = if is_guitar { 0.64 * (0.5 + 0.5 * self.params.body_resonance.clamp(0.0, 2.0)) } else { 0.0 };
-            let air_cav_gain = if is_guitar { 0.050 * (0.5 + 0.5 * self.params.body_resonance.clamp(0.0, 2.0)) } else { 0.0 };
+            let body_res_scale = 0.5 + 0.5 * self.params.body_resonance.clamp(0.0, 2.0);
+            let air_body_gain = if is_guitar { 0.24 * body_res_scale } else { 0.0 };
+            let air_cav_gain = if is_guitar { 0.12 * body_res_scale } else { 0.0 };
+            let air_res_gain = if is_guitar { 1.35 * body_res_scale } else { 0.0 };
             for j in i..i + n {
                 let nz = self.rng.next_bipolar();
                 let (mut s0, mut s1, mut imp, mut side) = (self.squeak.process(nz), 0.0, 0.0, 0.0);
@@ -2252,11 +2284,11 @@ impl PluckedSynth {
                 }
                 let nn = self.non_note.tick(self.non_note_phase, (max_env * 8.0).clamp(0.0, 1.0), any_held, nn_amt);
                 s0 += nn.resonator_in * 0.012;
-                let (wa_body, wa_cav) = if is_guitar {
+                let (wa_body, wa_cav, wa_res) = if is_guitar {
                     let nz2 = self.rng.next_bipolar();
                     self.wood_air.process(nz, nz2, max_env + 0.25 * imp.abs(), any_held || ring)
                 } else {
-                    (0.0, 0.0)
+                    (0.0, 0.0, 0.0)
                 };
                 s0 += wa_body * air_body_gain;
                 let mut ac = self.body.ac(s0);
@@ -2271,7 +2303,8 @@ impl PluckedSynth {
                 let nn_dir = nn.direct_out * if is_guitar { 0.0025 } else { 0.008 };
                 let cav_l = wa_cav * air_cav_gain;
                 let cav_r = -0.65 * cav_l;
-                let (l, r) = self.amb.process_stereo(l + w_dif * dl + side + nn_dir + cav_l, r + w_dif * dr - side + nn_dir + cav_r);
+                let res_m = wa_res * air_res_gain;
+                let (l, r) = self.amb.process_stereo(l + w_dif * dl + side + nn_dir + cav_l + res_m, r + w_dif * dr - side + nn_dir + cav_r + 0.88 * res_m);
                 out_l[j] = soft_limit((self.dc_l.process(l + wood[0][j - i]) * vol) as f32);
                 out_r[j] = soft_limit((self.dc_r.process(r + wood[1][j - i]) * vol) as f32);
             }
