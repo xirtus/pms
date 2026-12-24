@@ -1311,7 +1311,7 @@ pub struct DrumKitSynth {
     fs: f64,
     pub params: DrumKitParams,
     kit: &'static Kit,
-    v: [Voice; NV],
+    v: Box<[Voice]>,
     bands: Bands,
     wires: Wires,
     rattle: Wires,
@@ -1415,6 +1415,18 @@ fn radiation(kit: usize, sound: usize, layer: usize) -> Option<&'static [i8; 48]
     })
 }
 
+/// Overhead/cymbal mix balance lift (dB). The raw reference recordings capture
+/// hi-hats and cymbals ~17-21 dB below kick/snare (-30 to -37 dBFS vs -13 to -14 dBFS);
+/// lifting both the modal banks and residual field together preserves timbre and decay
+/// while placing every kit into realistic acoustic balance without clipping.
+fn cymbal_balance_db(i: usize) -> f64 {
+    match i {
+        HAT => 16.0,
+        CRASH1 | CRASH2 | RIDE | BELL | SPLASH | CHINA => 15.0,
+        _ => 0.0,
+    }
+}
+
 /// Measured modes for one voice. Pieces that a kit has no capture of, and the two derived kits, are
 /// the same body scaled in size: (kit, sound, frequency ratio, decay ratio, level dB).
 fn banks_for(preset: DrumKitPreset, i: usize, fs: f64) -> Vec<Bank> {
@@ -1427,9 +1439,9 @@ fn banks_for(preset: DrumKitPreset, i: usize, fs: f64) -> Vec<Bank> {
         DrumKitPreset::RockBirch => (0, 0.95, 1.1, 0.5),
         DrumKitPreset::JazzBop if i <= KICK2 => (0, 1.4, 1.6, -3.0),
         DrumKitPreset::JazzBop if i < HAT => (0, 1.2, 1.4, -1.0),
-        DrumKitPreset::JazzBop => (0, 0.9, 0.9, -2.0),
+        DrumKitPreset::JazzBop => (0, 0.9, 0.9, 0.0),
     };
-    let d = d - 20.0 * OUT_GAIN.log10();
+    let d = d + cymbal_balance_db(i) - 20.0 * OUT_GAIN.log10();
     let get = |s: usize, r: f64| {
         let mut banks = Bank::load(crate::modal_bank::DRUMS, kit, s, f * r, t, d, fs);
         for (layer, bank) in banks.iter_mut().enumerate() {
@@ -1486,7 +1498,10 @@ impl DrumKitSynth {
             fs,
             params: DrumKitParams::for_preset(preset),
             kit,
-            v: std::array::from_fn(|i| Voice::new(preset, &kit.p[i], i, fs, seed.wrapping_mul(0x9E37_79B9).wrapping_add(i as u64 * 7919), t0)),
+            v: (0..NV)
+                .map(|i| Voice::new(preset, &kit.p[i], i, fs, seed.wrapping_mul(0x9E37_79B9).wrapping_add(i as u64 * 7919), t0))
+                .collect::<Vec<_>>()
+                .into_boxed_slice(),
             bands: Bands::new(fs),
             wires: Wires::new(fs, seed ^ 0x5A5A),
             rattle: Wires::new(fs, seed ^ 0xA5A5),
@@ -1764,7 +1779,7 @@ impl DrumKitSynth {
     }
 
     pub fn panic(&mut self) {
-        for v in &mut self.v {
+        for v in self.v.iter_mut() {
             v.reset();
         }
         self.wires.reset();
@@ -1783,7 +1798,7 @@ impl DrumKitSynth {
         let bleed_d = ((0.0021 * self.fs) as usize).min(127);
         while pos < len {
             let mut n = (len - pos).min(CH);
-            for v in &self.v {
+            for v in self.v.iter() {
                 if v.active {
                     n = n.min(v.next_wait().max(1));
                 }
@@ -1819,6 +1834,7 @@ impl DrumKitSynth {
                 }
                 let (gl, gr, send, xr) = (v.gl, v.gr, v.send, 1.0 / v.xref);
                 let drum = i < HAT;
+                let cbal = if drum { 1.0 } else { db(cymbal_balance_db(i)) };
                 for k in 0..n {
                     if drum {
                         cl[k] += mid[k] * gl;
@@ -1826,11 +1842,11 @@ impl DrumKitSynth {
                         ol[k] += side[k];
                         or[k] -= side[k];
                     } else {
-                        ol[k] += mid[k] * gl + side[k];
-                        or[k] += mid[k] * gr - side[k];
+                        ol[k] += (mid[k] * gl + side[k]) * cbal;
+                        or[k] += (mid[k] * gr - side[k]) * cbal;
                     }
-                    rm[k] += mid[k] * send;
-                    rs[k] += side[k] * send;
+                    rm[k] += mid[k] * send * cbal;
+                    rs[k] += side[k] * send * cbal;
                 }
                 if i == SNARE {
                     for k in 0..n {

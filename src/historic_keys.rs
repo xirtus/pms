@@ -563,6 +563,8 @@ struct Voice {
     buzz_amount: f64,
     buzz_bp: Biquad,
     env_track: f64,
+    shell_air_lp: f64,
+    shell_air_lp2: f64,
 
     // Wear per-voice cached offsets
     wear_noise_gain: f64,
@@ -616,6 +618,8 @@ impl Voice {
             buzz_amount: 0.0,
             buzz_bp: Biquad::bandpass_peak(fs, 4200.0, 2.0),
             env_track: 0.0,
+            shell_air_lp: 0.0,
+            shell_air_lp2: 0.0,
             wear_noise_gain: 0.0,
             rng: Rng::new(seed),
         }
@@ -629,6 +633,8 @@ impl Voice {
         self.noise_env = 0.0;
         self.rel_env = 0.0;
         self.env_track = 0.0;
+        self.shell_air_lp = 0.0;
+        self.shell_air_lp2 = 0.0;
         self.cavity.clear();
         self.comb_buf.fill(0.0);
         self.autowah.clear();
@@ -797,12 +803,12 @@ impl HistoricKeySynth {
             }
             HistoricKeyKind::Timpani => {
                 // Calibrated to VCSL Orchestral Copper Timpani:
-                // Tight sub HPF (~82 Hz), warm kettle bloom (~310 Hz & ~850 Hz), smooth felt top rolloff
+                // Tight sub HPF (~82 Hz), warm kettle bloom (~310 Hz & ~850 Hz), natural calfskin air rolloff
                 let b0 = Biquad::highpass(fs, 82.0, 0.707);
                 let b1 = Biquad::peaking(fs, 310.0, 0.90, 7.5 + 2.5 * res);
                 let b2 = Biquad::peaking(fs, 850.0, 0.95, 7.0 + 2.0 * res);
-                let b3 = Biquad::lowpass(fs, 1800.0 + 2400.0 * br, 0.707);
-                ([b0, b1, b2, b3], 2400.0 + 3400.0 * br)
+                let b3 = Biquad::lowpass(fs, 2600.0 + 2800.0 * br, 0.707);
+                ([b0, b1, b2, b3], 3200.0 + 3800.0 * br)
             }
             HistoricKeyKind::Xylophone => {
                 // Calibrated to VCSL Concert Rosewood Xylophone:
@@ -833,12 +839,12 @@ impl HistoricKeySynth {
             }
             HistoricKeyKind::Handpan => {
                 // Calibrated to FreePats Hang D minor:
-                // Focused warm nitrided steel dome (240 - 1250 Hz), subtle gu chamber, ultra-smooth top
+                // Focused warm nitrided steel dome (240 - 1250 Hz), subtle gu chamber, breathing shell air
                 let b0 = Biquad::highpass(fs, 185.0, 0.707);
                 let b1 = Biquad::peaking(fs, 560.0, 0.90, 6.5 + 2.0 * res);
                 let b2 = Biquad::peaking(fs, 1050.0, 0.95, 9.5 + 2.5 * res);
-                let b3 = Biquad::lowpass(fs, 2000.0 + 2400.0 * br, 0.72);
-                ([b0, b1, b2, b3], 2800.0 + 4000.0 * br)
+                let b3 = Biquad::lowpass(fs, 3600.0 + 3200.0 * br, 0.65);
+                ([b0, b1, b2, b3], 5800.0 + 4800.0 * br)
             }
         };
 
@@ -1450,7 +1456,7 @@ impl HistoricKeySynth {
                 for (k, &(ratio, amp, decay_w)) in modes_spec.iter().enumerate() {
                     let hf = (-(k as f64) * (0.34 - 0.20 * brightness - 0.08 * vel)).exp();
                     let g = amp * hf * 0.46;
-                    let t_slow = (3.2 * reg_scale * decay_w) * (1.0 - 0.62 * damping) * loss_mul;
+                    let t_slow = (4.6 * reg_scale * decay_w) * (1.0 - 0.62 * damping) * loss_mul;
                     let t_fast = (t_slow * 0.55).max(0.18);
                     v.modes[count].configure(
                         fs,
@@ -1726,11 +1732,11 @@ impl PmsInstrument for HistoricKeySynth {
             HistoricKeyKind::PianetT => 0.44,
             HistoricKeyKind::Harpsichord => 0.16,
             HistoricKeyKind::Clavinet => 0.36,
-            HistoricKeyKind::Timpani => 0.175,
+            HistoricKeyKind::Timpani => 0.044,
             HistoricKeyKind::Xylophone => 0.19,
             HistoricKeyKind::Glockenspiel => 0.175,
             HistoricKeyKind::Kalimba => 1.45,
-            HistoricKeyKind::Handpan => 0.44,
+            HistoricKeyKind::Handpan => 0.58,
         };
         let master_gain = self.params.volume * kind_gain;
         let cavity_drive = if self.kind == HistoricKeyKind::Timpani {
@@ -1756,6 +1762,8 @@ impl PmsInstrument for HistoricKeySynth {
 
             let mut sum_l = 0.0;
             let mut sum_r = 0.0;
+            let mut air_l = 0.0;
+            let mut air_r = 0.0;
 
             for v in &mut self.voices {
                 if !v.active {
@@ -1843,6 +1851,23 @@ impl PmsInstrument for HistoricKeySynth {
                     }
                 }
 
+                // 6b. Subtle envelope-tracked 2-pole warm shell/calfskin air floor (injected post-EQ
+                //     for a natural negative-tilt acoustic breath without white hiss or vacuum void,
+                //     while retiring cleanly with the voice so idle output stays dead-quiet)
+                if self.kind == HistoricKeyKind::Handpan || self.kind == HistoricKeyKind::Timpani {
+                    let sr_scale = (48_000.0 / self.fs).clamp(0.25, 2.0);
+                    let env_alpha = 0.004 * sr_scale;
+                    v.env_track += env_alpha * (modal_sum.abs() - v.env_track);
+                    let wn = v.rng.next_bipolar();
+                    let air_lp = (if self.kind == HistoricKeyKind::Handpan { 0.10 } else { 0.08 }) * sr_scale;
+                    v.shell_air_lp += air_lp * (wn - v.shell_air_lp);
+                    v.shell_air_lp2 += air_lp * (v.shell_air_lp - v.shell_air_lp2);
+                    let air_amt = if self.kind == HistoricKeyKind::Handpan { 0.34 } else { 0.32 };
+                    let air = v.shell_air_lp2 * v.env_track * air_amt;
+                    air_l += air * v.pan_l;
+                    air_r += air * v.pan_r;
+                }
+
                 // 7. Mechanical release transient (Harpsichord jack-return / Clavinet damper)
                 if v.rel_env > 1e-5 {
                     let rn = v.rel_bp.process(v.rng.next_bipolar()) * v.rel_amp * v.rel_env;
@@ -1877,7 +1902,7 @@ impl PmsInstrument for HistoricKeySynth {
             eq_r = self.lp_r.process(eq_r);
 
             // Stage ambience + DC blocking + soft ceiling
-            let (amb_l, amb_r) = self.reverb.process_stereo(eq_l, eq_r);
+            let (amb_l, amb_r) = self.reverb.process_stereo(eq_l + air_l, eq_r + air_r);
             let dl = self.dc_l.process(amb_l * master_gain);
             let dr = self.dc_r.process(amb_r * master_gain);
 
