@@ -3960,7 +3960,7 @@ impl TrumpetVoice {
                 // Reserve headroom at ff: the existing strong-pressure flare is
                 // already active there and post-radiation limiting erases the gain.
                 let headroom = smooth(((0.96 - self.expr) / 0.18).clamp(0.0, 1.0));
-                let beta = (0.64 + 0.08 * headroom) * fl_reg * dyn_scale * (attack_bloom * attack_bloom)
+                let beta = (0.98 + 0.12 * headroom) * fl_reg * dyn_scale * (attack_bloom * attack_bloom)
                     * (1.0 - 0.25 * self.vib_bp_pos).clamp(0.85, 1.15);
                 // A separate flow-driven curvature is normalized by the acoustic
                 // wave envelope so quiet recorded phrases can still have a buzz.
