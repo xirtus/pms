@@ -789,15 +789,32 @@ class JepaInverseDynamics:
 
         raw_u = self.predict_raw_controls(Z)
 
+        # Physical operating-envelope bounds per control so ridge extrapolation
+        # can never choke a bowed string (bow_pressure=1.0 -> pure rosin scrub)
+        # or drown a sax/wind in breath hiss (breath_noise=0.84).
+        inst_l = self.instrument.lower()
+        is_str = any(k in inst_l for k in ("violin", "viola", "cello", "bass", "erhu"))
+        is_reed = any(k in inst_l for k in ("sax", "clarinet", "oboe", "bassoon", "english_horn"))
+        safe_bounds: Dict[str, Tuple[float, float]] = {
+            "cc11_expr": (0.0, 1.0),
+            "brassiness": (0.32, 0.72) if (is_str or is_reed) else (0.18, 0.78),
+            "bow_pressure": (0.26, 0.56) if is_str else (0.20, 0.75),
+            "breath_noise": (0.08, 0.34) if (is_str or is_reed) else (0.08, 0.38),
+            "formant": (0.25, 0.75),
+        }
+
         curves: Dict[str, np.ndarray] = {}
         slew_rates: Dict[str, float] = {}
         for idx, name in enumerate(self.control_names):
             cutoff_hz, max_slew = CONTROL_SMOOTH_CFG[name]
+            lo_b, hi_b = safe_bounds.get(name, (0.0, 1.0))
             c = smooth_anatomical_curve(
                 raw_u[:, idx],
                 fps=self.fps,
                 cutoff_hz=cutoff_hz,
                 max_slew_per_s=max_slew,
+                lo=lo_b,
+                hi=hi_b,
             )
             if name == "cc11_expr":
                 c = apply_legato_cc11_guard(c, voiced, rms_db, floor=0.22)

@@ -811,8 +811,44 @@ class JepaForge:
             }
         ]
 
+        # Physical operating-envelope bounds per control so SPSA never chokes a
+        # bowed string (bow_pressure=1.0 -> pure rosin scrub) or drowns winds/vox in hiss.
+        _SAFE_SPSA_BOUNDS: Dict[str, Tuple[float, float]] = {
+            "bow_pressure": (0.26, 0.56),
+            "bow_position": (0.24, 0.58),
+            "bow_noise": (0.08, 0.36),
+            "breath_noise": (0.08, 0.36),
+            "breathiness": (0.08, 0.36),
+            "brightness": (0.30, 0.74),
+            "brassiness": (0.18, 0.78),
+            "formant": (0.22, 0.78),
+            "room": (0.15, 0.78),
+            "vibrato_depth": (0.05, 0.65),
+        }
+        lo_vec = np.array([_SAFE_SPSA_BOUNDS.get(k, (0.0, 1.0))[0] for k in opt_names], dtype=np.float64)
+        hi_vec = np.array([_SAFE_SPSA_BOUNDS.get(k, (0.0, 1.0))[1] for k in opt_names], dtype=np.float64)
+        theta = np.clip(theta, lo_vec, hi_vec)
+
+        def _median_periodicity(sig: np.ndarray) -> float:
+            win = 4096
+            if len(sig) < win:
+                return 1.0
+            vals = []
+            lo_l, hi_l = max(8, int(sr / 1200)), min(win // 2, int(sr / 60))
+            for idx_s in range(0, len(sig) - win, 2048):
+                fr = sig[idx_s : idx_s + win]
+                if float(np.sqrt(np.mean(fr * fr))) < 0.01:
+                    continue
+                ac = np.correlate(fr, fr, mode="full")[win - 1 :]
+                vals.append(float(np.max(ac[lo_l:hi_l]) / (ac[0] + 1e-12)))
+            return float(np.median(vals)) if vals else 1.0
+
+        base_periodicity = _median_periodicity(base_x)
+        min_periodicity = max(0.76, base_periodicity - 0.06) if base_periodicity >= 0.80 else 0.0
+
         def _eval_theta(vec: np.ndarray, tag: str) -> Tuple[JepaScore, Path, Dict[str, Any], float]:
-            ctrl_map = {k: float(np.clip(v, 0.0, 1.0)) for k, v in zip(opt_names, vec)}
+            vec_c = np.clip(vec, lo_vec, hi_vec)
+            ctrl_map = {k: float(v) for k, v in zip(opt_names, vec_c)}
             raw_p = work_dir / f"cand_{tag}_raw.wav"
             mat_p = work_dir / f"cand_{tag}.wav"
             render_candidate(engine, instrument, ev_path, raw_p, seed=seed, controls=ctrl_map)
@@ -820,6 +856,10 @@ class JepaForge:
             mx, rms_err = match_active_rms(cx, ref_x, sr=sr, tol_db=0.001)
             write_wav_float32(mat_p, mx, sr=sr)
             crk = detect_crackles(mx, sr=sr, d2_threshold=self.d2_threshold)
+            per_r = _median_periodicity(mx)
+            if per_r < min_periodicity:
+                crk["passed"] = False
+                crk["reason"] = f"periodicity_drop({per_r:.3f}<{min_periodicity:.3f})"
             sc = self.score_pair(
                 ref_path, mat_p, engine=engine, instrument=instrument, match_loudness=False
             )
@@ -830,13 +870,13 @@ class JepaForge:
             ck = c0 / ((k + 1.0) ** 0.101)
             delta = rng.choice([-1.0, 1.0], size=theta.shape)
 
-            theta_plus = np.clip(theta + ck * delta, 0.0, 1.0)
-            theta_minus = np.clip(theta - ck * delta, 0.0, 1.0)
+            theta_plus = np.clip(theta + ck * delta, lo_vec, hi_vec)
+            theta_minus = np.clip(theta - ck * delta, lo_vec, hi_vec)
 
             sc_p, wav_p, crk_p, rms_p = _eval_theta(theta_plus, f"{k:02d}_p")
             sc_m, wav_m, crk_m, rms_m = _eval_theta(theta_minus, f"{k:02d}_m")
 
-            # Track best valid (0-crackle) point seen so far
+            # Track best valid (0-crackle, tone-preserving) point seen so far
             for vec_c, sc_c, wav_c, crk_c in (
                 (theta_plus, sc_p, wav_p, crk_p),
                 (theta_minus, sc_m, wav_m, crk_m),
@@ -847,7 +887,7 @@ class JepaForge:
                     shutil.copy2(wav_c, best_wav)
 
             ghat = (sc_p.composite_energy - sc_m.composite_energy) / (2.0 * ck * delta)
-            theta_next = np.clip(theta - ak * ghat, 0.0, 1.0)
+            theta_next = np.clip(theta - ak * ghat, lo_vec, hi_vec)
             sc_n, wav_n, crk_n, rms_n = _eval_theta(theta_next, f"{k:02d}_n")
             if crk_n["passed"] and sc_n.composite_energy < best_score.composite_energy:
                 best_theta = theta_next.copy()
