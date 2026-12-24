@@ -25,8 +25,10 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import math
 import os
 import random
+import warnings
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -64,12 +66,188 @@ def _resolve_relative_wav(raw_path: str, output_dir: Path, slug: str, field: str
     return rel_norm
 
 
+def _load_wav_float64(wav_path: Path) -> tuple[int, Any]:
+    """Load PCM16/PCM24/PCM32/uint8/float32/float64 WAV as float64 (N, C) in [-1, 1]."""
+    import numpy as np
+    from scipy.io import wavfile
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", wavfile.WavFileWarning)
+        sr, data = wavfile.read(str(wav_path))
+
+    if data.dtype == np.uint8:
+        arr = (data.astype(np.float64) - 128.0) / 128.0
+    elif data.dtype == np.int16:
+        arr = data.astype(np.float64) / 32768.0
+    elif data.dtype == np.int32:
+        # SciPy loads both PCM24 (left-aligned) and PCM32 as int32 full-scale 2^31.
+        arr = data.astype(np.float64) / 2147483648.0
+    elif np.issubdtype(data.dtype, np.floating):
+        arr = np.nan_to_num(data.astype(np.float64), nan=0.0, posinf=1.0, neginf=-1.0)
+    else:
+        raise ValueError(f"Unsupported WAV sample dtype {data.dtype} in {wav_path}")
+
+    if arr.ndim == 1:
+        arr = arr[:, np.newaxis]
+    return int(sr), arr
+
+
+def _resample_audio(arr: Any, src_sr: int, dst_sr: int) -> Any:
+    """Resample (N, C) float64 audio from src_sr to dst_sr using polyphase filtering."""
+    if src_sr == dst_sr:
+        return arr
+    from scipy.signal import resample_poly
+
+    gcd = math.gcd(dst_sr, src_sr)
+    up = dst_sr // gcd
+    down = src_sr // gcd
+    return resample_poly(arr, up, down, axis=0)
+
+
+def _match_channels(ref: Any, pms: Any) -> tuple[Any, Any]:
+    """Preserve stereo when either signal is stereo; otherwise match channel count cleanly."""
+    import numpy as np
+
+    ch_r = ref.shape[1]
+    ch_p = pms.shape[1]
+    if ch_r == ch_p:
+        return ref, pms
+    if ch_r == 1 and ch_p == 2:
+        return np.repeat(ref, 2, axis=1), pms
+    if ch_r == 2 and ch_p == 1:
+        return ref, np.repeat(pms, 2, axis=1)
+    target = min(ch_r, ch_p)
+    if target == 1:
+        return np.mean(ref, axis=1, keepdims=True), np.mean(pms, axis=1, keepdims=True)
+    return ref[:, :target], pms[:, :target]
+
+
+def _soft_limit_knee(arr: Any, threshold: float = 0.90, ceiling: float = 0.990) -> Any:
+    """Smooth tanh soft-limiter above `threshold`, strictly bounded below `ceiling`."""
+    import numpy as np
+
+    mag = np.abs(arr)
+    over = mag > threshold
+    if not np.any(over):
+        return arr
+    out = arr.copy()
+    span = ceiling - threshold
+    excess = (mag[over] - threshold) / span
+    out[over] = np.sign(arr[over]) * (threshold + span * np.tanh(excess))
+    return out
+
+
+def _rms(arr: Any) -> float:
+    import numpy as np
+
+    return float(np.sqrt(np.mean(np.square(arr, dtype=np.float64))))
+
+
+def _to_pcm16(arr: Any) -> Any:
+    """Convert float64 (N, C) in (-1, 1) to clean PCM16 without clipping (>= 0.999)."""
+    import numpy as np
+
+    clipped = np.clip(arr, -0.998, 0.998)
+    pcm = np.round(clipped * 32767.0).astype(np.int16)
+    if pcm.shape[1] == 1:
+        return pcm[:, 0]
+    return pcm
+
+
+def normalize_pair_wavs(
+    ref_path: Path,
+    pms_path: Path,
+    out_ref_path: Path,
+    out_pms_path: Path,
+    fade_ms: float = 20.0,
+    max_peak: float = 0.990,
+) -> Dict[str, Any]:
+    """Duration-trim, cosine-fade, RMS-match (<=0.002 dB), soft-limit, and write PCM16 WAVs."""
+    import numpy as np
+    from scipy.io import wavfile
+
+    sr_r, ref = _load_wav_float64(ref_path)
+    sr_p, pms = _load_wav_float64(pms_path)
+
+    target_sr = sr_r
+    if sr_p != target_sr:
+        pms = _resample_audio(pms, sr_p, target_sr)
+
+    ref, pms = _match_channels(ref, pms)
+
+    n_shared = min(ref.shape[0], pms.shape[0])
+    if n_shared <= 0:
+        raise ValueError(f"Empty audio after loading pair: {ref_path}, {pms_path}")
+    ref = ref[:n_shared, :].copy()
+    pms = pms[:n_shared, :].copy()
+
+    # Smooth 20 ms cosine fade-out on both clips to eliminate trim clicks.
+    fade_len = min(n_shared, max(1, int(round((fade_ms / 1000.0) * target_sr))))
+    fade = 0.5 * (1.0 + np.cos(np.linspace(0.0, np.pi, fade_len, dtype=np.float64)))
+    ref[-fade_len:, :] *= fade[:, np.newaxis]
+    pms[-fade_len:, :] *= fade[:, np.newaxis]
+
+    rms_r = _rms(ref)
+    rms_p = _rms(pms)
+    if rms_r > 1e-12 and rms_p > 1e-12:
+        pms = pms * (rms_r / rms_p)
+        # Soft-limit PMS only if it hits headroom and is much peakier than Real.
+        peak_r = float(np.max(np.abs(ref)))
+        peak_p = float(np.max(np.abs(pms)))
+        if peak_p > max_peak and peak_p > max(peak_r * 1.25, max_peak):
+            for _ in range(8):
+                pms = _soft_limit_knee(pms, threshold=0.90, ceiling=max_peak)
+                cur_r = _rms(ref)
+                cur_p = _rms(pms)
+                if cur_p <= 1e-12:
+                    break
+                gain = cur_r / cur_p
+                pms = pms * gain
+                if abs(20.0 * math.log10(max(gain, 1e-12))) <= 0.0005 and float(np.max(np.abs(pms))) <= max_peak:
+                    break
+
+    # Common headroom attenuation preserves exact RMS ratio while guaranteeing 0 clips >= 0.999.
+    peak_both = max(float(np.max(np.abs(ref))), float(np.max(np.abs(pms))))
+    if peak_both > max_peak:
+        headroom = max_peak / peak_both
+        ref = ref * headroom
+        pms = pms * headroom
+
+    pcm_r = _to_pcm16(ref)
+    pcm_p = _to_pcm16(pms)
+
+    out_ref_path.parent.mkdir(parents=True, exist_ok=True)
+    out_pms_path.parent.mkdir(parents=True, exist_ok=True)
+    wavfile.write(str(out_ref_path), target_sr, pcm_r)
+    wavfile.write(str(out_pms_path), target_sr, pcm_p)
+
+    # Measure final written PCM16 levels for diagnostics.
+    f_r = pcm_r.astype(np.float64) / 32768.0
+    f_p = pcm_p.astype(np.float64) / 32768.0
+    final_rms_r = _rms(f_r)
+    final_rms_p = _rms(f_p)
+    delta_rms_db = (
+        20.0 * math.log10(final_rms_p / final_rms_r)
+        if final_rms_r > 1e-12 and final_rms_p > 1e-12
+        else 0.0
+    )
+    return {
+        "sample_rate": target_sr,
+        "n_samples": n_shared,
+        "duration_s": n_shared / float(target_sr),
+        "delta_rms_db": delta_rms_db,
+        "peak_ref": float(np.max(np.abs(f_r))),
+        "peak_pms": float(np.max(np.abs(f_p))),
+    }
+
+
 def assign_blind_pairs(
     records: Sequence[Dict[str, Any]],
     output_dir: Path,
     seed: int = DEFAULT_SEED,
     skip_quarantined_refs: bool = False,
     check_paths: bool = True,
+    normalize_pairs_dir: Optional[Path] = None,
 ) -> List[Dict[str, Any]]:
     """Deterministically assign Real vs PMS to Sample A / B for each verified pair."""
     eligible: List[Dict[str, Any]] = []
@@ -101,43 +279,73 @@ def assign_blind_pairs(
     order = list(range(n))
     rng.shuffle(order)
 
+    norm_dir = Path(normalize_pairs_dir).expanduser().resolve() if normalize_pairs_dir is not None else None
+    if norm_dir is not None:
+        norm_dir.mkdir(parents=True, exist_ok=True)
+
     trials: List[Dict[str, Any]] = []
     for display_idx, rec_idx in enumerate(order):
         rec = eligible[rec_idx]
         slug = str(rec.get("slug", f"pair_{rec_idx}"))
-        ref_rel = _resolve_relative_wav(str(rec["ref_wav"]), output_dir, slug, "ref_wav", check_paths)
-        pms_rel = _resolve_relative_wav(str(rec["pms_wav"]), output_dir, slug, "pms_wav", check_paths)
-
         real_is_a = real_is_a_slots[display_idx]
-        if real_is_a:
-            real_slot, pms_slot = "A", "B"
-            audio_a, audio_b = ref_rel, pms_rel
-        else:
-            real_slot, pms_slot = "B", "A"
-            audio_a, audio_b = pms_rel, ref_rel
 
-        trials.append(
-            {
-                "index": display_idx,
-                "slug": slug,
-                "title": str(rec.get("title", slug)),
-                "family": str(rec.get("family", "Other")),
-                "instrument": str(rec.get("instrument", "")),
-                "rust_file": str(rec.get("rust_file", "")),
-                "ref_label": str(rec.get("ref_label", "Real Reference")),
-                "real_slot": real_slot,
-                "pms_slot": pms_slot,
-                "audio_a": audio_a,
-                "audio_b": audio_b,
-                "void_score": rec.get("void_score"),
-                "verdict": str(rec.get("verdict", "")),
-                "e_res_ref_mae_db": rec.get("e_res_ref_mae_db"),
-                "tilt_delta_db_per_oct": rec.get("tilt_delta_db_per_oct"),
-                "flatness_delta": rec.get("flatness_delta"),
-                "ref_quarantined": bool(rec.get("ref_quarantined", False)),
-                "ref_q_reasons": list(rec.get("ref_q_reasons") or []),
-            }
-        )
+        norm_stats: Optional[Dict[str, Any]] = None
+        if norm_dir is not None:
+            ref_src = Path(str(rec["ref_wav"])).expanduser().resolve()
+            pms_src = Path(str(rec["pms_wav"])).expanduser().resolve()
+            if check_paths:
+                if not ref_src.is_file():
+                    raise FileNotFoundError(f"Missing audio file for record '{slug}' (ref_wav): {ref_src}")
+                if not pms_src.is_file():
+                    raise FileNotFoundError(f"Missing audio file for record '{slug}' (pms_wav): {pms_src}")
+
+            out_a = norm_dir / f"{slug}_a.wav"
+            out_b = norm_dir / f"{slug}_b.wav"
+            if real_is_a:
+                real_slot, pms_slot = "A", "B"
+                out_ref, out_pms = out_a, out_b
+            else:
+                real_slot, pms_slot = "B", "A"
+                out_ref, out_pms = out_b, out_a
+
+            norm_stats = normalize_pair_wavs(ref_src, pms_src, out_ref, out_pms)
+            audio_a = _resolve_relative_wav(str(out_a), output_dir, slug, "audio_a", True)
+            audio_b = _resolve_relative_wav(str(out_b), output_dir, slug, "audio_b", True)
+        else:
+            ref_rel = _resolve_relative_wav(str(rec["ref_wav"]), output_dir, slug, "ref_wav", check_paths)
+            pms_rel = _resolve_relative_wav(str(rec["pms_wav"]), output_dir, slug, "pms_wav", check_paths)
+            if real_is_a:
+                real_slot, pms_slot = "A", "B"
+                audio_a, audio_b = ref_rel, pms_rel
+            else:
+                real_slot, pms_slot = "B", "A"
+                audio_a, audio_b = pms_rel, ref_rel
+
+        trial: Dict[str, Any] = {
+            "index": display_idx,
+            "slug": slug,
+            "title": str(rec.get("title", slug)),
+            "family": str(rec.get("family", "Other")),
+            "instrument": str(rec.get("instrument", "")),
+            "rust_file": str(rec.get("rust_file", "")),
+            "ref_label": str(rec.get("ref_label", "Real Reference")),
+            "real_slot": real_slot,
+            "pms_slot": pms_slot,
+            "audio_a": audio_a,
+            "audio_b": audio_b,
+            "void_score": rec.get("void_score"),
+            "verdict": str(rec.get("verdict", "")),
+            "e_res_ref_mae_db": rec.get("e_res_ref_mae_db"),
+            "tilt_delta_db_per_oct": rec.get("tilt_delta_db_per_oct"),
+            "flatness_delta": rec.get("flatness_delta"),
+            "ref_quarantined": bool(rec.get("ref_quarantined", False)),
+            "ref_q_reasons": list(rec.get("ref_q_reasons") or []),
+        }
+        if norm_stats is not None:
+            trial["normalized"] = True
+            trial["duration_s"] = round(norm_stats["duration_s"], 6)
+            trial["delta_rms_db"] = round(norm_stats["delta_rms_db"], 6)
+        trials.append(trial)
     return trials
 
 
@@ -160,6 +368,7 @@ def build_blind_abx_html(
     skip_quarantined_refs: bool = False,
     check_paths: bool = True,
     source_label: Optional[str] = None,
+    normalize_pairs_dir: Optional[Path] = None,
 ) -> tuple[str, Dict[str, Any]]:
     """Build standalone zero-CDN Blind ABX HTML and its embedded payload."""
     records = atlas_data.get("records", [])
@@ -170,6 +379,7 @@ def build_blind_abx_html(
         seed=seed,
         skip_quarantined_refs=skip_quarantined_refs,
         check_paths=check_paths,
+        normalize_pairs_dir=normalize_pairs_dir,
     )
     families = _ordered_families(trials)
     payload: Dict[str, Any] = {
@@ -179,6 +389,7 @@ def build_blind_abx_html(
         "source_schema": atlas_data.get("schema", ""),
         "source_generated_at": atlas_data.get("generated_at", ""),
         "source_label": source_label or "",
+        "normalized_pairs": normalize_pairs_dir is not None,
         "n_pairs": len(trials),
         "families": families,
         "trials": trials,
@@ -197,6 +408,7 @@ def generate_blind_abx_file(
     title: str = "ECHOGRAM Blind ABX Listening Test",
     skip_quarantined_refs: bool = False,
     check_paths: bool = True,
+    normalize_pairs_dir: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Read atlas JSON, generate blind ABX HTML, and write it to `output_path`."""
     input_resolved = Path(input_path).expanduser().resolve()
@@ -213,6 +425,7 @@ def generate_blind_abx_file(
         skip_quarantined_refs=skip_quarantined_refs,
         check_paths=check_paths,
         source_label=source_label,
+        normalize_pairs_dir=normalize_pairs_dir,
     )
     output_resolved.parent.mkdir(parents=True, exist_ok=True)
     output_resolved.write_text(doc, encoding="utf-8")
@@ -227,6 +440,12 @@ def _parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, help="Output HTML file path.")
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help="Deterministic shuffle seed (default: 2026).")
     parser.add_argument("--title", type=str, default="ECHOGRAM Blind ABX Listening Test", help="Page title.")
+    parser.add_argument(
+        "--normalize-pairs",
+        type=Path,
+        default=None,
+        help="Output directory for duration-trimmed, 20ms-faded, RMS-matched neutral <slug>_a.wav / <slug>_b.wav PCM16 files.",
+    )
     parser.add_argument(
         "--skip-quarantined-refs",
         action="store_true",
@@ -249,13 +468,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         title=args.title,
         skip_quarantined_refs=args.skip_quarantined_refs,
         check_paths=not args.no_check_paths,
+        normalize_pairs_dir=args.normalize_pairs,
     )
     n_a = sum(1 for t in payload["trials"] if t["real_slot"] == "A")
     n_b = sum(1 for t in payload["trials"] if t["real_slot"] == "B")
+    norm_note = f" | normalized={args.normalize_pairs}" if args.normalize_pairs is not None else ""
     print(
         f"Generated {args.output} | pairs={payload['n_pairs']} "
         f"| seed={payload['seed']} | real_slot A={n_a} B={n_b} "
-        f"| families={', '.join(payload['families'])}"
+        f"| families={', '.join(payload['families'])}{norm_note}"
     )
     return 0
 
