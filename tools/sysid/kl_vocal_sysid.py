@@ -368,10 +368,11 @@ def run_vocal_kl_cli(
     out_json: Optional[str] = None,
 ) -> Dict[str, object]:
     """CLI entrypoint for `vocal-kl` subcommand."""
-    repo_root = Path(__file__).resolve().parents[2]
+    synthv_root = Path("/Users/xmacbookm5/Projects/ursula/studio/renders")
     default_refs = {
-        "opera_diva": repo_root / "ref" / "vocal_synth" / "wavs" / "voice_solaria_opera_diva_G4.wav",
-        "soprano_pop": repo_root / "ref" / "vocal_synth" / "wavs" / "voice_natalie2_soprano_pop_G4.wav",
+        "opera_diva": synthv_root / "note_solaria_m67_3803863043efea49.wav",
+        "soprano_pop": synthv_root / "note_natalie_2_m65_dba46802f756b012.wav",
+        "tenor": synthv_root / "note_kevin_m66_1d74288188aafdfb.wav",
     }
     target_ref = Path(ref_wav) if ref_wav else default_refs.get(voice, default_refs["opera_diva"])
     res, meta = analyze_vocal_reference(target_ref, voice_name=voice, order=order)
