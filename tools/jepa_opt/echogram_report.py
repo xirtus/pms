@@ -192,14 +192,14 @@ def default_all_family_suite() -> List[Dict[str, Any]]:
         },
         {
             "slug": "solo_cello_a3",
-            "title": "Solo Cello — Sustained A3",
+            "title": "Solo Cello — Sustained A2 (110 Hz ref/cello/a3.wav)",
             "family": "Strings",
             "instrument": "solo_cello",
             "rust_file": "src/bowed_string.rs",
             "ref_wav": REPO_ROOT / "ref/cello/a3.wav",
             "pms_wav": REPO_ROOT / "out/echogram_audit/solo_cello_pms.wav",
-            "midi": 57,
-            "ref_label": "Real Solo Cello A3",
+            "midi": 45,
+            "ref_label": "Real Solo Cello A2 (110 Hz)",
             "prescription": (
                 "CLEAN (76.4/100) after M1 multi-pitch body deconvolution. Next gain: lower E_res MAE "
                 "(15.2 dB) via subtle bow-pressure micro-variation & sympathetic body decay in src/bowed_string.rs."

@@ -644,8 +644,9 @@
   "title": "ECHOGRAM Blind ABX Listening Test",
   "seed": 2026,
   "source_schema": "pms.echogram_research_report/1.0",
-  "source_generated_at": "2026-12-24T18:04:18Z",
+  "source_generated_at": "2026-12-24T19:11:59Z",
   "source_label": "../research/echogram/echogram_all_families_data.json",
+  "normalized_pairs": true,
   "n_pairs": 12,
   "families": [
     "Brass",
@@ -665,8 +666,8 @@
       "ref_label": "Real Alto Sax G4",
       "real_slot": "A",
       "pms_slot": "B",
-      "audio_a": "../../ref/woodwinds/alto_sax/g4.wav",
-      "audio_b": "../../out/echogram_audit/alto_sax_pms.wav",
+      "audio_a": "audio/alto_sax_g4_a.wav",
+      "audio_b": "audio/alto_sax_g4_b.wav",
       "void_score": 93.13,
       "verdict": "CLEAN",
       "e_res_ref_mae_db": 9.92,
@@ -675,7 +676,10 @@
       "ref_quarantined": true,
       "ref_q_reasons": [
         "VACUUM_VOID"
-      ]
+      ],
+      "normalized": true,
+      "duration_s": 2.2,
+      "delta_rms_db": -0.000261
     },
     {
       "index": 1,
@@ -687,15 +691,18 @@
       "ref_label": "Real SynthV Solaria (G4)",
       "real_slot": "B",
       "pms_slot": "A",
-      "audio_a": "../../out/echogram_audit/opera_diva_pms.wav",
-      "audio_b": "../../../ursula/studio/renders/note_solaria_m67_3803863043efea49.wav",
+      "audio_a": "audio/vox_opera_diva_solaria_a.wav",
+      "audio_b": "audio/vox_opera_diva_solaria_b.wav",
       "void_score": 82.06,
       "verdict": "CLEAN",
       "e_res_ref_mae_db": 9.38,
       "tilt_delta_db_per_oct": 1.17,
       "flatness_delta": 0.1439,
       "ref_quarantined": false,
-      "ref_q_reasons": []
+      "ref_q_reasons": [],
+      "normalized": true,
+      "duration_s": 0.9,
+      "delta_rms_db": -0.000268
     },
     {
       "index": 2,
@@ -707,8 +714,8 @@
       "ref_label": "Real Tenor Sax C4",
       "real_slot": "A",
       "pms_slot": "B",
-      "audio_a": "../../ref/woodwinds/tenor_sax/c4.wav",
-      "audio_b": "../../out/echogram_audit/tenor_sax_pms.wav",
+      "audio_a": "audio/tenor_sax_c4_a.wav",
+      "audio_b": "audio/tenor_sax_c4_b.wav",
       "void_score": 91.57,
       "verdict": "CLEAN",
       "e_res_ref_mae_db": 6.4,
@@ -717,7 +724,10 @@
       "ref_quarantined": true,
       "ref_q_reasons": [
         "VACUUM_VOID"
-      ]
+      ],
+      "normalized": true,
+      "duration_s": 2.2,
+      "delta_rms_db": -0.000259
     },
     {
       "index": 3,
@@ -729,15 +739,18 @@
       "ref_label": "Real SynthV Natalie 2 (F4)",
       "real_slot": "A",
       "pms_slot": "B",
-      "audio_a": "../../../ursula/studio/renders/note_natalie_2_m65_dba46802f756b012.wav",
-      "audio_b": "../../out/echogram_audit/soprano_pop_pms.wav",
+      "audio_a": "audio/vox_soprano_pop_natalie2_a.wav",
+      "audio_b": "audio/vox_soprano_pop_natalie2_b.wav",
       "void_score": 87.13,
       "verdict": "CLEAN",
       "e_res_ref_mae_db": 5.84,
       "tilt_delta_db_per_oct": -1.4,
       "flatness_delta": 0.0675,
       "ref_quarantined": false,
-      "ref_q_reasons": []
+      "ref_q_reasons": [],
+      "normalized": true,
+      "duration_s": 0.9,
+      "delta_rms_db": -0.000233
     },
     {
       "index": 4,
@@ -749,8 +762,8 @@
       "ref_label": "Real Bb Clarinet C4",
       "real_slot": "B",
       "pms_slot": "A",
-      "audio_a": "../../out/echogram_audit/bb_clarinet_pms.wav",
-      "audio_b": "../../ref/woodwinds/clarinet/c4.wav",
+      "audio_a": "audio/bb_clarinet_c4_a.wav",
+      "audio_b": "audio/bb_clarinet_c4_b.wav",
       "void_score": 91.74,
       "verdict": "CLEAN",
       "e_res_ref_mae_db": 6.65,
@@ -759,7 +772,10 @@
       "ref_quarantined": true,
       "ref_q_reasons": [
         "VACUUM_VOID"
-      ]
+      ],
+      "normalized": true,
+      "duration_s": 2.2,
+      "delta_rms_db": -0.000269
     },
     {
       "index": 5,
@@ -771,37 +787,43 @@
       "ref_label": "Real Bb Trumpet F4",
       "real_slot": "A",
       "pms_slot": "B",
-      "audio_a": "../../ref/trumpet/bb/f4.wav",
-      "audio_b": "../../out/echogram_audit/bb_trumpet_pms.wav",
+      "audio_a": "audio/bb_trumpet_f4_a.wav",
+      "audio_b": "audio/bb_trumpet_f4_b.wav",
       "void_score": 93.93,
       "verdict": "CLEAN",
       "e_res_ref_mae_db": 3.85,
       "tilt_delta_db_per_oct": 0.32,
       "flatness_delta": -0.0823,
       "ref_quarantined": false,
-      "ref_q_reasons": []
+      "ref_q_reasons": [],
+      "normalized": true,
+      "duration_s": 1.912,
+      "delta_rms_db": -0.000261
     },
     {
       "index": 6,
       "slug": "solo_cello_a3",
-      "title": "Solo Cello — Sustained A3",
+      "title": "Solo Cello — Sustained A2 (110 Hz ref/cello/a3.wav)",
       "family": "Strings",
       "instrument": "solo_cello",
       "rust_file": "src/bowed_string.rs",
-      "ref_label": "Real Solo Cello A3",
+      "ref_label": "Real Solo Cello A2 (110 Hz)",
       "real_slot": "B",
       "pms_slot": "A",
-      "audio_a": "../../out/echogram_audit/solo_cello_pms.wav",
-      "audio_b": "../../ref/cello/a3.wav",
-      "void_score": 89.11,
+      "audio_a": "audio/solo_cello_a3_a.wav",
+      "audio_b": "audio/solo_cello_a3_b.wav",
+      "void_score": 94.61,
       "verdict": "CLEAN",
-      "e_res_ref_mae_db": 9.0,
-      "tilt_delta_db_per_oct": -0.39,
-      "flatness_delta": 0.0316,
+      "e_res_ref_mae_db": 6.09,
+      "tilt_delta_db_per_oct": -1.26,
+      "flatness_delta": -0.022,
       "ref_quarantined": true,
       "ref_q_reasons": [
         "DEAD_SILENCE"
-      ]
+      ],
+      "normalized": true,
+      "duration_s": 2.101333,
+      "delta_rms_db": 2.5e-05
     },
     {
       "index": 7,
@@ -813,15 +835,18 @@
       "ref_label": "Real Flugelhorn F4",
       "real_slot": "B",
       "pms_slot": "A",
-      "audio_a": "../../out/echogram_audit/bb_flugelhorn_pms.wav",
-      "audio_b": "../../ref/trumpet/flugelhorn/f4.wav",
+      "audio_a": "audio/bb_flugelhorn_f4_a.wav",
+      "audio_b": "audio/bb_flugelhorn_f4_b.wav",
       "void_score": 90.06,
       "verdict": "CLEAN",
       "e_res_ref_mae_db": 7.42,
       "tilt_delta_db_per_oct": 1.05,
       "flatness_delta": -0.0402,
       "ref_quarantined": false,
-      "ref_q_reasons": []
+      "ref_q_reasons": [],
+      "normalized": true,
+      "duration_s": 1.844,
+      "delta_rms_db": -0.000246
     },
     {
       "index": 8,
@@ -833,15 +858,18 @@
       "ref_label": "Real Chuck Mangione (15 s)",
       "real_slot": "B",
       "pms_slot": "A",
-      "audio_a": "../../out/pms_demos/flugelhorn_feels_so_good/02_pms_duplicate.wav",
-      "audio_b": "../../out/pms_demos/flugelhorn_feels_so_good/01_real_ref_15s.wav",
+      "audio_a": "audio/flugelhorn_feels_so_good_15s_a.wav",
+      "audio_b": "audio/flugelhorn_feels_so_good_15s_b.wav",
       "void_score": 97.36,
       "verdict": "CLEAN",
       "e_res_ref_mae_db": 8.81,
       "tilt_delta_db_per_oct": -0.49,
       "flatness_delta": 0.0112,
       "ref_quarantined": false,
-      "ref_q_reasons": []
+      "ref_q_reasons": [],
+      "normalized": true,
+      "duration_s": 15.0,
+      "delta_rms_db": -0.000265
     },
     {
       "index": 9,
@@ -853,8 +881,8 @@
       "ref_label": "Real Tenor Trombone F3",
       "real_slot": "B",
       "pms_slot": "A",
-      "audio_a": "../../out/echogram_audit/tenor_trombone_pms.wav",
-      "audio_b": "../../ref/trombone/tenor_bass/f3.wav",
+      "audio_a": "audio/tenor_trombone_f3_a.wav",
+      "audio_b": "audio/tenor_trombone_f3_b.wav",
       "void_score": 93.58,
       "verdict": "CLEAN",
       "e_res_ref_mae_db": 3.89,
@@ -863,7 +891,10 @@
       "ref_quarantined": true,
       "ref_q_reasons": [
         "VACUUM_VOID"
-      ]
+      ],
+      "normalized": true,
+      "duration_s": 2.2,
+      "delta_rms_db": -0.000261
     },
     {
       "index": 10,
@@ -875,8 +906,8 @@
       "ref_label": "Real Solo Violin G4",
       "real_slot": "A",
       "pms_slot": "B",
-      "audio_a": "../../ref/violin/g4.wav",
-      "audio_b": "../../out/echogram_audit/solo_violin_pms.wav",
+      "audio_a": "audio/solo_violin_g4_a.wav",
+      "audio_b": "audio/solo_violin_g4_b.wav",
       "void_score": 92.16,
       "verdict": "CLEAN",
       "e_res_ref_mae_db": 7.79,
@@ -885,7 +916,10 @@
       "ref_quarantined": true,
       "ref_q_reasons": [
         "DEAD_SILENCE"
-      ]
+      ],
+      "normalized": true,
+      "duration_s": 2.133333,
+      "delta_rms_db": 2.5e-05
     },
     {
       "index": 11,
@@ -897,8 +931,8 @@
       "ref_label": "Real Classical Guitar G3",
       "real_slot": "A",
       "pms_slot": "B",
-      "audio_a": "../../ref/piano/guitar_arpeggios/03_note_G3_m55_v90.wav",
-      "audio_b": "../../out/echogram_audit/classical_guitar_pms.wav",
+      "audio_a": "audio/classical_guitar_g3_a.wav",
+      "audio_b": "audio/classical_guitar_g3_b.wav",
       "void_score": 96.69,
       "verdict": "CLEAN",
       "e_res_ref_mae_db": 5.51,
@@ -908,7 +942,10 @@
       "ref_q_reasons": [
         "DEAD_SILENCE",
         "VACUUM_VOID"
-      ]
+      ],
+      "normalized": true,
+      "duration_s": 2.2,
+      "delta_rms_db": -0.000279
     }
   ]
 }</script>
