@@ -20,6 +20,10 @@ pub mod freereed;
 pub mod historic_keys;
 pub mod instrument;
 pub mod klank;
+pub mod drum_room;
+/// Klank's eight-drum kit and its drum solos.
+pub mod kit;
+pub mod solo;
 pub mod mallet;
 pub mod midi;
 pub mod moan;
@@ -49,6 +53,8 @@ pub mod vocal;
 pub mod wav;
 #[cfg(target_arch = "wasm32")]
 pub mod wasm_rt;
+#[cfg(target_arch = "wasm32")]
+pub mod klank_wasm;
 pub mod voicing;
 /// Dec 10 voicing stage and tables, kept for the reeds.
 pub mod voicing_classic;
