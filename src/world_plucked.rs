@@ -805,21 +805,6 @@ pub struct WorldPluckedSynth {
     reverb: StageAmbience,
     dc_l: DcBlocker,
     dc_r: DcBlocker,
-    /// Physically coupled, energy-passive resonator/head/soundboard air silk.
-    air_env: f64,
-    air_atk: f64,
-    air_rel: f64,
-    air_gain: f64,
-    air_use_bp: bool,
-    air_lp1_l: OnePole,
-    air_lp1_r: OnePole,
-    air_lp2_l: OnePole,
-    air_lp2_r: OnePole,
-    air_lp3_l: OnePole,
-    air_lp3_r: OnePole,
-    air_bp_l: [Biquad; 3],
-    air_bp_r: [Biquad; 3],
-    air_rng: Rng,
     rng: Rng,
     wear: Wear,
     a4_hz: f64,
@@ -848,42 +833,6 @@ impl WorldPluckedSynth {
         reverb.damping = 0.45;
         reverb.update();
 
-        // Energy-passive resonator/head/soundboard air silk calibrated to each
-        // instrument's natural inter-harmonic tilt and void density.
-        let (air_lp1_hz, air_lp2_hz, air_lp3_hz, air_rel_s, air_gain, air_use_bp) = match kind {
-            // Remo drumhead skin & resonator pot air (~-10 dB/oct rolloff, bright enough to keep 6-12k alive)
-            WorldPluckedKind::Banjo => (5600.0, 10500.0, 21000.0, 0.60, 0.18, false),
-            // Jawari flat-bridge sympathetic buzz air (~-0.4 dB/oct 3-band resonant modal air)
-            WorldPluckedKind::Sitar => (900.0, 2800.0, 7200.0, 0.35, 0.90, true),
-            // Hollow paulownia wood soundboard air (~-12 dB/oct 3-pole rolloff)
-            WorldPluckedKind::Koto => (850.0, 1100.0, 1800.0, 0.35, 0.65, false),
-            _ => (2000.0, 2000.0, 2000.0, 0.25, 0.0, false),
-        };
-        let mut air_lp1_l = OnePole::new();
-        let mut air_lp1_r = OnePole::new();
-        let mut air_lp2_l = OnePole::new();
-        let mut air_lp2_r = OnePole::new();
-        let mut air_lp3_l = OnePole::new();
-        let mut air_lp3_r = OnePole::new();
-        air_lp1_l.set_cutoff(fs, air_lp1_hz);
-        air_lp1_r.set_cutoff(fs, air_lp1_hz);
-        air_lp2_l.set_cutoff(fs, air_lp2_hz);
-        air_lp2_r.set_cutoff(fs, air_lp2_hz);
-        air_lp3_l.set_cutoff(fs, air_lp3_hz);
-        air_lp3_r.set_cutoff(fs, air_lp3_hz);
-        let air_bp_l = [
-            Biquad::bandpass_peak(fs, 900.0, 20.0),
-            Biquad::bandpass_peak(fs, 2800.0, 24.0),
-            Biquad::bandpass_peak(fs, 7200.0, 24.0),
-        ];
-        let air_bp_r = [
-            Biquad::bandpass_peak(fs, 900.0, 20.0),
-            Biquad::bandpass_peak(fs, 2800.0, 24.0),
-            Biquad::bandpass_peak(fs, 7200.0, 24.0),
-        ];
-        let air_atk = 1.0 - (-1.0 / (0.004 * fs)).exp();
-        let air_rel = 1.0 - (-1.0 / (air_rel_s * fs)).exp();
-
         let mut s = Self {
             kind,
             fs,
@@ -900,20 +849,6 @@ impl WorldPluckedSynth {
             reverb,
             dc_l: DcBlocker::new(fs, 16.0),
             dc_r: DcBlocker::new(fs, 16.0),
-            air_env: 0.0,
-            air_atk,
-            air_rel,
-            air_gain,
-            air_use_bp,
-            air_lp1_l,
-            air_lp1_r,
-            air_lp2_l,
-            air_lp2_r,
-            air_lp3_l,
-            air_lp3_r,
-            air_bp_l,
-            air_bp_r,
-            air_rng: Rng::new(seed ^ 0x4149_5253_494C_4B01),
             rng: Rng::new(seed ^ 0x574F_524C_4450_4C4B),
             wear: Wear::default(),
             a4_hz: 440.0,
@@ -1294,19 +1229,6 @@ impl PmsInstrument for WorldPluckedSynth {
             v.reset();
         }
         self.sympathetic.clear();
-        self.air_env = 0.0;
-        self.air_lp1_l.reset();
-        self.air_lp1_r.reset();
-        self.air_lp2_l.reset();
-        self.air_lp2_r.reset();
-        self.air_lp3_l.reset();
-        self.air_lp3_r.reset();
-        for b in &mut self.air_bp_l {
-            b.reset();
-        }
-        for b in &mut self.air_bp_r {
-            b.reset();
-        }
         self.sustain_pedal = false;
         self.last_f0 = None;
     }
@@ -1462,44 +1384,8 @@ impl PmsInstrument for WorldPluckedSynth {
             sig_l = self.hp_l.process(self.tilt_l.process(sig_l));
             sig_r = self.hp_r.process(self.tilt_r.process(sig_r));
 
-            // Stereo stage ambience + DC blocker
-            let (mut amb_l, mut amb_r) = self.reverb.process_stereo(sig_l, sig_r);
-
-            // Physically coupled, energy-passive resonator/head/soundboard air silk.
-            // Shaped after body formants so inter-harmonic voids match each instrument's
-            // natural spectral rolloff without narrow resonant humps or idle hiss.
-            if self.air_gain > 0.0 {
-                let target_env = amb_l.abs().max(amb_r.abs());
-                let coeff = if target_env > self.air_env {
-                    self.air_atk
-                } else {
-                    self.air_rel
-                };
-                self.air_env += (target_env - self.air_env) * coeff;
-                if self.air_env > 1e-6 {
-                    let nl = self.air_rng.next_bipolar();
-                    let nr = self.air_rng.next_bipolar();
-                    let (sl, sr) = if self.air_use_bp {
-                        // Modal jawari/taraf buzzing air (preserves ~-0.4 dB/oct tilt without white hiss)
-                        let l = self.air_bp_l[0].process(nl)
-                            + 0.9 * self.air_bp_l[1].process(nl)
-                            + 0.9 * self.air_bp_l[2].process(nl);
-                        let r = self.air_bp_r[0].process(nr)
-                            + 0.9 * self.air_bp_r[1].process(nr)
-                            + 0.9 * self.air_bp_r[2].process(nr);
-                        (l, r)
-                    } else {
-                        // 3-pole warm drumhead / paulownia soundboard air
-                        let l = self.air_lp3_l.process(self.air_lp2_l.process(self.air_lp1_l.process(nl)));
-                        let r = self.air_lp3_r.process(self.air_lp2_r.process(self.air_lp1_r.process(nr)));
-                        (l, r)
-                    };
-                    let air_lvl = self.air_env * self.air_gain;
-                    amb_l += sl * air_lvl;
-                    amb_r += sr * air_lvl;
-                }
-            }
-
+            // Stereo stage ambience + DC blocker + soft limiter ceiling
+            let (amb_l, amb_r) = self.reverb.process_stereo(sig_l, sig_r);
             let dl = self.dc_l.process(amb_l * master_gain);
             let dr = self.dc_r.process(amb_r * master_gain);
 

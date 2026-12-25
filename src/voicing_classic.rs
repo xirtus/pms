@@ -279,6 +279,12 @@ const LIVE_BOTH: f64 = 0.5;
 /// Time one set of levels takes to turn into the next, s.
 const LIVE_S: f64 = 0.05;
 
+/// Brass whose overtones drift. The trumpets, trombones and contrabass tuba are left out: Andreas
+/// approved them as they were before the drift.
+fn drifts(id: &str) -> bool {
+    matches!(id, "bb_flugelhorn" | "eb_flugelhorn" | "french_horn_f" | "french_horn_bb" | "euphonium" | "bass_tuba")
+}
+
 /// Slow drift of every harmonic, left and right.
 struct Live {
     w: [[[f64; 2]; HARMONICS]; 3],
@@ -542,7 +548,7 @@ impl Voiced {
             }
         }
         let expr = inner.get_control("expression").map_or(v.mid as f64, |x| 127.0 * x);
-        let mut s = Self { v, inner, fs, solve: inv, r, comb: None, live: (loud_soft_note(v.id).is_some() || v.id.ends_with("trumpet") || v.id == "bb_flugelhorn").then(|| Box::new(Live::new(seed))), harm_db: [0.0; HARMONICS], spatial: 1.0, air: Air::new(v, fs, seed), note: 60.0, expr, fitted: expr, held: 0, since: 1.0, let_go: 9.0, gain: 1.0, left: 0 };
+        let mut s = Self { v, inner, fs, solve: inv, r, comb: None, live: drifts(v.id).then(|| Box::new(Live::new(seed))), harm_db: [0.0; HARMONICS], spatial: 1.0, air: Air::new(v, fs, seed), note: 60.0, expr, fitted: expr, held: 0, since: 1.0, let_go: 9.0, gain: 1.0, left: 0 };
         s.aim();
         for x in &mut s.r {
             x.db = x.goal;

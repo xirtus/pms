@@ -2083,20 +2083,8 @@ impl PianoSynth {
                 let wn = self.rng.next_bipolar();
                 let wn_hp = wn - self.prev_wn;
                 self.prev_wn = wn;
-                let felt_silk = if p.kind == PianoKind::FeltUpright {
-                    // Close-miked felt rail & soundboard wood air following live string radiation.
-                    // Strictly zero at silence and scaled to instantaneous amplitude so decay is natural.
-                    let amp = (sl.abs() + sr.abs()) as f64 * 0.5;
-                    amp * 0.028
-                } else {
-                    0.0
-                };
-                let hn = self.hn_bp.process(wn * (self.hn_env as f64 + felt_silk));
-                let hn_air = match p.kind {
-                    PianoKind::ConcertGrand => wn_hp * self.hn_env as f64 * 0.115,
-                    PianoKind::FeltUpright => wn_hp * (self.hn_env as f64 * 0.095 + felt_silk * 0.08),
-                    _ => 0.0,
-                };
+                let hn = self.hn_bp.process(wn * self.hn_env as f64);
+                let hn_air = if p.kind == PianoKind::ConcertGrand { wn_hp * self.hn_env as f64 * 0.115 } else { 0.0 };
                 let dn = self.dn_lp.process(wn * self.dn_env as f64);
                 self.hn_env *= 0.9965;
                 self.dn_env *= 0.9993;
