@@ -630,6 +630,14 @@ struct ViolinPlateAcoustics {
     warm_mix: f64,
     is_cello: bool,
     cello_hf_lp: [Biquad; 2],
+    air_rng: Rng,
+    air_hp: Biquad,
+    air_lp: OnePole,
+    air_lo_hp: Biquad,
+    air_lo_lp1: OnePole,
+    air_lo_lp2: OnePole,
+    a_rms_air: f64,
+    sig_sq: f64,
 }
 
 impl ViolinPlateAcoustics {
@@ -637,7 +645,7 @@ impl ViolinPlateAcoustics {
         let fs = fs.max(8_000.0);
         let is_cello = kind == InstrumentKind::Cello;
         let freqs: [f64; 4] = if is_cello {
-            [1250.0, 2200.0, 3800.0, 6200.0]
+            [240.0, 460.0, 880.0, 1750.0]
         } else {
             [2600.0, 4400.0, 6900.0, 10_200.0]
         };
@@ -681,8 +689,8 @@ impl ViolinPlateAcoustics {
         }
         let body_b1 = if is_cello {
             [
-                Biquad::peaking(fs, 180.0, 1.6, -1.00),
-                Biquad::peaking(fs, 180.0, 1.6, -1.00),
+                Biquad::peaking(fs, 295.0, 1.30, -2.40),
+                Biquad::peaking(fs, 295.0, 1.30, -2.40),
             ]
         } else {
             [
@@ -692,8 +700,8 @@ impl ViolinPlateAcoustics {
         };
         let body_dip1 = if is_cello {
             [
-                Biquad::peaking(fs, 580.0, 1.6, -1.20),
-                Biquad::peaking(fs, 580.0, 1.6, -1.20),
+                Biquad::peaking(fs, 575.0, 1.45, -2.40),
+                Biquad::peaking(fs, 575.0, 1.45, -2.40),
             ]
         } else {
             [
@@ -703,19 +711,19 @@ impl ViolinPlateAcoustics {
         };
         let body_bh = if is_cello {
             [
-                Biquad::peaking(fs, 1150.0_f64.min(0.42 * fs), 1.15, 2.00),
-                Biquad::peaking(fs, 1150.0_f64.min(0.42 * fs), 1.15, 2.00),
+                Biquad::peaking(fs, 1850.0_f64.min(0.42 * fs), 1.35, -1.80),
+                Biquad::peaking(fs, 1850.0_f64.min(0.42 * fs), 1.35, -1.80),
             ]
         } else {
             [
-                Biquad::peaking(fs, 4200.0_f64.min(0.42 * fs), 1.35, 2.35),
-                Biquad::peaking(fs, 4200.0_f64.min(0.42 * fs), 1.35, 2.35),
+                Biquad::peaking(fs, 4750.0_f64.min(0.42 * fs), 1.90, -3.95),
+                Biquad::peaking(fs, 4750.0_f64.min(0.42 * fs), 1.90, -3.95),
             ]
         };
         let bh_bp = if is_cello {
             [
-                Biquad::bandpass_peak(fs, 1150.0_f64.min(0.42 * fs), 1.3),
-                Biquad::bandpass_peak(fs, 1150.0_f64.min(0.42 * fs), 1.3),
+                Biquad::bandpass_peak(fs, 1380.0_f64.min(0.42 * fs), 1.3),
+                Biquad::bandpass_peak(fs, 1380.0_f64.min(0.42 * fs), 1.3),
             ]
         } else {
             [
@@ -769,12 +777,32 @@ impl ViolinPlateAcoustics {
             cloud_hi_hp,
             cloud_hi_lp,
             bright_mod_s: 0.0,
-            warm_mix: if is_cello { 0.02 } else { 0.06 },
+            warm_mix: if is_cello { 0.0 } else { 0.06 },
             is_cello,
             cello_hf_lp: [
-                Biquad::lowpass(fs, 14_000.0_f64.min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2),
-                Biquad::lowpass(fs, 14_000.0_f64.min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2),
+                Biquad::lowpass(fs, (if is_cello { 3_900.0_f64 } else { 3_900.0_f64 }).min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2),
+                Biquad::lowpass(fs, (if is_cello { 3_900.0_f64 } else { 3_900.0_f64 }).min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2),
             ],
+            air_rng: Rng::new(if is_cello { 0xC311_0A12_5EED } else { 0xB041_0A12_5EED }),
+            air_hp: Biquad::highpass(fs, (if is_cello { 5_600.0_f64 } else { 5_800.0_f64 }).min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2),
+            air_lp: {
+                let mut lp = OnePole::new();
+                lp.set_cutoff(fs, 16_000.0_f64.min(0.44 * fs));
+                lp
+            },
+            air_lo_hp: Biquad::highpass(fs, (if is_cello { 200.0_f64 } else { 360.0_f64 }).min(0.42 * fs), std::f64::consts::FRAC_1_SQRT_2),
+            air_lo_lp1: {
+                let mut lp = OnePole::new();
+                lp.set_cutoff(fs, (if is_cello { 460.0_f64 } else { 650.0_f64 }).min(0.44 * fs));
+                lp
+            },
+            air_lo_lp2: {
+                let mut lp = OnePole::new();
+                lp.set_cutoff(fs, (if is_cello { 800.0_f64 } else { 1_100.0_f64 }).min(0.44 * fs));
+                lp
+            },
+            a_rms_air: 1.0 - (-1.0 / (0.0040 * fs)).exp(),
+            sig_sq: 0.0,
         }
     }
 
@@ -811,10 +839,16 @@ impl ViolinPlateAcoustics {
         self.cloud_hi_hp.reset();
         self.cloud_hi_lp.reset();
         self.bright_mod_s = 0.0;
+        self.air_hp.reset();
+        self.air_lp.reset();
+        self.air_lo_hp.reset();
+        self.air_lo_lp1.reset();
+        self.air_lo_lp2.reset();
+        self.sig_sq = 0.0;
     }
 
     #[inline]
-    fn process_stereo(&mut self, in_l: f64, in_r: f64, breath_bright: f64) -> (f64, f64) {
+    fn process_stereo(&mut self, in_l: f64, in_r: f64, breath_bright: f64, pont_open: f64) -> (f64, f64) {
         let mut ch_out = [in_l, in_r];
         let rp = self.ring_pos;
         let b_tgt = (breath_bright / 0.065).clamp(-1.0, 1.0);
@@ -876,16 +910,28 @@ impl ViolinPlateAcoustics {
             self.hf15_sq[ch] += self.a_rms * (hi15_clamped * hi15_clamped - self.hf15_sq[ch]);
 
             let x_lp = self.wet_lp2[ch].process(self.wet_lp1[ch].process(x_del));
-            let mut clean = x_lp + (x_del - x_lp) * self.hf_gain[ch];
-            if self.is_cello {
-                clean = self.cello_hf_lp[ch].process(clean);
-            }
+            let raw_clean = x_lp + (x_del - x_lp) * self.hf_gain[ch];
+            let lp_clean = self.cello_hf_lp[ch].process(raw_clean);
+            let clean = if self.is_cello {
+                lp_clean
+            } else {
+                // Sul ponticello (CC24 > 64) excites bridge-hill treble past the warm plate rolloff.
+                let po = pont_open.clamp(0.0, 1.0);
+                lp_clean + (raw_clean - lp_clean) * po
+            };
 
             // 3. Close-mic cardioid A0/sub-f0 warmth (zero DC) + passive body/Bridge-Hill contour
             let warm = self.warm_hi[ch].process(clean) - self.warm_lo[ch].process(clean);
-            let shaped = self.body_bh[ch].process(self.body_dip1[ch].process(self.body_b1[ch].process(clean + self.warm_mix * warm)));
+            let pre_bh = self.body_dip1[ch].process(self.body_b1[ch].process(clean + self.warm_mix * warm));
+            let post_bh = self.body_bh[ch].process(pre_bh);
+            let shaped = if self.is_cello {
+                post_bh
+            } else {
+                let po = pont_open.clamp(0.0, 1.0);
+                post_bh + (pre_bh - post_bh) * po
+            };
             let bh = self.bh_bp[ch].process(shaped);
-            ch_out[ch] = shaped + (0.14 * bm) * bh;
+            ch_out[ch] = shaped + (0.14 * bm + if self.is_cello { 0.0 } else { 0.45 * pont_open.clamp(0.0, 1.0) }) * bh;
         }
         self.ring_pos = (rp + 1) % HF_LOOKAHEAD;
 
@@ -904,12 +950,27 @@ impl ViolinPlateAcoustics {
         let w2 = y1 + G * v2;
         self.cloud_ap2.write(w2);
         let y2 = v2 - G * w2;
-        let cloud_lo = self.cloud_lp.process(y2 - self.cloud_hp.process(y2)) * 0.032;
-        let cloud_hi = self.cloud_hi_lp.process(y2 - self.cloud_hi_hp.process(y2)) * (0.022 * (1.0 + 0.55 * bm));
+        let cloud_lo_gain = if self.is_cello { 0.165 } else { 0.045 };
+        let cloud_hi_gain = if self.is_cello { 0.0032 } else { 0.004 };
+        let cloud_lo = self.cloud_lp.process(y2 - self.cloud_hp.process(y2)) * cloud_lo_gain;
+        let cloud_hi = self.cloud_hi_lp.process(y2 - self.cloud_hi_hp.process(y2)) * (cloud_hi_gain * (1.0 + 0.55 * bm));
         let cloud = cloud_lo + cloud_hi;
 
+        // 4b. Passive 2-band bow-hair + wooden-body rosin air radiation (strictly zero when silent):
+        //     fast 4 ms envelope tracks tremolo cleanly while filling the -8 dB/oct inter-harmonic void.
+        self.sig_sq += self.a_rms_air * (mono * mono - self.sig_sq);
+        let sig_rms = self.sig_sq.max(0.0).sqrt();
+        let air_whisper = if sig_rms > 1.0e-6 {
+            let (lo_gain, hi_gain) = if self.is_cello { (1.18, 0.020) } else { (0.78, 0.020) };
+            let raw_lo = self.air_lo_lp2.process(self.air_lo_lp1.process(self.air_lo_hp.process(self.air_rng.next_bipolar())));
+            let raw_hi = self.air_lp.process(self.air_hp.process(self.air_rng.next_bipolar()));
+            (raw_lo * lo_gain + raw_hi * hi_gain) * sig_rms
+        } else {
+            0.0
+        };
+
         // 5. Physical Helmholtz polarity alignment (positive skewness matching real close-mic violin)
-        (-(ch_out[0] + cloud), -(ch_out[1] + cloud))
+        (-(ch_out[0] + cloud + air_whisper), -(ch_out[1] + cloud + air_whisper))
     }
 }
 
@@ -1060,7 +1121,7 @@ impl ViolinEnsemble {
             room_pressure_in: 0.0,
             exciter_ssm,
             exciter_feat: ViolinExciterFeat::new(fs),
-            exciter_lp: Biquad::lowpass(fs, 11_800.0_f64.min(0.42 * fs), 0.7071),
+            exciter_lp: Biquad::lowpass(fs, 3_000.0_f64.min(0.42 * fs), 0.7071),
             sway_phase: {
                 let p0 = rng.next_unipolar() * TWO_PI;
                 let p1 = rng.next_unipolar() * TWO_PI;
@@ -1465,7 +1526,7 @@ impl ViolinEnsemble {
         let contact_rate = if arco && balance { 1.0 - (-1.0 / (0.085 * self.fs)).exp() } else { bridge_rate };
         let dt_chunk = n as f64 / self.fs;
         let bow_speed_norm = if arco && !p.manual_bowing && p.tremolo_depth <= 0.02 {
-            0.22 + 0.14 * expression_to_speed(p.expression)
+            0.15 + 0.10 * expression_to_speed(p.expression)
         } else {
             0.0
         };
@@ -1553,7 +1614,17 @@ impl ViolinEnsemble {
                 (0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0)
             };
 
-        let vol = p.volume * if raw { 1.0 } else { MAKEUP };
+        let solo_makeup = if !section {
+            match self.kind {
+                InstrumentKind::Violin => 2.55,
+                InstrumentKind::Cello => 1.40,
+                InstrumentKind::Viola => 1.35,
+                InstrumentKind::Bass => 1.0,
+            }
+        } else {
+            1.0
+        };
+        let vol = p.volume * if raw { 1.0 } else { MAKEUP * solo_makeup };
         if raw {
             for i in 0..n {
                 let x = (bus[0][i] + bus[1][i]) * vol;
@@ -1707,8 +1778,9 @@ impl ViolinEnsemble {
         // Wave 7/9A M3+M4: Solo violin & cello top-plate flexural dispersion, passive HF impulsive
         // micro-click smoother, close-mic A0 warmth, inter-harmonic body cloud, and polarity.
         if !section && matches!(self.kind, InstrumentKind::Violin | InstrumentKind::Cello) {
+            let pont_open = ((0.11 - p.bow_position) / (0.11 - 0.044)).clamp(0.0, 1.0);
             for i in 0..n {
-                let (pl, pr) = self.plate_acoustics.process_stereo(out_l[i] as f64, out_r[i] as f64, breath_bright);
+                let (pl, pr) = self.plate_acoustics.process_stereo(out_l[i] as f64, out_r[i] as f64, breath_bright, pont_open);
                 out_l[i] = pl as f32;
                 out_r[i] = pr as f32;
             }
