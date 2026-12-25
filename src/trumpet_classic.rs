@@ -19,7 +19,7 @@
 //! - Ear: the player trims the tube until the sounding pitch matches the intended one.
 
 use crate::bowed_string::MicroTuningPreset;
-use crate::dsp::{midi_to_hz, Allpass1, Biquad, Decimator2x, OnePole, PinkNoise, Rng, TWO_PI};
+use crate::dsp::{midi_to_hz, Biquad, Decimator2x, PinkNoise, Rng, TWO_PI};
 use crate::instrument::{ControlGroup, ControlSpec, PmsInstrument};
 use crate::reverb_classic::StageAmbience;
 use crate::wear::{Wear, WearDomain};
@@ -256,7 +256,7 @@ impl BrassKind {
 const X_BB_TRUMPET: &[(usize, f64)] = &[(X_BELL_FC, 1065.0), (X_LOOP_G, 0.995), (X_VISC_FC, 5200.0), (X_MP_F, 613.1), (X_MP_Z, 1.452), (X_LIP_Q, 2.0), (X_LIP_TH, 1.404), (X_LIP_G, 0.2883), (X_LIP_G_REG, -0.3244), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 1.334), (X_GAM_POW, 0.8262), (X_GAM_MIN, 0.005306), (X_STEEP, 5.746), (X_NOISE, 3.183), (X_NOISE_Q, 1.158), (X_DIR_F, 1171.0), (X_DIR_DB, -1.611), (X_OUT, 0.4758), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.008186), (X_ATT, 1.3), (X_VEL, 0.5496), (X_REL, 3.639), (X_ROOM, 0.4998), (X_SPREAD, 0.7476), (X_H0_REG, 2.5), (X_GAM_REG, -0.4633), (X_VEL_T, 75.59), (X_STEEP_REG, -1.423), (X_BELL_Q, 0.774), (X_NOISE_LP, 5198.0), (X_KICK, 0.0), (X_KICK_T, 11.81), (X_ER_T, 1.369), (X_ER_G, -0.1631), (X_JIT, 0.0), (X_JIT_BW, 398.1)];
 const X_C_TRUMPET: &[(usize, f64)] = &[(X_BELL_FC, 890.2), (X_LOOP_G, 0.995), (X_VISC_FC, 7049.0), (X_MP_F, 809.1), (X_MP_Z, 1.452), (X_LIP_Q, 2.0), (X_LIP_TH, 1.404), (X_LIP_G, 0.2883), (X_LIP_G_REG, 2.5), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 2.605), (X_GAM_POW, 0.7067), (X_GAM_MIN, 0.02184), (X_STEEP, 5.42), (X_NOISE, 1.142), (X_NOISE_Q, 1.158), (X_DIR_F, 436.6), (X_DIR_DB, -2.382), (X_OUT, 0.1589), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.008186), (X_ATT, 0.3), (X_VEL, 0.74), (X_REL, 6.175), (X_ROOM, 0.5772), (X_SPREAD, 1.502), (X_H0_REG, 1.835), (X_GAM_REG, -1.226), (X_VEL_T, 90.0), (X_STEEP_REG, 0.1119), (X_BELL_Q, 0.774), (X_NOISE_LP, 5635.0), (X_KICK, 1.085), (X_KICK_T, 4.0), (X_ER_T, 8.852), (X_ER_G, -0.3329), (X_JIT, 0.0), (X_JIT_BW, 431.7)];
 const X_PICCOLO: &[(usize, f64)] = &[(X_BELL_FC, 985.8), (X_LOOP_G, 0.995), (X_VISC_FC, 20000.0), (X_MP_F, 1369.0), (X_MP_Z, 1.452), (X_LIP_Q, 2.0), (X_LIP_TH, 1.404), (X_LIP_G, 0.2883), (X_LIP_G_REG, 1.545), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 3.742), (X_GAM_POW, 1.039), (X_GAM_MIN, 0.003612), (X_STEEP, 11.97), (X_NOISE, 1.134), (X_NOISE_Q, 1.158), (X_DIR_F, 1115.0), (X_DIR_DB, -8.0), (X_OUT, 0.1339), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.008186), (X_ATT, 1.276), (X_VEL, 0.5497), (X_REL, 4.74), (X_ROOM, 0.9982), (X_SPREAD, 1.697), (X_H0_REG, 1.508), (X_GAM_REG, -1.038), (X_VEL_T, 67.0), (X_STEEP_REG, -1.662), (X_BELL_Q, 0.774), (X_NOISE_LP, 8443.0), (X_KICK, 0.1759), (X_KICK_T, 10.74), (X_ER_T, 2.456), (X_ER_G, 0.2229), (X_JIT, 0.0), (X_JIT_BW, 646.8)];
-const X_BB_FLUGEL: &[(usize, f64)] = &[(X_BELL_FC, 808.1), (X_LOOP_G, 0.9848), (X_VISC_FC, 19050.0), (X_MP_F, 404.7), (X_MP_Z, 1.77), (X_LIP_Q, 3.15), (X_LIP_TH, 1.24), (X_LIP_G, 0.3296), (X_LIP_G_REG, 1.549), (X_H0A, 0.03824), (X_H0B, 0.132), (X_GAM_MAX, 5.105), (X_GAM_POW, 1.805), (X_GAM_MIN, 0.0178), (X_STEEP, 5.288), (X_NOISE, 1.412), (X_NOISE_Q, 1.289), (X_DIR_F, 750.8), (X_DIR_DB, -3.038), (X_OUT, 0.1043), (X_COLL, 6.95), (X_DC, 0.5688), (X_SOFT, 0.0265), (X_ATT, 1.353), (X_VEL, 0.6609), (X_REL, 32.2), (X_ROOM, 0.5073), (X_SPREAD, 1.207), (X_H0_REG, 1.862), (X_GAM_REG, -1.323), (X_VEL_T, 24.48), (X_STEEP_REG, -0.00172), (X_BELL_Q, 0.7444), (X_NOISE_LP, 3525.0), (X_KICK, 0.0), (X_KICK_T, 7.0), (X_ER_T, 2.578), (X_ER_G, 0.2718), (X_JIT, 0.0), (X_JIT_BW, 398.5)];
+const X_BB_FLUGEL: &[(usize, f64)] = &[(X_BELL_FC, 808.1), (X_LOOP_G, 0.9848), (X_VISC_FC, 19050.0), (X_MP_F, 404.7), (X_MP_Z, 1.77), (X_LIP_Q, 3.247), (X_LIP_TH, 1.222), (X_LIP_G, 0.3296), (X_LIP_G_REG, 1.549), (X_H0A, 0.03824), (X_H0B, 0.132), (X_GAM_MAX, 5.105), (X_GAM_POW, 1.805), (X_GAM_MIN, 0.0178), (X_STEEP, 5.288), (X_NOISE, 1.412), (X_NOISE_Q, 1.289), (X_DIR_F, 750.8), (X_DIR_DB, -3.038), (X_OUT, 0.1043), (X_COLL, 6.761), (X_DC, 0.5688), (X_SOFT, 0.02725), (X_ATT, 1.353), (X_VEL, 0.6609), (X_REL, 32.2), (X_ROOM, 0.5073), (X_SPREAD, 1.207), (X_H0_REG, 1.862), (X_GAM_REG, -1.323), (X_VEL_T, 24.48), (X_STEEP_REG, -0.00172), (X_BELL_Q, 0.7444), (X_NOISE_LP, 3525.0), (X_KICK, 0.0), (X_KICK_T, 7.0), (X_ER_T, 2.578), (X_ER_G, 0.2718), (X_JIT, 0.0), (X_JIT_BW, 398.5)];
 const X_EB_FLUGEL: &[(usize, f64)] = &[(X_BELL_FC, 1175.0), (X_LOOP_G, 0.9848), (X_VISC_FC, 10460.0), (X_MP_F, 1118.0), (X_MP_Z, 1.77), (X_LIP_Q, 3.247), (X_LIP_TH, 1.222), (X_LIP_G, 0.3296), (X_LIP_G_REG, 1.146), (X_H0A, 0.03824), (X_H0B, 0.132), (X_GAM_MAX, 5.985), (X_GAM_POW, 1.3), (X_GAM_MIN, 0.02379), (X_STEEP, 4.426), (X_NOISE, 0.4846), (X_NOISE_Q, 1.289), (X_DIR_F, 1068.0), (X_DIR_DB, -1.391), (X_OUT, 0.09679), (X_COLL, 6.761), (X_DC, 0.5688), (X_SOFT, 0.02725), (X_ATT, 0.8916), (X_VEL, 0.6795), (X_REL, 5.253), (X_ROOM, 0.7381), (X_SPREAD, 1.064), (X_H0_REG, 1.758), (X_GAM_REG, -1.82), (X_VEL_T, 31.11), (X_STEEP_REG, 2.619), (X_BELL_Q, 0.7444), (X_NOISE_LP, 4315.0), (X_KICK, 0.8284), (X_KICK_T, 6.678), (X_ER_T, 1.776), (X_ER_G, 0.04863), (X_JIT, 0.0), (X_JIT_BW, 487.8)];
 const X_ALTO_TBN: &[(usize, f64)] = &[(X_BELL_FC, 1098.0), (X_LOOP_G, 0.995), (X_VISC_FC, 8136.0), (X_MP_F, 946.8), (X_MP_Z, 1.452), (X_LIP_Q, 2.0), (X_LIP_TH, 1.404), (X_LIP_G, 0.2883), (X_LIP_G_REG, 0.06732), (X_H0A, 9.09e-05), (X_H0B, 0.126), (X_GAM_MAX, 4.637), (X_GAM_POW, 0.7843), (X_GAM_MIN, 0.003246), (X_STEEP, 13.5), (X_NOISE, 0.7937), (X_NOISE_Q, 1.158), (X_DIR_F, 1179.0), (X_DIR_DB, 1.254), (X_OUT, 0.1783), (X_COLL, 11.95), (X_DC, 0.5065), (X_SOFT, 0.008186), (X_ATT, 0.9623), (X_VEL, 0.5906), (X_REL, 9.997), (X_ROOM, 0.8369), (X_SPREAD, 0.9384), (X_H0_REG, 1.649), (X_GAM_REG, -0.9467), (X_VEL_T, 43.33), (X_STEEP_REG, -0.6767), (X_BELL_Q, 0.774), (X_NOISE_LP, 3916.0), (X_KICK, 0.6489), (X_KICK_T, 12.52), (X_ER_T, 1.757), (X_ER_G, 0.2003), (X_JIT, 0.0), (X_JIT_BW, 300.0)];
 const X_TENOR_TBN: &[(usize, f64)] = &[(X_BELL_FC, 811.3), (X_LOOP_G, 0.9924), (X_VISC_FC, 15080.0), (X_MP_F, 672.1), (X_MP_Z, 1.285), (X_LIP_Q, 2.358), (X_LIP_TH, 1.43), (X_LIP_G, 0.3333), (X_LIP_G_REG, -0.0225), (X_H0A, 0.0), (X_H0B, 0.124), (X_GAM_MAX, 5.74), (X_GAM_POW, 0.9269), (X_GAM_MIN, 0.0071), (X_STEEP, 15.43), (X_NOISE, 0.7072), (X_NOISE_Q, 0.9579), (X_DIR_F, 1401.0), (X_DIR_DB, -0.5681), (X_OUT, 0.1215), (X_COLL, 5.279), (X_DC, 0.4653), (X_SOFT, 0.01222), (X_ATT, 0.5023), (X_VEL, 0.5531), (X_REL, 3.577), (X_ROOM, 0.5753), (X_SPREAD, 1.04), (X_H0_REG, 1.927), (X_GAM_REG, -0.9743), (X_VEL_T, 47.98), (X_STEEP_REG, -0.8074), (X_BELL_Q, 0.8157), (X_NOISE_LP, 7747.0), (X_KICK, 1.053), (X_KICK_T, 18.6), (X_ER_T, 1.793), (X_ER_G, 0.2278), (X_JIT, 0.0), (X_JIT_BW, 252.5)];
@@ -671,15 +671,6 @@ pub struct TrumpetVoice {
     buzz_k: f64,
     air_shelf: Biquad,
     dark: Option<[Biquad; 2]>,
-    /// Fixed-geometry conical-V cup/bell radiation shaping (BbFlugelhorn | EbFlugelhorn only).
-    fl_cup_eq: [Biquad; 3],
-    /// Fixed-geometry conical-bell radiation reactance dispersion allpass (310 Hz, BbFlugelhorn | EbFlugelhorn only).
-    fl_bell_ap: [Allpass1; 2],
-    /// Phase-preserving HF bell-rim allpass placed strictly above H4 (BbFlugelhorn | EbFlugelhorn only).
-    fl_hf_ap: [Allpass1; 2],
-    /// Asymmetric conical flare state (BbFlugelhorn | EbFlugelhorn only).
-    fl_rad_env: f64,
-    fl_rad_x2_dc: f64,
     /// The vibrato's brightness: a one-pole split, its gain now, and where the gain is going.
     glow: [f64; 3],
     glow_k: f64,
@@ -820,38 +811,9 @@ impl TrumpetVoice {
             buzz_ph: 0.0,
             buzz_inc: 0.0,
             buzz_k: 1.0,
-            smear: if matches!(kind, BrassKind::BbFlugelhorn | BrassKind::EbFlugelhorn) {
-                crate::reed::HfSmear::sized(fs_out, 1.0, 0.0)
-            } else {
-                crate::reed::HfSmear::sized(fs_out, smear_size(kind), 0.55)
-            },
+            smear: crate::reed::HfSmear::sized(fs_out, smear_size(kind), 0.55),
             air_shelf: Biquad::high_shelf(fs_out, 7000.0, 0.7, air_db(kind)),
             dark: dark_hz(kind).map(|f| [Biquad::lowpass(fs_out, f, 0.541), Biquad::lowpass(fs_out, f, 1.307)]),
-            fl_cup_eq: if matches!(kind, BrassKind::BbFlugelhorn | BrassKind::EbFlugelhorn) {
-                let sc = if kind == BrassKind::EbFlugelhorn { 2f64.powf(5.0 / 12.0) } else { 1.0 };
-                let top = 0.42 * fs_out;
-                [
-                    Biquad::peaking(fs_out, (920.0 * sc).min(top), 0.75, 0.2),
-                    Biquad::peaking(fs_out, (1460.0 * sc).min(top), 0.85, -0.3),
-                    Biquad::peaking(fs_out, (1950.0 * sc).min(top), 0.90, -0.2),
-                ]
-            } else {
-                [Biquad::bypass(); 3]
-            },
-            fl_bell_ap: {
-                let mut ap = [Allpass1::default(); 2];
-                if matches!(kind, BrassKind::BbFlugelhorn | BrassKind::EbFlugelhorn) {
-                    let sc = if kind == BrassKind::EbFlugelhorn { 2f64.powf(5.0 / 12.0) } else { 1.0 };
-                    let t = (PI * (335.0 * sc) / fs_out).tan();
-                    let a = ((t - 1.0) / (t + 1.0)).clamp(-0.98, 0.98);
-                    ap[0].set_coeff(a);
-                    ap[1].set_coeff(a);
-                }
-                ap
-            },
-            fl_hf_ap: [Allpass1::default(); 2],
-            fl_rad_env: 0.0,
-            fl_rad_x2_dc: 0.0,
             glow: [0.0, 1.0, 1.0],
             glow_top: 0.0,
             glow_lag: if kind.is_trombone() && kind != BrassKind::AltoTrombone { 1.0 - (-1.0 / (0.025 * fs_out)).exp() } else { 0.004 },
@@ -1589,16 +1551,6 @@ impl TrumpetVoice {
         self.dent_d = (total * (0.25 + 0.2 * self.wear.part(903, 5))).max(3.0);
         let _ = w_noise;
         self.out_gain = x[X_OUT] * p.volume;
-        if matches!(self.kind, BrassKind::BbFlugelhorn | BrassKind::EbFlugelhorn) {
-            // Place HF bell-rim dispersion strictly above H4 (>= 5.8 * f0) so H2-H4 phase
-            // coherence is never scrambled across any register.
-            let fc1 = (5.8 * f0).max(2600.0).min(0.42 * self.fs_out);
-            let fc2 = (7.4 * f0).max(3400.0).min(0.44 * self.fs_out);
-            let t1 = (PI * fc1 / self.fs_out).tan();
-            let t2 = (PI * fc2 / self.fs_out).tan();
-            self.fl_hf_ap[0].set_coeff(((t1 - 1.0) / (t1 + 1.0)).clamp(-0.92, 0.92));
-            self.fl_hf_ap[1].set_coeff(((t2 - 1.0) / (t2 + 1.0)).clamp(-0.92, 0.92));
-        }
     }
 
     #[inline]
@@ -1740,21 +1692,7 @@ impl TrumpetVoice {
         self.sv_prev = sb;
 
         self.energy += 0.0005 * (b_hp.abs() + self.gam - self.energy);
-        let mut rad = b_hp + air + self.leak * 0.2 * pp;
-        if matches!(self.kind, BrassKind::BbFlugelhorn | BrassKind::EbFlugelhorn) {
-            // Smooth asymmetric conical flare (u^2 - dc) at 96 kHz oversampled rate:
-            // balances negative/positive waveform skewness without scrambling H2-H4 phase.
-            let a_env = 1.0 - (-TWO_PI * 18.0 / self.fs_os).exp();
-            let a_dc = 1.0 - (-TWO_PI * 25.0 / self.fs_os).exp();
-            self.fl_rad_env += a_env * (rad.abs() - self.fl_rad_env);
-            let scale = 2.0 * self.fl_rad_env + 0.05;
-            let u = (rad / scale).tanh();
-            let u2 = u * u;
-            self.fl_rad_x2_dc += a_dc * (u2 - self.fl_rad_x2_dc);
-            let beta = 0.28 * self.expr.clamp(0.0, 1.0).powf(1.1);
-            rad += beta * scale * (u2 - self.fl_rad_x2_dc);
-        }
-        rad
+        b_hp + air + self.leak * 0.2 * pp
     }
 
     /// Radiation filter of a mute: four sections and a gain. `sc` scales with the bell size.
@@ -1859,19 +1797,6 @@ impl TrumpetVoice {
             let (wc, wp) = self.wander.tick();
             self.wander_c = wc;
             m = self.air_shelf.process(self.smear.process(m)) * (1.0 + if matches!(self.kind, BrassKind::CTrumpet | BrassKind::BbFlugelhorn) { 0.5 } else { 1.0 } * WANDER_LEVEL * wp);
-            if matches!(self.kind, BrassKind::BbFlugelhorn | BrassKind::EbFlugelhorn) {
-                for f in &mut self.fl_cup_eq {
-                    m = f.process(m);
-                }
-                for ap in &mut self.fl_bell_ap {
-                    m = ap.process(m);
-                }
-                for ap in &mut self.fl_hf_ap {
-                    m = ap.process(m);
-                }
-                // Helmholtz radiation polarity inversion matching measured conical flugelhorn skewness
-                m = -m;
-            }
             if let Some([a, b]) = &mut self.dark {
                 m = b.process(a.process(m));
             }
@@ -2572,9 +2497,8 @@ const GLOW_HZ: f64 = 1500.0;
 /// to the note whatever the loudness.
 fn breath_puff(kind: BrassKind) -> Option<(f64, f64)> {
     Some(match kind {
-        BrassKind::BbTrumpet => (-10.5, 2.5),
         BrassKind::AltoTrombone => (-43.0, 4.0),
-        BrassKind::TenorTrombone => (-29.0, 3.0),
+        BrassKind::TenorTrombone => (-39.0, 3.0),
         BrassKind::TenorBassTrombone => (-34.0, 3.0),
         BrassKind::BassTrombone => (-32.0, 4.0),
         BrassKind::DoubleBassTrombone => (-33.0, 3.0),
@@ -2585,18 +2509,14 @@ fn breath_puff(kind: BrassKind) -> Option<(f64, f64)> {
 /// No two pulses of real lips are alike. In the refs, what is left of a held note once its overtones
 /// are taken out is not an even hiss: it comes with every pulse, 10 dB stronger there than between
 /// pulses, from 150 Hz up, and its strength wanders. This is how much each instrument has, as a
-/// share of the pulse.
+/// share of the pulse. The trombones and the contrabass tuba have none: Andreas approved them without.
 fn grain_share(kind: BrassKind) -> f64 {
     match kind {
-        BrassKind::BbFlugelhorn => 0.012,
         BrassKind::EbFlugelhorn => 0.015,
         BrassKind::FrenchHornF => 0.014,
         BrassKind::FrenchHornBb => 0.02,
         BrassKind::Euphonium => 0.026,
         BrassKind::BassTuba => 0.02,
-        BrassKind::ContrabassTuba => 0.011,
-        BrassKind::DoubleBassTrombone => 0.02,
-        k if k.is_trombone() => 0.026,
         _ => 0.0,
     }
 }
@@ -2619,27 +2539,24 @@ struct Grain {
     /// slow wander of its strength
     gust: [f64; 2],
     gust_a: f64,
-    low_floor: bool,
 }
 
 impl Grain {
     fn new(kind: BrassKind, fs: f64, seed: u64) -> Self {
-        let is_bb_fl = kind == BrassKind::BbFlugelhorn;
         Self {
             rng: Rng::new(seed ^ 0x6A41_0007),
             share: grain_share(kind) * (fs / 48_000.0).sqrt(),
-            hp: Biquad::highpass(fs, if is_bb_fl { 65.0 } else { 100.0 }, 0.5),
-            lp: Biquad::lowpass(fs, if is_bb_fl { 1300.0 } else { 700.0 }, 0.5),
+            hp: Biquad::highpass(fs, 100.0, 0.5),
+            lp: Biquad::lowpass(fs, 700.0, 0.5),
             k: 1.0 - (-1.0 / (0.03 * fs)).exp(),
             tone: 0.0,
-            body: Biquad::lowpass(fs, if kind == BrassKind::FrenchHornF { 1200.0 } else if is_bb_fl { 3800.0 } else { 3000.0 }, 0.6),
-            floor: Biquad::highpass(fs, if is_bb_fl { 70.0 } else { 100.0 }, 0.7),
+            body: Biquad::lowpass(fs, if kind == BrassKind::FrenchHornF { 1200.0 } else { 3000.0 }, 0.6),
+            floor: Biquad::highpass(fs, 100.0, 0.7),
             fs,
             f0: 0.0,
             lean: 1.0,
             gust: [0.0; 2],
             gust_a: 1.0 - (-TWO_PI * 5.0 / fs).exp(),
-            low_floor: is_bb_fl,
         }
     }
 
@@ -2653,8 +2570,7 @@ impl Grain {
         self.gust[0] += self.gust_a * (self.rng.next_bipolar() - self.gust[0]);
         self.gust[1] += self.gust_a * (self.gust[0] - self.gust[1]);
         // unit variance: uniform noise has 1/3, the filters keep about the share of band they pass
-        let gust_k = if self.low_floor { 0.20 } else { GRAIN_GUST };
-        let gust = (self.gust[1] * gust_k / self.gust_a.sqrt()).clamp(-1.2, 1.2).exp();
+        let gust = (self.gust[1] * GRAIN_GUST / self.gust_a.sqrt()).clamp(-1.2, 1.2).exp();
         let n = self.lp.process(self.hp.process(x)) * GRAIN_UNIT;
         let peak = (m * m / (self.tone + 1e-12)).powf(0.25).min(1.7);
         let m = self.body.process(m);
@@ -2664,8 +2580,7 @@ impl Grain {
     fn follow(&mut self, f0: f64) {
         if (f0 / self.f0.max(1.0) - 1.0).abs() > 0.02 {
             self.f0 = f0;
-            let fc = if self.low_floor { (0.35 * f0).max(70.0) } else { 0.85 * f0 };
-            self.floor.set_coeffs_from(Biquad::highpass(self.fs, fc, 0.8));
+            self.floor.set_coeffs_from(Biquad::highpass(self.fs, 0.85 * f0, 0.8));
         }
     }
 }
@@ -2680,15 +2595,10 @@ const PUFF_PEAK: f64 = 2.2;
 
 struct BreathPuff {
     rng: Rng,
-    pink: PinkNoise,
-    is_bb_trp: bool,
-    is_tenor_tbn: bool,
     gain: f64,
     q: f64,
     hp: Biquad,
     lp: Biquad,
-    hi_hp: Biquad,
-    lp_silk: OnePole,
     lp2: Biquad,
     k: f64,
     tone: f64,
@@ -2699,31 +2609,13 @@ struct BreathPuff {
 impl BreathPuff {
     fn new(kind: BrassKind, fs: f64, seed: u64) -> Self {
         let (db, q) = breath_puff(kind).unwrap_or((-200.0, 1.0));
-        let is_bb_trp = kind == BrassKind::BbTrumpet;
-        let is_tenor_tbn = kind == BrassKind::TenorTrombone;
-        let use_pink = is_bb_trp || is_tenor_tbn;
-        let mut lp_silk = OnePole::new();
-        lp_silk.set_cutoff(fs, if is_tenor_tbn { 540.0 } else { 1050.0 });
         Self {
             rng: Rng::new(seed ^ 0x50FF_0003),
-            pink: PinkNoise::new(seed ^ 0x50FF_91AA),
-            is_bb_trp,
-            is_tenor_tbn,
             gain: if db > -150.0 { 10f64.powf(db / 20.0) } else { 0.0 },
             q,
-            hp: Biquad::highpass(
-                fs,
-                if is_bb_trp { 260.0 } else if is_tenor_tbn { 240.0 } else { 3500.0 },
-                if use_pink { 0.7071 } else { 0.6 },
-            ),
-            lp: Biquad::lowpass(fs, if is_bb_trp { 1050.0 } else { 14800.0 }, if is_bb_trp { 0.7071 } else { 0.54 }),
-            hi_hp: Biquad::highpass(fs, 3200.0, 0.7071),
-            lp_silk,
-            lp2: Biquad::lowpass(
-                fs,
-                if is_bb_trp { (17500.0_f64).min(0.44 * fs) } else if is_tenor_tbn { 4200.0 } else { 14800.0 },
-                if is_bb_trp { 0.7071 } else if is_tenor_tbn { 0.68 } else { 1.31 },
-            ),
+            hp: Biquad::highpass(fs, 3500.0, 0.6),
+            lp: Biquad::lowpass(fs, 14800.0, 0.54),
+            lp2: Biquad::lowpass(fs, 14800.0, 1.31),
             k: 1.0 - (-1.0 / (0.025 * fs)).exp(),
             tone: 0.0,
             flow: 0.0,
@@ -2745,17 +2637,7 @@ impl BreathPuff {
         let deep = 0.35 + 0.6 * deep;
         let s = 1.0 - deep + deep * (self.q * (u / (r + 1e-6)).clamp(1e-3, 2.0).ln()).exp();
         self.shape += self.k * (s * s - self.shape);
-        let w = if self.is_bb_trp {
-            let src = self.pink.next() * 2.4;
-            let lo = self.lp.process(self.hp.process(src));
-            let hi = self.lp2.process(self.hi_hp.process(src));
-            0.95 * lo + 0.16 * hi
-        } else if self.is_tenor_tbn {
-            let src = self.pink.next() * 2.0;
-            self.lp2.process(self.lp_silk.process(self.hp.process(src)))
-        } else {
-            self.lp2.process(self.lp.process(self.hp.process(self.rng.next_bipolar())))
-        };
+        let w = self.lp2.process(self.lp.process(self.hp.process(self.rng.next_bipolar())));
         // Between two notes the lips gape for one cycle: that gust must not stand out as a tick.
         let puff = (s / (self.shape + 1e-9).sqrt()).min(PUFF_PEAK);
         self.gain * self.tone.sqrt() * puff * w
@@ -2776,7 +2658,7 @@ fn calmer(kind: BrassKind) -> bool {
 /// Fitted to how much one cycle differs from the next in the refs (four bands, held notes).
 fn air_split(kind: BrassKind) -> (f64, f64) {
     match kind {
-        BrassKind::BbTrumpet => (0.035, 0.008),
+        BrassKind::BbTrumpet => (0.035, 0.03),
         BrassKind::CTrumpet => (0.14, 0.06),
         BrassKind::PiccoloTrumpet => (0.25, 0.05),
         BrassKind::BbFlugelhorn => (0.08, 0.025),
@@ -2787,7 +2669,6 @@ fn air_split(kind: BrassKind) -> (f64, f64) {
         BrassKind::BassTuba => (0.4, 0.008),
         BrassKind::ContrabassTuba => (0.45, 0.0),
         BrassKind::AltoTrombone | BrassKind::TenorTrombone => (0.3, 0.0),
-        BrassKind::DoubleBassTrombone => (0.2, 0.0),
         k if k.is_trombone() => (0.4, 0.0),
         _ => (1.0, 0.0),
     }

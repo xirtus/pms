@@ -142,7 +142,7 @@ impl ReedKind {
                 bore: BoreType::Conical, reed: ReedType::SingleReed,
                 reed_f_hz: 1950.0, reed_q: 1.9, p_close: 0.98, zeta: 0.76, lay_eps: 0.12,
                 slit_gamma: 1.00, r_vortex: 0.04, g_ref: 0.970, visco_fc: 7200.0, bell_fc: 1950.0,
-                cone_ap_a: -0.9660, dc_loop_hz: 15.0, rad_hp_hz: 105.0, pad_click_hz: 380.0,
+                cone_ap_a: -0.52, dc_loop_hz: 15.0, rad_hp_hz: 155.0, pad_click_hz: 380.0,
                 f1: (770.0, 3.20, -3.5), f2: (1290.0, 1.57, 4.0), f3_shelf: (3600.0, 0.70, -2.5),
                 note_min: 44.0, note_max: 76.0, break_note: 0.0,
             },
@@ -198,7 +198,7 @@ fn fitted(kind: ReedKind) -> &'static [(usize, f64)] {
         ReedKind::BassClarinet => &[(0, 114.8), (1, 1.48), (2, -3.18), (3, 578.4), (4, 2.2), (5, 2.6), (6, 832.8), (7, 2.2), (8, -2.07), (9, 1514.3), (10, 1.43), (11, -3.4), (12, 2226.6), (13, 2.2), (14, 0.64), (15, 10194.0), (16, 2.2), (17, -0.12), (18, 1500.0), (19, 13.25), (20, 3.48), (21, 0.002275), (22, -18.405362333526895), (25, 0.75), (26, 0.10234025684087095), (28, -2.9618299199160165), (30, 0.7), (45, -3.20711040535002), (54, -23.326343614110503), (55, 0.0)],
         ReedKind::SopranoSax => &[(0, 294.6), (1, 1.18), (2, 16.0), (3, 384.7), (4, 0.82), (5, 3.59), (6, 1550.2), (7, 2.2), (8, 8.43), (9, 3105.6), (10, 2.2), (11, 0.44), (12, 4884.0), (13, 2.2), (14, 9.79), (15, 8366.9), (16, 1.36), (17, -10.31), (18, 1500.0), (19, -1.05), (20, 8.96), (21, 0.009075), (22, 16.20550773946518), (23, 6.0), (24, 180.0), (25, 0.75), (26, 0.19742728156123276), (27, 0.47), (28, 2.6505608009630635), (29, 0.03), (34, -3.0), (35, 1.0), (36, 1.5764), (37, 1578.565), (38, 0.8172), (39, 0.4306), (42, 2588.4012), (43, 2.5496), (45, -1.7271329814769012)],
         ReedKind::AltoSax => &[(0, 221.7), (1, 0.904), (2, 6.89), (3, 448.4), (4, 0.904), (5, 7.29), (6, 906.9), (7, 0.904), (8, -1.2), (9, 1833.9), (10, 0.904), (11, -4.11), (12, 3708.7), (13, 0.904), (14, 15.0), (15, 7500.0), (16, 0.904), (17, -9.6), (18, 1500.0), (19, 30.0), (20, -5.22), (21, 0.023394), (22, -17.64763945499221), (25, 0.95), (26, 0.18901398153121068), (27, 0.5301), (28, 8.49928493082792), (32, 1.0), (33, 0.6211), (34, -6.0), (35, 1.115), (36, 2.0005), (37, 868.8056), (38, 0.9174), (39, 0.4112), (42, 1975.8594), (43, 2.5183), (45, 5.76276739026092), (46, 0.0), (48, 0.7311), (49, 1.0), (50, 0.0), (51, 0.393), (53, 1.0), (54, 0.0), (55, 0.0), (56, 1.5)],
-        ReedKind::TenorSax => &[(0, 96.1), (1, 1.179), (2, -5.5), (3, 290.9), (4, 1.179), (5, 6.0), (6, 562.6), (7, 0.829), (8, 2.5), (9, 1508.8), (10, 0.654), (11, 1.5), (12, 3500.5), (13, 0.829), (14, 9.5), (15, 7500.0), (16, 1.004), (17, -6.5), (18, 1325.0), (19, 30.0), (20, 11.25), (21, 0.022), (22, 0.0), (23, 6.0), (25, 0.95), (26, 0.123), (27, 0.47), (28, -8.7), (29, 0.045), (30, 0.4625), (32, 1.0), (33, 0.6138), (34, -6.0), (36, 1.2271), (37, 640.0), (38, 0.9916), (39, 0.36), (42, 7332.934), (43, 0.8203), (44, 0.0), (45, -11.25), (46, 0.0), (48, 0.863), (49, 1.118), (50, 0.0331), (51, 0.95), (53, 1.761), (54, -18.0), (55, 3.0), (56, 0.875)],
+        ReedKind::TenorSax => &[(0, 166.1), (1, 0.829), (2, -5.69), (3, 355.9), (4, 0.829), (5, 9.08), (6, 762.6), (7, 0.829), (8, -0.77), (9, 1633.8), (10, 0.829), (11, 0.78), (12, 3500.5), (13, 0.829), (14, 10.05), (15, 7500.0), (16, 0.829), (17, -8.31), (18, 1500.0), (19, 30.0), (20, 1.32), (21, 0.012604), (22, 0.0), (23, 6.0), (25, 0.95), (26, 0.2132593340905176), (27, 0.47), (28, -8.7), (32, 1.0), (33, 0.6138), (34, -6.0), (36, 1.2271), (37, 640.0), (38, 0.9916), (39, 0.36), (42, 7332.934), (43, 0.8203), (44, 0.0), (45, -2.7886780424804978), (46, 0.0), (48, 0.863), (49, 1.2931), (50, 0.0331), (51, 1.5084), (53, 2.2106), (54, -18.0), (55, 0.0), (56, 1.5)],
         ReedKind::BaritoneSax => &[(0, 114.8), (1, 0.5), (2, -8.29), (3, 458.7), (4, 2.2), (5, 8.43), (6, 749.6), (7, 2.2), (8, -8.84), (9, 1864.5), (10, 0.81), (11, 16.0), (12, 4675.5), (13, 0.5), (14, -4.05), (15, 4144.6), (16, 2.2), (17, -5.65), (18, 1500.0), (19, -9.88), (20, -5.73), (21, 0.000339), (22, 40.0), (23, 6.0), (25, 0.95), (26, 0.21104821524395817), (27, 0.6296), (28, 0.6301802772901308), (29, 0.004), (30, 0.3), (34, -6.0), (35, 0.8848), (38, 0.7), (39, 0.4257), (42, 1699.6285), (43, 2.0401), (44, 1.5), (45, -5.123739149627588)],
         ReedKind::Oboe => &[(0, 372.9), (1, 1.074), (2, 8.27), (3, 679.7), (4, 1.074), (5, 1.12), (6, 1238.8), (7, 1.074), (8, 12.28), (9, 2257.8), (10, 1.074), (11, 15.0), (12, 4115.0), (13, 1.074), (14, -2.35), (15, 7500.0), (16, 1.074), (17, -3.29), (18, 1500.0), (19, 5.44), (20, 9.0), (21, 0.030153), (22, 13.16457011955142), (23, 35.0), (26, 0.21736833863517166), (27, 0.6667), (28, -2.3019967587744428), (32, 1.0), (33, 1.0), (34, -21.0), (35, 1.1251), (36, 1.0), (37, 965.3407), (38, 0.9391), (39, 0.395), (42, 6015.1043), (43, 2.5027), (45, -4.853005978618617), (46, 0.0), (48, 0.4939), (49, 1.0), (50, 0.0293), (51, 1.0), (53, 1.0), (54, 0.0), (55, 0.0), (56, 1.0)],
         ReedKind::EnglishHorn => &[(0, 263.7), (1, 0.955), (2, 2.13), (3, 515.1), (4, 0.955), (5, 2.87), (6, 1006.2), (7, 0.955), (8, 11.98), (9, 1965.5), (10, 0.955), (11, 3.83), (12, 3839.5), (13, 0.955), (14, -10.8), (15, 7500.0), (16, 0.955), (17, -7.6), (18, 1500.0), (19, 5.58), (20, 9.0), (21, 0.033912), (22, 8.915958005791394), (23, 6.0), (26, 0.09650466386952664), (27, 0.47), (28, -0.9254057849098245), (32, 0.8608), (33, 1.0), (34, -21.0), (35, 0.9617), (36, 1.2586), (37, 908.1818), (38, 0.868), (39, 0.36), (42, 6015.1043), (43, 2.076), (45, -3.969968701967029), (46, 0.0), (48, 0.7856), (49, 1.0), (50, 0.0), (51, 1.0), (53, 1.0), (54, 0.0), (55, 0.0), (56, 1.5)],
@@ -508,12 +508,6 @@ pub struct ReedVoice {
     q_hp: OnePole,
     q_fb: f64,
     q_rad: f64,
-    tenor_disp2: Allpass1,
-    tenor_oct_shelf: Biquad,
-    reed_air_hp: DcBlocker,
-    reed_air_lp: OnePole,
-    reed_air_lp2: Biquad,
-    cavity_notch: Biquad,
 }
 
 impl ReedVoice {
@@ -582,15 +576,8 @@ impl ReedVoice {
             noise: PinkNoise::new(seed),
             wander: SustainWander::new(seed, fs_os),
             wander_amt: wander_amounts(kind),
-            smear: match kind {
-                ReedKind::BbClarinet => HfSmear::sized(fs_out, 1.0, 0.35),
-                _ => HfSmear::new(fs_out),
-            },
-            breath_bp: if kind == ReedKind::TenorSax {
-                Biquad::bandpass_peak(fs_os, 1600.0, 1.85)
-            } else {
-                Biquad::bandpass_peak(fs_os, 2400.0, 0.80)
-            },
+            smear: HfSmear::new(fs_out),
+            breath_bp: Biquad::bandpass_peak(fs_os, 2400.0, 0.80),
             pad_bp: Biquad::bandpass_peak(fs_os, spec.pad_click_hz, 2.4),
             rod_bp: Biquad::bandpass_peak(fs_os, 2800.0, 3.2),
             fl_jit_lp,
@@ -662,39 +649,6 @@ impl ReedVoice {
             q_hp: OnePole::new(),
             q_fb: 0.0,
             q_rad: 0.0,
-            tenor_disp2: Allpass1::new(spec.cone_ap_a),
-            tenor_oct_shelf: Biquad::bypass(),
-            reed_air_hp: DcBlocker::new(
-                fs_os,
-                match kind {
-                    ReedKind::AltoSax => 750.0,
-                    ReedKind::BbClarinet => 1100.0,
-                    ReedKind::TenorSax => 2200.0,
-                    _ => 320.0,
-                },
-            ),
-            reed_air_lp: {
-                let mut lp = OnePole::new();
-                let fc = match kind {
-                    ReedKind::AltoSax => 2800.0,
-                    ReedKind::BbClarinet => 5200.0,
-                    ReedKind::TenorSax => 7000.0,
-                    _ => 2000.0,
-                };
-                lp.set_cutoff(fs_os, fc);
-                lp
-            },
-            reed_air_lp2: match kind {
-                ReedKind::BbClarinet => Biquad::peaking(fs_os, 2850.0, 1.9, 12.0),
-                ReedKind::TenorSax => Biquad::bandpass_peak(fs_os, 3800.0, 1.6),
-                _ => Biquad::bypass(),
-            },
-            cavity_notch: match kind {
-                ReedKind::BbClarinet => Biquad::peaking(fs_os, 4750.0, 2.0, -24.0),
-                ReedKind::AltoSax => Biquad::peaking(fs_os, 4800.0, 2.4, -14.0),
-                ReedKind::TenorSax => Biquad::peaking(fs_os, 4800.0, 2.2, -6.5),
-                _ => Biquad::bypass(),
-            },
         }
         .init()
     }
@@ -780,12 +734,6 @@ impl ReedVoice {
             self.visco_lp.reset();
             self.bell_lp.reset();
             self.cone_ap.reset();
-            self.tenor_disp2.reset();
-            self.tenor_oct_shelf.reset();
-            self.reed_air_hp.reset();
-            self.reed_air_lp.reset();
-            self.reed_air_lp2.reset();
-            self.cavity_notch.reset();
             self.cone_hp.reset();
             self.dc_loop.reset();
             self.vent_hp.reset();
@@ -1096,16 +1044,6 @@ impl ReedVoice {
             let (de, dn) = (e - 0.75, (self.note - mid) / 12.0);
             // loudness law: breath (saturating towards ff) and register, low-order in dB
             self.lvl_gain = 10f64.powf(0.05 * (self.x[34] + (self.x[28] + self.x[54] * de) * de + (self.x[45] + self.x[55] * dn) * dn));
-            if self.kind == ReedKind::TenorSax {
-                // Open octave register vent above C4 (MIDI 60.5): tilts upper harmonics up vs H1
-                let r_oct = smoothstep((self.note - 60.5) / 2.2);
-                self.tenor_oct_shelf.set_coeffs_from(if r_oct > 1e-4 {
-                    Biquad::high_shelf(self.fs_os, 460.0, 0.707, 13.5 * r_oct)
-                } else {
-                    Biquad::bypass()
-                });
-                self.lvl_gain *= 10f64.powf(-0.05 * 6.5 * r_oct);
-            }
         }
         let ob = p.overblow.clamp(0.0, 1.0);
 
@@ -1335,13 +1273,7 @@ impl ReedVoice {
         let w_r = TWO_PI * f_r_eff;
         let w_r2 = w_r * w_r;
         let alpha = 0.5 * w_r / reed_q;
-        let k_wall = if spec.reed == ReedType::DoubleReed {
-            55.0
-        } else if self.kind == ReedKind::BbClarinet {
-            44.0
-        } else {
-            26.0
-        };
+        let k_wall = if spec.reed == ReedType::DoubleReed { 55.0 } else { 26.0 };
         let s_r = 0.007 / w_r;
         let h_leak = sub_tone * 0.045 * (1.0 - e) * (1.0 - e);
         let lay2 = (spec.lay_eps * self.x[51]).powi(2);
@@ -1458,16 +1390,6 @@ impl ReedVoice {
             rad_in += beta_fb * self.asym_dc.process(asym_raw)
                 + beta_hi * self.asym_hp.process(asym_raw);
         }
-        // Single-reed cane-on-lay closure transient (abrupt flow arrest as reed tip seals lay)
-        if matches!(self.kind, ReedKind::AltoSax | ReedKind::BbClarinet)
-            && h_new < 0.22
-            && v_new < 0.0
-        {
-            let v_norm = (-v_new / (w_r * 0.50)).min(1.2);
-            let prox = 1.0 - (h_new.max(0.0) / 0.22);
-            let beat_gain = if self.kind == ReedKind::AltoSax { 0.28 } else { 0.14 };
-            rad_in -= beat_gain * (v_norm * v_norm) * (prox * prox * prox) * self.env * (0.35 + 0.65 * e);
-        }
 
         let pad_n = self.pad_bp.process(n_raw);
         let rod_n = self.rod_bp.process(n_raw);
@@ -1541,31 +1463,6 @@ impl ReedVoice {
             out = self.hole_lp.process(out);
         }
         out = self.rad_shelf.process(out) * self.lvl_gain;
-        if matches!(self.kind, ReedKind::BbClarinet | ReedKind::AltoSax | ReedKind::TenorSax) {
-            // Upper-bore / mouthpiece-chamber cavity anti-resonance (~4.8 kHz)
-            out = self.cavity_notch.process(out);
-        }
-        if matches!(self.kind, ReedKind::AltoSax | ReedKind::BbClarinet | ReedKind::TenorSax) {
-            // Cycle-synchronous reed-tip vena-contracta air silk shaped by bore/mouthpiece
-            // plus subtle natural onset breath puff (guarded against WHITE_HISS_OVERSHOOT)
-            let air_raw = self.reed_air_lp2.process(self.reed_air_lp.process(self.reed_air_hp.process(n_raw)));
-            let jet_gain = match self.kind {
-                ReedKind::AltoSax => 0.048,
-                ReedKind::BbClarinet => 0.028,
-                ReedKind::TenorSax => 0.022,
-                _ => 0.0,
-            };
-            let jet_mod = (0.38 + 0.62 * gap + 0.35 * u_bern.abs().min(1.5)) * self.env
-                + 0.45 * self.ov * self.env;
-            let breath_scale = p.breath_noise.clamp(0.0, 4.0) * (0.08 + 0.92 * e * e)
-                * (1.0 + 1.8 * fl_amt * fl_wave + 1.2 * gr_amt);
-            out += air_raw * jet_gain * jet_mod * breath_scale;
-        }
-        if self.kind == ReedKind::TenorSax {
-            out = self.tenor_oct_shelf.process(out);
-            // 2-stage conical bell/tone-hole lattice phase dispersion + acoustic radiation polarity
-            out = -self.tenor_disp2.process(self.cone_ap.process(out));
-        }
         // upper modes of a long air column take a few round trips to fill
         let olp = self.on_lp.process(out);
         out += (self.x[44] * self.ov).min(1.0) * (olp - out);

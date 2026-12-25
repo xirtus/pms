@@ -273,9 +273,9 @@ fn modal_spec(kind: MalletKind) -> ModalSpec {
             // plus wooden-shell & rim sideband modes (1.15x, 1.65x) and subtle low shell/stand floor (m=9).
             count: 10,
             ratios: [0.95, 1.00, 1.15, 1.54, 1.65, 1.99, 2.38, 2.85, 3.45, 0.18, 0.0, 0.0, 0.0, 0.0],
-            amps: [0.18, 1.00, 0.22, 0.72, 0.22, 0.24, 0.09, 0.09, 0.05, 0.0085, 0.0, 0.0, 0.0, 0.0],
-            sigmas_early: [14.0, 13.5, 15.5, 13.5, 15.0, 13.5, 17.5, 19.5, 21.0, 7.0, 1.0, 1.0, 1.0, 1.0],
-            sigmas_late: [4.6, 4.4, 5.2, 4.6, 5.4, 5.2, 7.2, 9.2, 11.2, 2.9, 1.0, 1.0, 1.0, 1.0],
+            amps: [0.18, 1.00, 0.22, 0.72, 0.22, 0.24, 0.09, 0.09, 0.05, 0.0032, 0.0, 0.0, 0.0, 0.0],
+            sigmas_early: [14.0, 13.5, 15.5, 13.5, 15.0, 13.5, 17.5, 19.5, 21.0, 8.0, 1.0, 1.0, 1.0, 1.0],
+            sigmas_late: [10.0, 9.8, 11.5, 9.8, 11.2, 10.0, 12.5, 14.5, 16.0, 6.5, 1.0, 1.0, 1.0, 1.0],
             stage_tau_s: 0.11,
             stereo: [-0.30, 0.15, -0.35, 0.42, -0.45, 0.48, -0.50, 0.52, -0.50, 0.10, 0.0, 0.0, 0.0, 0.0],
         },
@@ -285,9 +285,9 @@ fn modal_spec(kind: MalletKind) -> ModalSpec {
             // + subtle 54 Hz sub-cavity (m=9); fixed ~78.5 Hz barrel Helmholtz cavity in coupled resonator.
             count: 10,
             ratios: [0.95, 1.00, 1.05, 1.56, 2.08, 2.42, 3.10, 3.95, 5.10, 0.36, 0.0, 0.0, 0.0, 0.0],
-            amps: [0.22, 1.00, 0.18, 0.18, 0.062, 0.058, 0.044, 0.030, 0.018, 0.018, 0.0, 0.0, 0.0, 0.0],
-            sigmas_early: [11.5, 10.5, 11.5, 11.5, 13.8, 15.0, 17.5, 21.0, 25.0, 9.5, 1.0, 1.0, 1.0, 1.0],
-            sigmas_late: [4.5, 4.2, 4.5, 5.4, 7.4, 8.4, 10.5, 13.5, 16.5, 3.8, 1.0, 1.0, 1.0, 1.0],
+            amps: [0.22, 1.00, 0.18, 0.18, 0.062, 0.058, 0.044, 0.030, 0.018, 0.014, 0.0, 0.0, 0.0, 0.0],
+            sigmas_early: [11.5, 10.5, 11.5, 11.5, 13.8, 15.0, 17.5, 21.0, 25.0, 10.5, 1.0, 1.0, 1.0, 1.0],
+            sigmas_late: [8.0, 7.6, 8.0, 9.2, 11.0, 12.0, 14.0, 17.0, 20.0, 8.2, 1.0, 1.0, 1.0, 1.0],
             stage_tau_s: 0.12,
             stereo: [-0.18, 0.10, -0.20, 0.24, -0.26, 0.28, -0.30, 0.32, -0.30, 0.12, 0.0, 0.0, 0.0, 0.0],
         },
@@ -363,9 +363,6 @@ struct MalletVoice {
     thump_decay: f64,
     thump_amp: f64,
     thump_lp: OnePole,
-    silk_lp: OnePole,
-    silk_lp2: OnePole,
-    silk_notch: Biquad,
     stereo_spread: f64,
 
     // Membrane tension-stretch pitch drop (semitones)
@@ -455,9 +452,6 @@ impl MalletVoice {
             thump_decay: 0.99,
             thump_amp: 0.0,
             thump_lp: OnePole::new(),
-            silk_lp: OnePole::new(),
-            silk_lp2: OnePole::new(),
-            silk_notch: Biquad::peaking(fs, 1581.0, 1.75, 0.0),
             stereo_spread: 0.24,
             glide_st: 0.0,
             glide_decay: 0.99,
@@ -505,9 +499,6 @@ impl MalletVoice {
         self.slap_bp.reset();
         self.air_hp.reset();
         self.thump_lp.reset();
-        self.silk_lp.reset();
-        self.silk_lp2.reset();
-        self.silk_notch.reset();
         self.silent_blocks = 0;
     }
 
@@ -551,9 +542,6 @@ impl MalletVoice {
         self.slap_bp.reset();
         self.air_hp.reset();
         self.thump_lp.reset();
-        self.silk_lp.reset();
-        self.silk_lp2.reset();
-        self.silk_notch.reset();
         self.stage_tau_s = spec.stage_tau_s;
         self.voice_time_s = 0.0;
         self.last_stage_blend = -1.0;
@@ -670,10 +658,6 @@ impl MalletVoice {
                 // soft-to-hard dynamic range without boosting peak force.
                 let register = (base_f0 / 523.25).powf(0.45).clamp(0.48, 1.0);
                 self.pulse_amp *= register * vel.sqrt();
-            }
-            if kind == MalletKind::Bongos {
-                // Studio gain-stage match for Bongos (~-11 dBFS single note, matching ref/bongos -8.9 dBFS)
-                self.pulse_amp *= 3.4;
             }
             if kind == MalletKind::Congas {
                 // Studio gain-stage match for Congas (~-13.5 dBFS single note, matching Bongos/Rhodes)
@@ -1174,37 +1158,6 @@ impl MalletVoice {
         self.thump_decay = (-1.0 / (fs * thump_tau_ms * 0.001)).exp();
         self.thump_amp = thump_a;
 
-        // Passive bar-air / resonator-tube silk shaping per mallet family.
-        match kind {
-            MalletKind::Vibraphone => {
-                self.silk_lp.set_cutoff(fs, 4000.0);
-                self.silk_lp2.set_cutoff(fs, 1100.0);
-                // Counter the voicing table's sharp +23 dB band-7 boost at 1581 Hz on the
-                // vibraphone bar-air silk so inter-harmonic voids remain flat and natural.
-                self.silk_notch = Biquad::peaking(fs, 1581.0, 1.75, -20.0);
-            }
-            MalletKind::Marimba => {
-                self.silk_lp.set_cutoff(fs, 950.0);
-                self.silk_lp2.set_cutoff(fs, 480.0);
-            }
-            MalletKind::Steelpan => {
-                self.silk_lp.set_cutoff(fs, 900.0);
-                self.silk_lp2.set_cutoff(fs, 450.0);
-            }
-            MalletKind::Bongos => {
-                self.silk_lp.set_cutoff(fs, 3500.0);
-                self.silk_lp2.set_cutoff(fs, 1100.0);
-            }
-            MalletKind::Congas => {
-                self.silk_lp.set_cutoff(fs, 2600.0);
-                self.silk_lp2.set_cutoff(fs, 1000.0);
-            }
-            _ => {
-                self.silk_lp.set_cutoff(fs, 2000.0);
-                self.silk_lp2.set_cutoff(fs, 800.0);
-            }
-        }
-
         if kind == MalletKind::Vibraphone && soft_mallet > 0.0 {
             // VCSL soft-mallet layers span another ~6 dB from 40 to 115.
             // Scale the complete strike to preserve the contact-to-bar balance.
@@ -1492,63 +1445,6 @@ impl MalletVoice {
         if self.thump_env > 1e-5 {
             trans += self.thump_lp.process(self.thump_env) * self.thump_amp;
             self.thump_env *= self.thump_decay;
-        }
-
-        // 5b. Passive bar-coupled air / resonator-tube silk.
-        // Strictly proportional to live bar modal amplitude so tails never floor-lock
-        // or corrupt register decay curves, while filling dead zero inter-harmonic valleys
-        // with physically shaped acoustic air (matches each ref's void tilt & flatness).
-        if matches!(
-            kind,
-            MalletKind::Vibraphone
-                | MalletKind::Marimba
-                | MalletKind::Steelpan
-                | MalletKind::Bongos
-                | MalletKind::Congas
-        ) {
-            let bar_env = low_energy.sqrt().min(1.5);
-            if bar_env > 1e-7 {
-                let s1 = self.silk_lp.process(noise);
-                let s2 = self.silk_lp2.process(s1);
-                let (silk, silk_w) = match kind {
-                    MalletKind::Vibraphone => {
-                        // Aluminum bar + butterfly-valve resonator air shimmer (~-3.9 dB/oct, warm rolloff).
-                        // Notched at 1581 Hz so the voicing table's band-7 peak doesn't turn broadband air
-                        // into a narrow resonant hump inside the 1-12 kHz inter-harmonic void.
-                        let valve_mod = if motor_depth > 1e-4 {
-                            let valve = 0.5 + 0.5 * (motor_phase + self.motor_phase_off).cos();
-                            1.0 - motor_depth * 0.45 * (1.0 - valve)
-                        } else {
-                            1.0
-                        };
-                        let shaped = self.silk_notch.process(0.65 * s1 + 0.35 * s2);
-                        (shaped * bar_env * 0.074 * valve_mod, 0.25)
-                    }
-                    MalletKind::Marimba => {
-                        // Warm rosewood bar + tuned tube breath (~-9.7 dB/oct, flat ~0.06)
-                        let shaped = 0.28 * s1 + 0.72 * s2;
-                        (shaped * bar_env * 0.56, 0.22)
-                    }
-                    MalletKind::Steelpan => {
-                        // Warm drum-skirt air to balance steelpan's bright modal stack (~-7.5 dB/oct)
-                        let shaped = 0.20 * s1 + 0.80 * s2;
-                        (shaped * bar_env * 0.024, 0.28)
-                    }
-                    MalletKind::Bongos => {
-                        // Gentle wooden-shell/skin cavity air matching 1-12 kHz void flatness & entropy
-                        let shaped = 0.58 * s1 + 0.42 * s2;
-                        (shaped * bar_env * 0.045, 0.22)
-                    }
-                    MalletKind::Congas => {
-                        // Gentle deep-barrel skin/cavity air matching 1-12 kHz void flatness & entropy
-                        let shaped = 0.50 * s1 + 0.50 * s2;
-                        (shaped * bar_env * 0.085, 0.18)
-                    }
-                    _ => (0.0, 0.0),
-                };
-                trans += silk;
-                trans_side += silk * silk_w;
-            }
         }
 
         let mut sig = (mono_sum + cav_out + trans) * 0.24;
@@ -1961,6 +1857,9 @@ impl PmsInstrument for MalletSynth {
         let kind_trim = match self.kind {
             // Leave safe headroom on hammered steelpan ff hits (<= -2.5 dBFS) and prevent tanh-edge pops
             MalletKind::Steelpan => 0.24,
+            // The bongos came out 12 dB quieter than the congas. Lifting them here keeps the strike's tone;
+            // a harder strike would dull it.
+            MalletKind::Bongos => 3.4,
             _ => 1.0,
         };
         let master_gain = self.params.volume * self.params.volume * 1.45 * kind_trim;

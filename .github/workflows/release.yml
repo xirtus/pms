@@ -64,6 +64,11 @@ jobs:
         with:
           targets: x86_64-unknown-linux-gnu
 
+      # Fails when a sound Andreas approved by ear has changed; see tests/approved_sounds.rs.
+      - name: Check that the approved sounds have not changed
+        if: matrix.os == 'ubuntu-latest'
+        run: cargo test --release --test approved_sounds
+
       - name: Run pms-clap unit tests
         env:
           RUSTFLAGS: "-D warnings"
