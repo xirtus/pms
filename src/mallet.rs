@@ -365,6 +365,7 @@ struct MalletVoice {
     thump_lp: OnePole,
     silk_lp: OnePole,
     silk_lp2: OnePole,
+    silk_notch: Biquad,
     stereo_spread: f64,
 
     // Membrane tension-stretch pitch drop (semitones)
@@ -456,6 +457,7 @@ impl MalletVoice {
             thump_lp: OnePole::new(),
             silk_lp: OnePole::new(),
             silk_lp2: OnePole::new(),
+            silk_notch: Biquad::peaking(fs, 1581.0, 1.75, 0.0),
             stereo_spread: 0.24,
             glide_st: 0.0,
             glide_decay: 0.99,
@@ -505,6 +507,7 @@ impl MalletVoice {
         self.thump_lp.reset();
         self.silk_lp.reset();
         self.silk_lp2.reset();
+        self.silk_notch.reset();
         self.silent_blocks = 0;
     }
 
@@ -550,6 +553,7 @@ impl MalletVoice {
         self.thump_lp.reset();
         self.silk_lp.reset();
         self.silk_lp2.reset();
+        self.silk_notch.reset();
         self.stage_tau_s = spec.stage_tau_s;
         self.voice_time_s = 0.0;
         self.last_stage_blend = -1.0;
@@ -1169,8 +1173,11 @@ impl MalletVoice {
         // Passive bar-air / resonator-tube silk shaping per mallet family.
         match kind {
             MalletKind::Vibraphone => {
-                self.silk_lp.set_cutoff(fs, 4800.0);
-                self.silk_lp2.set_cutoff(fs, 1600.0);
+                self.silk_lp.set_cutoff(fs, 4000.0);
+                self.silk_lp2.set_cutoff(fs, 1100.0);
+                // Counter the voicing table's sharp +23 dB band-7 boost at 1581 Hz on the
+                // vibraphone bar-air silk so inter-harmonic voids remain flat and natural.
+                self.silk_notch = Biquad::peaking(fs, 1581.0, 1.75, -20.0);
             }
             MalletKind::Marimba => {
                 self.silk_lp.set_cutoff(fs, 950.0);
@@ -1486,15 +1493,17 @@ impl MalletVoice {
                 let s2 = self.silk_lp2.process(s1);
                 let (silk, silk_w) = match kind {
                     MalletKind::Vibraphone => {
-                        // Aluminum bar + butterfly-valve resonator air shimmer (~-3.9 dB/oct, flat ~0.40)
+                        // Aluminum bar + butterfly-valve resonator air shimmer (~-3.9 dB/oct, warm rolloff).
+                        // Notched at 1581 Hz so the voicing table's band-7 peak doesn't turn broadband air
+                        // into a narrow resonant hump inside the 1-12 kHz inter-harmonic void.
                         let valve_mod = if motor_depth > 1e-4 {
                             let valve = 0.5 + 0.5 * (motor_phase + self.motor_phase_off).cos();
                             1.0 - motor_depth * 0.45 * (1.0 - valve)
                         } else {
                             1.0
                         };
-                        let shaped = 0.40 * noise + 0.45 * s1 + 0.15 * s2;
-                        (shaped * bar_env * 0.055 * valve_mod, 0.25)
+                        let shaped = self.silk_notch.process(0.65 * s1 + 0.35 * s2);
+                        (shaped * bar_env * 0.074 * valve_mod, 0.25)
                     }
                     MalletKind::Marimba => {
                         // Warm rosewood bar + tuned tube breath (~-9.7 dB/oct, flat ~0.06)
