@@ -838,13 +838,14 @@ impl HistoricKeySynth {
                 ([b0, b1, b2, b3], 12500.0 + 5000.0 * br)
             }
             HistoricKeyKind::Handpan => {
-                // Calibrated to FreePats Hang D minor:
-                // Focused warm nitrided steel dome (240 - 1250 Hz), subtle gu chamber, breathing shell air
-                let b0 = Biquad::highpass(fs, 185.0, 0.707);
-                let b1 = Biquad::peaking(fs, 560.0, 0.90, 6.5 + 2.0 * res);
-                let b2 = Biquad::peaking(fs, 1050.0, 0.95, 9.5 + 2.5 * res);
-                let b3 = Biquad::lowpass(fs, 3600.0 + 3200.0 * br, 0.65);
-                ([b0, b1, b2, b3], 5800.0 + 4800.0 * br)
+                // Calibrated to FreePats Hang D minor Welch spectrum:
+                // Full warm tonefield fundamental (200-400 Hz), restrained 400-1600 Hz mids,
+                // open nitrided steel dome overtone air (> 3.2 kHz)
+                let b0 = Biquad::highpass(fs, 165.0, 0.707);
+                let b1 = Biquad::peaking(fs, 560.0, 0.90, -1.5 + 1.5 * res);
+                let b2 = Biquad::peaking(fs, 1050.0, 0.95, 1.5 + 1.5 * res);
+                let b3 = Biquad::lowpass(fs, 7500.0 + 4500.0 * br, 0.65);
+                ([b0, b1, b2, b3], 9500.0 + 5000.0 * br)
             }
         };
 
@@ -1292,16 +1293,16 @@ impl HistoricKeySynth {
             HistoricKeyKind::Glockenspiel => {
                 // Orchestral Steel Glockenspiel:
                 // Non-undercut steel bar modes (1 : 2.76 : 5.40 : 8.93) + crystalline metallic ping!
-                let contact_ms = (0.55 - 0.32 * hardness - 0.14 * vel).clamp(0.12, 0.75);
-                v.contact_samples = (contact_ms * 0.001 * fs).max(2.0);
+                let contact_ms = (0.78 - 0.26 * hardness - 0.10 * vel).clamp(0.36, 0.92);
+                v.contact_samples = (contact_ms * 0.001 * fs).max(6.0);
                 v.pulse_len = v.contact_samples.ceil() as usize;
                 v.pulse_pos = 0;
-                v.pulse_amp = 0.46 * vel.powf(1.15);
+                v.pulse_amp = 0.44 * vel.powf(1.15);
                 v.noise_amp = (0.12 + 0.16 * hardness) * vel;
                 v.noise_env = 1.0;
-                v.noise_decay = (-1.0 / (0.0028 * fs)).exp();
+                v.noise_decay = (-1.0 / (0.0032 * fs)).exp();
                 v.noise_bp = Biquad::bandpass_peak(fs, 6800.0 + 2800.0 * brightness, 1.5);
-                v.stage_decay = (-1.0 / (0.16 * fs)).exp();
+                v.stage_decay = (-1.0 / (0.20 * fs)).exp();
 
                 // Steel bar flexural modes converge toward the free beam
                 // ratios as the bars get shorter and less deeply ground.
@@ -1320,7 +1321,7 @@ impl HistoricKeySynth {
                 for (k, &(ratio, amp, decay_w)) in modes_spec.iter().enumerate() {
                     let hf = (-(k as f64) * (0.18 - 0.12 * brightness)).exp();
                     let g = amp * hf * 0.50;
-                    let t_slow = (3.6 * reg_scale * decay_w) * (1.0 - 0.65 * damping) * loss_mul;
+                    let t_slow = (6.8 * reg_scale * decay_w) * (1.0 - 0.65 * damping) * loss_mul;
                     let t_fast = (t_slow * 0.55).max(0.14);
                     let t_rel = if self.sustain_pedal { t_slow } else { t_slow * 0.88 };
                     v.modes[count].configure(
@@ -1456,7 +1457,7 @@ impl HistoricKeySynth {
                 for (k, &(ratio, amp, decay_w)) in modes_spec.iter().enumerate() {
                     let hf = (-(k as f64) * (0.34 - 0.20 * brightness - 0.08 * vel)).exp();
                     let g = amp * hf * 0.46;
-                    let t_slow = (4.6 * reg_scale * decay_w) * (1.0 - 0.62 * damping) * loss_mul;
+                    let t_slow = (5.2 * reg_scale * decay_w) * (1.0 - 0.62 * damping) * loss_mul;
                     let t_fast = (t_slow * 0.55).max(0.18);
                     v.modes[count].configure(
                         fs,
@@ -1736,7 +1737,7 @@ impl PmsInstrument for HistoricKeySynth {
             HistoricKeyKind::Xylophone => 0.19,
             HistoricKeyKind::Glockenspiel => 0.175,
             HistoricKeyKind::Kalimba => 1.45,
-            HistoricKeyKind::Handpan => 0.58,
+            HistoricKeyKind::Handpan => 0.78,
         };
         let master_gain = self.params.volume * kind_gain;
         let cavity_drive = if self.kind == HistoricKeyKind::Timpani {
@@ -1851,21 +1852,66 @@ impl PmsInstrument for HistoricKeySynth {
                     }
                 }
 
-                // 6b. Subtle envelope-tracked 2-pole warm shell/calfskin air floor (injected post-EQ
-                //     for a natural negative-tilt acoustic breath without white hiss or vacuum void,
-                //     while retiring cleanly with the voice so idle output stays dead-quiet)
-                if self.kind == HistoricKeyKind::Handpan || self.kind == HistoricKeyKind::Timpani {
-                    let sr_scale = (48_000.0 / self.fs).clamp(0.25, 2.0);
-                    let env_alpha = 0.004 * sr_scale;
-                    v.env_track += env_alpha * (modal_sum.abs() - v.env_track);
-                    let wn = v.rng.next_bipolar();
-                    let air_lp = (if self.kind == HistoricKeyKind::Handpan { 0.10 } else { 0.08 }) * sr_scale;
-                    v.shell_air_lp += air_lp * (wn - v.shell_air_lp);
-                    v.shell_air_lp2 += air_lp * (v.shell_air_lp - v.shell_air_lp2);
-                    let air_amt = if self.kind == HistoricKeyKind::Handpan { 0.34 } else { 0.32 };
-                    let air = v.shell_air_lp2 * v.env_track * air_amt;
-                    air_l += air * v.pan_l;
-                    air_r += air * v.pan_r;
+                // 6b. Subtle envelope-tracked warm shell/calfskin/bar air floor (injected post-EQ
+                //     for a natural acoustic breath matching each instrument's void tilt & entropy
+                //     without white hiss or vacuum void, while retiring cleanly with the voice)
+                match self.kind {
+                    HistoricKeyKind::Handpan => {
+                        let sr_scale = (48_000.0 / self.fs).clamp(0.25, 2.0);
+                        let env_alpha = 0.004 * sr_scale;
+                        v.env_track += env_alpha * (modal_sum.abs() - v.env_track);
+                        let wn = v.rng.next_bipolar();
+                        // Warm nitrided steel dome air (~600 Hz 1-pole corner, -6 dB/oct)
+                        // plus subtle deep gu-shell breath to stay cleanly above VACUUM_VOID
+                        // without white hiss overshoot.
+                        let lp1 = (0.08 * sr_scale).min(0.95);
+                        let lp2 = (0.025 * sr_scale).min(0.95);
+                        v.shell_air_lp += lp1 * (wn - v.shell_air_lp);
+                        v.shell_air_lp2 += lp2 * (v.shell_air_lp - v.shell_air_lp2);
+                        let air = (v.shell_air_lp * 0.014 + v.shell_air_lp2 * 0.045) * v.env_track;
+                        air_l += air * v.pan_l;
+                        air_r += air * v.pan_r;
+                    }
+                    HistoricKeyKind::Timpani => {
+                        let sr_scale = (48_000.0 / self.fs).clamp(0.25, 2.0);
+                        let env_alpha = 0.004 * sr_scale;
+                        v.env_track += env_alpha * (modal_sum.abs() - v.env_track);
+                        let wn = v.rng.next_bipolar();
+                        let air_lp = 0.08 * sr_scale;
+                        v.shell_air_lp += air_lp * (wn - v.shell_air_lp);
+                        v.shell_air_lp2 += air_lp * (v.shell_air_lp - v.shell_air_lp2);
+                        let air = v.shell_air_lp2 * v.env_track * 0.32;
+                        air_l += air * v.pan_l;
+                        air_r += air * v.pan_r;
+                    }
+                    HistoricKeyKind::Xylophone => {
+                        let sr_scale = (48_000.0 / self.fs).clamp(0.25, 2.0);
+                        let env_alpha = 0.004 * sr_scale;
+                        v.env_track += env_alpha * (modal_sum.abs() - v.env_track);
+                        let wn = v.rng.next_bipolar();
+                        // Tighter band-shaped rosewood air around 3-9 kHz (matches ref tilt -2.5, ent 0.38)
+                        let lp_hi = (0.64 * sr_scale).min(0.95);
+                        let lp_lo = (0.28 * sr_scale).min(0.6);
+                        v.shell_air_lp += lp_hi * (wn - v.shell_air_lp);
+                        v.shell_air_lp2 += lp_lo * (v.shell_air_lp - v.shell_air_lp2);
+                        let air = (v.shell_air_lp - v.shell_air_lp2) * v.env_track * 0.145;
+                        air_l += air * v.pan_l;
+                        air_r += air * v.pan_r;
+                    }
+                    HistoricKeyKind::Glockenspiel => {
+                        let sr_scale = (48_000.0 / self.fs).clamp(0.25, 2.0);
+                        let env_alpha = 0.004 * sr_scale;
+                        v.env_track += env_alpha * (modal_sum.abs() - v.env_track);
+                        let wn = v.rng.next_bipolar();
+                        // Subtle crystalline steel bar air (matches ref tilt -2.5 dB/oct, ent 0.23)
+                        let air_lp = (0.28 * sr_scale).min(0.95);
+                        v.shell_air_lp += air_lp * (wn - v.shell_air_lp);
+                        v.shell_air_lp2 += air_lp * (v.shell_air_lp - v.shell_air_lp2);
+                        let air = v.shell_air_lp2 * v.env_track * 0.009;
+                        air_l += air * v.pan_l;
+                        air_r += air * v.pan_r;
+                    }
+                    _ => {}
                 }
 
                 // 7. Mechanical release transient (Harpsichord jack-return / Clavinet damper)
