@@ -1054,15 +1054,15 @@ impl HistoricKeySynth {
                 // Quill-plucked 8' choir + optional 4' octave coupler + lute stop + jack-return thump!
                 // Harpsichord dynamics are naturally compressed (quill plucks at near-constant force)
                 let h_vel = 0.62 + 0.38 * vel;
-                let contact_ms = (0.42 - 0.22 * hardness).clamp(0.12, 0.65);
+                let contact_ms = (1.15 - 0.35 * hardness).clamp(0.65, 1.35);
                 v.contact_samples = (contact_ms * 0.001 * fs).max(3.0);
                 v.pulse_len = v.contact_samples.ceil() as usize;
                 v.pulse_pos = 0;
                 v.pulse_amp = 0.32 * h_vel;
-                v.noise_amp = (0.12 + 0.12 * hardness) * h_vel;
+                v.noise_amp = (0.065 + 0.065 * hardness) * h_vel;
                 v.noise_env = 1.0;
                 v.noise_decay = (-1.0 / (0.006 * fs)).exp();
-                v.noise_bp = Biquad::bandpass_peak(fs, 4400.0 + 2200.0 * brightness, 1.2);
+                v.noise_bp = Biquad::bandpass_peak(fs, 3200.0 + 1400.0 * brightness, 1.2);
                 v.stage_decay = (-1.0 / (0.32 * fs)).exp();
 
                 // Mechanical jack-return release thump (wood + felt damper landing on string)
@@ -1908,6 +1908,38 @@ impl PmsInstrument for HistoricKeySynth {
                         v.shell_air_lp += air_lp * (wn - v.shell_air_lp);
                         v.shell_air_lp2 += air_lp * (v.shell_air_lp - v.shell_air_lp2);
                         let air = v.shell_air_lp2 * v.env_track * 0.009;
+                        air_l += air * v.pan_l;
+                        air_r += air * v.pan_r;
+                    }
+                    HistoricKeyKind::Kalimba => {
+                        // Passive thumb-tine / hollow wooden box cavity air silk matching ref
+                        // void_tilt (-0.46 dB/oct), void_flatness_1_12k (0.19), entropy (0.57)
+                        let sr_scale = (48_000.0 / self.fs).clamp(0.25, 2.0);
+                        if v.buzz_amount <= 1e-5 {
+                            let env_alpha = 0.004 * sr_scale;
+                            v.env_track += env_alpha * (modal_sum.abs() - v.env_track);
+                        }
+                        let wn = v.rng.next_bipolar();
+                        let lp1 = (0.20 * sr_scale).min(0.95);
+                        let lp2 = (0.06 * sr_scale).min(0.95);
+                        v.shell_air_lp += lp1 * (wn - v.shell_air_lp);
+                        v.shell_air_lp2 += lp2 * (v.shell_air_lp - v.shell_air_lp2);
+                        let air = (v.shell_air_lp * 0.15 + v.shell_air_lp2 * 0.85) * v.env_track * 1.25;
+                        air_l += air * v.pan_l;
+                        air_r += air * v.pan_r;
+                    }
+                    HistoricKeyKind::Harpsichord => {
+                        // Delicate quill-jack / spruce soundboard air silk matching ref
+                        // void_tilt (-4.56 dB/oct), void_flatness_1_12k (0.0175), entropy (0.49)
+                        let sr_scale = (48_000.0 / self.fs).clamp(0.25, 2.0);
+                        let env_alpha = 0.004 * sr_scale;
+                        v.env_track += env_alpha * (modal_sum.abs() - v.env_track);
+                        let wn = v.rng.next_bipolar();
+                        let lp1 = (0.05 * sr_scale).min(0.95);
+                        let lp2 = (0.05 * sr_scale).min(0.95);
+                        v.shell_air_lp += lp1 * (wn - v.shell_air_lp);
+                        v.shell_air_lp2 += lp2 * (v.shell_air_lp - v.shell_air_lp2);
+                        let air = v.shell_air_lp2 * v.env_track * 2.15;
                         air_l += air * v.pan_l;
                         air_r += air * v.pan_r;
                     }
