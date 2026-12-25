@@ -311,6 +311,7 @@ jobs:
 
   pages:
     name: Deploy PMS Studio (73-Instrument WASM Demo) to GitHub Pages
+    needs: [build] # the approved sounds check runs there
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     environment:
