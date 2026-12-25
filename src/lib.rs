@@ -20,6 +20,8 @@ pub mod freereed;
 pub mod historic_keys;
 pub mod instrument;
 pub mod klank;
+mod drum_body;
+mod natural;
 mod tuned;
 pub mod drum_room;
 /// Klank's eight-drum kit and its drum solos.
