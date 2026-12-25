@@ -1,5 +1,5 @@
 // The photograph and the hit areas share one coordinate system, including on touch screens.
-function mountKlankRoom({state, synth, selectKitSlot, setKitMode, switchView,
+function mountKlankRoom({state, synth, selectKitSlot, setKitMode, switchView, homeNote,
   setParamVal, pushHistory, clamp}) {
   const byId = id => document.getElementById(id);
   const surfaces = [
@@ -25,7 +25,7 @@ function mountKlankRoom({state, synth, selectKitSlot, setKitMode, switchView,
   function play(i, velocity = .88, position = .32) {
     if (!state.kitMode) setKitMode(true);
     if (state.activeSlot !== i) selectKitSlot(i);
-    synth.triggerStrike(state.kitSlots[i].midiNote, velocity, position, 0, i);
+    synth.triggerStrike(homeNote(i), velocity, position, 0, i);
   }
 
   surfaces.forEach(([x,y,w,h], i) => {
@@ -162,7 +162,7 @@ function mountKlankRoom({state, synth, selectKitSlot, setKitMode, switchView,
     byId('outputValue').textContent = e.target.value+'%';
     updateSpace();
   };
-  const bench = mountSurfaces({state, synth, selectKitSlot, switchView, clamp});
+  const bench = mountSurfaces({state, synth, selectKitSlot, switchView, homeNote, clamp});
   function refresh() {
     bench.refresh();
     const {room,name} = state.patch;

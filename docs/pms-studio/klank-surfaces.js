@@ -1,5 +1,5 @@
 // Surface controls are performance gestures. They never modify the selected body's patch.
-function mountSurfaces({state, synth, selectKitSlot, switchView, clamp}) {
+function mountSurfaces({state, synth, selectKitSlot, switchView, homeNote, clamp}) {
   const el = id => document.getElementById(id);
   const labels = ['Hide','Bronze','Hybrid'];
   const slots = [0,1,6,7];
@@ -72,7 +72,7 @@ function mountSurfaces({state, synth, selectKitSlot, switchView, clamp}) {
     const slot = state.activeSlot;
     const velocity = pressure && pressure!==.5 ? pressure : 1-.48*v;
     const position = Math.min(.96,2*Math.hypot(u-.5,v-.5));
-    synth.triggerStrike(state.kitMode?state.kitSlots[slot].midiNote:state.octaveBase+12,velocity,position,0,slot,contact);
+    synth.triggerStrike(homeNote(slot),velocity,position,0,slot,contact);
     last = i;
     readout();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
