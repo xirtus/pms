@@ -32,6 +32,8 @@ import warnings
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
+from tools.ref_names import real
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_INPUT = REPO_ROOT / "docs" / "research" / "echogram" / "echogram_all_families_data.json"
 DEFAULT_OUTPUT = REPO_ROOT / "docs" / "abx_blind_test" / "index.html"
@@ -55,7 +57,7 @@ def _check_forbidden_vox(raw_path: str, slug: str, field: str) -> None:
 
 def _resolve_relative_wav(raw_path: str, output_dir: Path, slug: str, field: str, check_exists: bool) -> str:
     _check_forbidden_vox(raw_path, slug, field)
-    wav_path = Path(raw_path).expanduser().resolve()
+    wav_path = Path(real(raw_path)).expanduser().resolve()
     if check_exists and not wav_path.is_file():
         raise FileNotFoundError(
             f"Missing audio file for record '{slug}' ({field}): {wav_path}"
@@ -291,7 +293,7 @@ def assign_blind_pairs(
 
         norm_stats: Optional[Dict[str, Any]] = None
         if norm_dir is not None:
-            ref_src = Path(str(rec["ref_wav"])).expanduser().resolve()
+            ref_src = Path(real(rec["ref_wav"])).expanduser().resolve()
             pms_src = Path(str(rec["pms_wav"])).expanduser().resolve()
             if check_paths:
                 if not ref_src.is_file():

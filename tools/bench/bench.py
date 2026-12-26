@@ -51,7 +51,7 @@ def n2m(s):
 
 # ---------------------------------------------------------------- audio
 def load(p):
-    with open(p, "rb") as f:
+    with open(real(p), "rb") as f:
         b = f.read()
     i, fmt, data = 12, None, b""
     while i + 8 <= len(b):

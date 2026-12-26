@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from tools.ref_names import real
+from tools.ref_names import neutral, real
 
 from .echogram import analyze_with_void_score, quarantine_check
 
@@ -40,6 +40,18 @@ def _load_proto_module():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def _ref_href(ref_wav: str, out_dir: Path) -> str:
+    """Link for the page. A recording with a neutral name is played through a local link of that name."""
+    target = Path(real(ref_wav))
+    if target.name == Path(ref_wav).name:
+        return _rel_href(target, out_dir)
+    link = out_dir / "refs" / Path(ref_wav).name
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.unlink(missing_ok=True)
+    link.symlink_to(target)
+    return f"refs/{link.name}"
 
 
 def _rel_href(target: Path, from_dir: Path) -> str:
@@ -515,7 +527,7 @@ def generate_all_family_report(
             "instrument": case["instrument"],
             "rust_file": case["rust_file"],
             "ref_label": case["ref_label"],
-            "ref_wav": str(ref_wav),
+            "ref_wav": neutral(ref_wav),
             "pms_wav": str(pms_wav),
             "ref_png": f"assets/{ref_png.name}",
             "pms_png": f"assets/{pms_png.name}",
@@ -592,7 +604,7 @@ def _write_research_html(html_path: Path, out_dir: Path, summary: Dict[str, Any]
         reasons = r["reasons"]
         badge_cls = "badge-clean" if verdict == "CLEAN" else ("badge-hiss" if "WHITE_HISS_OVERSHOOT" in reasons else "badge-vac")
         badge_txt = "CLEAN" if verdict == "CLEAN" else ", ".join(reasons)
-        ref_href = _rel_href(Path(r["ref_wav"]), out_dir)
+        ref_href = _ref_href(r["ref_wav"], out_dir)
         pms_href = _rel_href(Path(r["pms_wav"]), out_dir)
 
         table_rows.append(

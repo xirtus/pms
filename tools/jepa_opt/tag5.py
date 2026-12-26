@@ -247,7 +247,7 @@ def build_manifest(wav_paths: Sequence[Path], out_json: Optional[Path] = None) -
     if out_json is not None:
         out_json = Path(out_json)
         out_json.parent.mkdir(parents=True, exist_ok=True)
-        out_json.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        out_json.write_text(neutral(json.dumps(manifest, indent=2)) + "\n", encoding="utf-8")
     return manifest
 
 
