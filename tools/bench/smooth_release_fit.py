@@ -13,7 +13,7 @@ with the run-time velocity laws for fc and r) while holding fc and r close to th
 prints (or writes) the new rows. The default (--lam 0.5) keeps every anchor's release within 0.25 dB at every velocity, except
 B3 (0.7 dB: leaving the 60 Hz extreme costs that much at pp), and removes the degenerate extremes (fc 60 Hz, r -50 dB). --blend > 0 also asks notes between anchors
 to sit between their neighbours' releases; that smooths further but moves the anchors by up to 2 dB
-and scored worse on the held-out Pianoteq notes (spec_ho +0.08), so it is off by default.
+and scored worse on the held-out Ref A notes (spec_ho +0.08), so it is off by default.
 
 Usage: smooth_release_fit.py [--lam 0.5] [--blend 0] [--write]
 """

@@ -32,6 +32,7 @@ from scipy.io import wavfile
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 from tools.jepa_opt.schema import OraclePair  # noqa: E402
+from tools.ref_names import real  # noqa: E402
 
 SUITE_DIR = Path(__file__).resolve().parent
 WAV_DIR = SUITE_DIR / "wavs"
@@ -520,7 +521,7 @@ def main() -> None:
             "vox_soprano_pop_formant_snap_13",
             "vox",
             "soprano_pop",
-            "ref/vocal_synth/wavs/voice_natalie2_soprano_pop_G4.wav",
+            "ref/vocal_synth/wavs/voice_refb_v01_soprano_pop_G4.wav",
             0.00,
             2.00,
             "vox_formant_defect",
@@ -533,7 +534,7 @@ def main() -> None:
             "vox_alto_soul_glottal_phase_14",
             "vox",
             "alto_soul",
-            "ref/vocal_synth/wavs/voice_mo_xu_alto_soul_E4.wav",
+            "ref/vocal_synth/wavs/voice_refb_v05_alto_soul_E4.wav",
             0.00,
             2.00,
             "vox_formant_defect",
@@ -576,7 +577,7 @@ def main() -> None:
         if src.startswith("PMS:"):
             src_path = pms_clips[src.split(":", 1)[1]]
         else:
-            src_path = ROOT / src
+            src_path = Path(real(ROOT / src))
 
         raw = read_mono_48k(src_path)
         ref = slice_active(raw, start_s, dur_s)

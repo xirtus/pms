@@ -1,22 +1,22 @@
-# 2026-12-13T22-43-00Z_percussion_designer_upgrade
+# 2026-12-13T22-43-00Z_percussion_engine_upgrade
 
 - **Timestamp:** `2026-12-13T22:43:00Z`
 - **Teacher:** `google/gemini-4-neon` (`cot_access=summary`, `effort=high`)
 - **Domain:** `rust-audio-dsp-wasm`
-- **Verifier:** `PASS` via `cargo test --lib percussion_designer && cargo test --lib suite && cargo build --release --target wasm32-unknown-unknown --lib && node WASM+Worklet+HTML verification` (repaired=False)
+- **Verifier:** `PASS` via `cargo test --lib percussion_engine && cargo test --lib suite && cargo build --release --target wasm32-unknown-unknown --lib && node WASM+Worklet+HTML verification` (repaired=False)
 
 ## Task
-Audit and fan out agents to comprehensively upgrade Percussion Designer across Rust DSP physics, WASM C-ABI / AudioWorklet bridge, and VRIL web studio UI.
+Audit and fan out agents to comprehensively upgrade percussion engine across Rust DSP physics, WASM C-ABI / AudioWorklet bridge, and VRIL web studio UI.
 
 ## Context
-Repo: pms-education; files: src/percussion_designer.rs, src/wasm_rt.rs, docs/pms-studio/perc-worklet.js, docs/pms-studio/perc_tools.js, docs/pms-studio/percussion_designer.html, docs/pms-studio/pms_rt.wasm
+Repo: pms-education; files: src/percussion_engine.rs, src/wasm_rt.rs, docs/pms-studio/perc-worklet.js, docs/pms-studio/perc_tools.js, docs/pms-studio/percussion_engine.html, docs/pms-studio/pms_rt.wasm
 
 ## Trajectory
 ### Turn 1
 **Reasoning Summary (CoT-Proxy):** Audit Rust engine, Web UI, and WASM worklet to locate root-cause gaps rather than guessing. Found wrong WASM program index (48 vs 100), double-triggering and duplicate FX chain when WASM enabled, unwired MPE/DSP fields (poly_press, note_timbre, imp_mid_lows, mic_position, reverb_mod), sample-rate-dependent smoothers, and only 39/112 exposed controls.
 **Action:**
 ```
-read_file(src/percussion_designer.rs, docs/pms-studio/percussion_designer.html, src/wasm_rt.rs, docs/pms-studio/pms-worklet.js) + rg audits
+read_file(src/percussion_engine.rs, docs/pms-studio/percussion_engine.html, src/wasm_rt.rs, docs/pms-studio/pms-worklet.js) + rg audits
 ```
 **Observation:**
 ```
@@ -27,7 +27,7 @@ Identified 4 clear architectural workstreams: Rust DSP/physics + 112-control con
 **Reasoning Summary (CoT-Proxy):** Freeze an exact 112-control index table (append-only after existing 0..38 NRPN indices) and pd_* WASM ABI contract upfront so 3 parallel subagents can edit strictly disjoint files without conflicts.
 **Action:**
 ```
-invoke_subagent x3 in parallel: (1) src/percussion_designer.rs, (2) docs/pms-studio/perc-worklet.js + perc_tools.js, (3) docs/pms-studio/percussion_designer.html
+invoke_subagent x3 in parallel: (1) src/percussion_engine.rs, (2) docs/pms-studio/perc-worklet.js + perc_tools.js, (3) docs/pms-studio/percussion_engine.html
 ```
 **Observation:**
 ```
@@ -49,11 +49,11 @@ Finished release wasm32 build in 9.21s (4.8M). Node WASM ABI test passed: 112 co
 **Reasoning Summary (CoT-Proxy):** Run full end-to-end verification across native Rust unit/suite tests, wasm32 check, and real perc-worklet.js + pms_rt.wasm execution in Node.
 **Action:**
 ```
-cargo test --lib percussion_designer && cargo test --lib suite && cargo check --target wasm32-unknown-unknown --lib && node real-worklet+wasm+html integration test
+cargo test --lib percussion_engine && cargo test --lib suite && cargo check --target wasm32-unknown-unknown --lib && node real-worklet+wasm+html integration test
 ```
 **Observation:**
 ```
-13/13 percussion_designer tests ok, 8/8 suite tests ok, wasm32 check ok, FULL_WORKLET_REAL_WASM_PASSED (controlCount: 112, sample-accurate delayFrames=37 silence verified, peak: 0.3699, telemetry energy0: 0.0235).
+13/13 percussion_engine tests ok, 8/8 suite tests ok, wasm32 check ok, FULL_WORKLET_REAL_WASM_PASSED (controlCount: 112, sample-accurate delayFrames=37 silence verified, peak: 0.3699, telemetry energy0: 0.0235).
 ```
 
 ## Verifier Notes

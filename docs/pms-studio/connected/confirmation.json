@@ -65,7 +65,7 @@
   },
   "rows": [
     {
-      "voice": "natalie_2",
+      "voice": "refb_v01",
       "phrase": "low",
       "ref": "667e91b5126d99389373b9f37a1922c4b0243babf74f24753d2ea74af344bc1b",
       "airflow": {
@@ -192,7 +192,7 @@
       "previous_sha256": "b492f2a817176e6c70b299a97ceb6ddaad6389ca254146c9a4acd9512894db56"
     },
     {
-      "voice": "natalie_2",
+      "voice": "refb_v01",
       "phrase": "middle",
       "ref": "9ee90f368c2413b47de57f724a47fd42ab31e72ba9d076c6bb15e2b3bd36a16f",
       "airflow": {
@@ -319,7 +319,7 @@
       "previous_sha256": "9ecc6b747d85720195cbab929dda6f4fa6fe9c2f6d005a42bec2d4bbd7c798cf"
     },
     {
-      "voice": "natalie_2",
+      "voice": "refb_v01",
       "phrase": "high",
       "ref": "7d967bc37483bd7280887a3222fc24cfa99483cd01aa35e8c5dff8898e2739c1",
       "airflow": {
@@ -446,7 +446,7 @@
       "previous_sha256": "f16050cbf872beba98d27e7b5b148d1cc4ccc3760e67e3c99570f354b1a77260"
     },
     {
-      "voice": "hayden_2",
+      "voice": "refb_v02",
       "phrase": "low",
       "ref": "5f293255b83dc8f3793f30852666cd3c04a64fb12d075af04be385631398724a",
       "airflow": {
@@ -573,7 +573,7 @@
       "previous_sha256": "7f34e9533fc29c19797102c48d4e4bc809d920e29754af01aea635b26941b672"
     },
     {
-      "voice": "hayden_2",
+      "voice": "refb_v02",
       "phrase": "middle",
       "ref": "eaf8d270c292a811279d0ebd1831227acb74847ddb0e5cf1a172eea13f514d6c",
       "airflow": {
@@ -700,7 +700,7 @@
       "previous_sha256": "8ea840a0692ec99dcb25f91db9e6a7236398d7c301cd575d3d7000f053a5a340"
     },
     {
-      "voice": "hayden_2",
+      "voice": "refb_v02",
       "phrase": "high",
       "ref": "106ad323b5a149e848cc81e0e1ecf45e3a8674cc318d0053d791f03980de379f",
       "airflow": {
@@ -827,7 +827,7 @@
       "previous_sha256": "ed79ededa4712e08fea7c996b156334fb3fc05c6ed75395480e7af6535d0359e"
     },
     {
-      "voice": "ritchy_2",
+      "voice": "refb_v03",
       "phrase": "low",
       "ref": "5b9e812e1c0fe9fe575ebbc3ba1c33c4cba0fae8a630a3de26c881cf1a58f2bc",
       "airflow": {
@@ -954,7 +954,7 @@
       "previous_sha256": "ed99552ab28b35ddbf32015604413b4f0d67395a36b35a75713f4a2b299127d5"
     },
     {
-      "voice": "ritchy_2",
+      "voice": "refb_v03",
       "phrase": "middle",
       "ref": "8963d7ebd294f3d22028f52f74b9fba4edd8cef4aa6d60a243180bae381e1988",
       "airflow": {
@@ -1081,7 +1081,7 @@
       "previous_sha256": "87c850b7e0ed72c0de3f0d29fd4cf27f3e60edcc4d4aa77cacf4746c92b4f0ae"
     },
     {
-      "voice": "ritchy_2",
+      "voice": "refb_v03",
       "phrase": "high",
       "ref": "2f511b193e784344ae2a6ef763eecbd394634954fe606f1c9f30db90174fcdaf",
       "airflow": {
@@ -1208,7 +1208,7 @@
       "previous_sha256": "bbb5ef59baa118d248fed9b1dd260d316d2ad4c3a12c4be575b677300bb149b5"
     },
     {
-      "voice": "sheena_2",
+      "voice": "refb_v04",
       "phrase": "low",
       "ref": "741ab87e4775a2f6219bbdf0f162d613ba97c0ee2b52c2dcc54a767522076df0",
       "airflow": {
@@ -1335,7 +1335,7 @@
       "previous_sha256": "28bc0fcdd6df8aa730dcab78e94e4fc8cc40c739e4f899e3a9ded1d9442d0ba7"
     },
     {
-      "voice": "sheena_2",
+      "voice": "refb_v04",
       "phrase": "middle",
       "ref": "d328b9ec24b008501104d461f95d01ae62603f92021b147bb251c89eb5880114",
       "airflow": {
@@ -1462,7 +1462,7 @@
       "previous_sha256": "cbe34bcc81e8e3098dd7b2f4b21248f7b4e8c0d9458bcb97abb535f4984be13c"
     },
     {
-      "voice": "sheena_2",
+      "voice": "refb_v04",
       "phrase": "high",
       "ref": "80bd3a563dc8391eef7846acc61ca1c18ce04557ae5b4ffa587beb6ecf0bdd1b",
       "airflow": {
@@ -1589,7 +1589,7 @@
       "previous_sha256": "419fa55699a209fcebd59e3600be6aa48588db36a539abb2c6ec9c75e5f50a1c"
     },
     {
-      "voice": "mo_xu",
+      "voice": "refb_v05",
       "phrase": "low",
       "ref": "902206530ae91d613da4b8a7cf86aab9db5b0f0d2f1b9f90873e0a13f856c1c8",
       "airflow": {
@@ -1716,7 +1716,7 @@
       "previous_sha256": "33208e2a155b59617bb34dda0c82d78dde72efc3b6466c1d533363dbfaa7593a"
     },
     {
-      "voice": "mo_xu",
+      "voice": "refb_v05",
       "phrase": "middle",
       "ref": "b74e754db2dcf3a7e7049ecd174579615775cffd151035362678f812ebd7dcec",
       "airflow": {
@@ -1843,7 +1843,7 @@
       "previous_sha256": "983d68146a1adfcff334030269b6b51df7b311cdf56d26eaf2a60bbdca3d2c49"
     },
     {
-      "voice": "mo_xu",
+      "voice": "refb_v05",
       "phrase": "high",
       "ref": "9f36cef07bb04eae3a8fccfff94b6c110afbe3deed2d856c1a802519548d1d77",
       "airflow": {
@@ -1970,7 +1970,7 @@
       "previous_sha256": "c53c1768598b2bebba50a6f2ab3f21d361085ac2f4770903ad8c2dcb7d73d9bf"
     },
     {
-      "voice": "kevin",
+      "voice": "refb_v06",
       "phrase": "low",
       "ref": "2be73ffc1193cb8873b79fd325b34a662c39fd99e223cebb9f3020d5b35af0cd",
       "airflow": {
@@ -2097,7 +2097,7 @@
       "previous_sha256": "3026b496ec4282bd59347baaa7f7bac5400bbec16fb4860aa17458f517b86f6b"
     },
     {
-      "voice": "kevin",
+      "voice": "refb_v06",
       "phrase": "middle",
       "ref": "22c8aaa07dee0ec65a49130385c592cae862c349228b901d96e74cd4b67e4299",
       "airflow": {
@@ -2224,7 +2224,7 @@
       "previous_sha256": "fa03d7a44ba1e70a15269df4b90eae26fe7e20e0b162b127f36adbcc6170496b"
     },
     {
-      "voice": "kevin",
+      "voice": "refb_v06",
       "phrase": "high",
       "ref": "320ec8afff31a53cbf6cdf02230d1bf410bb7e4f4b6af2bff739bbe7491f0b50",
       "airflow": {
@@ -2351,7 +2351,7 @@
       "previous_sha256": "e3e54453cfb0f7bcf05313ddf2e45583397e2f78c1e0ac6c44cd4aff8a0f2aff"
     },
     {
-      "voice": "nyl_ii",
+      "voice": "refb_v07",
       "phrase": "low",
       "ref": "a9980c9774d51b104dcba03b29821d70650ff636299e14e4662800f160142da6",
       "airflow": {
@@ -2478,7 +2478,7 @@
       "previous_sha256": "18b47ee90e07f157b4468e7c144db468ecac14042f98ac4c60334f1b67bf2f38"
     },
     {
-      "voice": "nyl_ii",
+      "voice": "refb_v07",
       "phrase": "middle",
       "ref": "f0341d19153fa3adbdf112e5c97db2a587bd91c413618a76148f6bdecc93eb71",
       "airflow": {
@@ -2605,7 +2605,7 @@
       "previous_sha256": "d50b7e0476f436fa3cee3e370ef150cfae03b6da272ab205da6b5abc1700138b"
     },
     {
-      "voice": "nyl_ii",
+      "voice": "refb_v07",
       "phrase": "high",
       "ref": "610957bbf01f2495cbe37ed6a2c1b1237a24948dea21970c362ced6c2273b563",
       "airflow": {
@@ -2732,7 +2732,7 @@
       "previous_sha256": "56fdea34d0e54fd34aa7ef29d93cee54a88ab2a114ea03600d259822b51747a0"
     },
     {
-      "voice": "solaria",
+      "voice": "refb_v08",
       "phrase": "low",
       "ref": "3d33a2a7cdf0e8b6c758c131c81c860c16dae878316873da659a112d96476d76",
       "airflow": {
@@ -2859,7 +2859,7 @@
       "previous_sha256": "67cba54ad3b60a2c3a8e5862fc0ab1dccb14d972dbd5263931661b9c1783c048"
     },
     {
-      "voice": "solaria",
+      "voice": "refb_v08",
       "phrase": "middle",
       "ref": "b32fb918596e8be450e8e60723b81e6f168136e844533a93eeac2c05c688f91a",
       "airflow": {
@@ -2986,7 +2986,7 @@
       "previous_sha256": "84f9a8e0ae7417f67a6c074f208690faa99cb995a8d0e3bf3219a82ace721ec1"
     },
     {
-      "voice": "solaria",
+      "voice": "refb_v08",
       "phrase": "high",
       "ref": "5afdb56bd2b1d6569f3c362e18fe289f99c2771e2fb06b7071914eea1c53ccd0",
       "airflow": {
@@ -3236,7 +3236,7 @@
     }
   },
   "by_voice": {
-    "natalie_2": {
+    "refb_v01": {
       "airflow": {
         "frames": 445.6666666666667,
         "voiced_pairs": 403.3333333333333,
@@ -3358,7 +3358,7 @@
         "join_cep_distance": 12.03202557469942
       }
     },
-    "hayden_2": {
+    "refb_v02": {
       "airflow": {
         "frames": 445.6666666666667,
         "voiced_pairs": 403.6666666666667,
@@ -3480,7 +3480,7 @@
         "join_cep_distance": 12.038737420827081
       }
     },
-    "ritchy_2": {
+    "refb_v03": {
       "airflow": {
         "frames": 445.6666666666667,
         "voiced_pairs": 408.3333333333333,
@@ -3602,7 +3602,7 @@
         "join_cep_distance": 12.828020515361795
       }
     },
-    "sheena_2": {
+    "refb_v04": {
       "airflow": {
         "frames": 445.6666666666667,
         "voiced_pairs": 401.0,
@@ -3724,7 +3724,7 @@
         "join_cep_distance": 10.315346517682924
       }
     },
-    "mo_xu": {
+    "refb_v05": {
       "airflow": {
         "frames": 445.6666666666667,
         "voiced_pairs": 387.0,
@@ -3846,7 +3846,7 @@
         "join_cep_distance": 11.317276613474926
       }
     },
-    "kevin": {
+    "refb_v06": {
       "airflow": {
         "frames": 445.6666666666667,
         "voiced_pairs": 409.6666666666667,
@@ -3968,7 +3968,7 @@
         "join_cep_distance": 10.735024640903164
       }
     },
-    "nyl_ii": {
+    "refb_v07": {
       "airflow": {
         "frames": 445.6666666666667,
         "voiced_pairs": 414.6666666666667,
@@ -4090,7 +4090,7 @@
         "join_cep_distance": 12.26282949240918
       }
     },
-    "solaria": {
+    "refb_v08": {
       "airflow": {
         "frames": 445.6666666666667,
         "voiced_pairs": 392.3333333333333,

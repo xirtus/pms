@@ -1,6 +1,6 @@
 # SYMP sessions · The Last Tram
 
-[Play the interactive score](../../../Moan/out/showcase/index.html) · [Stereo mix](../../../Moan/out/showcase/ensemble.wav) · [Eight-track MIDI](../../../Moan/out/showcase/tram.mid) · [Updated V Collection 9 comparison](v9.md)
+[Play the interactive score](../../../Moan/out/showcase/index.html) · [Stereo mix](../../../Moan/out/showcase/ensemble.wav) · [Eight-track MIDI](../../../Moan/out/showcase/tram.mid) · [Updated Ref E comparison](v9.md)
 
 The piece runs eight bars in D minor at 100 BPM. Select a track while it plays to hear that instrument at the same point in the music. The waveforms show measured peaks in the stereo files. The player switches between rendered takes. Open Moan’s SYMP browser to play and edit the instruments.
 
@@ -26,7 +26,7 @@ Each [engine](../../../Moan/crates/symp-dsp/src/archive.rs) has 16 voices, three
 - **Folio** measures 12 harmonic amplitudes at 12 time positions in each source. Move the frame, change scan depth, tilt or stretch the spectrum and blend the result with the sampled signal. The eight-step pulse shapes volume. A general song sequencer and editable sample library remain open.
 - **Pinfield** routes two audio oscillators, a slow modulator and their ring product through a fixed selection of attenuators. A dispersive feedback delay with eight all-pass stages supplies the spring path. The routes are individually adjustable. A fully patchable pin grid and calibrated mechanical impulse responses remain open.
 
-The [bank generator](../../../Moan/crates/moan-symp/examples/strip_bank.rs) renders Gossamer, Choir, Sparrow, Tangent, Kink and Boardwalk at MIDI 48, 60 and 72, then downsamples to 24 kHz mono with a windowed sinc filter. This original 18-strip bank contains two seconds per strip. Hardware tape recordings, third-party presets and external binary libraries were not used. These engines provide additional architectural coverage. No matched Arturia or historical hardware signal measurements were made.
+The [bank generator](../../../Moan/crates/moan-symp/examples/strip_bank.rs) renders Gossamer, Choir, Sparrow, Tangent, Kink and Boardwalk at MIDI 48, 60 and 72, then downsamples to 24 kHz mono with a windowed sinc filter. This original 18-strip bank contains two seconds per strip. Hardware tape recordings, third-party presets and external binary libraries were not used. These engines provide additional architectural coverage. No matched Ref E or historical hardware signal measurements were made.
 
 ## Verification
 

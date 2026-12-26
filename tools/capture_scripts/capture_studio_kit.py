@@ -5,6 +5,8 @@ import time
 
 sys.path.insert(0, "/Users/xmacbookm5/Projects/pms-education/tools")
 import pms_harness as ph
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from ref_names import real
 
 OUT_DIR = "/Users/xmacbookm5/Projects/pms-education/ref/drums/studio_kit"
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -70,7 +72,7 @@ def check_qg(path):
 
 
 # Ensure clean starting state
-subprocess.run(["/tmp/iac_modo_drum", "reset"], check=True)
+subprocess.run([real("/tmp/iac_ref_c_drum"), "reset"], check=True)
 time.sleep(0.2)
 
 passed = 0
@@ -82,10 +84,10 @@ for idx, (fname, base_sec, args, cat) in enumerate(CLIPS, 1):
     ok = False
     for attempt in range(1, 4):
         rec = subprocess.Popen(["/tmp/rec_blackhole", f"{rec_sec:.2f}", out_path])
-        subprocess.run(["/tmp/iac_modo_drum"] + args, check=True)
+        subprocess.run([real("/tmp/iac_ref_c_drum")] + args, check=True)
         rec.wait()
         # Restore CC 1 = 0 and CC 4 = 0 between clips
-        subprocess.run(["/tmp/iac_modo_drum", "reset"], check=True)
+        subprocess.run([real("/tmp/iac_ref_c_drum"), "reset"], check=True)
         ok, peak_db, tail_db, clicks, dropouts = check_qg(out_path)
         tag = "PASS" if ok else f"RETRY({attempt})"
         print(

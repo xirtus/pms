@@ -1,4 +1,4 @@
-//! Chromaphone / Physical-Audio-Class Bidirectional Coupled Modal Resonator (`CoupledResonator`).
+//! Physical-Audio-Class Bidirectional Coupled Modal Resonator (`CoupledResonator`).
 //!
 //! Zero-allocation pure-Rust physical model coupling two distinct acoustic resonators:
 //! - **Exciter**: Hertzian mallet contact impulse, filtered air/scrape noise burst, or stick-slip

@@ -29,6 +29,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from tools.ref_names import neutral
+
 from .echogram import analyze_echogram, load_wav_mono, quarantine_check
 
 FORBIDDEN_VOX_SEGMENT = "ref/vocal_synth/wavs"
@@ -64,7 +66,7 @@ class Tag5Record:
 
 def _infer_family(path: Path, f0_hz: float, tilt: float, dur_s: float) -> str:
     low = str(path).lower().replace("\\", "/")
-    if "ursula/studio/" in low or "solaria" in low or "natalie" in low or "kevin" in low or "vocal" in low:
+    if "ursula/studio/" in low or "note_refb_" in neutral(low) or "vocal" in low:
         return "vocal"
     if any(k in low for k in ("flugel", "trumpet", "trombone", "horn", "tuba", "cornet", "brass")):
         return "brass"
@@ -149,14 +151,14 @@ def _infer_dry_room_state(
     return "wet_reverberant"
 
 
-def tag_wav(wav_path: Path, enforce_synthv_only_vox: bool = True) -> Tag5Record:
+def tag_wav(wav_path: Path, enforce_refb_only_vox: bool = True) -> Tag5Record:
     """Compute orthogonal 5-axis acoustic tags + ECHOGRAM quarantine gate."""
     p = Path(wav_path).resolve()
     norm = str(p).lower().replace("\\", "/")
-    if enforce_synthv_only_vox and FORBIDDEN_VOX_SEGMENT in norm:
+    if enforce_refb_only_vox and FORBIDDEN_VOX_SEGMENT in norm:
         raise ValueError(
             f"Forbidden synthetic VOX reference path rejected by Tag5 rule: {p}. "
-            "Use real SynthV renders in /Users/xmacbookm5/Projects/ursula/studio/renders/."
+            "Use real Ref B renders in /Users/xmacbookm5/Projects/ursula/studio/renders/."
         )
     if not p.exists():
         raise FileNotFoundError(f"WAV not found: {p}")

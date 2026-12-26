@@ -220,7 +220,7 @@ fn modal_spec(kind: MalletKind) -> ModalSpec {
             stereo: [0.46, -0.66, 0.68, -0.66, -0.52, 0.50, -0.50, 0.60, -0.54, 0.56, 0.0, 0.0, 0.0, 0.0],
         },
         MalletKind::Vibraphone => ModalSpec {
-            // Aluminum alloy bars (calibrated to Pianoteq C4/G4/C5):
+            // Aluminum alloy bars (calibrated to Ref A C4/G4/C5):
             // 1.0 : 4.00 : 9.64(disp) : 13.92(disp) : 2.00 : 3.00 : 16.02
             count: 7,
             ratios: [1.0, 4.00, 9.64, 13.92, 2.002, 3.002, 16.02, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
@@ -764,7 +764,7 @@ impl MalletVoice {
                     if m == 1 {
                         ratio = (4.00 - 0.14 * (oct_from_c4 - 1.2).max(0.0)).clamp(3.55, 4.03);
                     } else if m == 2 {
-                        // Exact quadratic fit to Pianoteq C4 (9.64x), G4 (9.15x), C5 (8.02x)
+                        // Exact quadratic fit to Ref A C4 (9.64x), G4 (9.15x), C5 (8.02x)
                         let o = oct_from_c4.clamp(-0.8, 2.0);
                         ratio = (9.64 + 0.265 * o - 1.885 * o * o).clamp(6.2, 10.2);
                     } else if m == 3 {

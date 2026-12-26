@@ -32,6 +32,8 @@ Metrics (lower is better unless noted):
 import argparse, glob, hashlib, json, math, os, re, shutil, subprocess, sys, tempfile, time
 from multiprocessing import Pool
 import numpy as np
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from ref_names import neutral, real
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 REF = os.environ.get("PMS_REF", os.path.join(ROOT, "ref"))
@@ -180,7 +182,7 @@ REF_DIRS = {  # ref dir -> (suite id, default cc11)
     **{f"woodwinds/{a}": a for a in "bass_clarinet soprano_sax alto_sax tenor_sax baritone_sax oboe english_horn bassoon contrabassoon flute piccolo alto_flute bass_flute".split()},
     "woodwinds/variflute_clean": "variflute",
 }
-BASS = {"modo_bass": "fretless", "studio_upright": "upright", "violin_bass": "violin_bass", "60s_pbass": "p_bass",
+BASS = {"ref_c_bass": "fretless", "studio_upright": "upright", "violin_bass": "violin_bass", "60s_pbass": "p_bass",
         "70s_jbass": "j_bass", "imperial_6str": "imperial6"}
 PIANO = {"steinway_d": "concert_grand", "honky_tonk": "honky_tonk", "concert_harp": "concert_harp", "celtic_harp": "celtic_harp",
          "classical_guitar": "classical_guitar", "guitar_arpeggios": "guitar_arpeggios"}
@@ -231,7 +233,7 @@ def build_ref(args):
     d, inst, p, meta = args
     f = os.path.basename(p)[:-4]
     a = load(p); m = a.mean(1)
-    clip = {"ref": os.path.relpath(p, REF), "dur": round(len(m) / FS, 3)}
+    clip = {"ref": neutral(os.path.relpath(p, REF)), "dur": round(len(m) / FS, 3)}
     if np.abs(m).max() < 1e-4: return inst, f, dict(clip, note=None, kind="silent", events=None)
     note = next((int(meta[k]) for k in ("sounding_midi_target", "concert_midi", "sounding_midi", "midi", "midi_in") if isinstance(meta.get(k), (int, float))), None)
     mm = re.search(r"(?:^|-)([A-Ga-g]b?\d)(?:$|-)", f)
@@ -295,11 +297,11 @@ def build_ref(args):
 
 
 def build_named(args):
-    """MODO / Pianoteq captures: performance is encoded in the file name."""
+    """Ref C / Ref A captures: performance is encoded in the file name."""
     d, inst, p, fam = args
     f = os.path.basename(p)[:-4]
     m = load(p).mean(1)
-    clip = {"ref": os.path.relpath(p, REF), "dur": round(len(m) / FS, 3), "note": None, "kind": "todo", "events": None}
+    clip = {"ref": neutral(os.path.relpath(p, REF)), "dur": round(len(m) / FS, 3), "note": None, "kind": "todo", "events": None}
     if re.search(r"phrase|groove|arp_|roll|choke|legato|hopo|slide|bend|sympath|sostenuto|triad|strum|noise|stop_strings|vibrato|lhpos", f):
         return inst, f, clip
     nm = re.search(r"_([A-G][b#]?\d)(?:_|$)", f); mi = re.search(r"_m(\d+)", f); ve = re.search(r"_v(\d+)", f)
@@ -328,7 +330,7 @@ def cmd_manifest(a):
             jobs.append((d, i, p, md))
     for root, tab, fam in (("bass", BASS, "basses"), ("piano", PIANO, None), ("drums", DRUMS, "drums")):
         for d, i in tab.items():
-            named += [(d, i, p, fam) for p in sorted(glob.glob(f"{REF}/{root}/{d}/*.wav"))]
+            named += [(d, i, p, fam) for p in sorted(glob.glob(real(f"{REF}/{root}/{d}") + "/*.wav"))]
     with Pool(4) as po: res = po.map(build_ref, jobs, 4) + po.map(build_named, named, 4)
     fams = {}
     for i, f, c in res: fams.setdefault(family(i), {}).setdefault(i, {})[f] = c
@@ -564,7 +566,7 @@ def compare(fr, fc, c, gain):
 CACHE = os.path.join(tempfile.gettempdir(), "pms_bench_cache")
 VER = hashlib.md5(open(__file__, "rb").read()).hexdigest()[:8]
 def _ref(job):
-    c = job; p = os.path.join(REF, c["ref"]); os.makedirs(CACHE, exist_ok=True)
+    c = job; p = real(os.path.join(REF, c["ref"])); os.makedirs(CACHE, exist_ok=True)
     # A recapture or alternate PMS_REF can reuse a manifest and filename.
     stat = os.stat(p)
     key = (VER, os.path.realpath(p), stat.st_size, stat.st_mtime_ns, c)

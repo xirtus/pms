@@ -127,7 +127,7 @@
     }
   },
   "by_voice": {
-    "natalie_2": {
+    "refb_v01": {
       "airflow": {
         "frames": 452.3333333333333,
         "voiced_pairs": 391.0,
@@ -249,7 +249,7 @@
         "join_cep_distance": 11.620936457753777
       }
     },
-    "hayden_2": {
+    "refb_v02": {
       "airflow": {
         "frames": 452.3333333333333,
         "voiced_pairs": 394.0,
@@ -371,7 +371,7 @@
         "join_cep_distance": 11.077012531634793
       }
     },
-    "ritchy_2": {
+    "refb_v03": {
       "airflow": {
         "frames": 452.3333333333333,
         "voiced_pairs": 387.0,
@@ -493,7 +493,7 @@
         "join_cep_distance": 11.546985612095327
       }
     },
-    "sheena_2": {
+    "refb_v04": {
       "airflow": {
         "frames": 452.3333333333333,
         "voiced_pairs": 387.6666666666667,
@@ -615,7 +615,7 @@
         "join_cep_distance": 10.812986420020039
       }
     },
-    "mo_xu": {
+    "refb_v05": {
       "airflow": {
         "frames": 452.3333333333333,
         "voiced_pairs": 386.0,
@@ -737,7 +737,7 @@
         "join_cep_distance": 11.22977879218468
       }
     },
-    "kevin": {
+    "refb_v06": {
       "airflow": {
         "frames": 452.3333333333333,
         "voiced_pairs": 394.0,
@@ -859,7 +859,7 @@
         "join_cep_distance": 10.421728361467215
       }
     },
-    "nyl_ii": {
+    "refb_v07": {
       "airflow": {
         "frames": 452.3333333333333,
         "voiced_pairs": 401.6666666666667,
@@ -981,7 +981,7 @@
         "join_cep_distance": 10.980754220717303
       }
     },
-    "solaria": {
+    "refb_v08": {
       "airflow": {
         "frames": 452.3333333333333,
         "voiced_pairs": 386.0,
@@ -1106,7 +1106,7 @@
   },
   "rows": [
     {
-      "voice": "natalie_2",
+      "voice": "refb_v01",
       "phrase": "low",
       "ref": "ad6d05136eacf5b3ec8dd2cbe44bd8e795d1934edbfff59e721ea4ea86599d12",
       "airflow": {
@@ -1233,7 +1233,7 @@
       "previous_sha256": "085656edebe08d2dc8bb51e904dac5d45740f591e4546f2c2e66e2f2eecf9c72"
     },
     {
-      "voice": "natalie_2",
+      "voice": "refb_v01",
       "phrase": "mid",
       "ref": "84d6efd4b2b0a6e27eed87f9b4602a038a369d01a77c32b49aa8b9c6041a5f56",
       "airflow": {
@@ -1360,7 +1360,7 @@
       "previous_sha256": "7256cdd1c37fcff82af6a0d3b4b84c5019522569214a7c0e99c55ea40a3f9831"
     },
     {
-      "voice": "natalie_2",
+      "voice": "refb_v01",
       "phrase": "high",
       "ref": "4cb99c81acaec4f452bc17ac1b6f43e4ae56331c5f6fd8bd40ec2534b050a5db",
       "airflow": {
@@ -1487,7 +1487,7 @@
       "previous_sha256": "9c6d935bfd13cb92b89a2290ec5d8e1ad32ce603a3be2e3aec8148f0f1573b9a"
     },
     {
-      "voice": "hayden_2",
+      "voice": "refb_v02",
       "phrase": "low",
       "ref": "e190dd44a46a58464997d7bf45389b1253fe50334094e73c70c019836d95f147",
       "airflow": {
@@ -1614,7 +1614,7 @@
       "previous_sha256": "87e79d6f1ab04910b9da4cd06602d19a2495bf5ee886c5404ad31fe020e4b327"
     },
     {
-      "voice": "hayden_2",
+      "voice": "refb_v02",
       "phrase": "mid",
       "ref": "fc3186fb1b8a1318734f3cd66385f43177eda0d41e47b2a678c93a7e0cd5b45c",
       "airflow": {
@@ -1741,7 +1741,7 @@
       "previous_sha256": "d0611d45f48b0ee08df45e83be3d0f4c5f22014befbb4bb6a2fcb8f14345f237"
     },
     {
-      "voice": "hayden_2",
+      "voice": "refb_v02",
       "phrase": "high",
       "ref": "f1fbea45bbecee3fc53f4008acedc947bdd88581098c9a49738ac7a28b7991dd",
       "airflow": {
@@ -1868,7 +1868,7 @@
       "previous_sha256": "6cfeb426d27212ce5e36cc18945bb7a323f992ffdbc4f1e175e116d1cfbef32b"
     },
     {
-      "voice": "ritchy_2",
+      "voice": "refb_v03",
       "phrase": "low",
       "ref": "8e124156d9735f95c0c25c90bb2b8ee1a677857cdeba94a96a183b8a39cc6c28",
       "airflow": {
@@ -1995,7 +1995,7 @@
       "previous_sha256": "76322bdf1e95c665b2f18f4bb0305d8d66c12cd2e63d01d4afbdb70833e3421d"
     },
     {
-      "voice": "ritchy_2",
+      "voice": "refb_v03",
       "phrase": "mid",
       "ref": "7c922f117ffb45abf528806a85ed8db3939452723550e1324db4ce2b728a40e0",
       "airflow": {
@@ -2122,7 +2122,7 @@
       "previous_sha256": "6a20b86910a3d4612246e4e2e8e58780fa28c0fa45c3a7d4691230ad49ea2aaf"
     },
     {
-      "voice": "ritchy_2",
+      "voice": "refb_v03",
       "phrase": "high",
       "ref": "3c14141779411cf4a22a2deb60fb5eb336867dfb6768fa40f02f7546dfd3bd77",
       "airflow": {
@@ -2249,7 +2249,7 @@
       "previous_sha256": "624905e4f262701fe9f1c0a7b6e8cfd6c0b2708f1a757f9d27b03b9b5df18a1c"
     },
     {
-      "voice": "sheena_2",
+      "voice": "refb_v04",
       "phrase": "low",
       "ref": "8f9d647e611601a5a1c893d6a64018cdc88345993c8620b0cab548874c3f4f6e",
       "airflow": {
@@ -2376,7 +2376,7 @@
       "previous_sha256": "0d5d654c6ac0ed7b0fb9a26211850e73e4ec7e9e9caaca9e18b0117b284dc360"
     },
     {
-      "voice": "sheena_2",
+      "voice": "refb_v04",
       "phrase": "mid",
       "ref": "8d6a2977f6c35af0861b9186ca85ce7cdfe719149021ec4b8ffb91fb670cf688",
       "airflow": {
@@ -2503,7 +2503,7 @@
       "previous_sha256": "758841de1a5e67c12c65390cfbb5fec6d04e69ec577587e574ea2ef013d8b989"
     },
     {
-      "voice": "sheena_2",
+      "voice": "refb_v04",
       "phrase": "high",
       "ref": "22d10e31edea9c3834dbd800079e4add0446a51b0b252680b0d55afc68b2df9b",
       "airflow": {
@@ -2630,7 +2630,7 @@
       "previous_sha256": "01663b25311c2eba73a5f6628a44c41e0908606c4cd1f69313b2cec270089231"
     },
     {
-      "voice": "mo_xu",
+      "voice": "refb_v05",
       "phrase": "low",
       "ref": "563fbafeeb21b4ba735ae10d7e729d8cb83c9c78ea305c8956e73dd631ffeb51",
       "airflow": {
@@ -2757,7 +2757,7 @@
       "previous_sha256": "649442091673ea3e52d753e6ab28361d01455346d2e0298ae535a1fdc22a80ce"
     },
     {
-      "voice": "mo_xu",
+      "voice": "refb_v05",
       "phrase": "mid",
       "ref": "f0e373d1aa10cd6a8278ae891f7add36bbe10c6e6fd4da5694b8ce9cd7cefc07",
       "airflow": {
@@ -2884,7 +2884,7 @@
       "previous_sha256": "c4795b4e81b4c604c05644413f9d7d63b86dcafc0ba6e0b733fdefc0ca897dc2"
     },
     {
-      "voice": "mo_xu",
+      "voice": "refb_v05",
       "phrase": "high",
       "ref": "77f9f279305842e226f7355e8799008536f53d1019c5fcf626381128a7982d3e",
       "airflow": {
@@ -3011,7 +3011,7 @@
       "previous_sha256": "fef0262d1bcfce12206310687958f1a053795415ac1a96fc2619a28e90c93fbb"
     },
     {
-      "voice": "kevin",
+      "voice": "refb_v06",
       "phrase": "low",
       "ref": "e2f9264cc9e51299b3da95d3e81ac918c84d97cd7f9d954c0210b2e5903b615f",
       "airflow": {
@@ -3138,7 +3138,7 @@
       "previous_sha256": "471e29f4e3edbbf628261be69579f85525a6434bd5edfd27f1e522bc23f5e01c"
     },
     {
-      "voice": "kevin",
+      "voice": "refb_v06",
       "phrase": "mid",
       "ref": "34ed3eea9c1a6fa4bc5207b02b94db7ae10cd6faafc31aade9046d9f71a7fb1d",
       "airflow": {
@@ -3265,7 +3265,7 @@
       "previous_sha256": "fcc3e2b8f52b5bd50311bfc19b75b723177855976e90528dfb307dedbca47676"
     },
     {
-      "voice": "kevin",
+      "voice": "refb_v06",
       "phrase": "high",
       "ref": "a4586bf1e95bd2f14509a50ba86b1980c5c5e230d3ef6354e42d66e624437d29",
       "airflow": {
@@ -3392,7 +3392,7 @@
       "previous_sha256": "735f78097d254788b3b3b04e9afe3c935d01ded0680734f10b1d9ea46898e75a"
     },
     {
-      "voice": "nyl_ii",
+      "voice": "refb_v07",
       "phrase": "low",
       "ref": "3c123d61904c0b5843dfde03eebf9714abea644ffbd49d876044570b5692fff0",
       "airflow": {
@@ -3519,7 +3519,7 @@
       "previous_sha256": "2c51249e54e02706877a217bef3659873da9832148f594cc78b467b49c929981"
     },
     {
-      "voice": "nyl_ii",
+      "voice": "refb_v07",
       "phrase": "mid",
       "ref": "30d576231d0bb1fc77ba8f3d8d0aa170322b4880d294e9dbaaac8100992de863",
       "airflow": {
@@ -3646,7 +3646,7 @@
       "previous_sha256": "0a3d4c95cb1deb5dce87ae653a9f79d97d89000aed4835504c61140161c44bf0"
     },
     {
-      "voice": "nyl_ii",
+      "voice": "refb_v07",
       "phrase": "high",
       "ref": "792145ceca0d46c47d7ce60c29acb5479159d7c71279d4ab32a4939919b80997",
       "airflow": {
@@ -3773,7 +3773,7 @@
       "previous_sha256": "f0084507d2ba8b2e16d0c05e87f544d2c6115af0895e1796ee6df495c658da47"
     },
     {
-      "voice": "solaria",
+      "voice": "refb_v08",
       "phrase": "low",
       "ref": "a26557229be4cfffa0c52eb44f73a0516822ae6da13cfbacd3d0dbf530c03c28",
       "airflow": {
@@ -3900,7 +3900,7 @@
       "previous_sha256": "fe654d5a9945b4f8a358d304b01caadde57364bc3f442066ffdadc3622d078c5"
     },
     {
-      "voice": "solaria",
+      "voice": "refb_v08",
       "phrase": "mid",
       "ref": "51152c4693de7de51b261cd1e8ff0f26c8c8d3cb2975a0c60d213751b657eb2b",
       "airflow": {
@@ -4027,7 +4027,7 @@
       "previous_sha256": "aad19d0363615569773ce5186f8e2448d73fa9e3028125c82c30ee07edf6f23a"
     },
     {
-      "voice": "solaria",
+      "voice": "refb_v08",
       "phrase": "high",
       "ref": "31d588f7f733e5667c4b497e2879e00a345cffafd4ab004445ecddad04ea108f",
       "airflow": {

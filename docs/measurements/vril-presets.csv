@@ -26,7 +26,7 @@ index,id,preset,source,old_rms_dBFS,new_rms_dBFS,delta_dB,old_peak_dBFS,new_peak
 1,talking-heads-remain-in-light-bl20,Talking Heads Remain in Light BL-20,3,-17.33,-17.33,0.0,-5.93,-5.93,0,0.6,-19.46
 2,modern-metal-nam-rig,Modern Metal NAM Rig,2,-22.64,-22.64,0.0,-11.81,-11.81,0,6.43,-9.97
 3,pulsar-vm-comp-master-bus-glue,Pulsar VM-COMP Master Bus Glue,7,-13.71,-13.71,0.0,-0.88,-0.88,0,-3.14,-3.09
-4,pro-q-4-mastering-polish,Pro-Q 4 Mastering Polish,7,-14.96,-14.96,0.0,-2.37,-2.37,0,-3.06,-2.96
+4,eq-mastering-polish,EQ Mastering Polish,7,-14.96,-14.96,0.0,-2.37,-2.37,0,-3.06,-2.96
 5,vintage-tweed-blues,Vintage Tweed Blues,4,-15.92,-15.92,0.0,-1.5,-1.5,0,-2.05,-17.33
 6,90s-grunge-fuzz-chorus,90s Grunge Fuzz & Chorus,2,-22.14,-22.14,0.0,-10.31,-10.31,0,6.72,-11.05
 7,re-201-dub-space-echo,RE-201 Dub Space Echo,1,-21.55,-21.55,0.0,-2.88,-2.88,0,-2.48,-3.35
@@ -80,10 +80,10 @@ index,id,preset,source,old_rms_dBFS,new_rms_dBFS,delta_dB,old_peak_dBFS,new_peak
 62,blues-edge-of-breakup,Blues Edge of Breakup,4,-20.28,-20.28,0.0,-9.98,-9.98,0,-4,-21.21
 63,new-wave-post-punk-bite,New Wave Post-Punk Bite,3,-21.71,-21.71,0.0,-11.36,-11.36,0,13.14,-5.82
 64,dub-preamp-saturation,Dub Preamp Saturation,1,-21.04,-21.04,0.0,-11.74,-11.74,0,-10.4,-19.74
-65,pro-q-vocal-air-presence,Pro-Q Vocal Air & Presence,4,-19.16,-19.16,0.0,-0.88,-0.88,0,1.79,0.23
-66,pro-q-dynamic-mud-cleanup,Pro-Q Dynamic Mud Cleanup,7,-15.09,-15.09,0.0,-0.88,-0.88,0,-0.14,-0.01
-67,pro-q-mid-side-stereo-width,Pro-Q Mid-Side Stereo Width,7,-15.02,-15.02,0.0,-0.88,-0.88,0,-1.75,-1.65
-68,pro-q-harshness-tamer-3-5khz,Pro-Q Harshness Tamer (3.5kHz),2,-19.63,-19.63,0.0,-3.39,-3.39,0,-1.23,-0.31
+65,eq-vocal-air-presence,EQ Vocal Air & Presence,4,-19.16,-19.16,0.0,-0.88,-0.88,0,1.79,0.23
+66,eq-dynamic-mud-cleanup,EQ Dynamic Mud Cleanup,7,-15.09,-15.09,0.0,-0.88,-0.88,0,-0.14,-0.01
+67,eq-mid-side-stereo-width,EQ Mid-Side Stereo Width,7,-15.02,-15.02,0.0,-0.88,-0.88,0,-1.75,-1.65
+68,eq-harshness-tamer-3-5khz,EQ Harshness Tamer (3.5kHz),2,-19.63,-19.63,0.0,-3.39,-3.39,0,-1.23,-0.31
 69,pultec-low-end-kick-trick,Pultec Low-End Kick Trick,7,-19.43,-19.43,0.0,-2.01,-2.01,0,2.46,1.57
 70,pultec-silky-12k-air,Pultec Silky 12k Air,7,-15.24,-15.24,0.0,-0.88,-0.88,0,-1.66,-1
 71,iron-inductor-neve-warmth,Iron Inductor Neve Warmth,2,-20.13,-20.13,0.0,-5.12,-5.12,0,-0.47,-0.88

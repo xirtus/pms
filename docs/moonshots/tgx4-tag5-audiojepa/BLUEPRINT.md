@@ -5,7 +5,7 @@
 | Ecosystem Term | Verified Reality (GitHub / arXiv / HF) | Concrete Value for PMS |
 |---|---|---|
 | **`TGX4` / `t40fx`** | Piotr Zapart (`hexeguitar/TGX4`, `hexeguitar/t40fx`, `hexefx_audiolib_F32`): Teensy 4.x 32-bit float fixed-block audio DSP + neural amp modeler | Confirms our **zero-alloc fixed-block pure-Rust** architecture (`48`-sample blocks, `0.136×` RT on `bb_flugelhorn + virtuoso + directivity`). Reinforces hybrid split: deterministic physics core + optional tiny passive residual (`src/exciter_ssm.rs`). |
-| **`Tag5`** | No standard acoustic library named `tag5` — the real leverage is a **5-Axis Orthogonal Acoustic Stem Tagger** | Shipped NOW as `tools/jepa_opt/tag5.py` (`instrument_family`, `articulation_state`, `intensity_band`, `pitch_register`, `dry_room_state`), preventing reverb/bleed/splice pops from polluting physics fitting & enforcing our SynthV-only VOX rule. |
+| **`Tag5`** | No standard acoustic library named `tag5` — the real leverage is a **5-Axis Orthogonal Acoustic Stem Tagger** | Shipped NOW as `tools/jepa_opt/tag5.py` (`instrument_family`, `articulation_state`, `intensity_band`, `pitch_register`, `dry_room_state`), preventing reverb/bleed/splice pops from polluting physics fitting & enforcing our Ref B-only VOX rule. |
 | **`Audio-JEPA`** | `arXiv:2507.02915` (ICME 2025, Tuncay et al.), `github.com/LudovicTuncay/Audio-JEPA`, `hf.co/ltuncay/Audio-JEPA-base` (16 kHz ViT-Base, 768-dim latent patch predictor) | Strong **offline-only** perceptual target encoder candidate alongside our fast `78.7 KB` `SomaAudioJepa` (`18 ms/clip`) + 4-channel `ECHOGRAM` (`tools/jepa_opt/echogram.py`). Zero neural weights ever enter the pure-Rust runtime. |
 
 ## 2. Recommended Hybrid Architecture (Already 80% Live on `main`!)

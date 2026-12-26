@@ -103,7 +103,7 @@ func collectParams(node: AUParameterNode, prefix: String, out: inout [ParamInfo]
     }
 }
 
-func instantiateChipsynthMD(outOfProcess: Bool = false) throws -> AUAudioUnit {
+func instantiateReferenceFM(outOfProcess: Bool = false) throws -> AUAudioUnit {
     let desc = AudioComponentDescription(
         componentType: fourCC("aumu"),
         componentSubType: fourCC("PCS4"),
@@ -122,7 +122,7 @@ func instantiateChipsynthMD(outOfProcess: Bool = false) throws -> AUAudioUnit {
     }
     let waitResult = sema.wait(timeout: .now() + 30.0)
     if waitResult == .timedOut {
-        throw NSError(domain: "MdFmHost", code: 1, userInfo: [NSLocalizedDescriptionKey: "Timed out instantiating chipsynth MD AU"])
+        throw NSError(domain: "MdFmHost", code: 1, userInfo: [NSLocalizedDescriptionKey: "Timed out instantiating Reference FM AU"])
     }
     if let err = loadError {
         throw err
@@ -319,15 +319,15 @@ func main() throws {
     case "list-params":
         guard args.count >= 3 else { exit(1) }
         let outPath = args[2]
-        let au = try instantiateChipsynthMD(outOfProcess: false)
+        let au = try instantiateReferenceFM(outOfProcess: false)
         var params: [ParamInfo] = []
         if let tree = au.parameterTree {
             collectParams(node: tree, prefix: "", out: &params)
         }
         let presets = (au.factoryPresets ?? []).map { PresetInfo(number: $0.number, name: $0.name) }
         let dump = DumpOutput(
-            componentName: au.audioUnitName ?? "chipsynth MD",
-            manufacturer: au.manufacturerName ?? "Plogue",
+            componentName: au.audioUnitName ?? "Ref D",
+            manufacturer: au.manufacturerName ?? "Ref D",
             parameterCount: params.count,
             factoryPresets: presets,
             parameters: params
@@ -342,7 +342,7 @@ func main() throws {
         guard args.count >= 4 else { exit(1) }
         let scenarioData = try Data(contentsOf: URL(fileURLWithPath: args[2]))
         let scenario = try JSONDecoder().decode(Scenario.self, from: scenarioData)
-        let au = try instantiateChipsynthMD(outOfProcess: false)
+        let au = try instantiateReferenceFM(outOfProcess: false)
         try renderScenario(au: au, scenario: scenario, outPath: args[3], alreadyAllocated: false)
         au.deallocateRenderResources()
         print("Rendered \(args[3])")
@@ -351,7 +351,7 @@ func main() throws {
         guard args.count >= 3 else { exit(1) }
         let batchData = try Data(contentsOf: URL(fileURLWithPath: args[2]))
         let batch = try JSONDecoder().decode(BatchSpec.self, from: batchData)
-        let au = try instantiateChipsynthMD(outOfProcess: false)
+        let au = try instantiateReferenceFM(outOfProcess: false)
         let sampleRate = batch.sampleRate ?? 48000.0
         let blockSize = UInt32(batch.blockSize ?? 512)
         let offline = batch.offline ?? true

@@ -4965,7 +4965,7 @@ mod tests {
     }
 
     /// Computes HNR up to 10 kHz (dB) and H1-H2 (dB) using an 8192-pt 4-term Blackman-Harris window,
-    /// matching the SynthV full-bandwidth benchmark methodology.
+    /// matching the Ref B full-bandwidth benchmark methodology.
     fn measure_hnr_10k_and_h1h2(sig: &[f32], fs: f64, f0_hz: f64) -> (f64, f64) {
         let n = 8192usize;
         let start = sig.len().saturating_sub(n + 512);

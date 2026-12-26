@@ -26,7 +26,7 @@
 //!     strings, buzzing discs / frets, a tired, rattling soundboard. Zero wear is bit-exact.
 //!
 //! MIDI: CC1 vibrato, 7 volume, 64 let ring, 66 sostenuto, 67 soft, 70 voicing, 72 release,
-//! 73 attack, 74 brightness, 75 decay, 91 room (Pianoteq's map for 64..75), the rest in
+//! 73 attack, 74 brightness, 75 decay, 91 room (Ref A's map for 64..75), the rest in
 //! `CONTROLS` / `GUITAR_CONTROLS`. Pitch bend, channel and poly pressure (vibrato), per-note
 //! bend and timbre, release velocity, A4 and per-class micro tuning are all live.
 //!
@@ -369,7 +369,7 @@ const fn bi(id: &'static str, name: &'static str, g: ControlGroup, cc: u8) -> Co
     ControlSpec::bipolar(id, name, g, Some(cc))
 }
 
-/// Shared head of both tables: (which, spec). CCs 64/67/70/72/73/74/75 follow Pianoteq.
+/// Shared head of both tables: (which, spec). CCs 64/67/70/72/73/74/75 follow Ref A.
 const COMMON: [(C, ControlSpec); 24] = [
     (C::PluckPos, bi("pluck_position", "Pluck position (bridge .. middle)", Excitation, 16)),
     (C::Hardness, bi("finger_hardness", "Finger hardness (flesh .. hard)", Excitation, 71)),
@@ -1711,7 +1711,7 @@ impl PluckedSynth {
         let mut r_db = lerp(fit.an, fit.r, hm) + fit.rv * (vel - 0.7) + (c(C::Hardness) - 0.5) * 16.0 + (c(C::Nail) - 0.5) * 30.0 + sp.soft_r * soft - 10.0 * age;
         let mut f_db = lerp(fit.an, fit.l0, hm) + fit.gam * 20.0 * (vel / 0.7).log10() + sp.soft_db * soft + sp.gain_db + 1.5 * stroke - 4.0 * (harm - 1.0).min(1.0);
         let dec = 2f64.powf((0.5 - c(C::Decay)) * 3.0);
-        // Voicing (Pianoteq CC70): damping of everything above the fundamental, 3.5x either way.
+        // Voicing (Ref A CC70): damping of everything above the fundamental, 3.5x either way.
         let voi = 3.5f64.powf((0.5 - c(C::Voicing)) * 2.0);
         let br = 2f64.powf((0.5 - c(C::Bright)) * 2.0) * (1.0 + 5.0 * age) * voi;
         let mut d0 = lerp(fit.an, fit.d0, hm) * dec * (1.0 + 0.6 * age);
@@ -2381,7 +2381,7 @@ mod tests {
             assert!(play(false) == play(true), "{kind:?}: set(get) is not a no-op");
             let s = PluckedSynth::new(FS, kind, 3);
             assert!(s.controls().len() >= 25 && !PluckedSynth::new(FS, kind, 3).set_control("nope", 0.5));
-            // The Pianoteq CC map of the captures.
+            // The Ref A CC map of the captures.
             for (cc, id) in [(67, "soft"), (70, "voicing"), (72, "release"), (73, "attack"), (74, "brightness"), (75, "decay")] {
                 assert!(s.controls().iter().any(|c| c.cc == Some(cc) && c.id == id), "{kind:?}: CC {cc}");
             }

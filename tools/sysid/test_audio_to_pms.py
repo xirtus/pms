@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
 
+from tools.ref_names import real
 from tools.sysid.audio_to_pms import (
     BODY_EQ_MAX_ABS_GAIN_DB,
     MAX_NYQUIST_FRAC,
@@ -122,7 +123,7 @@ class TestAudioToPmsCompiler(unittest.TestCase):
             ("ref/piano/guitar_arpeggios/03_note_G3_m55_v90.wav", "plucked"),
             ("ref/woodwinds/clarinet/c4.wav", "reed"),
             (
-                "/Users/xmacbookm5/Projects/ursula/studio/renders/note_solaria_m67_3803863043efea49.wav",
+                real("/Users/xmacbookm5/Projects/ursula/studio/renders/note_refb_v08_m67_3803863043efea49.wav"),
                 "vocal",
             ),
         ]

@@ -12,7 +12,7 @@ Guarantees:
 - Zero copied WAVs: emits exact relative paths from the output HTML directory
   to the existing WAV files and validates every path exists.
 - Zero CDN URLs (`http://`, `https://`): 100% self-contained HTML/CSS/JS.
-- Strict SynthV-only VOX rule: rejects any reference to `ref/vocal_synth/wavs/`.
+- Strict Ref B-only VOX rule: rejects any reference to `ref/vocal_synth/wavs/`.
 
 Usage:
     python3 -m tools.jepa_opt.blind_abx \
@@ -49,7 +49,7 @@ def _check_forbidden_vox(raw_path: str, slug: str, field: str) -> None:
     if FORBIDDEN_VOX_SUBSTRING in norm:
         raise ValueError(
             f"Forbidden legacy vocal reference in record '{slug}' ({field}): {raw_path}. "
-            f"Strict SynthV-only VOX rule forbids '{FORBIDDEN_VOX_SUBSTRING}'."
+            f"Strict Ref B-only VOX rule forbids '{FORBIDDEN_VOX_SUBSTRING}'."
         )
 
 

@@ -21,6 +21,8 @@ import numpy as np
 from scipy.io import wavfile
 from scipy.signal import decimate, lfilter
 
+from tools.ref_names import real
+
 from .schema import KlTractResult
 
 FS_TARGET = 48_000
@@ -368,11 +370,11 @@ def run_vocal_kl_cli(
     out_json: Optional[str] = None,
 ) -> Dict[str, object]:
     """CLI entrypoint for `vocal-kl` subcommand."""
-    synthv_root = Path("/Users/xmacbookm5/Projects/ursula/studio/renders")
+    refb_root = Path("/Users/xmacbookm5/Projects/ursula/studio/renders")
     default_refs = {
-        "opera_diva": synthv_root / "note_solaria_m67_3803863043efea49.wav",
-        "soprano_pop": synthv_root / "note_natalie_2_m65_dba46802f756b012.wav",
-        "tenor": synthv_root / "note_kevin_m66_1d74288188aafdfb.wav",
+        "opera_diva": Path(real(refb_root / "note_refb_v08_m67_3803863043efea49.wav")),
+        "soprano_pop": Path(real(refb_root / "note_refb_v01_m65_dba46802f756b012.wav")),
+        "tenor": Path(real(refb_root / "note_refb_v06_m66_1d74288188aafdfb.wav")),
     }
     target_ref = Path(ref_wav) if ref_wav else default_refs.get(voice, default_refs["opera_diva"])
     res, meta = analyze_vocal_reference(target_ref, voice_name=voice, order=order)

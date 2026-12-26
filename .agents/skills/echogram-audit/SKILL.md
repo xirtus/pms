@@ -29,7 +29,7 @@ uv run --with numpy --with scipy python3 -m tools.jepa_opt.cli echogram cand.wav
 
 ## Non-Negotiable Strategy Rules
 
-1. **VOX References (Strict):** NEVER use `ref/vocal_synth/wavs/` synthetic stand-ins. Always score and calibrate VOX exclusively against real SynthV renders in `/Users/xmacbookm5/Projects/ursula/studio/renders/` (`note_solaria_m67_*`, `note_natalie_2_m65_*`, `note_kevin_m66_*`, etc.).
+1. **VOX References (Strict):** NEVER use `ref/vocal_synth/wavs/` synthetic stand-ins. Always score and calibrate VOX exclusively against real Ref B renders in `/Users/xmacbookm5/Projects/ursula/studio/renders/` (`note_refb_v08_m67_*`, `note_refb_v01_m65_*`, `note_refb_v06_m66_*`, etc.).
 2. **Quarantine First:** Always run `quarantine` on new references to catch clipping, splice pops, or dead-black truncations before running SysID or inversion.
 3. **4-Gate KEEP/KILL/REPAIR for Pure-Rust DSP Edits:**
    - ECHOGRAM `void_score` improves (`0–100`, target `>= 80` / `CLEAN`),

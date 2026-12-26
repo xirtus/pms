@@ -23,3 +23,6 @@ __pycache__/
 /docs/pms-studio/connected/banks/
 
 /docs/pms-studio/connected/audio/
+
+# The key to the neutral names stays in the private refs repo.
+ref_names.json

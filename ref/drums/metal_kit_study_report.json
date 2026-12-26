@@ -1,5 +1,5 @@
 {
-  "instrument": "IK Multimedia MODO DRUM",
+  "instrument": "Ref C",
   "kit": "METAL (8-Piece)",
   "capture_method": "/tmp/rec_blackhole (CoreAudio HAL 48kHz 16-bit stereo via BlackHole 2ch + IAC Driver Bus 1)",
   "clip_directory": "/Users/xmacbookm5/Projects/pms-education/ref/drums/metal_kit",

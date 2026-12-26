@@ -1370,7 +1370,7 @@ canvas.viz {{ width: 100%; height: 220px; display: block; border-radius: 8px; ba
     </div>
     <div class="bug-card">
       <h4>9. Fitting to a broken reference</h4>
-      <p>The violin and cello section captures sound an octave below their labels (strong partials at half the nominal pitch), which also pushed their lowest notes out of range: four files are digital silence. The Steinway set is Pianoteq's <em>wornout</em> preset, up to 107 cents flat.</p>
+      <p>The violin and cello section captures sound an octave below their labels (strong partials at half the nominal pitch), which also pushed their lowest notes out of range: four files are digital silence. The Steinway set is Ref A's <em>wornout</em> preset, up to 107 cents flat.</p>
       <div class="bug-fix"><strong>Fix:</strong> check pitch, octave and level of every capture before fitting. Condition is now a <code>wear</code> setting, not a piano.</div>
     </div>
     <div class="bug-card">
@@ -1385,7 +1385,7 @@ canvas.viz {{ width: 100%; height: 220px; display: block; border-radius: 8px; ba
     </div>
     <div class="bug-card">
       <h4>12. The bass is not played on open strings</h4>
-      <p>MODO BASS plays around the 5th fret by default, which moves every pluck and pickup comb. Harmonic errors of 8–12 dB came from modelling open strings.</p>
+      <p>Ref C plays around the 5th fret by default, which moves every pluck and pickup comb. Harmonic errors of 8–12 dB came from modelling open strings.</p>
       <div class="bug-fix"><strong>Fix:</strong> identify string and fret from measured inharmonicity before fitting anything else.</div>
     </div>
   </div>

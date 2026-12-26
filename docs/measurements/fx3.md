@@ -1,8 +1,8 @@
-# VRIL compared with FX Collection 3
+# VRIL compared with Ref E
 
-December 13, 2026 · [Arturia's official 26-title comparison](https://support.arturia.com/hc/en-us/articles/5078362552476-What-s-new-in-FX-Collection-3) · [VRIL DSP source](../../../vril/src/colour.rs) · [Local CLAP bundle](../../../vril/out/studio-pass/VRIL.clap)
+December 13, 2026 · Ref E's official 26-title comparison · [VRIL DSP source](../../../vril/src/colour.rs) · [Local CLAP bundle](../../../vril/out/studio-pass/VRIL.clap)
 
-**26 of 26 titles have a related sound-processing path. Zero have demonstrated full feature and sound parity.** Coverage means a related operation is available in the rack. The list includes shared building blocks, limited approximations and generic alternatives. No Arturia binaries, presets, waveforms or matched output measurements were used for this work. A host can stack instances. A single instance has one Colour selector.
+**26 of 26 titles have a related sound-processing path. Zero have demonstrated full feature and sound parity.** Coverage means a related operation is available in the rack. The list includes shared building blocks, limited approximations and generic alternatives. No Ref E binaries, presets, waveforms or matched output measurements were used for this work. A host can stack instances. A single instance has one Colour selector.
 
 [Audition all 16 Colour modes against dry guitar](../../../vril/out/studio-pass/colour/index.html). The additional three examples cover plate, spring and granular freeze. The local clips use seven Emilyguitar DI notes and matched playback level with a peak cap.
 
@@ -18,34 +18,34 @@ In CLAP choose **Colour → Processor**, then set **Insert Only** to hear it wit
 
 Each right-hand cell records the first remaining implementation or measurement task. The table does not imply one-for-one circuitry. Colour names identify the new modes.
 
-| Arturia title | Closest VRIL path | Remaining gap |
+| Ref E title | Closest VRIL path | Remaining gap |
 |---|---|---|
-| Dist TUBE-CULTURE | Colour Biased drive, Valve input | Validate transfer curves over bias, drive and frequency. Add tube-specific grid current and multiple operating points. |
-| Dist OPAMP-21 | Six drive pedals, amp, cabinet | Add integrated op-amp and switchable speaker-network voicings with measured frequency responses. |
-| Efx FRAGMENTS | Colour Drift grains | Add clocked event grids, independent grain envelopes and position sequencing. |
-| Tape MELLO-FI | Colour Worn transport and Wear | Add transport braking, dropout patterns and independent mechanical noise. |
-| Bus FORCE | Colour Parallel bus plus EQ and parallel routing | Expose independent levels, filters and ordering for three paths. |
-| Chorus Dimension-D | Colour Dual ensemble | Match crossfeed matrix, fixed combinations and side response on stereo sources. |
-| Chorus JUN-6 | Colour Mirror chorus and Mod Rack BBD | Model clock-to-bandwidth coupling and fixed button combinations. |
-| Comp DIODE-609 | Colour Bridge compressor | Linked compression curve only. Add diode-bridge nonlinearity, dual-mono control and a separate limiter. |
-| Comp FET-76 | VM-COMP FET | Verify all-buttons recovery, distortion and sidechain response against captures. |
-| Comp TUBE-STA | VM-COMP VariMu | Verify stage bias, variable recovery and tube distortion. |
-| Comp VCA-65 | VM-COMP VCA Glue | Fit RMS detector, soft-knee law and transient response. |
-| Delay Eternity | Colour Cross echo | Add independent clocks, per-tap effects and pitch-stable delay changes. |
-| Delay Brigade | Colour Bucket echo | Filtered modulated feedback. Add charge transfer losses, companding and clock bleed. |
-| Delay Tape 201 | Three-head tape echo | Match head levels, saturation and motor drift. |
-| EQ SITRAL-295 | Dynamic EQ inductor voicing | Add measured stepped EQ curves and transformer response. |
-| Filter M12 | Colour Twin cascade | Both sections use resonant low-pass. Add independent type selection, parallel routing and complex envelopes. |
-| Filter MINI | Colour Four pole | Verify resonance, input overdrive and cutoff tracking at high frequencies. |
-| Filter SEM | Colour Variable state | Separate morph from rate and add an envelope follower. |
-| Flanger BL-20 | BBD and through-zero flanger | Match bucket clock, notch motion and regeneration. |
-| Phaser BI-TRON | Colour Double phase | Two serial six-stage sweeps. Add separate rate, routing and feedback for each bank. |
-| Pre 1973 | Colour Iron input | Low-band emphasis with asymmetric saturation. Add measured transformer and EQ interaction. |
-| Pre TridA | Colour Console input | Broad mid emphasis. Add console-specific EQ bands, gain steps and drive. |
-| Pre V76 | Colour Valve input | Asymmetric soft saturation. Add cascaded tube stages and stepped filtering. |
-| Rev INTENSITY | Studio Reverb FDN | Add an envelope-controlled modulation matrix and nonlinear decay shaping. |
-| Rev PLATE-140 | Studio Reverb plate | Dispersive FDN. Add independent pickup positions and damping profiles. |
-| Rev SPRING-636 | Studio Reverb spring | Dispersive FDN with spring coloration. Fit separate mechanical paths, chirps and transducer dynamics to a measured tank. |
+| Distortion 1 | Colour Biased drive, Valve input | Validate transfer curves over bias, drive and frequency. Add tube-specific grid current and multiple operating points. |
+| Distortion 2 | Six drive pedals, amp, cabinet | Add integrated op-amp and switchable speaker-network voicings with measured frequency responses. |
+| Grain effect 1 | Colour Drift grains | Add clocked event grids, independent grain envelopes and position sequencing. |
+| Tape 1 | Colour Worn transport and Wear | Add transport braking, dropout patterns and independent mechanical noise. |
+| Bus 1 | Colour Parallel bus plus EQ and parallel routing | Expose independent levels, filters and ordering for three paths. |
+| Chorus 1 | Colour Dual ensemble | Match crossfeed matrix, fixed combinations and side response on stereo sources. |
+| Chorus 2 | Colour Mirror chorus and Mod Rack BBD | Model clock-to-bandwidth coupling and fixed button combinations. |
+| Compressor 1 | Colour Bridge compressor | Linked compression curve only. Add diode-bridge nonlinearity, dual-mono control and a separate limiter. |
+| Compressor 2 | VM-COMP FET | Verify all-buttons recovery, distortion and sidechain response against captures. |
+| Compressor 3 | VM-COMP VariMu | Verify stage bias, variable recovery and tube distortion. |
+| Compressor 4 | VM-COMP VCA Glue | Fit RMS detector, soft-knee law and transient response. |
+| Delay 1 | Colour Cross echo | Add independent clocks, per-tap effects and pitch-stable delay changes. |
+| Delay 2 | Colour Bucket echo | Filtered modulated feedback. Add charge transfer losses, companding and clock bleed. |
+| Delay 3 | Three-head tape echo | Match head levels, saturation and motor drift. |
+| EQ 1 | Dynamic EQ inductor voicing | Add measured stepped EQ curves and transformer response. |
+| Filter 1 | Colour Twin cascade | Both sections use resonant low-pass. Add independent type selection, parallel routing and complex envelopes. |
+| Filter 2 | Colour Four pole | Verify resonance, input overdrive and cutoff tracking at high frequencies. |
+| Filter 3 | Colour Variable state | Separate morph from rate and add an envelope follower. |
+| Flanger 1 | BBD and through-zero flanger | Match bucket clock, notch motion and regeneration. |
+| Phaser 1 | Colour Double phase | Two serial six-stage sweeps. Add separate rate, routing and feedback for each bank. |
+| Preamp 1 | Colour Iron input | Low-band emphasis with asymmetric saturation. Add measured transformer and EQ interaction. |
+| Preamp 2 | Colour Console input | Broad mid emphasis. Add console-specific EQ bands, gain steps and drive. |
+| Preamp 3 | Colour Valve input | Asymmetric soft saturation. Add cascaded tube stages and stepped filtering. |
+| Reverb 1 | Studio Reverb FDN | Add an envelope-controlled modulation matrix and nonlinear decay shaping. |
+| Reverb 2 | Studio Reverb plate | Dispersive FDN. Add independent pickup positions and damping profiles. |
+| Reverb 3 | Studio Reverb spring | Dispersive FDN with spring coloration. Fit separate mechanical paths, chirps and transducer dynamics to a measured tank. |
 
 ## Six normalized controls
 

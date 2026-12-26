@@ -16,7 +16,7 @@
 //!   - a second (fingerboard-parallel) polarization of the low modes, slightly detuned;
 //!   - electronics: coil resonance, tone, DI low cut, EQ, drive, cabinet; or, for the
 //!     upright, the bridge force driving a set of body modes into a stereo mic pair.
-//! Fingering follows the left-hand position (MODO's CC4): a note is played on the
+//! Fingering follows the left-hand position (Ref C's CC4): a note is played on the
 //! string whose fret lies nearest the hand.
 
 use crate::dsp::{Biquad, DcBlocker, OnePole, Rng, TWO_PI};
@@ -123,9 +123,9 @@ pub struct BassParams {
     pub string_type: StringType,
     pub articulation: BassArticulation,
     pub cab: CabType,
-    /// Pluck point, 0 = bridge .. 1 = neck (MODO CC3).
+    /// Pluck point, 0 = bridge .. 1 = neck (Ref C CC3).
     pub pluck_pos: f64,
-    /// Left-hand position, 0 = nut .. 1 = 17th fret (MODO CC4).
+    /// Left-hand position, 0 = nut .. 1 = 17th fret (Ref C CC4).
     pub lh_pos: f64,
     /// 0.5 = model's own pickup mix, 0 = first pickup only, 1 = second only.
     pub pickup_blend: f64,
@@ -142,13 +142,13 @@ pub struct BassParams {
     pub eq: [f64; 3],
     pub vibrato_rate: f64,
     pub vibrato_depth: f64,
-    /// String bend, -1..1 (MODO CC5, +-4 semitones).
+    /// String bend, -1..1 (Ref C CC5, +-4 semitones).
     pub bend: f64,
     pub slide_time: f64,
     /// 0 = normal, otherwise a finger rests on node 1/(n+1): 1 = octave .. 4.
     pub harmonic_node: u8,
     pub let_ring: bool,
-    /// Pitch wheel slides the left hand along the neck (MODO) instead of bending the string.
+    /// Pitch wheel slides the left hand along the neck (Ref C) instead of bending the string.
     pub wheel_slide: bool,
     pub legato_slide: bool,
     pub hopo: bool,
@@ -2105,7 +2105,7 @@ mod tests {
         let mut b = BassSynth::new(BassKind::PBass, FS, 2);
         b.note_on(33, 100);
         let open = render(&mut b, 24_000);
-        // ghost keyswitch (MODO A#-1, an octave down here): a dead thump
+        // ghost keyswitch (Ref C A#-1, an octave down here): a dead thump
         let mut g = BassSynth::new(BassKind::PBass, FS, 2);
         g.note_on(10, 100);
         g.note_on(33, 100);

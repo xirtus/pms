@@ -2,14 +2,14 @@
  "binary": "dd47b0afe9e9a6d720f540f093d5ba1c621c8a7827d60807eb26e02478cf621d",
  "sources": "336b0b32e2324886475ba5ff09a09482fd634fa36092e8f831cbe2a86d13d62c",
  "joins": {
-  "natalie_2": "d58df82384ac730702fe6968bedac6c21396de95c32d737c5716554caeea4207",
-  "hayden_2": "c9c106cb3b99f097b23166063575f925648a8b5849065c85d2fad7fdb6156909",
-  "ritchy_2": "94f3ee98e90783d6aa430472675cca04fc5377e10ebdba21f7d796a88b3845e0",
-  "sheena_2": "da8b4192fe3030e0c9435b37c7a344ae32327dedf927d0175652edfd626bdd3e",
-  "mo_xu": "3fa86d33a2ecdda30a14c9ae84ec36d77e820abe8004029db163e2a1b3de0b31",
-  "kevin": "6415cbc2ed0e72bb4624bc647e58852875ca5ba751eb069e325139eb0e288d3f",
-  "nyl_ii": "e3069d362d7e631fa4e860fa2c263d9ded642a4bdc25bf6b17d719f21a89dfc9",
-  "solaria": "f2e80e1e6508fc34d80fbf23110b358b432c4ed09d47826fd5d7a6a6a148694a"
+  "refb_v01": "d58df82384ac730702fe6968bedac6c21396de95c32d737c5716554caeea4207",
+  "refb_v02": "c9c106cb3b99f097b23166063575f925648a8b5849065c85d2fad7fdb6156909",
+  "refb_v03": "94f3ee98e90783d6aa430472675cca04fc5377e10ebdba21f7d796a88b3845e0",
+  "refb_v04": "da8b4192fe3030e0c9435b37c7a344ae32327dedf927d0175652edfd626bdd3e",
+  "refb_v05": "3fa86d33a2ecdda30a14c9ae84ec36d77e820abe8004029db163e2a1b3de0b31",
+  "refb_v06": "6415cbc2ed0e72bb4624bc647e58852875ca5ba751eb069e325139eb0e288d3f",
+  "refb_v07": "e3069d362d7e631fa4e860fa2c263d9ded642a4bdc25bf6b17d719f21a89dfc9",
+  "refb_v08": "f2e80e1e6508fc34d80fbf23110b358b432c4ed09d47826fd5d7a6a6a148694a"
  },
  "suites": {
   "development": {
@@ -150,7 +150,7 @@
     }
    },
    "by_voice": {
-    "natalie_2": {
+    "refb_v01": {
      "tuned": {
       "frames": 452.3333333333333,
       "voiced_pairs": 388.0,
@@ -224,7 +224,7 @@
       "join_cep_distance": 8.429987770889527
      }
     },
-    "hayden_2": {
+    "refb_v02": {
      "tuned": {
       "frames": 452.3333333333333,
       "voiced_pairs": 395.0,
@@ -298,7 +298,7 @@
       "join_cep_distance": 9.022033118098088
      }
     },
-    "ritchy_2": {
+    "refb_v03": {
      "tuned": {
       "frames": 452.3333333333333,
       "voiced_pairs": 393.3333333333333,
@@ -372,7 +372,7 @@
       "join_cep_distance": 7.790405161399856
      }
     },
-    "sheena_2": {
+    "refb_v04": {
      "tuned": {
       "frames": 452.3333333333333,
       "voiced_pairs": 392.6666666666667,
@@ -446,7 +446,7 @@
       "join_cep_distance": 7.0585614174084315
      }
     },
-    "mo_xu": {
+    "refb_v05": {
      "tuned": {
       "frames": 452.3333333333333,
       "voiced_pairs": 382.0,
@@ -520,7 +520,7 @@
       "join_cep_distance": 7.760112796183147
      }
     },
-    "kevin": {
+    "refb_v06": {
      "tuned": {
       "frames": 452.3333333333333,
       "voiced_pairs": 400.6666666666667,
@@ -594,7 +594,7 @@
       "join_cep_distance": 7.540621742078478
      }
     },
-    "nyl_ii": {
+    "refb_v07": {
      "tuned": {
       "frames": 452.3333333333333,
       "voiced_pairs": 406.3333333333333,
@@ -668,7 +668,7 @@
       "join_cep_distance": 9.30379905493606
      }
     },
-    "solaria": {
+    "refb_v08": {
      "tuned": {
       "frames": 452.3333333333333,
       "voiced_pairs": 391.6666666666667,
@@ -882,7 +882,7 @@
     }
    },
    "by_voice": {
-    "natalie_2": {
+    "refb_v01": {
      "tuned": {
       "frames": 445.6666666666667,
       "voiced_pairs": 402.0,
@@ -956,7 +956,7 @@
       "join_cep_distance": 8.49213189722684
      }
     },
-    "hayden_2": {
+    "refb_v02": {
      "tuned": {
       "frames": 445.6666666666667,
       "voiced_pairs": 407.3333333333333,
@@ -1030,7 +1030,7 @@
       "join_cep_distance": 7.55549217244526
      }
     },
-    "ritchy_2": {
+    "refb_v03": {
      "tuned": {
       "frames": 445.6666666666667,
       "voiced_pairs": 408.6666666666667,
@@ -1104,7 +1104,7 @@
       "join_cep_distance": 8.649018724454239
      }
     },
-    "sheena_2": {
+    "refb_v04": {
      "tuned": {
       "frames": 445.6666666666667,
       "voiced_pairs": 403.0,
@@ -1178,7 +1178,7 @@
       "join_cep_distance": 7.288126122110472
      }
     },
-    "mo_xu": {
+    "refb_v05": {
      "tuned": {
       "frames": 445.6666666666667,
       "voiced_pairs": 384.0,
@@ -1252,7 +1252,7 @@
       "join_cep_distance": 7.528610043366573
      }
     },
-    "kevin": {
+    "refb_v06": {
      "tuned": {
       "frames": 445.6666666666667,
       "voiced_pairs": 412.3333333333333,
@@ -1326,7 +1326,7 @@
       "join_cep_distance": 6.596442152753132
      }
     },
-    "nyl_ii": {
+    "refb_v07": {
      "tuned": {
       "frames": 445.6666666666667,
       "voiced_pairs": 411.0,
@@ -1400,7 +1400,7 @@
       "join_cep_distance": 9.135616922826847
      }
     },
-    "solaria": {
+    "refb_v08": {
      "tuned": {
       "frames": 445.6666666666667,
       "voiced_pairs": 371.6666666666667,
@@ -1614,7 +1614,7 @@
     }
    },
    "by_voice": {
-    "natalie_2": {
+    "refb_v01": {
      "tuned": {
       "frames": 441.0,
       "voiced_pairs": 394.0,
@@ -1688,7 +1688,7 @@
       "join_cep_distance": 8.240085113359699
      }
     },
-    "hayden_2": {
+    "refb_v02": {
      "tuned": {
       "frames": 441.0,
       "voiced_pairs": 396.3333333333333,
@@ -1762,7 +1762,7 @@
       "join_cep_distance": 7.685672624685927
      }
     },
-    "ritchy_2": {
+    "refb_v03": {
      "tuned": {
       "frames": 441.0,
       "voiced_pairs": 398.6666666666667,
@@ -1836,7 +1836,7 @@
       "join_cep_distance": 7.456123485836578
      }
     },
-    "sheena_2": {
+    "refb_v04": {
      "tuned": {
       "frames": 441.0,
       "voiced_pairs": 392.0,
@@ -1910,7 +1910,7 @@
       "join_cep_distance": 7.0476897149687865
      }
     },
-    "mo_xu": {
+    "refb_v05": {
      "tuned": {
       "frames": 441.0,
       "voiced_pairs": 384.0,
@@ -1984,7 +1984,7 @@
       "join_cep_distance": 7.865560673083184
      }
     },
-    "kevin": {
+    "refb_v06": {
      "tuned": {
       "frames": 441.0,
       "voiced_pairs": 396.6666666666667,
@@ -2058,7 +2058,7 @@
       "join_cep_distance": 7.177114603334126
      }
     },
-    "nyl_ii": {
+    "refb_v07": {
      "tuned": {
       "frames": 441.0,
       "voiced_pairs": 400.3333333333333,
@@ -2132,7 +2132,7 @@
       "join_cep_distance": 8.986882669173099
      }
     },
-    "solaria": {
+    "refb_v08": {
      "tuned": {
       "frames": 441.0,
       "voiced_pairs": 382.0,
@@ -2346,7 +2346,7 @@
     }
    },
    "by_voice": {
-    "natalie_2": {
+    "refb_v01": {
      "tuned": {
       "frames": 444.3333333333333,
       "voiced_pairs": 384.0,
@@ -2420,7 +2420,7 @@
       "join_cep_distance": 8.175612669113969
      }
     },
-    "hayden_2": {
+    "refb_v02": {
      "tuned": {
       "frames": 444.3333333333333,
       "voiced_pairs": 386.6666666666667,
@@ -2494,7 +2494,7 @@
       "join_cep_distance": 7.3661412728552635
      }
     },
-    "ritchy_2": {
+    "refb_v03": {
      "tuned": {
       "frames": 444.3333333333333,
       "voiced_pairs": 396.3333333333333,
@@ -2568,7 +2568,7 @@
       "join_cep_distance": 7.491720855656202
      }
     },
-    "sheena_2": {
+    "refb_v04": {
      "tuned": {
       "frames": 444.3333333333333,
       "voiced_pairs": 385.0,
@@ -2642,7 +2642,7 @@
       "join_cep_distance": 7.552508321608703
      }
     },
-    "mo_xu": {
+    "refb_v05": {
      "tuned": {
       "frames": 444.3333333333333,
       "voiced_pairs": 370.3333333333333,
@@ -2716,7 +2716,7 @@
       "join_cep_distance": 7.232490539793036
      }
     },
-    "kevin": {
+    "refb_v06": {
      "tuned": {
       "frames": 444.3333333333333,
       "voiced_pairs": 392.3333333333333,
@@ -2790,7 +2790,7 @@
       "join_cep_distance": 6.23768638861933
      }
     },
-    "nyl_ii": {
+    "refb_v07": {
      "tuned": {
       "frames": 444.3333333333333,
       "voiced_pairs": 396.3333333333333,
@@ -2864,7 +2864,7 @@
       "join_cep_distance": 8.756790855084985
      }
     },
-    "solaria": {
+    "refb_v08": {
      "tuned": {
       "frames": 444.3333333333333,
       "voiced_pairs": 331.3333333333333,
@@ -3084,7 +3084,7 @@
     }
    },
    "by_voice": {
-    "natalie_2": {
+    "refb_v01": {
      "tuned": {
       "frames": 483.0,
       "voiced_pairs": 426.6666666666667,
@@ -3158,7 +3158,7 @@
       "join_cep_distance": 11.417399421685587
      }
     },
-    "hayden_2": {
+    "refb_v02": {
      "tuned": {
       "frames": 483.0,
       "voiced_pairs": 424.0,
@@ -3232,7 +3232,7 @@
       "join_cep_distance": 10.163717181450044
      }
     },
-    "ritchy_2": {
+    "refb_v03": {
      "tuned": {
       "frames": 483.0,
       "voiced_pairs": 428.6666666666667,
@@ -3306,7 +3306,7 @@
       "join_cep_distance": 9.99757916474781
      }
     },
-    "sheena_2": {
+    "refb_v04": {
      "tuned": {
       "frames": 483.0,
       "voiced_pairs": 426.0,
@@ -3380,7 +3380,7 @@
       "join_cep_distance": 9.933861522837603
      }
     },
-    "mo_xu": {
+    "refb_v05": {
      "tuned": {
       "frames": 483.0,
       "voiced_pairs": 417.3333333333333,
@@ -3454,7 +3454,7 @@
       "join_cep_distance": 10.1440897628615
      }
     },
-    "kevin": {
+    "refb_v06": {
      "tuned": {
       "frames": 483.0,
       "voiced_pairs": 430.6666666666667,
@@ -3528,7 +3528,7 @@
       "join_cep_distance": 9.62705906472788
      }
     },
-    "nyl_ii": {
+    "refb_v07": {
      "tuned": {
       "frames": 483.0,
       "voiced_pairs": 434.0,
@@ -3602,7 +3602,7 @@
       "join_cep_distance": 10.725386888241426
      }
     },
-    "solaria": {
+    "refb_v08": {
      "tuned": {
       "frames": 483.0,
       "voiced_pairs": 423.0,
@@ -3681,7 +3681,7 @@
  },
  "rows": [
   {
-   "voice": "natalie_2",
+   "voice": "refb_v01",
    "suite": "development",
    "score_id": "low",
    "ref": "ad6d05136eacf5b3ec8dd2cbe44bd8e795d1934edbfff59e721ea4ea86599d12",
@@ -3762,7 +3762,7 @@
    "phrase_sha256": "56c1aee6f6ee5a3f96b70d5ceaa9253b37e30e6f85248cfce9e3bd14e76600f4"
   },
   {
-   "voice": "natalie_2",
+   "voice": "refb_v01",
    "suite": "development",
    "score_id": "mid",
    "ref": "84d6efd4b2b0a6e27eed87f9b4602a038a369d01a77c32b49aa8b9c6041a5f56",
@@ -3843,7 +3843,7 @@
    "phrase_sha256": "0a42618ba0ce1185e23a8b7b6997fc6b88f0341164c0e098d2aedd219c71f3f7"
   },
   {
-   "voice": "natalie_2",
+   "voice": "refb_v01",
    "suite": "development",
    "score_id": "high",
    "ref": "4cb99c81acaec4f452bc17ac1b6f43e4ae56331c5f6fd8bd40ec2534b050a5db",
@@ -3924,7 +3924,7 @@
    "phrase_sha256": "c13b13347e74ea22626843a72bf9fae46e347a686669f63a426c45802d24455e"
   },
   {
-   "voice": "hayden_2",
+   "voice": "refb_v02",
    "suite": "development",
    "score_id": "low",
    "ref": "e190dd44a46a58464997d7bf45389b1253fe50334094e73c70c019836d95f147",
@@ -4005,7 +4005,7 @@
    "phrase_sha256": "85002db9a8cea3c226cf5661a7e91d2f7cf73a61cf97ff9565e51c4bfbd10b20"
   },
   {
-   "voice": "hayden_2",
+   "voice": "refb_v02",
    "suite": "development",
    "score_id": "mid",
    "ref": "fc3186fb1b8a1318734f3cd66385f43177eda0d41e47b2a678c93a7e0cd5b45c",
@@ -4086,7 +4086,7 @@
    "phrase_sha256": "1ada11bcc348cae4804dac3a0ca831f973b8e417cedf76deebf3fb845569fdb9"
   },
   {
-   "voice": "hayden_2",
+   "voice": "refb_v02",
    "suite": "development",
    "score_id": "high",
    "ref": "f1fbea45bbecee3fc53f4008acedc947bdd88581098c9a49738ac7a28b7991dd",
@@ -4167,7 +4167,7 @@
    "phrase_sha256": "9a5ce126c4cc5b1a2b54ea7e170f520b6f33d3b7f92d5c1c35326551db035e0d"
   },
   {
-   "voice": "ritchy_2",
+   "voice": "refb_v03",
    "suite": "development",
    "score_id": "low",
    "ref": "8e124156d9735f95c0c25c90bb2b8ee1a677857cdeba94a96a183b8a39cc6c28",
@@ -4248,7 +4248,7 @@
    "phrase_sha256": "49a4f2b3da63e62ae5ba0d154b643668c4ae92cbd55321997ce3e6a0d3b09eec"
   },
   {
-   "voice": "ritchy_2",
+   "voice": "refb_v03",
    "suite": "development",
    "score_id": "mid",
    "ref": "7c922f117ffb45abf528806a85ed8db3939452723550e1324db4ce2b728a40e0",
@@ -4329,7 +4329,7 @@
    "phrase_sha256": "ff40b13f3171ff53d4dee634be678669379995b15753bb24a8367abda3c89d47"
   },
   {
-   "voice": "ritchy_2",
+   "voice": "refb_v03",
    "suite": "development",
    "score_id": "high",
    "ref": "3c14141779411cf4a22a2deb60fb5eb336867dfb6768fa40f02f7546dfd3bd77",
@@ -4410,7 +4410,7 @@
    "phrase_sha256": "1e1b0350c8a8f3f02d913cd0831ce44dc565a996d800a19292ba2ea44746a0a9"
   },
   {
-   "voice": "sheena_2",
+   "voice": "refb_v04",
    "suite": "development",
    "score_id": "low",
    "ref": "8f9d647e611601a5a1c893d6a64018cdc88345993c8620b0cab548874c3f4f6e",
@@ -4491,7 +4491,7 @@
    "phrase_sha256": "c94bedab9e5001af9fef4ca267d029d2af72bc3ddfa81af4f80014215d999620"
   },
   {
-   "voice": "sheena_2",
+   "voice": "refb_v04",
    "suite": "development",
    "score_id": "mid",
    "ref": "8d6a2977f6c35af0861b9186ca85ce7cdfe719149021ec4b8ffb91fb670cf688",
@@ -4572,7 +4572,7 @@
    "phrase_sha256": "f504a6b288256254ff17c2a1825dc09db22829a103952609b07177c81fb9cd52"
   },
   {
-   "voice": "sheena_2",
+   "voice": "refb_v04",
    "suite": "development",
    "score_id": "high",
    "ref": "22d10e31edea9c3834dbd800079e4add0446a51b0b252680b0d55afc68b2df9b",
@@ -4653,7 +4653,7 @@
    "phrase_sha256": "089114e0387e84fc3c063bbb9c7ab5398437a9202850f60006282cbe536316f2"
   },
   {
-   "voice": "mo_xu",
+   "voice": "refb_v05",
    "suite": "development",
    "score_id": "low",
    "ref": "563fbafeeb21b4ba735ae10d7e729d8cb83c9c78ea305c8956e73dd631ffeb51",
@@ -4734,7 +4734,7 @@
    "phrase_sha256": "c05b7949f97638ad448dcc717fb9d6966c6e43db196ee75d6aaa2d690605ff35"
   },
   {
-   "voice": "mo_xu",
+   "voice": "refb_v05",
    "suite": "development",
    "score_id": "mid",
    "ref": "f0e373d1aa10cd6a8278ae891f7add36bbe10c6e6fd4da5694b8ce9cd7cefc07",
@@ -4815,7 +4815,7 @@
    "phrase_sha256": "445271509579c13aec2007b4633aac4cb9807922e75749b37f6342829b339643"
   },
   {
-   "voice": "mo_xu",
+   "voice": "refb_v05",
    "suite": "development",
    "score_id": "high",
    "ref": "77f9f279305842e226f7355e8799008536f53d1019c5fcf626381128a7982d3e",
@@ -4896,7 +4896,7 @@
    "phrase_sha256": "afa67fd7112f1582f6bd047a3e93219b03f183b5e2583f06ad3c28f3682f32ad"
   },
   {
-   "voice": "kevin",
+   "voice": "refb_v06",
    "suite": "development",
    "score_id": "low",
    "ref": "e2f9264cc9e51299b3da95d3e81ac918c84d97cd7f9d954c0210b2e5903b615f",
@@ -4977,7 +4977,7 @@
    "phrase_sha256": "d46e188c2d7c2737c89cb96e19c47f7306f61e177012c1a933e012c0947de9aa"
   },
   {
-   "voice": "kevin",
+   "voice": "refb_v06",
    "suite": "development",
    "score_id": "mid",
    "ref": "34ed3eea9c1a6fa4bc5207b02b94db7ae10cd6faafc31aade9046d9f71a7fb1d",
@@ -5058,7 +5058,7 @@
    "phrase_sha256": "4ac75bc516aadc40113f9351cc6e9502fcab7ea037b42b05336271a26463822d"
   },
   {
-   "voice": "kevin",
+   "voice": "refb_v06",
    "suite": "development",
    "score_id": "high",
    "ref": "a4586bf1e95bd2f14509a50ba86b1980c5c5e230d3ef6354e42d66e624437d29",
@@ -5139,7 +5139,7 @@
    "phrase_sha256": "adf95fc93f84c244fe27320c242faa20349aec2f056fbf02f77fcd0fb19187e0"
   },
   {
-   "voice": "nyl_ii",
+   "voice": "refb_v07",
    "suite": "development",
    "score_id": "low",
    "ref": "3c123d61904c0b5843dfde03eebf9714abea644ffbd49d876044570b5692fff0",
@@ -5220,7 +5220,7 @@
    "phrase_sha256": "d6b9350e81959cbc9258d513dac18b606106258a440ccb99c2cd47a64012beaa"
   },
   {
-   "voice": "nyl_ii",
+   "voice": "refb_v07",
    "suite": "development",
    "score_id": "mid",
    "ref": "30d576231d0bb1fc77ba8f3d8d0aa170322b4880d294e9dbaaac8100992de863",
@@ -5301,7 +5301,7 @@
    "phrase_sha256": "2f05dea6098e0d644b23d6e73926c97172e22ea7e02ddcd6bc695f67cac12012"
   },
   {
-   "voice": "nyl_ii",
+   "voice": "refb_v07",
    "suite": "development",
    "score_id": "high",
    "ref": "792145ceca0d46c47d7ce60c29acb5479159d7c71279d4ab32a4939919b80997",
@@ -5382,7 +5382,7 @@
    "phrase_sha256": "fc3ae85f77fa377a5179cc7bcd4d0954a74d8e23ae96be7dd47983d3fc42227e"
   },
   {
-   "voice": "solaria",
+   "voice": "refb_v08",
    "suite": "development",
    "score_id": "low",
    "ref": "a26557229be4cfffa0c52eb44f73a0516822ae6da13cfbacd3d0dbf530c03c28",
@@ -5463,7 +5463,7 @@
    "phrase_sha256": "3c73f1fe83a7a41445852b3f7384036cfe4b01f3cf42eda00dd11f59000d2ed3"
   },
   {
-   "voice": "solaria",
+   "voice": "refb_v08",
    "suite": "development",
    "score_id": "mid",
    "ref": "51152c4693de7de51b261cd1e8ff0f26c8c8d3cb2975a0c60d213751b657eb2b",
@@ -5544,7 +5544,7 @@
    "phrase_sha256": "7c0256498c41c57991309935b0fb7c1451f8145faad4eb50b75a62cd9213786f"
   },
   {
-   "voice": "solaria",
+   "voice": "refb_v08",
    "suite": "development",
    "score_id": "high",
    "ref": "31d588f7f733e5667c4b497e2879e00a345cffafd4ab004445ecddad04ea108f",
@@ -5625,7 +5625,7 @@
    "phrase_sha256": "1d335ae41526dece163c07aca9989f4a0d928c80c0457a079cae3e67dd9e8b5d"
   },
   {
-   "voice": "natalie_2",
+   "voice": "refb_v01",
    "suite": "additional",
    "score_id": "low",
    "ref": "667e91b5126d99389373b9f37a1922c4b0243babf74f24753d2ea74af344bc1b",
@@ -5706,7 +5706,7 @@
    "phrase_sha256": "c82434f69dcc3d47c633453378bf29de78815f17c4aafb6e67ad76a79360b7f1"
   },
   {
-   "voice": "natalie_2",
+   "voice": "refb_v01",
    "suite": "additional",
    "score_id": "middle",
    "ref": "9ee90f368c2413b47de57f724a47fd42ab31e72ba9d076c6bb15e2b3bd36a16f",
@@ -5787,7 +5787,7 @@
    "phrase_sha256": "5e56b490a4d1617d1395175509e8e52a22be44d6fb7b8aab841d7fa9b693fe32"
   },
   {
-   "voice": "natalie_2",
+   "voice": "refb_v01",
    "suite": "additional",
    "score_id": "high",
    "ref": "7d967bc37483bd7280887a3222fc24cfa99483cd01aa35e8c5dff8898e2739c1",
@@ -5868,7 +5868,7 @@
    "phrase_sha256": "f552c0d19f818fec1add245a137d529616e2045627ea6a2308a28a92f435a9f1"
   },
   {
-   "voice": "hayden_2",
+   "voice": "refb_v02",
    "suite": "additional",
    "score_id": "low",
    "ref": "5f293255b83dc8f3793f30852666cd3c04a64fb12d075af04be385631398724a",
@@ -5949,7 +5949,7 @@
    "phrase_sha256": "8c7be69e9695e7e9e31ecf27231ad1b14872d6536770f35b26f9385976ee47ed"
   },
   {
-   "voice": "hayden_2",
+   "voice": "refb_v02",
    "suite": "additional",
    "score_id": "middle",
    "ref": "eaf8d270c292a811279d0ebd1831227acb74847ddb0e5cf1a172eea13f514d6c",
@@ -6030,7 +6030,7 @@
    "phrase_sha256": "63e7968029c9b42eafe8dd867cf8528ff307f4b1dc1b30d7e3fd67f725b07bac"
   },
   {
-   "voice": "hayden_2",
+   "voice": "refb_v02",
    "suite": "additional",
    "score_id": "high",
    "ref": "106ad323b5a149e848cc81e0e1ecf45e3a8674cc318d0053d791f03980de379f",
@@ -6111,7 +6111,7 @@
    "phrase_sha256": "a27b3ddcfa212fcf475ac3b83231a91f45e6aa793086b6e2d1b5615333c9f212"
   },
   {
-   "voice": "ritchy_2",
+   "voice": "refb_v03",
    "suite": "additional",
    "score_id": "low",
    "ref": "5b9e812e1c0fe9fe575ebbc3ba1c33c4cba0fae8a630a3de26c881cf1a58f2bc",
@@ -6192,7 +6192,7 @@
    "phrase_sha256": "f29487ba5d8f44bae83e848643b939b441d956f13df69d1b6e100a58384aaf28"
   },
   {
-   "voice": "ritchy_2",
+   "voice": "refb_v03",
    "suite": "additional",
    "score_id": "middle",
    "ref": "8963d7ebd294f3d22028f52f74b9fba4edd8cef4aa6d60a243180bae381e1988",
@@ -6273,7 +6273,7 @@
    "phrase_sha256": "48cdd2b4d7450ccdc26b8f6c19838072fb3786177fa960430756c791bb26571e"
   },
   {
-   "voice": "ritchy_2",
+   "voice": "refb_v03",
    "suite": "additional",
    "score_id": "high",
    "ref": "2f511b193e784344ae2a6ef763eecbd394634954fe606f1c9f30db90174fcdaf",
@@ -6354,7 +6354,7 @@
    "phrase_sha256": "b99f45839a8d42587f98b5741da4757e67ab2f18615397790950d3af2e54c8f5"
   },
   {
-   "voice": "sheena_2",
+   "voice": "refb_v04",
    "suite": "additional",
    "score_id": "low",
    "ref": "741ab87e4775a2f6219bbdf0f162d613ba97c0ee2b52c2dcc54a767522076df0",
@@ -6435,7 +6435,7 @@
    "phrase_sha256": "a7e5f92e1a1a051d7c478943d7c7ce53be8ba67f471ca44cec9e996db8103ab0"
   },
   {
-   "voice": "sheena_2",
+   "voice": "refb_v04",
    "suite": "additional",
    "score_id": "middle",
    "ref": "d328b9ec24b008501104d461f95d01ae62603f92021b147bb251c89eb5880114",
@@ -6516,7 +6516,7 @@
    "phrase_sha256": "59f780d0a65637e2dee452b69063b51c8c3aed9cb7f7ec0611fd9964fba9ed99"
   },
   {
-   "voice": "sheena_2",
+   "voice": "refb_v04",
    "suite": "additional",
    "score_id": "high",
    "ref": "80bd3a563dc8391eef7846acc61ca1c18ce04557ae5b4ffa587beb6ecf0bdd1b",
@@ -6597,7 +6597,7 @@
    "phrase_sha256": "89dbaaf2b4302cf83b6474cd7a3fb987a3014c868edb8eb61a0f9c5dee4b1dd7"
   },
   {
-   "voice": "mo_xu",
+   "voice": "refb_v05",
    "suite": "additional",
    "score_id": "low",
    "ref": "902206530ae91d613da4b8a7cf86aab9db5b0f0d2f1b9f90873e0a13f856c1c8",
@@ -6678,7 +6678,7 @@
    "phrase_sha256": "d7f9cdba2464268b67cca1d5dfd0cb408a9e3124800a586835bf99eee2f97ed9"
   },
   {
-   "voice": "mo_xu",
+   "voice": "refb_v05",
    "suite": "additional",
    "score_id": "middle",
    "ref": "b74e754db2dcf3a7e7049ecd174579615775cffd151035362678f812ebd7dcec",
@@ -6759,7 +6759,7 @@
    "phrase_sha256": "3b90ed3c794c67bc9c27d488a502b4e6d6c2cd52e911cdedc3a3b7bcf47356cc"
   },
   {
-   "voice": "mo_xu",
+   "voice": "refb_v05",
    "suite": "additional",
    "score_id": "high",
    "ref": "9f36cef07bb04eae3a8fccfff94b6c110afbe3deed2d856c1a802519548d1d77",
@@ -6840,7 +6840,7 @@
    "phrase_sha256": "d1005b9b8fa7c6c89a05460860ca96de66fa2433211ae5c84ee0874f3895bc7f"
   },
   {
-   "voice": "kevin",
+   "voice": "refb_v06",
    "suite": "additional",
    "score_id": "low",
    "ref": "2be73ffc1193cb8873b79fd325b34a662c39fd99e223cebb9f3020d5b35af0cd",
@@ -6921,7 +6921,7 @@
    "phrase_sha256": "3d87e60fa0d2c849b1bb393da983b6bd0ace022509c68973e7cc8574fd542adc"
   },
   {
-   "voice": "kevin",
+   "voice": "refb_v06",
    "suite": "additional",
    "score_id": "middle",
    "ref": "22c8aaa07dee0ec65a49130385c592cae862c349228b901d96e74cd4b67e4299",
@@ -7002,7 +7002,7 @@
    "phrase_sha256": "2e44e515f97b1f64f5031a0cbc0165a4ff13898acb03c1ceda42858fd60d6bd4"
   },
   {
-   "voice": "kevin",
+   "voice": "refb_v06",
    "suite": "additional",
    "score_id": "high",
    "ref": "320ec8afff31a53cbf6cdf02230d1bf410bb7e4f4b6af2bff739bbe7491f0b50",
@@ -7083,7 +7083,7 @@
    "phrase_sha256": "d849e8262c070f9516bb39d709ea98b868e55accf3ab22750c7ee26271aa15ff"
   },
   {
-   "voice": "nyl_ii",
+   "voice": "refb_v07",
    "suite": "additional",
    "score_id": "low",
    "ref": "a9980c9774d51b104dcba03b29821d70650ff636299e14e4662800f160142da6",
@@ -7164,7 +7164,7 @@
    "phrase_sha256": "43d6c72de74fd5c754167bffe2581d45bc0442ac5d7e43abfb454b5d6fb2ecde"
   },
   {
-   "voice": "nyl_ii",
+   "voice": "refb_v07",
    "suite": "additional",
    "score_id": "middle",
    "ref": "f0341d19153fa3adbdf112e5c97db2a587bd91c413618a76148f6bdecc93eb71",
@@ -7245,7 +7245,7 @@
    "phrase_sha256": "766712350b24aae549fe5a7658e49079983cc30a2c32861b5039b804a19857de"
   },
   {
-   "voice": "nyl_ii",
+   "voice": "refb_v07",
    "suite": "additional",
    "score_id": "high",
    "ref": "610957bbf01f2495cbe37ed6a2c1b1237a24948dea21970c362ced6c2273b563",
@@ -7326,7 +7326,7 @@
    "phrase_sha256": "965c39b27a8c0e15f99162e587977f7726fc5b0009ace20e2ed7cf9d11c1f8a4"
   },
   {
-   "voice": "solaria",
+   "voice": "refb_v08",
    "suite": "additional",
    "score_id": "low",
    "ref": "3d33a2a7cdf0e8b6c758c131c81c860c16dae878316873da659a112d96476d76",
@@ -7407,7 +7407,7 @@
    "phrase_sha256": "8fcdf815a9cb15df9be2aa9f8ff28307eaabadd76f7dd1ea32a8563b7138957c"
   },
   {
-   "voice": "solaria",
+   "voice": "refb_v08",
    "suite": "additional",
    "score_id": "middle",
    "ref": "b32fb918596e8be450e8e60723b81e6f168136e844533a93eeac2c05c688f91a",
@@ -7488,7 +7488,7 @@
    "phrase_sha256": "0072819400c8deb251d892a67fe776e1d28537858238423481be55dbece19c91"
   },
   {
-   "voice": "solaria",
+   "voice": "refb_v08",
    "suite": "additional",
    "score_id": "high",
    "ref": "5afdb56bd2b1d6569f3c362e18fe289f99c2771e2fb06b7071914eea1c53ccd0",
@@ -7569,7 +7569,7 @@
    "phrase_sha256": "b8dd596e74852f5f76cab2a96ce190004996b89daf217552a8bd7c01326051f8"
   },
   {
-   "voice": "natalie_2",
+   "voice": "refb_v01",
    "suite": "fresh",
    "score_id": "low",
    "ref": "c24cfcb32d1b87e059dbb803d7c2b28f23994d1a03122575ede951ef895f9bf5",
@@ -7650,7 +7650,7 @@
    "phrase_sha256": "d780cc7313f27cbdf877e99070996d96688311681a1832554a6233c06df5201c"
   },
   {
-   "voice": "natalie_2",
+   "voice": "refb_v01",
    "suite": "fresh",
    "score_id": "middle",
    "ref": "cec7ebca01a05f0e3a29f109896ec57cc8fbdb892cfef6498690838dd29d42df",
@@ -7731,7 +7731,7 @@
    "phrase_sha256": "c4e5426d8e2ad18d41be72a91d081d23e4c4a5c9ccf57e8e4320f091a29f18bd"
   },
   {
-   "voice": "natalie_2",
+   "voice": "refb_v01",
    "suite": "fresh",
    "score_id": "high",
    "ref": "e6a2a32d212df429a885be86925541b8836a53aa4c3a71dd74a77f669f14433a",
@@ -7812,7 +7812,7 @@
    "phrase_sha256": "5aec6e9d1dd21aa381edd48d5594e45b04e8b25b58ae2bea81e68e1afe0156d4"
   },
   {
-   "voice": "hayden_2",
+   "voice": "refb_v02",
    "suite": "fresh",
    "score_id": "low",
    "ref": "4f9fc29c47a0ade0f59f075ee0eea8f4354c435c9528753f314c651222358b2f",
@@ -7893,7 +7893,7 @@
    "phrase_sha256": "3757b25ea2940acc9d110cb20655fcdb3e472f97cb341f31862206190b79e0db"
   },
   {
-   "voice": "hayden_2",
+   "voice": "refb_v02",
    "suite": "fresh",
    "score_id": "middle",
    "ref": "db48e287f495a9128091b33e46f80c12ff8b956696c1805e9446ca8be98c42b3",
@@ -7974,7 +7974,7 @@
    "phrase_sha256": "6135169254fbf19bad1c5c8b614131d6b5870430477c4edfe4e01735c173c1db"
   },
   {
-   "voice": "hayden_2",
+   "voice": "refb_v02",
    "suite": "fresh",
    "score_id": "high",
    "ref": "07683572637b6b7ed6b09301f42ab1b95da3f1f80a25fff20c866a09dec47805",
@@ -8055,7 +8055,7 @@
    "phrase_sha256": "c7522860998c86e09b5149340bbff06e1af3eca45b3438ebb5ccd7929d3ca964"
   },
   {
-   "voice": "ritchy_2",
+   "voice": "refb_v03",
    "suite": "fresh",
    "score_id": "low",
    "ref": "cb91d31dde1b91eea91b8a897201dcec0febe3ea294931d70533f3fa50bc1295",
@@ -8136,7 +8136,7 @@
    "phrase_sha256": "70c9a253b410e7822424dc16428c0ea135cb7e97eaf51f0f56b3c141f56fefa5"
   },
   {
-   "voice": "ritchy_2",
+   "voice": "refb_v03",
    "suite": "fresh",
    "score_id": "middle",
    "ref": "0aacfe3a91a4ba21046e8563df5068dd5e2912b4a0c5f22fe18b48bc5cd7929c",
@@ -8217,7 +8217,7 @@
    "phrase_sha256": "fe09b85b744c3b2fb472707e755e4f3335478ae01af2c23d354e66927b470ad6"
   },
   {
-   "voice": "ritchy_2",
+   "voice": "refb_v03",
    "suite": "fresh",
    "score_id": "high",
    "ref": "a855285b6ab77da55c4506cbf58a356a53f183b84061bb91905a7fc5ce65f296",
@@ -8298,7 +8298,7 @@
    "phrase_sha256": "e935d7c0caae2765ea954fd197756a2791fe180e314d35a31c7bb74422655562"
   },
   {
-   "voice": "sheena_2",
+   "voice": "refb_v04",
    "suite": "fresh",
    "score_id": "low",
    "ref": "f38df1816a20015a420999276a5c646fa142a56ab343b7759a58b2e487649fdb",
@@ -8379,7 +8379,7 @@
    "phrase_sha256": "ffd44a3d4b0c486a18598d2641338e3e424c2c07b10cb4a1f41dccb3979d5278"
   },
   {
-   "voice": "sheena_2",
+   "voice": "refb_v04",
    "suite": "fresh",
    "score_id": "middle",
    "ref": "04346fb2ca2e2c3e5a25917bff1ba14bee93198fb955fdd9f38889ef3155f70b",
@@ -8460,7 +8460,7 @@
    "phrase_sha256": "01380535a4ff8f5be2b615b3e9ab52c4b156e1c160dbff2924928df1b27bbaf4"
   },
   {
-   "voice": "sheena_2",
+   "voice": "refb_v04",
    "suite": "fresh",
    "score_id": "high",
    "ref": "c1aea94ef3853c8bb88591908319af972fafd88d5d3ac1664413451580875ed7",
@@ -8541,7 +8541,7 @@
    "phrase_sha256": "6566577d5425d3d09930c79d0c3bb9e6de68aac17c1a331cb6983e676ba74215"
   },
   {
-   "voice": "mo_xu",
+   "voice": "refb_v05",
    "suite": "fresh",
    "score_id": "low",
    "ref": "32ba7da4c5570461f805378d38fd5eed5e819425c5346b74779fdcd8a4a2d113",
@@ -8622,7 +8622,7 @@
    "phrase_sha256": "4318fb19a232119697e476502068a0c69e21384966c02ab1701676399c23403e"
   },
   {
-   "voice": "mo_xu",
+   "voice": "refb_v05",
    "suite": "fresh",
    "score_id": "middle",
    "ref": "53da693e7b9c8b16cad63c53dd6e3e271c67d0a8d8a9170962965679e9f25c93",
@@ -8703,7 +8703,7 @@
    "phrase_sha256": "ff3f4208e9f95207858649d31e4b418d09acbda2fff376353e7784b6cfeb2db2"
   },
   {
-   "voice": "mo_xu",
+   "voice": "refb_v05",
    "suite": "fresh",
    "score_id": "high",
    "ref": "36a0ad17880e2b1191605ae315ce526b59d8217ea4401dd390f30c6ff2c5f2ad",
@@ -8784,7 +8784,7 @@
    "phrase_sha256": "a4e0c6f5c121d97ae21a5bdeffe182c03533ffbf241bbc6619428c09f323a663"
   },
   {
-   "voice": "kevin",
+   "voice": "refb_v06",
    "suite": "fresh",
    "score_id": "low",
    "ref": "e025d124af66aeba1769454c228aa5c157eada3eb4436603ca8758e8a0f44d58",
@@ -8865,7 +8865,7 @@
    "phrase_sha256": "053963ccfe5df1b68324da9850f927fc9cfc7bc5d0736821f06ea524110c0b6a"
   },
   {
-   "voice": "kevin",
+   "voice": "refb_v06",
    "suite": "fresh",
    "score_id": "middle",
    "ref": "2ba1e6dba0ed6cb7ce828e475811c0e0c8e8e8b936b239812a9a30defc2ca4eb",
@@ -8946,7 +8946,7 @@
    "phrase_sha256": "277e1f73fc0d893a2e7a63ee1568671515447026a430dcbc6cdbe0551894e190"
   },
   {
-   "voice": "kevin",
+   "voice": "refb_v06",
    "suite": "fresh",
    "score_id": "high",
    "ref": "e6174f9a125d4032f73e3d03243cc4ae86be8d401850e7346ec33a94b018be87",
@@ -9027,7 +9027,7 @@
    "phrase_sha256": "5d9db4bb95689f594ea835a21695de6d87e5c0561b64fdd57af8ec0022789f1d"
   },
   {
-   "voice": "nyl_ii",
+   "voice": "refb_v07",
    "suite": "fresh",
    "score_id": "low",
    "ref": "da5393401d417c584d1f8f63fb8ef7f372bca77b03f98881cc92c45a6a0d51d2",
@@ -9108,7 +9108,7 @@
    "phrase_sha256": "aabf7b6d470be404388051a4d93ebc9a84062b32a6993cf619cce1339eb40972"
   },
   {
-   "voice": "nyl_ii",
+   "voice": "refb_v07",
    "suite": "fresh",
    "score_id": "middle",
    "ref": "4594e388f8542e9e586b6f410b5a60ebc0257c7e7e4d016fb1243119e6b1d2fe",
@@ -9189,7 +9189,7 @@
    "phrase_sha256": "8dc6d2070841b8d3169f2b0ae717e758aad7dec3a7ea32fd6aca064122be8951"
   },
   {
-   "voice": "nyl_ii",
+   "voice": "refb_v07",
    "suite": "fresh",
    "score_id": "high",
    "ref": "e14ceef420a239f605bc1d57dcbb2f6ab83e8c1c8f859304aada6b6f1c1ca17b",
@@ -9270,7 +9270,7 @@
    "phrase_sha256": "31afef46ed8eb753df4ed56e0818826fe279377bb6c5e80cbf82afdacf50047b"
   },
   {
-   "voice": "solaria",
+   "voice": "refb_v08",
    "suite": "fresh",
    "score_id": "low",
    "ref": "2fc7e097776008109e6bc0afbe0d49d0fbf71cb453613a0e45d87b9a9d8daf89",
@@ -9351,7 +9351,7 @@
    "phrase_sha256": "2b9d37fc0c3ad1d2850df37e4763f4beda4685d6bb016405ab64e5a6c8384b35"
   },
   {
-   "voice": "solaria",
+   "voice": "refb_v08",
    "suite": "fresh",
    "score_id": "middle",
    "ref": "f27edd99d1450e7061cf063eaec6986967d8ed3c09348fc6e12724ebb4ab507f",
@@ -9432,7 +9432,7 @@
    "phrase_sha256": "1d1d7e0ad07e62989a452223d60e946b34a812ad6f068b69a5a2829c4e5b3ea4"
   },
   {
-   "voice": "solaria",
+   "voice": "refb_v08",
    "suite": "fresh",
    "score_id": "high",
    "ref": "a51032196ad4e714c89b361c409ad06bf340d5c5708c6f71506fd034c4247e9d",
@@ -9513,7 +9513,7 @@
    "phrase_sha256": "3949060bdb42a89dda312a00973fa63ecd1ba656c223f0af53ff4d53edc5c37e"
   },
   {
-   "voice": "natalie_2",
+   "voice": "refb_v01",
    "suite": "replication",
    "score_id": "low",
    "ref": "0d43766b1e5ff84d39fd64a71766cf4bac3e2b2bd6810439acfd1976f7246124",
@@ -9594,7 +9594,7 @@
    "phrase_sha256": "76b6cabf5b0e5614a5cb123672b92adc69d6845c63f4d6f117acabc3927cf853"
   },
   {
-   "voice": "natalie_2",
+   "voice": "refb_v01",
    "suite": "replication",
    "score_id": "middle",
    "ref": "9a9fc38c5f19d50894ad5fe1b32984043b03ee227ffcb7037f3a24d1f50e1ac4",
@@ -9675,7 +9675,7 @@
    "phrase_sha256": "f118cde901a12c1f66250bcfc2759476e04ddca1b989eebcce06a20a0d60d86d"
   },
   {
-   "voice": "natalie_2",
+   "voice": "refb_v01",
    "suite": "replication",
    "score_id": "high",
    "ref": "ce7549a8cdc50adbe68e270e22beb94066a17c28b9b6632d732687ce560c50d7",
@@ -9756,7 +9756,7 @@
    "phrase_sha256": "1cd3d34b1856a89259fea04601893db0a57810ec4d6212e162c2b3dfbf6a51fc"
   },
   {
-   "voice": "hayden_2",
+   "voice": "refb_v02",
    "suite": "replication",
    "score_id": "low",
    "ref": "11c898d11ccf3638845b7ae57d6e29aadd5fb816be9a857cf4a753394f4fbb09",
@@ -9837,7 +9837,7 @@
    "phrase_sha256": "b4b70344535d8602a2428322672ff5eb643827bce4d6a7c2e9b9f1c2392901d6"
   },
   {
-   "voice": "hayden_2",
+   "voice": "refb_v02",
    "suite": "replication",
    "score_id": "middle",
    "ref": "c855de0bcf01d0b35fab5173e494074316f1fb60d08b8dc458cbc98145b3a8f4",
@@ -9918,7 +9918,7 @@
    "phrase_sha256": "e888f19d57c70a285872e241b85210663af8874ee4d5da28a3f05685228fc3a1"
   },
   {
-   "voice": "hayden_2",
+   "voice": "refb_v02",
    "suite": "replication",
    "score_id": "high",
    "ref": "faa4adfb5624f712b22f66e82522f599f14d47118e7ae9e4c6541dd1b48e46aa",
@@ -9999,7 +9999,7 @@
    "phrase_sha256": "73d66f3ed0f7d65ca0d9311cb178f88924b6e0bcaa157f06eb7758073becfb09"
   },
   {
-   "voice": "ritchy_2",
+   "voice": "refb_v03",
    "suite": "replication",
    "score_id": "low",
    "ref": "5ddc73a070736abc543d8cf7bfd3587919f02f5cb0243f85c3f93bc66ec47ba9",
@@ -10080,7 +10080,7 @@
    "phrase_sha256": "9a276629a422864f97d65dcf8fb85ad5101db74909ff81c20ea1b3ae2c99ddc4"
   },
   {
-   "voice": "ritchy_2",
+   "voice": "refb_v03",
    "suite": "replication",
    "score_id": "middle",
    "ref": "3ac622b46bcb5dc4c105f4af50cb60e52839f2818e988aad8dff37bea2d66971",
@@ -10161,7 +10161,7 @@
    "phrase_sha256": "5f46f939507acfab4da0c5a69b71ddd917cf6391671d1df5c315fed94d97e599"
   },
   {
-   "voice": "ritchy_2",
+   "voice": "refb_v03",
    "suite": "replication",
    "score_id": "high",
    "ref": "93876cbd531aedf35a9da9fbb5822198428828bd4a969c9e6f3c7465a2b0b2b4",
@@ -10242,7 +10242,7 @@
    "phrase_sha256": "c57d699cf5a0cafc6066edfadfc4df0e11a06cae29260ec59ecc42532ba70ed5"
   },
   {
-   "voice": "sheena_2",
+   "voice": "refb_v04",
    "suite": "replication",
    "score_id": "low",
    "ref": "05cf1f87367897a2b036ff8522ba92a96f345beafb5c333d0e8d730cadf84c49",
@@ -10323,7 +10323,7 @@
    "phrase_sha256": "2151d32abc3c22522f1851c1a6ff69caa860c7c7f6c5300995ce424746e43cf4"
   },
   {
-   "voice": "sheena_2",
+   "voice": "refb_v04",
    "suite": "replication",
    "score_id": "middle",
    "ref": "939b0776545f0a1b748bdf33332ceea2823c454b399e8f7c34428ff86a7caea3",
@@ -10404,7 +10404,7 @@
    "phrase_sha256": "877755a2ac65b9fa8feeadf28432470eca509c275c7cafbb1235fc4c99d70056"
   },
   {
-   "voice": "sheena_2",
+   "voice": "refb_v04",
    "suite": "replication",
    "score_id": "high",
    "ref": "a644f84dadbb5732dc4be81f18be0a26e1e64a55266f78b494e9af9f171eead7",
@@ -10485,7 +10485,7 @@
    "phrase_sha256": "3c0eaed25d63f32d51fee517f932a41856003b621f2b8c58b1e6134fb1de902f"
   },
   {
-   "voice": "mo_xu",
+   "voice": "refb_v05",
    "suite": "replication",
    "score_id": "low",
    "ref": "1ecc98aa230e92605dec727f1c8f4351d86e8e23a81ed0b218976f69d7c26831",
@@ -10566,7 +10566,7 @@
    "phrase_sha256": "8060d7dc1d27daca5ba593d3d7debdb2535dc43e7d93e98cd4e548c47d8130fa"
   },
   {
-   "voice": "mo_xu",
+   "voice": "refb_v05",
    "suite": "replication",
    "score_id": "middle",
    "ref": "ae8259ede138694e9129908abe1dc785180b13efe17f9b03c8accf165492a9f8",
@@ -10647,7 +10647,7 @@
    "phrase_sha256": "cecd66573bf742440b2c53d1be2184ea152793dec7bf9f649a432db3b64ecafe"
   },
   {
-   "voice": "mo_xu",
+   "voice": "refb_v05",
    "suite": "replication",
    "score_id": "high",
    "ref": "deba41af54071379b9cef828eeb656b32d6cb83cbc74cafb2bf15dd02029542a",
@@ -10728,7 +10728,7 @@
    "phrase_sha256": "2662f41bf0d3419200aa2dee79e65e8b82e9e8b54cb32823fffb4a5b3daf4170"
   },
   {
-   "voice": "kevin",
+   "voice": "refb_v06",
    "suite": "replication",
    "score_id": "low",
    "ref": "90b6d048518530a974f1c2f43fd328936d2963cc7824ecf6909b1af07959f0be",
@@ -10809,7 +10809,7 @@
    "phrase_sha256": "19d6eb9acfc0a3bad9401f827070b9d94926d1c07ca2979ea197cdc5f7753893"
   },
   {
-   "voice": "kevin",
+   "voice": "refb_v06",
    "suite": "replication",
    "score_id": "middle",
    "ref": "2d3892657a4410d5fc9a67ae63eafadbd5ffe41f608d5179e827894dce284836",
@@ -10890,7 +10890,7 @@
    "phrase_sha256": "f52f04e1b24334cd8b64a16a511859a9d5de7142e2e5f8e72f3abb55a9414266"
   },
   {
-   "voice": "kevin",
+   "voice": "refb_v06",
    "suite": "replication",
    "score_id": "high",
    "ref": "8f98fec5e040566f3c9aa3737f316fafc4a7b43d9ae63bbff16550472deafbe1",
@@ -10971,7 +10971,7 @@
    "phrase_sha256": "353ecb39ae2b0fd5e420365fc61a5a068ad603d85f6ee98ef4a7b0cd67f838fc"
   },
   {
-   "voice": "nyl_ii",
+   "voice": "refb_v07",
    "suite": "replication",
    "score_id": "low",
    "ref": "aed4990eb667bf69c72f64aaa9bf974dbc8a54f3cb8f062199464a12c5f29691",
@@ -11052,7 +11052,7 @@
    "phrase_sha256": "de3d75c976e018e6393609175e1cb929ac5b594527246d8d55c208b2b03d4077"
   },
   {
-   "voice": "nyl_ii",
+   "voice": "refb_v07",
    "suite": "replication",
    "score_id": "middle",
    "ref": "cf3310cbee5832ae6494adb3d611d1b70e7a914bb95995a9cb171881aa530b70",
@@ -11133,7 +11133,7 @@
    "phrase_sha256": "1f9b3d7b24d4251a158f7a7778999a19000119a4c423a583125572e6ae8d23d9"
   },
   {
-   "voice": "nyl_ii",
+   "voice": "refb_v07",
    "suite": "replication",
    "score_id": "high",
    "ref": "a5dff00ea39d9c3256d239c232990ad52a8c9c0172034fbfa4a86c4683853770",
@@ -11214,7 +11214,7 @@
    "phrase_sha256": "981ac6865ae9f16549dc117fccda50394d3164ae798d843223ba5df22d019d61"
   },
   {
-   "voice": "solaria",
+   "voice": "refb_v08",
    "suite": "replication",
    "score_id": "low",
    "ref": "7b8ef4b64aa0c0d674c34d14b8d93c7701a1d96491806956e78858d7aa2603d0",
@@ -11295,7 +11295,7 @@
    "phrase_sha256": "2791d5064ed54baf14a7e741418c3305a9e749ad5a5497d49c1faf20533c7756"
   },
   {
-   "voice": "solaria",
+   "voice": "refb_v08",
    "suite": "replication",
    "score_id": "middle",
    "ref": "8b1c431fc1605e989022dec1a734829e0cd468a2bf535fccc2f24c4b34fbd0d7",
@@ -11376,7 +11376,7 @@
    "phrase_sha256": "d18e1697a549afac224eca94db3c2ab7bc893701964533b6eac7e1be825f901b"
   },
   {
-   "voice": "solaria",
+   "voice": "refb_v08",
    "suite": "replication",
    "score_id": "high",
    "ref": "4af41be5a76af1b8f284918e3c3c50335a0e87b617d17b7f7cf5cdd0f641f53d",
@@ -11457,7 +11457,7 @@
    "phrase_sha256": "950b58f33cde52afa164ebd778836d9e63998a0786908af75fa0734f0f678c8c"
   },
   {
-   "voice": "natalie_2",
+   "voice": "refb_v01",
    "suite": "probe",
    "score_id": "low",
    "ref": "ee6ad2cb662d409193dc384496bbb619c7530726f877bc7fe0094b95908f9762",
@@ -11538,7 +11538,7 @@
    "phrase_sha256": "a07562105456eaffca64bb565ac58565ef23065942f80c9f09c182eba920b557"
   },
   {
-   "voice": "natalie_2",
+   "voice": "refb_v01",
    "suite": "probe",
    "score_id": "middle",
    "ref": "9549148032458e4baac613f00589cb4fec875a36b093e6698b19a06eae8b94fe",
@@ -11619,7 +11619,7 @@
    "phrase_sha256": "89c97ea3b4aace2fd87c5a9374ac1700e62c6f47fd69bff8e9cd9ee33102fc59"
   },
   {
-   "voice": "natalie_2",
+   "voice": "refb_v01",
    "suite": "probe",
    "score_id": "high",
    "ref": "1f2a54341da49f234e1427de5801bdd5c3c14ca6f8c7e98e2eebabd5ec71acc3",
@@ -11700,7 +11700,7 @@
    "phrase_sha256": "2a54f50682fc80c88484253383e2a1f5341c50b309fe6e5385558fddc0798383"
   },
   {
-   "voice": "hayden_2",
+   "voice": "refb_v02",
    "suite": "probe",
    "score_id": "low",
    "ref": "3f6d1fa9ef46382097aded8019fac6f45b8bbf21edc01f68d6f84ed83560d806",
@@ -11781,7 +11781,7 @@
    "phrase_sha256": "9f34848fcae74f2f08b68049c1d4754b1969e044d564b515ee339f22560bc96a"
   },
   {
-   "voice": "hayden_2",
+   "voice": "refb_v02",
    "suite": "probe",
    "score_id": "middle",
    "ref": "4db4d57071217ecc7565ed938692c1e0ef0f862420778a4422ce518ce4a6c6d7",
@@ -11862,7 +11862,7 @@
    "phrase_sha256": "56b20ff89d47695bcba89c798920367e41a4a200f5e27fc20320958f55e74cba"
   },
   {
-   "voice": "hayden_2",
+   "voice": "refb_v02",
    "suite": "probe",
    "score_id": "high",
    "ref": "b23a6ae12b0e40059a55102c0155f7851c56fb96bcc28dbc098924ed5a58a8d5",
@@ -11943,7 +11943,7 @@
    "phrase_sha256": "1c9c869cc9898e2c92867331c9dbeb43e7c3be11dc5d95841e86bbf2274dcd2d"
   },
   {
-   "voice": "ritchy_2",
+   "voice": "refb_v03",
    "suite": "probe",
    "score_id": "low",
    "ref": "76396b68537c2637305ab619cc0c5265c29b1c8eecf26c46030a78e26d47adee",
@@ -12024,7 +12024,7 @@
    "phrase_sha256": "cf8e56ac2969d16432a1a191e2d2d9b6129bd72391af57e6162a15ef099dc5f5"
   },
   {
-   "voice": "ritchy_2",
+   "voice": "refb_v03",
    "suite": "probe",
    "score_id": "middle",
    "ref": "023b6148074a9d1ad5fad8d102aa0d2b48f0b544537c6fc0b71f1e638054e493",
@@ -12105,7 +12105,7 @@
    "phrase_sha256": "ff2bd9680e6be1645608eea9878ef2af8dc768b2b60a8845afa1a18b665bc3b8"
   },
   {
-   "voice": "ritchy_2",
+   "voice": "refb_v03",
    "suite": "probe",
    "score_id": "high",
    "ref": "3b7af3c63ac1dcb737a6a784b77902cd078667c5cd6076c530c77c674062cd43",
@@ -12186,7 +12186,7 @@
    "phrase_sha256": "55b7bb2f6982b897490ee02ced670ee0de0c2aca3ca18ebe7d59d555c3dbdf2b"
   },
   {
-   "voice": "sheena_2",
+   "voice": "refb_v04",
    "suite": "probe",
    "score_id": "low",
    "ref": "0e799cbf362b7726e61d72f862c70c27c497e6376b2c2c685c13afe448a31c46",
@@ -12267,7 +12267,7 @@
    "phrase_sha256": "c06751d3e67e3790924244daba2a29bb09d7236a59b0c4c6822876d23f730440"
   },
   {
-   "voice": "sheena_2",
+   "voice": "refb_v04",
    "suite": "probe",
    "score_id": "middle",
    "ref": "12606011392a958a8c8ad79afac58f2262ec2eba45e943277b560c52abace179",
@@ -12348,7 +12348,7 @@
    "phrase_sha256": "ce8b2f6f4e326313faac546102392be628cfa22f99397b79dada412086bfff41"
   },
   {
-   "voice": "sheena_2",
+   "voice": "refb_v04",
    "suite": "probe",
    "score_id": "high",
    "ref": "5de3470620ba041ea3c2943ef29f6c87c8e845d19356972f5c99e47203fbbdda",
@@ -12429,7 +12429,7 @@
    "phrase_sha256": "9a7afd7edfc21a2ca0d3fc230f657f12924403f55dcbad92f5a0c46fb398d0dc"
   },
   {
-   "voice": "mo_xu",
+   "voice": "refb_v05",
    "suite": "probe",
    "score_id": "low",
    "ref": "14f3ee311d252c2e25f97e7a18f10a773e7ba90d66bc18055adde7ed500d7a5c",
@@ -12510,7 +12510,7 @@
    "phrase_sha256": "2a6e6150b15505b5291edf7df8eedc5405b89ee25e705abcc04e24314dd12f59"
   },
   {
-   "voice": "mo_xu",
+   "voice": "refb_v05",
    "suite": "probe",
    "score_id": "middle",
    "ref": "fde161f928649cfb4b235171ec9eac3d6feec490cacc99fa3a6c1fd9d8ec503e",
@@ -12591,7 +12591,7 @@
    "phrase_sha256": "b73e426029ad0bcc5e7e45a6f7cb0f311e2e0abdaf5c9bc212cc43477a1441bb"
   },
   {
-   "voice": "mo_xu",
+   "voice": "refb_v05",
    "suite": "probe",
    "score_id": "high",
    "ref": "dd050ba77ecb96a215cd5013b453c09f5ae62810e78e2473c3fc3e45348953a7",
@@ -12672,7 +12672,7 @@
    "phrase_sha256": "b91ba8ce757f3f0d10bcee2b416fa6aa3f96927a769bc4da18995d221dceb3e0"
   },
   {
-   "voice": "kevin",
+   "voice": "refb_v06",
    "suite": "probe",
    "score_id": "low",
    "ref": "24266d0138b997b59721ac820d45d3cadf337d982548f8446b0a705be413c0f0",
@@ -12753,7 +12753,7 @@
    "phrase_sha256": "7daabc9994c78ff1039f4fb23a85cd47e93c18300ef7642632aa7d417622861a"
   },
   {
-   "voice": "kevin",
+   "voice": "refb_v06",
    "suite": "probe",
    "score_id": "middle",
    "ref": "1d6dff2535e73a936fb76bb478e60ec2651e2dc68fba4c21c2f1ef07c71c8653",
@@ -12834,7 +12834,7 @@
    "phrase_sha256": "22e1713d0a44532cd84929103d5d67af575414813f2f041e0141a27404cee504"
   },
   {
-   "voice": "kevin",
+   "voice": "refb_v06",
    "suite": "probe",
    "score_id": "high",
    "ref": "22946a600393cb05f98f28dff125e275e34302d0447254c2537c1847afc48e3c",
@@ -12915,7 +12915,7 @@
    "phrase_sha256": "e1b7f8e73542ac616d2f1c477175ddf7be7d0db0874331ef877a4c897945f403"
   },
   {
-   "voice": "nyl_ii",
+   "voice": "refb_v07",
    "suite": "probe",
    "score_id": "low",
    "ref": "71195d5045e1d74968d8c7227e1d2d0659b621027d4f8b632a3df8767ad9635b",
@@ -12996,7 +12996,7 @@
    "phrase_sha256": "44108ff0ab4e3502f768c49afb6357188a3304a8658350bc158f7ad1d33bf7c2"
   },
   {
-   "voice": "nyl_ii",
+   "voice": "refb_v07",
    "suite": "probe",
    "score_id": "middle",
    "ref": "852fd6d45fbb5616adca0b1ecec81fb45393a4f34b2f07bb80ed32435f4132f2",
@@ -13077,7 +13077,7 @@
    "phrase_sha256": "c66badb1e723e99234cdae92c3e5244b2640f3e42622d50ca21b2c62be56ea0a"
   },
   {
-   "voice": "nyl_ii",
+   "voice": "refb_v07",
    "suite": "probe",
    "score_id": "high",
    "ref": "040b890d608ab9d5fa1f88a8741df5dcf24f9872721fce496ca7b05e5b58c4a7",
@@ -13158,7 +13158,7 @@
    "phrase_sha256": "bd82a0c3c08526b10f1a4ee648bbf14a039975df2edbd4ca1267cea61af52138"
   },
   {
-   "voice": "solaria",
+   "voice": "refb_v08",
    "suite": "probe",
    "score_id": "low",
    "ref": "6b4abca2a417316fafb2c52bdaa39e7b3b0620c2ffc2534397fc2b5c09f09c6d",
@@ -13239,7 +13239,7 @@
    "phrase_sha256": "f70ad0787dd49b441be5ee917a5a538c5f81b3e8e3de6916461e1a3f3117cb5e"
   },
   {
-   "voice": "solaria",
+   "voice": "refb_v08",
    "suite": "probe",
    "score_id": "middle",
    "ref": "d183ec236fce280bbd3df9dbebf40432af70d049b131ad0f81e70a1f459c7be7",
@@ -13320,7 +13320,7 @@
    "phrase_sha256": "46c6603ee403a9fad87ae7857c2d753c1c1471f856fbe06ad9d02710e5282559"
   },
   {
-   "voice": "solaria",
+   "voice": "refb_v08",
    "suite": "probe",
    "score_id": "high",
    "ref": "9cbb084e25ef6fa2e8fc508288fe5a7ed822d242a3c01aa696daff4b0cdaef38",

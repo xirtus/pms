@@ -1,9 +1,9 @@
 {
-  "componentName" : "chipsynth MD",
+  "componentName" : "Ref D",
   "factoryPresets" : [
 
   ],
-  "manufacturer" : "Plogue Art et Technologie",
+  "manufacturer" : "Ref D Art et Technologie",
   "parameterCount" : 300,
   "parameters" : [
     {
