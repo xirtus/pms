@@ -98,7 +98,7 @@ Open **[xirtus.github.io/pms](https://xirtus.github.io/pms/)** — loads all 73 
 
 ### 2. Drop Into Your DAW (macOS · Windows · Linux)
 Download the latest release from **[Releases](https://github.com/xirtus/pms/releases/latest)** (`PMS-macOS-universal.zip`, `PMS-Windows-x64.zip`, or `PMS-Linux-x64.tar.gz`) and copy **`PMS.clap`** into your system CLAP folder:
-- **macOS:** `~/Library/Audio/Plug-Ins/CLAP/PMS.clap` *(wrap to AUv2 for Logic Pro or VST3 via `clap-wrapper`)*
+- **macOS:** `~/Library/Audio/Plug-Ins/CLAP/PMS.clap` *(wrap to AUv2 for a DAW or VST3 via `clap-wrapper`)*
 - **Windows:** `C:\Program Files\Common Files\CLAP\PMS.clap`
 - **Linux:** `~/.clap/PMS.clap`
 

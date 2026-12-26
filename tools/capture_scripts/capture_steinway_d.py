@@ -5,9 +5,12 @@ import struct
 import subprocess
 import time
 import wave
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from ref_names import real
 
 OUT_DIR = "/Users/xmacbookm5/Projects/pms-education/ref/piano/steinway_d"
-FXP_PATH = "/Users/xmacbookm5/Library/Application Support/Modartt/Pianoteq/Presets/My Presets/NY Steinway D Classical (wornout).fxp"
+FXP_PATH = real("/Users/xmacbookm5/Library/Application Support/ref_a/Presets/My Presets/ref_a_grand.fxp")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 
@@ -73,13 +76,13 @@ def quality_check(wav_path):
 
 def record_clip(filename, total_dur, midi_args, post_sleep=0.4):
     path = os.path.join(OUT_DIR, filename)
-    subprocess.run(["/tmp/iac_pianoteq", "reset"], check=True)
+    subprocess.run([real("/tmp/iac_ref_a"), "reset"], check=True)
     time.sleep(0.25)
     p = subprocess.Popen(["/tmp/rec_blackhole", f"{total_dur:.2f}", path])
     time.sleep(0.05)
-    subprocess.run(["/tmp/iac_pianoteq"] + midi_args, check=True)
+    subprocess.run([real("/tmp/iac_ref_a")] + midi_args, check=True)
     p.wait()
-    subprocess.run(["/tmp/iac_pianoteq", "reset"], check=True)
+    subprocess.run([real("/tmp/iac_ref_a"), "reset"], check=True)
     time.sleep(post_sleep)
     q = quality_check(path)
     status = "OK" if (q["clicks"] == 0 and q["dropouts"] == 0 and -45.0 < q["peak_db"] < -0.5 and q["tail_db"] < -55.0) else "WARN"
@@ -88,9 +91,9 @@ def record_clip(filename, total_dur, midi_args, post_sleep=0.4):
 
 
 def reload_preset():
-    subprocess.run(["open", "-a", "Pianoteq 8", FXP_PATH], check=True)
+    subprocess.run(["open", "-a", real("ref_a_app"), FXP_PATH], check=True)
     time.sleep(1.0)
-    subprocess.run(["/tmp/iac_pianoteq", "reset"], check=True)
+    subprocess.run([real("/tmp/iac_ref_a"), "reset"], check=True)
     time.sleep(0.3)
 
 

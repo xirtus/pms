@@ -3,7 +3,7 @@
 Runs 4-channel ECHOGRAM negative-space analysis (`E_ih`, `E_cp`, `E_gap`, `E_res`),
 reference quarantine checks, and Living Emptiness `void_score` across every
 flagship PMS instrument family (Brass, Reeds, Bowed Strings, Plucked, and real
-SynthV VOX), renders pure-stdlib 4-channel PNG plates for every Real + PMS clip,
+Ref B VOX), renders pure-stdlib 4-channel PNG plates for every Real + PMS clip,
 and emits a publication-ready, zero-CDN interactive HTML research article plus
 machine-readable JSON for researchers and content-creator agents.
 
@@ -23,10 +23,12 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from tools.ref_names import neutral, real
+
 from .echogram import analyze_with_void_score, quarantine_check
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SYNTHV_RENDERS = Path("/Users/xmacbookm5/Projects/ursula/studio/renders")
+REFB_RENDERS = Path("/Users/xmacbookm5/Projects/ursula/studio/renders")
 
 
 def _load_proto_module():
@@ -38,6 +40,18 @@ def _load_proto_module():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def _ref_href(ref_wav: str, out_dir: Path) -> str:
+    """Link for the page. A recording with a neutral name is played through a local link of that name."""
+    target = Path(real(ref_wav))
+    if target.name == Path(ref_wav).name:
+        return _rel_href(target, out_dir)
+    link = out_dir / "refs" / Path(ref_wav).name
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.unlink(missing_ok=True)
+    link.symlink_to(target)
+    return f"refs/{link.name}"
 
 
 def _rel_href(target: Path, from_dir: Path) -> str:
@@ -59,7 +73,7 @@ def _pick_existing(directory: Path, candidates: Sequence[str]) -> Optional[Path]
 def default_all_family_suite() -> List[Dict[str, Any]]:
     """Canonical all-family Real vs PMS suite.
 
-    NOTE: VOX references point EXCLUSIVELY to real SynthV renders in
+    NOTE: VOX references point EXCLUSIVELY to real Ref B renders in
     `/Users/xmacbookm5/Projects/ursula/studio/renders/` — never `ref/vocal_synth/wavs/`.
     """
     alto_ref = _pick_existing(REPO_ROOT / "ref/woodwinds/alto_sax", ["g4.wav", "f4.wav", "c4.wav", "f5.wav"])
@@ -221,31 +235,31 @@ def default_all_family_suite() -> List[Dict[str, Any]]:
             ),
         },
         {
-            "slug": "vox_opera_diva_solaria",
-            "title": "VOX Opera Diva vs Real SynthV Solaria (G4)",
+            "slug": "vox_opera_diva_refb_v08",
+            "title": "VOX Opera Diva vs Real Ref B voice 8 (G4)",
             "family": "VOX",
             "instrument": "opera_diva",
             "rust_file": "src/vocal.rs",
-            "ref_wav": SYNTHV_RENDERS / "note_solaria_m67_3803863043efea49.wav",
+            "ref_wav": Path(real(REFB_RENDERS / "note_refb_v08_m67_3803863043efea49.wav")),
             "pms_wav": REPO_ROOT / "out/echogram_audit/opera_diva_pms.wav",
             "midi": 67,
-            "ref_label": "Real SynthV Solaria (G4)",
+            "ref_label": "Real Ref B voice 8 (G4)",
             "prescription": (
                 "WHITE_HISS_OVERSHOOT! Aspiration noise is inverted at +6.2 dB/oct (flatness 0.403 "
-                "vs Solaria's silky -4.4 dB/oct, flatness 0.042). Filter post-tract aspiration through "
+                "vs voice 8's silky -4.4 dB/oct, flatness 0.042). Filter post-tract aspiration through "
                 "a -4.5 dB/oct glottal silk shelf in src/vocal.rs."
             ),
         },
         {
-            "slug": "vox_soprano_pop_natalie2",
-            "title": "VOX Soprano Pop vs Real SynthV Natalie 2 (F4)",
+            "slug": "vox_soprano_pop_refb_v01",
+            "title": "VOX Soprano Pop vs Real Ref B voice 1 (F4)",
             "family": "VOX",
             "instrument": "soprano_pop",
             "rust_file": "src/vocal.rs",
-            "ref_wav": SYNTHV_RENDERS / "note_natalie_2_m65_dba46802f756b012.wav",
+            "ref_wav": Path(real(REFB_RENDERS / "note_refb_v01_m65_dba46802f756b012.wav")),
             "pms_wav": REPO_ROOT / "out/echogram_audit/soprano_pop_pms.wav",
             "midi": 65,
-            "ref_label": "Real SynthV Natalie 2 (F4)",
+            "ref_label": "Real Ref B voice 1 (F4)",
             "prescription": (
                 "WHITE_HISS_OVERSHOOT! Tilt +3.2 vs -4.2 dB/oct (+7.4 dB/oct static fizz, flatness "
                 "0.472 vs 0.044). Replace flat white aspiration with formant-shaped -4.2 dB/oct silk "
@@ -482,7 +496,7 @@ def generate_all_family_report(
             "tenor_sax_c4",
             "solo_violin_g4",
             "solo_cello_a3",
-            "vox_opera_diva_solaria",
+            "vox_opera_diva_refb_v08",
         }:
             hero_results.append(res_ref)
             hero_results.append(res_pms)
@@ -513,7 +527,7 @@ def generate_all_family_report(
             "instrument": case["instrument"],
             "rust_file": case["rust_file"],
             "ref_label": case["ref_label"],
-            "ref_wav": str(ref_wav),
+            "ref_wav": neutral(ref_wav),
             "pms_wav": str(pms_wav),
             "ref_png": f"assets/{ref_png.name}",
             "pms_png": f"assets/{pms_png.name}",
@@ -590,7 +604,7 @@ def _write_research_html(html_path: Path, out_dir: Path, summary: Dict[str, Any]
         reasons = r["reasons"]
         badge_cls = "badge-clean" if verdict == "CLEAN" else ("badge-hiss" if "WHITE_HISS_OVERSHOOT" in reasons else "badge-vac")
         badge_txt = "CLEAN" if verdict == "CLEAN" else ", ".join(reasons)
-        ref_href = _rel_href(Path(r["ref_wav"]), out_dir)
+        ref_href = _ref_href(r["ref_wav"], out_dir)
         pms_href = _rel_href(Path(r["pms_wav"]), out_dir)
 
         table_rows.append(
@@ -934,7 +948,7 @@ uv run --with numpy --with scipy python3 -m tools.jepa_opt.cli echogram cand.wav
 
 <footer>
   <div>Generated {html.escape(summary['generated_at'])} · Schema <code>{html.escape(summary['schema'])}</code></div>
-  <div>ZERO CDN · ZERO COPIED WAVS · PURE-STDLIB PNG · SYNTHV-ONLY VOX REFS</div>
+  <div>ZERO CDN · ZERO COPIED WAVS · PURE-STDLIB PNG · REF-B-ONLY VOX REFS</div>
 </footer>
 
 <script>

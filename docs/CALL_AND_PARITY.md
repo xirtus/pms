@@ -51,9 +51,9 @@ Harpsichord, timpani and kalimba account for the net gain. Check timpani in exis
 
 ## SYMP and VRIL
 
-The [V Collection 9 matrix](measurements/v9.md) covers 33 entries. Seven new keyboards and Relay bring the Moan SYMP catalog to 78 instruments and 13 effects. There are 17 family models, ten related designs and two host functions. CMI, Mellotron, Synthi and Emulator II remain gaps. Relay accepts an audio carrier and has no direct MIDI input. [Keyboards](../../Moan/out/v9/registers.wav) · [Relay](../../Moan/out/v9/relay.wav)
+The [Ref E matrix](measurements/v9.md) covers 33 entries. Seven new keyboards and Relay bring the Moan SYMP catalog to 78 instruments and 13 effects. There are 17 family models, ten related designs and two host functions. CMI, Mellotron, Synthi and Emulator II remain gaps. Relay accepts an audio carrier and has no direct MIDI input. [Keyboards](../../Moan/out/v9/registers.wav) · [Relay](../../Moan/out/v9/relay.wav)
 
-The [FX Collection 3 matrix](measurements/fx3.md) maps 26 titles to related processing in VRIL. The new rack offers 16 Colour modes, granular freeze and dispersive plate and spring tanks. Select one Colour mode per instance. Leave headroom in Insert Only because it bypasses master trim and limiting. The stress sweep reached 1.486 before protection. [Listen to the effects](../../vril/out/studio-pass/colour/index.html)
+The [Ref E matrix](measurements/fx3.md) maps 26 titles to related processing in VRIL. The new rack offers 16 Colour modes, granular freeze and dispersive plate and spring tanks. Select one Colour mode per instance. Leave headroom in Insert Only because it bypasses master trim and limiting. The stress sweep reached 1.486 before protection. [Listen to the effects](../../vril/out/studio-pass/colour/index.html)
 
 Both matrices describe architecture and available controls. Neither establishes full feature parity or sonic superiority. Closing those gaps requires matched sources, comparable settings, parameter sweeps and level-matched listening against the target processors.
 

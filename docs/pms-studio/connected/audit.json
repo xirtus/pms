@@ -1,48 +1,48 @@
 [
   {
-    "key": "natalie_2",
+    "key": "refb_v01",
     "bytes": 358972,
     "sha256": "25284c8b66ac74e3a21dd33300d9fbcc4b554c89d11514bdf70e17559eff5330",
     "max_error": 4.76837158203125e-06
   },
   {
-    "key": "hayden_2",
+    "key": "refb_v02",
     "bytes": 358972,
     "sha256": "a8ed11eaf6fcc6f443d0ac018d1b60dad752277d9746a936ee16db0b6601f0b1",
     "max_error": 3.591179847717285e-06
   },
   {
-    "key": "ritchy_2",
+    "key": "refb_v03",
     "bytes": 358972,
     "sha256": "8fd56f8f045c8c69b36cd371b22e3cc28fb2c1a6be0068429704afd2c122847a",
     "max_error": 3.337860107421875e-06
   },
   {
-    "key": "sheena_2",
+    "key": "refb_v04",
     "bytes": 358972,
     "sha256": "3e7f9607c433a8f29950397cca5c72aa6f2feadbba8bc81c9917641811615ee4",
     "max_error": 3.337860107421875e-06
   },
   {
-    "key": "mo_xu",
+    "key": "refb_v05",
     "bytes": 358972,
     "sha256": "c00a989028d8484b0239d592f9be1abbb1549f021ed034ed28e2c216b27d4213",
     "max_error": 3.814697265625e-06
   },
   {
-    "key": "kevin",
+    "key": "refb_v06",
     "bytes": 358972,
     "sha256": "6076fc96a5466d56ca933140a0a458f11109b6baabe3f1b1102a13160945e1d6",
     "max_error": 3.814697265625e-06
   },
   {
-    "key": "nyl_ii",
+    "key": "refb_v07",
     "bytes": 358972,
     "sha256": "f2d79843c30484bab56986980805f5ae2a75ecfec3875c2442598fbbc6eaa31d",
     "max_error": 4.76837158203125e-06
   },
   {
-    "key": "solaria",
+    "key": "refb_v08",
     "bytes": 358972,
     "sha256": "c538882b5e85c961636e2d477a6108a33514b56a3f830a8086723f2f0ae41fae",
     "max_error": 3.814697265625e-06

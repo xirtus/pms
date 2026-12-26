@@ -78,7 +78,7 @@ class TestBlindAbx(unittest.TestCase):
         self.assertNotIn("http://", doc)
         self.assertNotIn("https://", doc)
 
-        # Strict SynthV-only VOX rule
+        # Strict Ref B-only VOX rule
         self.assertNotIn("ref/vocal_synth/wavs/", doc)
 
         # Embedded JSON parses cleanly and matches payload

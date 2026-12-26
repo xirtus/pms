@@ -2390,7 +2390,7 @@ mod tests {
 
     #[test]
     fn wear_statistics_follow_the_wornout_reference_and_move_smoothly() {
-        // The captured Pianoteq "wornout" grand: nine notes 44..107 cents flat (mean -65, sd 20),
+        // The captured Ref A "wornout" grand: nine notes 44..107 cents flat (mean -65, sd 20),
         // unison beats that need roughly 9 cents (1 sigma) between strings.
         let stats = |amount: f64, seed: u64| {
             let w = Wear::new(amount, seed);

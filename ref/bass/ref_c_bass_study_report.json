@@ -1,7 +1,7 @@
 {
-  "instrument": "IK Multimedia MODO BASS 2",
+  "instrument": "Ref C",
   "midi_convention": {
-    "octave_system": "C3=60 (Yamaha/Cubase); electric bass sounds 1 octave below written MIDI (MIDI 40 -> E1 41.203 Hz)",
+    "octave_system": "C3=60 (Yamaha); electric bass sounds 1 octave below written MIDI (MIDI 40 -> E1 41.203 Hz)",
     "keyswitches": {
       "ghost_mode_latch_off": {
         "name": "A#-1",

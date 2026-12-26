@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Universal Pianoteq 8 Keyboard / Plucked-Key / Mallet Capture via IAC + BlackHole 2ch.
+"""Universal Ref A Keyboard / Plucked-Key / Mallet Capture via IAC + BlackHole 2ch.
 
 Usage:
-    python3 tools/capture_scripts/capture_pianoteq_key.py pianet_t_orion
-    python3 tools/capture_scripts/capture_pianoteq_key.py clavinet
-    python3 tools/capture_scripts/capture_pianoteq_key.py harpsichord
-    python3 tools/capture_scripts/capture_pianoteq_key.py xylophone
-    python3 tools/capture_scripts/capture_pianoteq_key.py glockenspiel
+    python3 tools/capture_scripts/capture_ref_a_key.py pianet_t_orion
+    python3 tools/capture_scripts/capture_ref_a_key.py clavinet
+    python3 tools/capture_scripts/capture_ref_a_key.py harpsichord
+    python3 tools/capture_scripts/capture_ref_a_key.py xylophone
+    python3 tools/capture_scripts/capture_ref_a_key.py glockenspiel
 """
 import math
 import os

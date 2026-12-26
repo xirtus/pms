@@ -1,5 +1,5 @@
 {
-  "source": "Plogue chipsynth MD (black-box AU offline + standalone CoreMIDI/BlackHole 2ch)",
+  "source": "Ref D (black-box AU offline + standalone CoreMIDI/BlackHole 2ch)",
   "sample_rate": 48000,
   "files": {
     "au_fm_c2_v127.wav": {

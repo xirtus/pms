@@ -22,7 +22,7 @@
 ### P2 — Hygiene / Edge-Case Polish
 
 2. **Stale pre-parity `prescription` text hardcoded in `tools/jepa_opt/echogram_report.py:79-250`**
-   - **Evidence:** `default_all_family_suite()` hardcodes pre-fix diagnostic prescriptions that contradict the live `CLEAN` verdicts in `echogram_all_families.html` and `echogram_all_families_data.json` (e.g., `bb_flugelhorn_f4` scores `81.63 CLEAN` yet its prescription reads `"VACUUM_VOID (flatness 0.0007 vs 0.1426)..."`; `vox_opera_diva_solaria` scores `82.06 CLEAN` yet its prescription reads `"WHITE_HISS_OVERSHOOT!..."`).
+   - **Evidence:** `default_all_family_suite()` hardcodes pre-fix diagnostic prescriptions that contradict the live `CLEAN` verdicts in `echogram_all_families.html` and `echogram_all_families_data.json` (e.g., `bb_flugelhorn_f4` scores `81.63 CLEAN` yet its prescription reads `"VACUUM_VOID (flatness 0.0007 vs 0.1426)..."`; `vox_opera_diva_refb_v08` scores `82.06 CLEAN` yet its prescription reads `"WHITE_HISS_OVERSHOOT!..."`).
    - **Fix:** Derive prescriptions from live `verdict`/`reasons`/`e_ih`/`e_res` metrics or refresh the static text after parity waves.
 
 3. **Temporary WAV file leak on error in `tools/jepa_opt/echogram_loop.py:381-395`**
@@ -36,7 +36,7 @@
 | Check | Result | Evidence |
 | :--- | :--- | :--- |
 | **12/12 ECHOGRAM pairs `CLEAN`** | **PASS** | `n_pairs=12`, `n_clean=12`, `n_quarantine=0`, `mean_void_score=86.40/100`. Zero `WHITE_HISS_OVERSHOOT`, zero `VACUUM_VOID`, zero `SPLICE_POP_QUARANTINE`. Range: `81.63` (`bb_flugelhorn_f4`) to `95.77` (`flugelhorn_feels_so_good_15s`). Sibling VOX: `82.06` (`opera_diva`) & `87.13` (`soprano_pop`), both `CLEAN`. |
-| **VOX refs strictly SynthV** | **PASS** | Both VOX pairs point to `/Users/xmacbookm5/Projects/ursula/studio/renders/note_solaria_m67_3803863043efea49.wav` and `note_natalie_2_m65_dba46802f756b012.wav` (both verified on disk). `0` occurrences of `ref/vocal_synth` in JSON or HTML. |
+| **VOX refs strictly Ref B** | **PASS** | Both VOX pairs point to `/Users/xmacbookm5/Projects/ursula/studio/renders/note_refb_v08_m67_3803863043efea49.wav` and `note_refb_v01_m65_dba46802f756b012.wav` (both verified on disk). `0` occurrences of `ref/vocal_synth` in JSON or HTML. |
 | **HTML `src`/`href` integrity** | **PASS** | `87` local `src`/`href` links checked in `docs/research/echogram/echogram_all_families.html`; `0` broken links. |
 | **JSON `NaN`/`Inf` check** | **PASS** | Recursive float scan of `echogram_all_families_data.json`: `0` `NaN`/`Inf` values. |
 | **WAV clipping & finiteness** | **PASS** | All 2 WAVs in `out/pms_demos/flugelhorn_feels_so_good/` (`peak <= 0.251`) and all 11 WAVs in `out/echogram_audit/` (`peak <= 0.587`): `0` NaN, `0` Inf, `0` clipped (`>= 0.999`). *(Minor note: `scipy.io.wavfile.read` emits a pre-existing 12-byte EOF header warning on `pms_bench` float32 WAVs; sample data is intact.)* |

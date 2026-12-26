@@ -1,6 +1,6 @@
 {
  "concert_grand": {
-  "_setup": {"events": [["wear", 0.8, 18]], "note": "Reference is Pianoteq's wornout condition: score the engine at wear 0.8."},
+  "_setup": {"events": [["wear", 0.8, 18]], "note": "Reference is Ref A's wornout condition: score the engine at wear 0.8."},
   "01_grid_A0_m21_v90": {"ref": "piano/steinway_d/01_grid_A0_m21_v90.wav", "dur": 5.2, "note": 21, "kind": "note", "events": [[0.157, "on", 21, 90], [1.881, "off", 21]], "hit": null, "vel": 90, "by": "hand"},
   "02_grid_C1_m24_v90": {"ref": "piano/steinway_d/02_grid_C1_m24_v90.wav", "dur": 5.2, "note": 24, "kind": "note", "events": [[0.141, "on", 24, 90], [2.281, "off", 24]], "hit": null, "vel": 90, "by": "hand"},
   "03_grid_C2_m36_v90": {"ref": "piano/steinway_d/03_grid_C2_m36_v90.wav", "dur": 4.6, "note": 36, "kind": "note", "events": [[0.139, "on", 36, 90], [2.153, "off", 36]], "hit": null, "vel": 90, "by": "hand"},

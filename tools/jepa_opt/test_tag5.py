@@ -6,22 +6,23 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tools.ref_names import real
 from tools.jepa_opt.tag5 import build_manifest, tag_wav
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SYNTHV_SOLARIA = Path("/Users/xmacbookm5/Projects/ursula/studio/renders/note_solaria_m67_3803863043efea49.wav")
+REFB_NOTE = Path(real("/Users/xmacbookm5/Projects/ursula/studio/renders/note_refb_v08_m67_3803863043efea49.wav"))
 
 
 class TestTag5(unittest.TestCase):
-    def test_tags_real_brass_string_plucked_reed_and_synthv(self) -> None:
+    def test_tags_real_brass_string_plucked_reed_and_refb(self) -> None:
         cases = [
             (REPO_ROOT / "ref/trumpet/flugelhorn/f4.wav", "brass"),
             (REPO_ROOT / "ref/cello/a3.wav", "bowed_string"),
             (REPO_ROOT / "ref/piano/guitar_arpeggios/03_note_G3_m55_v90.wav", "plucked"),
             (REPO_ROOT / "ref/woodwinds/clarinet/c4.wav", "reed"),
         ]
-        if SYNTHV_SOLARIA.exists():
-            cases.append((SYNTHV_SOLARIA, "vocal"))
+        if REFB_NOTE.exists():
+            cases.append((REFB_NOTE, "vocal"))
         for wav, expected_fam in cases:
             rec = tag_wav(wav)
             self.assertEqual(rec.instrument_family, expected_fam, wav.name)
@@ -31,7 +32,7 @@ class TestTag5(unittest.TestCase):
             self.assertIn(rec.dry_room_state, ("dry_anechoic", "close_mic_room", "wet_reverberant", "mixed_bleed", "quarantined"))
 
     def test_rejects_legacy_synthetic_vocal_synth_path(self) -> None:
-        fake = REPO_ROOT / "ref/vocal_synth/wavs/voice_solaria_opera_diva_G4.wav"
+        fake = REPO_ROOT / "ref/vocal_synth/wavs/voice_refb_v08_opera_diva_G4.wav"
         with self.assertRaises(ValueError):
             tag_wav(fake)
 

@@ -278,7 +278,7 @@ Validation: every delivered file was checked with `ffprobe` (codec/rate/channels
 - Freesound 403104 “Harmonica blues.wav” — good solo description, but **peak 0 dBFS with 355 clipped samples** in a quick 8 kHz peak check → rejected.
 - Freesound 739035 “Clavicémbalo Melody” — description says made in **MuseScore** (synthesized) → rejected. 686324 harpsichord rhythm = organ+harpsichord+pizzicato+bass multi-instrument; 376650 = harpsichord beat with drums; 627307 = chords on a “broken harpsichord”.
 - Freesound 544386 “Pipe Organ Intro” = Yamaha PSR463 sampled organ → not a real pipe organ; 257884 = organ simulator; 477373 “Church organ perfect cadence” = “church pipe organ sound” with no real-instrument statement; 442541 church field recording with tourists/crowd.
-- Freesound 520931 “Rogue Strings Rag” = Ableton render with strings/xylophone; 516868 “World of Wurli” = Arturia V Collection; 138163 “Groovy Rhodes 02” = MrRay VSTi; 559841 (rejected raw peak fixed by gain) accepted; 403104 rejected as above.
+- Freesound 520931 “Rogue Strings Rag” = a DAW render with strings/xylophone; 516868 “World of Wurli” = Ref E; 138163 “Groovy Rhodes 02” = MrRay VSTi; 559841 (rejected raw peak fixed by gain) accepted; 403104 rejected as above.
 - Commons 988-vNN Lehman1 Goldberg Variations harpsichord WAVs — Public domain, but not needed (chose the CC0 Couperin harpsichord and a CC0 organ); full set available.
 - Freesound 808246 “pump-organ riff” (65.6 s, CC0) — good unprocessed pump-organ; over 60 s and not needed (chose the 34.5 s 153 bpm riff).
 - Freesound 570347/570348 Late Jazz Piano variants — same performer/take family as filed “Pure”; not duplicated.

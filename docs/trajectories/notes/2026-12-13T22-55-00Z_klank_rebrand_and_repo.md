@@ -13,7 +13,7 @@ Repos: pms-education and standalone /Users/xmacbookm5/Projects/Klank (remote: ht
 
 ## Trajectory
 ### Turn 1
-**Reasoning Summary (CoT-Proxy):** Audit all REF, RefVendor, Pro-Q, Serum, Vital, Big Picture, and Percussion Designer references before renaming so the scrub is 100% complete across Rust, WASM ABI, HTML/JS, and A/B tooling.
+**Reasoning Summary (CoT-Proxy):** Audit all REF, RefVendor, EQ, other synths, and percussion engine references before renaming so the scrub is 100% complete across Rust, WASM ABI, HTML/JS, and A/B tooling.
 **Action:**
 ```
 rg audit + rename files to src/klank.rs, docs/pms-studio/klank.html, klank-worklet.js, klank_tools.js, klank_ab.html, examples/render_klank_ab.rs, tools/build_klank_ab.py

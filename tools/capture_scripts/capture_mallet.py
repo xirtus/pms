@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Automated Pianoteq Mallet / Idiophone capture via IAC + BlackHole 2ch.
+"""Automated Ref A Mallet / Idiophone capture via IAC + BlackHole 2ch.
 
 Usage:
     python3 tools/capture_scripts/capture_mallet.py celesta

@@ -1012,7 +1012,7 @@ html, body {
       </div>
     </div>
 
-    <!-- Panel B: Pro-Q 4 Formant Spectrum & LF Glottal Scope -->
+    <!-- Panel B: EQ Formant Spectrum & LF Glottal Scope -->
     <div class="glass-panel">
       <div class="panel-head">
         <div class="panel-title"><span class="dot purple"></span>Formant Spectrum (F1–F5 + Singer's) &amp; LF Scope</div>
@@ -2296,7 +2296,7 @@ html, body {
   }
 
   /* ========================================================================
-     7. HERO PANEL B — PRO-Q 4 FORMANT SPECTRUM & INSET LF GLOTTAL SCOPE
+     7. HERO PANEL B — EQ FORMANT SPECTRUM & INSET LF GLOTTAL SCOPE
      ======================================================================== */
   const specCanvas = document.getElementById('canvas-spectrum');
   let specFreqData = new Uint8Array(1024);
@@ -2384,7 +2384,7 @@ html, body {
       ctx.fill();
     }
 
-    // 2. Analytic Pro-Q 4 Formant Transfer Curve
+    // 2. Analytic EQ Formant Transfer Curve
     ctx.beginPath();
     for (let px = 0; px <= w; px += 2) {
       const f = xToFreq(px, w);

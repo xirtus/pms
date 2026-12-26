@@ -249,7 +249,7 @@ Search / verification date: **2026-12-19**. Sources: Freesound (CC0-filtered sea
 - **Conversion / trim command:** `ffmpeg -y -v error -i freesound_616777_hq.mp3 -ss 0.000 -t 23.674 -vn -map_metadata -1 -ar 48000 -c:a pcm_s16le live_take1_sm58.wav`
 - **Final audio properties:** 48,000 Hz, 2 ch, 16-bit PCM WAV (`pcm_s16le`), 23.674000 s, 4,545,486 B, peak -2.31 dBFS, RMS -14.7 dBFS, **clipped samples = 0**; no gain applied (source level preserved); full 23.674 s used.
 - **Final SHA-256:** `6ed00ed8c5023fa05b0e0a87eb19bf8fa771ccf06182dc481fc340a6d70d230c`
-- **Quality notes / limitations:** Live drum recorded ~10 years earlier: SM58 on snare + kick mic into a mixer, then Line 6 Tone Port into Ableton. Lo-fi, raw; not a polished loop. 23.7 s.
+- **Quality notes / limitations:** Live drum recorded ~10 years earlier: SM58 on snare + kick mic into a mixer, then Line 6 Tone Port into a DAW. Lo-fi, raw; not a polished loop. 23.7 s.
 
 ### 14. `metal_kit` — [`metal_kit/death_metal_drums_loop.wav`](metal_kit/death_metal_drums_loop.wav)
 
@@ -725,8 +725,8 @@ Search / verification date: **2026-12-19**. Sources: Freesound (CC0-filtered sea
 | Source / ID | Candidate | Why rejected |
 |---|---|---|
 | Freesound 540036 / 180020 | tubbers — SOR-DRUM SOLO / DRUM SOLO | Roland TD-9 electronic kit; 540036 says it was played along to the School Of Rock soundtrack. |
-| Freesound 569928 / 569929 | trevormoye95 — Rock Drum Solo | “Made with FL Studio.” |
-| Freesound 360785 / 365213 | bastardwrio — Drum Groove / Acoustic Drum Beat | programmed in FL Studio. |
+| Freesound 569928 / 569929 | trevormoye95 — Rock Drum Solo | a DAW |
+| Freesound 360785 / 365213 | bastardwrio — Drum Groove / Acoustic Drum Beat | programmed in a DAW. |
 | Freesound 853456 / 853457 / 853460 | bassimat — Jazz Drum Loop series | “Produced with iPad Jazz Drummer” (virtual instrument). |
 | Freesound 861544 | Robo9418 — Vintage Isolated Live Drums 106BPM | drums isolated from a live band tape by AI stem separation; not unaccompanied performance. |
 | Freesound 648744 | tripjazz — brush & upright | upright bass accompaniment. |
@@ -734,18 +734,18 @@ Search / verification date: **2026-12-19**. Sources: Freesound (CC0-filtered sea
 | Freesound 82389 | vidergates — SevenEightMayhem | metal kitchen-sink, acoustic guitar, Nord Lead synth bass + distortion. |
 | Freesound 641823 | szegvari — DrumJam Conga Solo Sample | EDM production tags incl. bass/kick, full production mix — not clearly unaccompanied conga. |
 | Freesound 50741 / 50742 | RutgerMuller — Metal Band Jam 5/6 | electric guitars in a band jam. |
-| Freesound 614732 / 678503 / 697891 | bainmack — Metal_Song_Short / Heavy_rock_short | EZdrummer + EZbass + guitars. |
+| Freesound 614732 / 678503 / 697891 | bainmack — Metal_Song_Short / Heavy_rock_short | a drum sampler + a sampled bass + guitars. |
 | Freesound 352006 | thunderstorm10 — Thrash Metal Loop | drums made with Rhythm Rascal software. |
 | Freesound 631853 | nicovize — industrial_metal_drums_rythm7_loop | electronic/industrial drum pattern. |
 | Freesound 835735 | nanonic_sounds — nnc_blastbeats_chain | Twisted Electrons BlastBeats synth hits. |
-| Freesound 110335 | genocidalguitar — kollias2.wav | “ezdrummer” per description. |
+| Freesound 110335 | genocidalguitar — kollias2.wav | a drum sampler per description. |
 | Freesound 437625 | szymalix — short set vol.2.wav | made with Samplisizer. |
-| Freesound 810696 | CVLTIV8R — Ripped apart beat | FL Studio hard-style/industrial beat. |
+| Freesound 810696 | CVLTIV8R — Ripped apart beat | a DAW hard-style/industrial beat. |
 | Freesound 548002 / 548026 | szegvari — beach HandPan / Flying over the hill HandPan | “AI generated” MuseNet material, rewritten with FX/mastering. |
 | Freesound 568142 | Johnnie_Holiday — Cinematic Handpan 100bpm | layering + frequency processing, media bed. |
 | Freesound 470958 | jjboeke — Barton Springs Marimba | playground field recording with children (not solo performance). |
 | Freesound 521390 / 521391 / 521393 | BrickDeveloper171 — Marimba loop(s) | Chrome Music Lab Song Maker synth. |
-| Freesound 275763 | levelclearer — trava3.wav | FL Studio synth marimba-like phrase. |
+| Freesound 275763 | levelclearer — trava3.wav | a DAW synth marimba-like phrase. |
 | Freesound 835083 | bangcorrupt — Pitched Percussion | Nord Drum 3p electronic sample. |
 | Freesound 564058 | deleted_user — Vibraphone fantasy ritual dance | LMMS Synth1 plugin. |
 | Freesound 396337 | blikmusic — vibes + piano sample clip | piano accompaniment. |
@@ -755,14 +755,14 @@ Search / verification date: **2026-12-19**. Sources: Freesound (CC0-filtered sea
 | Freesound 96057 | stamperadam — G#3 soft.wav | single celesta sample note (not a phrase). |
 | Freesound 617041 | D4XX — Top Gun tubular bell replication | VPS Avenger synth + copyrighted Top Gun tune. |
 | Freesound 623881 / 623722 | Jim-Bretherick — Bells / Orchestral Bells Tuning | modular synthesis (Rings/Morphagene), not acoustic bells. |
-| Freesound 275334 | AndrewStewart — Trust.wav | FL Studio + drums. |
+| Freesound 275334 | AndrewStewart — Trust.wav | a DAW + drums. |
 | Freesound 83614 / 83647 | adamfk — bali xylophone | two men on one xylophone, 20 s loop repeated 5×; not a single unaccompanied solo phrase. |
 | Freesound 484370 | tootoos24 — Timpani | MIDI instrument. |
-| Freesound 322589 / 554290 / 462942 | Stereo Surgeon / tullio / KlangRaumWort — timpani | synth; Moog/Korg electronic; Native Instruments electronic. |
+| Freesound 322589 / 554290 / 462942 | Stereo Surgeon / tullio / KlangRaumWort — timpani | synth; Moog/Korg electronic; software electronic. |
 | Freesound 24806 / 24805 | spt3125 — timp64_dents / timp64_coinspin | non-musical SFX (dents, coin spin). |
 | Freesound 704512 | good.ol.hazel — jazzDrumLoop | plays a “One Beer” drum sample on a kit — sample-derived pattern. |
 | Freesound 324401 | peterattarian — Jazz Drums Drums Only | electric drum kits. |
-| Freesound 261100 / 259666 | FrankyBoomer — Jazz loop / Drum Loop | Ableton Live; first one tags organ/piano. |
+| Freesound 261100 / 259666 | FrankyBoomer — Jazz loop / Drum Loop | a DAW; first one tags organ/piano. |
 | Freesound 559497 | Beetlemuse — Vibraphone Loop (1) | no evidence of a real acoustic performance; skipped. |
 | Freesound 458524 | animastudios — Steel Drum 105BPM Gm | tagged Electronic; unclear performance provenance — steelpan gap stays. |
 | Freesound 868787 / 497849 / 868? | SignatureSoundsOrg / tosha73 — steel tongue drum samples | single-strike SFX / hit samples; not steelpan (and not a phrase). |

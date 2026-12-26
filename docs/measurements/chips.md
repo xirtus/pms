@@ -4,7 +4,7 @@
 
 ## Matching the PSG response
 
-The local [measurement archive](../../ref/md_fm/md_fm_study_report.json) identifies the source as Plogue chipsynth MD. It includes 11 offline AU FM clips and four standalone PSG clips at 48 kHz. These are software references. The PSG and FM captures have different signal paths and must be compared separately.
+The local [measurement archive](../../ref/md_fm/md_fm_study_report.json) identifies the source as Ref D. It includes 11 offline AU FM clips and four standalone PSG clips at 48 kHz. These are software references. The PSG and FM captures have different signal paths and must be compared separately.
 
 The C4 PSG clips at velocities 25 and 120 measured −39.81 and −26.61 dBFS using both channels from 0.25 to 1 second. Their 13.21 dB gap exposed a mapping error. The engine directly assigned linear velocity to a logarithmic register. Converting amplitude into the nearest 2 dB register brought the raw tone gap from **20.00 to 14.00 dB**, within the half-step tolerance. This used both C4 clips for calibration. There is no independent velocity pair at another pitch in this set.
 

@@ -3,7 +3,7 @@
 All downloaded reference recordings are strictly **CC0 1.0 Universal / Public Domain** (or Wikimedia Copyrighted Free Use) isolated studio recordings.
 
 ## 1. Pianet T (Orion)
-- Local Pianoteq capture: `ref/piano/pianet_t_orion/` (19 WAVs: pitch grid C2–C6, velocity pp/mf/ff, CC64/67 pedals, CC70/74/91 sweeps).
+- Local Ref A capture: `ref/piano/pianet_t_orion/` (19 WAVs: pitch grid C2–C6, velocity pp/mf/ff, CC64/67 pedals, CC70/74/91 sweeps).
 
 ## 2. Harpsichord (French Double-Manual + Lute Stop + Releases)
 - **License**: CC0 1.0 Universal (Versilian Community Sample Library - sgossner/VCSL)
@@ -73,6 +73,6 @@ All downloaded reference recordings are strictly **CC0 1.0 Universal / Public Do
 - `F4_04.wav` — https://raw.githubusercontent.com/freepats/hang-D-minor/main/samples/F4_04.flac
 
 ## 8. Clavinet D6
-- **License**: Copyrighted Free Use / Public-use Wikimedia Commons (Markus Ruffing) + local Pianoteq ref/piano/clavinet_autowah
+- **License**: Copyrighted Free Use / Public-use Wikimedia Commons (Markus Ruffing) + local Ref A ref/piano/clavinet_autowah
 - `Hohner_Clavinet_D6.wav` — https://upload.wikimedia.org/wikipedia/commons/e/e3/Hohner_Clavinet_D6.ogg
 

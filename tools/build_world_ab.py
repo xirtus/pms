@@ -270,7 +270,7 @@ for grp, items in groups.items():
     for title, rname, rrel, prel, plbl in items:
         html += f"<div class=\"card\"><div class=\"title\">{title}</div><div class=\"sub\">Ref: {rname}</div><div class=\"pair\">"
         if rrel:
-            html += f"<div class=\"slot ref\"><div class=\"lbl\">CC0 / Pianoteq Ref</div><audio controls preload=\"none\" src=\"{rrel}\"></audio></div>"
+            html += f"<div class=\"slot ref\"><div class=\"lbl\">CC0 / Ref A</div><audio controls preload=\"none\" src=\"{rrel}\"></audio></div>"
         html += f"<div class=\"slot pms\"><div class=\"lbl\">{plbl}</div><audio controls preload=\"none\" src=\"{prel}\"></audio></div></div></div>\n"
     html += "</div>\n"
 html += "<script>document.addEventListener(\"play\", e => { document.querySelectorAll(\"audio\").forEach(a => { if (a !== e.target) { a.pause(); a.currentTime = 0; } }); }, true);</script></body></html>"

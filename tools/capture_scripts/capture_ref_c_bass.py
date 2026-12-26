@@ -1,8 +1,10 @@
 import os, sys, time, subprocess
 sys.path.insert(0, "/Users/xmacbookm5/Projects/pms-education/tools")
 import pms_harness as ph
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from ref_names import real
 
-OUT_DIR = "/Users/xmacbookm5/Projects/pms-education/ref/bass/modo_bass"
+OUT_DIR = real("/Users/xmacbookm5/Projects/pms-education/ref/bass/ref_c_bass")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 # (filename, rec_sec, driver_args)
@@ -81,7 +83,7 @@ for idx, (fname, rec_sec, args) in enumerate(CLIPS, 1):
     ok = False
     for attempt in range(1, 4):
         rec = subprocess.Popen(["/tmp/rec_blackhole", f"{rec_sec:.2f}", out_path])
-        subprocess.run(["/tmp/iac_modo_bass"] + args, check=True)
+        subprocess.run([real("/tmp/iac_ref_c_bass")] + args, check=True)
         rec.wait()
         ok, peak_db, tail_db, clicks, dropouts = check_qg(out_path)
         tag = "PASS" if ok else f"RETRY({attempt})"

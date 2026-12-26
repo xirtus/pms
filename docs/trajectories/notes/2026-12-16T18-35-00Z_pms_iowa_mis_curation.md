@@ -20,7 +20,7 @@ curl -sL https://theremin.music.uiowa.edu/MIS.html && curl/HTMLParser across MIS
 ```
 **Observation:**
 ```
-MIS.html states recordings 'may be downloaded and used for any projects, without restrictions'. Post-2012 (MIS Pitches - 2014) only contains ff takes that were normalized to -0.4 dB, HPF-filtered, denoised with iZotope RX 2, and mid-side widened (pp/mf return HTTP 404). Pre-2012 preserves fixed input gain across pp, mf, and ff chromatic scales.
+MIS.html states recordings 'may be downloaded and used for any projects, without restrictions'. Post-2012 (MIS Pitches - 2014) only contains ff takes that were normalized to -0.4 dB, HPF-filtered, denoised with a restoration tool, and mid-side widened (pp/mf return HTTP 404). Pre-2012 preserves fixed input gain across pp, mf, and ff chromatic scales.
 ```
 
 ### Turn 2

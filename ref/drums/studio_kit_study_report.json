@@ -1,5 +1,5 @@
 {
-  "instrument": "IK Multimedia MODO DRUM",
+  "instrument": "Ref C",
   "kit": "STUDIO",
   "room": "MID STUDIO",
   "capture_method": "/tmp/rec_blackhole (CoreAudio HAL 48kHz 16-bit stereo via BlackHole 2ch + IAC Driver Bus 1)",

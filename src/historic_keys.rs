@@ -766,7 +766,7 @@ impl HistoricKeySynth {
         // Calibrated 4-band stereo body/pickup/resonator EQ per instrument
         let (specs, lp_hz): ([Biquad; 4], f64) = match self.kind {
             HistoricKeyKind::PianetT => {
-                // Calibrated to Pianoteq Pianet T (Orion):
+                // Calibrated to Ref A Pianet T (Orion):
                 // Velvety warm singing steel reed over passive electromagnetic pickup bell (~620 Hz),
                 // natural passive pickup low-end slope + silky top rolloff (zero drum thump, zero metallic ping)
                 let b0 = Biquad::highpass(fs, 135.0, 0.707);
@@ -786,7 +786,7 @@ impl HistoricKeySynth {
                 ([b0, b1, b2, b3], 12500.0 + 7500.0 * br)
             }
             HistoricKeyKind::Clavinet => {
-                // Calibrated to Pianoteq Clavinet D6 Auto-Wah:
+                // Calibrated to Ref A Clavinet D6 Auto-Wah:
                 // Supports the per-voice SVF Auto-Wah sweep (450-2400 Hz) with tight low-mid,
                 // singing resonant mid quack, and balanced funky upper-mid bite
                 let b0 = Biquad::highpass(fs, 65.0, 0.707);

@@ -64,6 +64,10 @@ jobs:
         with:
           targets: x86_64-unknown-linux-gnu
 
+      - name: Check that no comparison product is named
+        if: matrix.os == 'ubuntu-latest'
+        run: python3 tools/test_ref_names.py
+
       # Fails when a sound Andreas approved by ear has changed; see tests/approved_sounds.rs.
       - name: Check that the approved sounds have not changed
         if: matrix.os == 'ubuntu-latest'

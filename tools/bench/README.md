@@ -24,7 +24,7 @@ python3 tools/bench/bench.py floor                                # reference vs
   silence: `sec_violin` G3 and D4, `sec_cello` C2 and G2. Re-capture both sets an octave up.
 - The `sec_violin` set is also about 31 cents flat throughout.
 - The string sections were captured monophonically: the "divisi chord" clips are one note.
-- `steinway_d` is Pianoteq's *wornout* preset: 45 to 107 cents flat, uneven by note.
+- `steinway_d` is Ref A's *wornout* preset: 45 to 107 cents flat, uneven by note.
 - `drums/metal_kit/15_tom2` and a few `extreme_kit` toms carry a stick-onset click flag.
 
 ## Comparing with v1
